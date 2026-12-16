@@ -213,7 +213,7 @@ struct DownloadTests {
     @Test("Interrupting wakes a waiting reader, and only one")
     func interrupt() async throws {
         let data = bytes(100_000)
-        let url = StubServer.serve(.init(data: data, delay: 0.02))
+        let url = StubServer.serve(.init(data: data, delay: 0.02, rangeDelay: 1))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, maximumWait: .infinity)
         let reader = Task { try await read(source, at: 90_000, count: 100) }
         try await Task.sleep(for: .milliseconds(100))
