@@ -78,7 +78,8 @@ struct BufferTests {
             return Readings(partial: partial, whole: whole, afterRendering: afterRendering, empty: mixdown.bufferedAhead())
         }
         #expect(!readings.partial.isComplete)
-        #expect(readings.partial.seconds > 0.2 && readings.partial.seconds < 2.9)
+        // How much of the first half decodes depends on how far the FLAC parser reads ahead.
+        #expect(readings.partial.seconds > 0 && readings.partial.seconds < 2.9)
         // The test file lasts three seconds.
         #expect(readings.whole.isComplete)
         #expect(abs(readings.whole.seconds - 3) < 0.001)

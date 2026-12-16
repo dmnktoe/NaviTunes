@@ -112,7 +112,7 @@ struct DownloadStoreTests {
         #expect(try Data(contentsOf: file) == DownloadServer.contents(of: "t1"))
         #expect(store.localURL(for: "t9")?.lastPathComponent == "t9.mp3")
         #expect(store.totalBytes == 2000)
-        #expect(visibleFiles(in: store.directory) == ["t1.flac", "t9.flac"])
+        #expect(visibleFiles(in: store.directory) == ["t1.flac", "t9.mp3"])
     }
 
     @Test("Updates report queued, downloading and downloaded")
