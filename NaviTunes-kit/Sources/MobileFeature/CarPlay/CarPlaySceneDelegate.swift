@@ -57,6 +57,7 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
         }
         // The phone may be locked: then CarPlay is the only scene, and nothing else starts the model.
         Task { await model.start() }
+        NowPlayingWidgetPublisher.shared.start(app: model)
         observe()
     }
 

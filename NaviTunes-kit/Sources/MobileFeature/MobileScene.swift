@@ -32,6 +32,7 @@ public struct MobileScene: Scene {
                 .tint(Color("AccentColor"))
                 .task {
                     interruptions.start { [app] in app.session?.playback }
+                    NowPlayingWidgetPublisher.shared.start(app: app)
                 }
         }
     }
