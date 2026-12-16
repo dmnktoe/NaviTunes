@@ -2,24 +2,24 @@ import Accelerate
 @preconcurrency import AVFoundation
 import Foundation
 
-/// Bringt das Audio eines Titels ins Format des Ausgabestroms (Abtastrate des Ausgabegeräts, Stereo).
+/// Converts a song's audio into the format of the output stream (sample rate of the output device, stereo).
 ///
-/// Folgen mehrere Titel im selben Format lückenlos aufeinander, laufen sie durch denselben Strang.
-/// So bleibt auch eine Umrechnung der Abtastrate über die Titelgrenze hinweg ohne Knacken.
+/// When several songs in the same format follow each other gaplessly, they run through the same strand.
+/// That way even sample rate conversion stays click-free across the song boundary.
 final class Strand {
     enum Input {
         case chunk(AVAudioPCMBuffer)
-        /// Gerade nichts da, später vielleicht.
+        /// Nothing available right now, maybe later.
         case none
         case end
     }
 
-    /// Blendet den Strang ein oder aus.
+    /// Fades the strand in or out.
     struct Envelope {
         enum Kind { case fadeIn, fadeOut }
 
         var kind: Kind
-        /// Ausgabe-Frame des Strangs, an dem die Blende beginnt.
+        /// Output frame of the strand where the fade begins.
         var start: Int64
         var length: Int
 
@@ -27,7 +27,7 @@ final class Strand {
 
         func gain(at frame: Int64) -> Float {
             let progress = min(max(Double(frame - start) / Double(max(length, 1)), 0), 1)
-            // Gleiche Leistung: Die Summe zweier verschiedener Titel bleibt gleich laut.
+            // Equal power: the sum of two different songs stays equally loud.
             switch kind {
             case .fadeIn: return Float(sin(progress * .pi / 2))
             case .fadeOut: return Float(cos(progress * .pi / 2))
@@ -37,18 +37,18 @@ final class Strand {
 
     let rawFormat: AVAudioFormat
     private let streamFormat: AVAudioFormat
-    /// Ausgabe-Frames je Eingabe-Frame.
+    /// Output frames per input frame.
     let ratio: Double
     private let converter: AVAudioConverter?
     private let intermediate: AVAudioFormat?
-    /// Das zuletzt gelieferte Stück: beim direkten Kopieren der Rest, beim Umrechnen hält es der Converter.
+    /// The piece delivered last: when copying directly, its remainder; when converting, the converter holds it.
     private var held: AVAudioPCMBuffer?
     private var heldOffset = 0
 
-    /// Bisher abgeholte Frames der Eingabe.
+    /// Input frames picked up so far.
     private(set) var inputFrames: Int64 = 0
     private(set) var outputFrames: Int64 = 0
-    /// Die Eingabe ist zu Ende und alles ist ausgegeben.
+    /// The input has ended and everything has been output.
     private(set) var isFinished = false
     var envelope: Envelope?
 
@@ -60,7 +60,7 @@ final class Strand {
             converter = nil
             intermediate = nil
         } else {
-            // Der Converter rechnet nur die Abtastrate um; aus Mono wird danach von Hand Stereo.
+            // The converter only converts the sample rate; mono is turned into stereo by hand afterwards.
             guard let intermediate = AVAudioFormat(
                 standardFormatWithSampleRate: streamFormat.sampleRate, channels: rawFormat.channelCount
             ), let converter = AVAudioConverter(from: rawFormat, to: intermediate) else { return nil }
@@ -74,12 +74,12 @@ final class Strand {
         format.sampleRate == rawFormat.sampleRate && format.channelCount == rawFormat.channelCount
     }
 
-    /// Ausgabe-Frame, an dem das nächste noch nicht abgeholte Eingabe-Frame zu hören sein wird.
+    /// Output frame at which the next input frame not yet picked up will be heard.
     var outputIndexOfNextInput: Int64 {
         Int64((Double(inputFrames) * ratio).rounded())
     }
 
-    /// Wie viele Frames noch kommen, wenn in der Quelle noch `rawBuffered` Frames liegen und dann Schluss ist.
+    /// How many frames are still to come if the source holds `rawBuffered` more frames and then ends.
     func remainingOutput(rawBuffered: Int) -> Int {
         if converter == nil {
             return rawBuffered + (held.map { Int($0.frameLength) - heldOffset } ?? 0)
@@ -87,7 +87,7 @@ final class Strand {
         return max(0, Int(Int64((Double(inputFrames + Int64(rawBuffered)) * ratio).rounded()) - outputFrames))
     }
 
-    /// Schreibt bis zu `frames` Frames nach `out` ab `offset`. Liefert, wie viele es wurden.
+    /// Writes up to `frames` frames to `out` from `offset`. Returns how many were written.
     func produce(into out: AVAudioPCMBuffer, at offset: Int, frames: Int, input: () -> Input) -> Int {
         guard frames > 0, !isFinished else { return 0 }
         let written = converter == nil
@@ -134,7 +134,7 @@ final class Strand {
         let status = converter.convert(to: scratch, error: &error) { [self] _, inputStatus in
             switch input() {
             case .chunk(let chunk):
-                // Der Converter liest aus dem Stück, bis er das nächste verlangt.
+                // The converter reads from the piece until it asks for the next one.
                 held = chunk
                 inputFrames += Int64(chunk.frameLength)
                 inputStatus.pointee = .haveData
@@ -153,7 +153,7 @@ final class Strand {
         return written
     }
 
-    /// Kopiert Frames in den Stereo-Ausgang; Mono landet auf beiden Kanälen.
+    /// Copies frames into the stereo output; mono goes to both channels.
     private func write(_ source: AVAudioPCMBuffer, from sourceOffset: Int, to out: AVAudioPCMBuffer, at offset: Int, frames: Int) {
         guard let from = source.floatChannelData, let to = out.floatChannelData else { return }
         let sourceChannels = Int(source.format.channelCount)
@@ -176,17 +176,17 @@ final class Strand {
     }
 }
 
-/// Das Mischpult: macht aus dem laufenden und dem vorgeladenen Titel einen durchgehenden Audiostrom.
+/// The mixer: turns the current and the preloaded song into one continuous audio stream.
 ///
-/// Es kennt den Titel, der läuft, den, der gerade ausgeblendet wird, und den, der als Nächstes kommt.
-/// Am Ende eines Titels schließt der nächste lückenlos an oder wird übergeblendet. Das Pult wartet nie:
-/// Fehlt Audio, liefert es weniger und meldet das.
+/// It knows the song that is playing, the one currently fading out, and the one that comes next. At the
+/// end of a song the next one follows gaplessly or with a crossfade. The mixer never waits: if audio is
+/// missing, it delivers less and reports that.
 ///
-/// Nicht threadsicher; wer es benutzt, sorgt dafür, dass immer nur einer zugreift.
+/// Not thread-safe; whoever uses it makes sure only one caller accesses it at a time.
 final class Mixdown {
     typealias Transition = AudioPlayer.Transition
 
-    /// Ab diesem Frame des gelieferten Puffers ist `token` der laufende Titel, an der Stelle `position`.
+    /// From this frame of the delivered buffer on, `token` is the current song, at `position`.
     struct Mark: Equatable {
         var frame: Int
         var token: Int
@@ -195,9 +195,9 @@ final class Mixdown {
 
     enum State: Equatable {
         case more
-        /// Es fehlt Audio (Titel lädt noch); später weiter.
+        /// Audio is missing (the song is still loading); continue later.
         case starved
-        /// Alles gespielt, nichts kommt nach.
+        /// Everything played, nothing follows.
         case ended
     }
 
@@ -205,9 +205,9 @@ final class Mixdown {
         var buffer: AVAudioPCMBuffer?
         var marks: [Mark] = []
         var state: State = .more
-        /// `wasInStream`: Der Titel war schon Teil des gelieferten Stroms.
+        /// `wasInStream`: the song was already part of the delivered stream.
         var failures: [(token: Int, failure: AudioPlayer.Failure, wasInStream: Bool)] = []
-        /// Titel, von denen das Pult nichts mehr braucht.
+        /// Songs the mixer no longer needs anything from.
         var retired: [Int] = []
     }
 
@@ -226,7 +226,7 @@ final class Mixdown {
     private var main: Voice?
     private var fading: Voice?
     private var upNext: (deck: Deck, transition: Transition)?
-    /// Lückenlose Übergänge, die schon im Strang stecken, aber noch nicht ausgegeben sind.
+    /// Gapless transitions already in the strand but not yet output.
     private var pendingMarks: [(frame: Int64, token: Int, position: TimeInterval)] = []
     private var needsMark = false
     private var hasEnded = false
@@ -236,9 +236,9 @@ final class Mixdown {
         self.format = format
     }
 
-    // MARK: - Einrichten
+    // MARK: - Setup
 
-    /// Beginnt von vorn mit `deck`, optional mit einem Nachfolger.
+    /// Starts over with `deck`, optionally with a successor.
     func reset(main deck: Deck?, next: (deck: Deck, transition: Transition)? = nil) {
         main = deck.map(Voice.init)
         fading = nil
@@ -249,16 +249,16 @@ final class Mixdown {
         retired = []
     }
 
-    /// Legt fest, was nach dem laufenden Titel kommt. Wirkt nur, solange der bisherige Nachfolger noch nicht
-    /// begonnen hat (siehe `pendingNextToken`).
+    /// Sets what comes after the current song. Only takes effect while the previous successor hasn't
+    /// started yet (see `pendingNextToken`).
     func setNext(_ next: (deck: Deck, transition: Transition)?) {
         upNext = next
     }
 
-    /// Der Nachfolger, solange er noch nicht in den Strom eingegangen ist.
+    /// The successor, as long as it hasn't entered the stream yet.
     var pendingNextToken: Int? { upNext?.deck.token }
 
-    // MARK: - Liefern
+    // MARK: - Rendering
 
     func render(frames requested: Int) -> Output {
         var output = mix(frames: requested)
@@ -298,7 +298,8 @@ final class Mixdown {
             }
             guard let strand = Strand(rawFormat: raw, streamFormat: format) else {
                 output.failures.append((voice.deck.token, AudioPlayer.Failure(
-                    message: "Die Audioausgabe nimmt dieses Format nicht an.", isUnsupportedFormat: false
+                    message: String(localized: "The audio output doesn’t accept this format.", bundle: .module),
+                    isUnsupportedFormat: false
                 ), true))
                 main = nil
                 output.state = .starved
@@ -308,7 +309,7 @@ final class Mixdown {
         }
         guard var strand = voice.strand else { return output }
 
-        // Überblenden beginnt, sobald vom laufenden Titel nur noch die Blendenlänge übrig ist.
+        // The crossfade begins as soon as only the fade length is left of the current song.
         var wanted = requested
         if fading == nil, let next = upNext, case .crossfade(let seconds) = next.transition, seconds > 0,
            next.deck.status().format != nil, status.reachedEnd {
@@ -333,7 +334,7 @@ final class Mixdown {
                     return output
                 }
             } else if remaining > fadeFrames {
-                // Nicht über den Beginn der Blende hinaus liefern, damit sie an einer Puffergrenze anfängt.
+                // Don't deliver past the start of the fade, so that it begins at a buffer boundary.
                 wanted = min(wanted, remaining - fadeFrames)
             }
         }
@@ -346,7 +347,7 @@ final class Mixdown {
         let own = strand.produce(into: buffer, at: 0, frames: wanted) { self.input(for: voice, isMain: true) }
         var got = own
 
-        // Lückenlose Übergänge, die jetzt im Puffer liegen.
+        // Gapless transitions that are now in the buffer.
         pendingMarks.removeAll { pending in
             guard pending.frame <= strand.outputFrames else { return false }
             let frame = Int(max(0, pending.frame - before))
@@ -359,7 +360,7 @@ final class Mixdown {
                 let count = tail.produce(into: scratch, at: 0, frames: own) { self.input(for: outgoing, isMain: false) }
                 add(scratch, frames: count, to: buffer)
             }
-            // Der neue Titel war kürzer als die Blende: Der Rest des alten läuft allein aus.
+            // The new song was shorter than the fade: the rest of the old one plays out alone.
             if strand.isFinished, own < wanted {
                 got += tail.produce(into: buffer, at: own, frames: wanted - own) { self.input(for: outgoing, isMain: false) }
             }
@@ -375,7 +376,7 @@ final class Mixdown {
         if strand.isFinished, fading != nil {
             output.state = .more
         } else if strand.isFinished {
-            // Der laufende Titel ist zu Ende und der nächste konnte nicht nahtlos anschließen.
+            // The current song has ended and the next one couldn't follow seamlessly.
             retired.append(voice.deck.token)
             if let next = upNext {
                 let following = Voice(deck: next.deck)
@@ -402,7 +403,7 @@ final class Mixdown {
         let status = voice.deck.status()
         guard status.failure == nil, status.reachedEnd, status.bufferedFrames == 0 else { return .none }
 
-        // Der Titel ist aufgebraucht. Passt der nächste, schließt er im selben Strang lückenlos an.
+        // The song is used up. If the next one fits, it follows gaplessly in the same strand.
         if isMain, let strand = voice.strand, let next = upNext, next.transition == .gapless,
            let raw = next.deck.status().format, strand.accepts(raw) {
             retired.append(voice.deck.token)

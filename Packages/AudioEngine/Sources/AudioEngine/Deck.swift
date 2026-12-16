@@ -1,16 +1,16 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// Ein geladener Titel: Quelle, Decoder und ein Thread, der immer einige Sekunden im Voraus dekodiert.
+/// A loaded song: source, decoder and a thread that always decodes a few seconds ahead.
 ///
-/// Der Vorrat liegt im Format der Datei bereit; das Mischpult (`Mixdown`) holt ihn sich häppchenweise ab.
-/// Weil das Dekodieren hier auf den Download warten darf, muss das Mischpult selbst nie warten.
+/// The buffer is kept in the file's format; the mixer (`Mixdown`) picks it up piece by piece. Because
+/// decoding here may wait for the download, the mixer itself never has to wait.
 final class Deck: @unchecked Sendable {
     struct Status {
-        /// Format der Datei; `nil`, solange sie noch nicht geöffnet ist.
+        /// Format of the file; `nil` while it is not open yet.
         var format: AVAudioFormat?
         var bufferedFrames: Int
-        /// Der Decoder ist am Ende der Datei: Was noch kommt, liegt vollständig im Vorrat.
+        /// The decoder is at the end of the file: everything still to come is in the buffer.
         var reachedEnd: Bool
         var failure: AudioPlayer.Failure?
     }
@@ -18,12 +18,12 @@ final class Deck: @unchecked Sendable {
     let token: Int
     let source: any AudioByteSource
     private let fileExtension: String
-    /// So viele Sekunden dekodiert der Thread höchstens voraus.
+    /// The thread decodes at most this many seconds ahead.
     private let lookahead: TimeInterval
     private let wake: @Sendable () -> Void
 
     private let condition = NSCondition()
-    // Alles Folgende nur unter `condition`.
+    // Everything below only under `condition`.
     private var chunks: [AVAudioPCMBuffer] = []
     private var bufferedFrames = 0
     private var format: AVAudioFormat?
@@ -37,8 +37,8 @@ final class Deck: @unchecked Sendable {
     private var position: TimeInterval
 
     /// - Parameters:
-    ///   - gain: Verstärkung als Faktor (1 = unverändert), etwa aus ReplayGain.
-    ///   - wake: Wird gerufen, sobald es für das Mischpult etwas Neues gibt. Nie unter einer Sperre des Decks.
+    ///   - gain: Gain as a factor (1 = unchanged), for example from ReplayGain.
+    ///   - wake: Called as soon as there is something new for the mixer. Never under one of the deck's locks.
     init(
         token: Int, source: any AudioByteSource, fileExtension: String, gain: Float = 1,
         startPosition: TimeInterval = 0, lookahead: TimeInterval = 15, wake: @escaping @Sendable () -> Void
@@ -53,9 +53,9 @@ final class Deck: @unchecked Sendable {
         pendingSeek = startPosition > 0 ? startPosition : nil
     }
 
-    // MARK: - Von außen
+    // MARK: - From outside
 
-    /// Stelle im Titel (Sekunden), an der der Vorrat beginnt oder nach dem letzten Spulen begann.
+    /// Position in the song (seconds) where the buffer begins, or began after the last seek.
     var startPosition: TimeInterval {
         condition.withLock { position }
     }
@@ -77,7 +77,7 @@ final class Deck: @unchecked Sendable {
         thread.start()
     }
 
-    /// Verwirft den Vorrat und dekodiert ab `seconds` neu.
+    /// Discards the buffer and decodes again from `seconds`.
     func seek(to seconds: TimeInterval) {
         condition.lock()
         generation += 1
@@ -106,7 +106,7 @@ final class Deck: @unchecked Sendable {
         }
     }
 
-    /// Das nächste Stück aus dem Vorrat; `nil`, wenn gerade keines da ist.
+    /// The next piece from the buffer; `nil` if there is none right now.
     func pop() -> AVAudioPCMBuffer? {
         condition.lock()
         defer { condition.unlock() }
@@ -117,7 +117,7 @@ final class Deck: @unchecked Sendable {
         return chunk
     }
 
-    // MARK: - Dekodier-Thread
+    // MARK: - Decoding thread
 
     private func run() {
         let decoder: AudioDecoder
@@ -155,7 +155,7 @@ final class Deck: @unchecked Sendable {
                 if let seek { try decoder.seek(toFrame: Int64(seek * format.sampleRate)) }
                 buffer = try decoder.read(frames: chunkFrames)
             } catch AudioDecoderError.decoding where seek != nil {
-                // Hinter das Ende gespult: Der Titel ist vorbei.
+                // Seeked past the end: the song is over.
                 buffer = nil
             } catch {
                 fail(error)
@@ -167,7 +167,7 @@ final class Deck: @unchecked Sendable {
                 condition.unlock()
                 return
             }
-            // Inzwischen wurde gespult: Dieses Stück gehört zur alten Stelle.
+            // A seek happened in the meantime: this piece belongs to the old position.
             if generation != self.generation {
                 condition.unlock()
                 continue

@@ -1,17 +1,18 @@
 import Foundation
 
-/// Lädt einen Titel vom Server in eine Zwischendatei und stellt die schon geladenen Bytes sofort bereit.
+/// Downloads a song from the server into a temporary file and makes the bytes already loaded available at once.
 ///
-/// Die Wiedergabe beginnt damit, bevor die Datei vollständig da ist. Der Hauptdownload läuft von vorn
-/// nach hinten. Will der Decoder eine Stelle weit dahinter lesen, holt ein zweiter Abruf genau diesen
-/// Abschnitt vorab (HTTP-Range). Das kommt häufiger vor, als man denkt: MP3 und Ogg sehen beim Öffnen
-/// am Dateiende nach, M4A-Dateien tragen ihr Inhaltsverzeichnis oft dort, und beim Spulen nach vorn
-/// ist es der Normalfall. Ohne den zweiten Abruf müsste in all diesen Fällen erst alles geladen sein.
+/// This lets playback start before the file is complete. The main download runs from front to back. If
+/// the decoder wants to read a position far beyond it, a second request fetches exactly that section
+/// ahead of time (HTTP range). That happens more often than one would think: MP3 and Ogg look at the end
+/// of the file when opening, M4A files often carry their table of contents there, and when seeking
+/// forward it is the normal case. Without the second request, all of these cases would have to wait for
+/// the whole file.
 ///
-/// Die Zwischendatei ist beim Anlegen schon aus dem Verzeichnis entfernt: Sie verschwindet von selbst,
-/// sobald dieser Download freigegeben wird oder die App endet, und es bleibt nie etwas liegen.
+/// The temporary file is removed from its directory right after it is created: it disappears by itself
+/// as soon as this download is released or the app quits, and nothing is ever left behind.
 public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDataDelegate, @unchecked Sendable {
-    /// Ab diesem Abstand zum Hauptdownload lohnt ein eigener Abruf; näher dran wird einfach gewartet.
+    /// From this distance to the main download on, a separate request pays off; closer than that, it simply waits.
     public static let defaultSkipThreshold: Int64 = 512 * 1024
 
     private let condition = NSCondition()
@@ -21,19 +22,19 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
     private let skipThreshold: Int64
     private var mainTask: URLSessionDataTask?
 
-    // Alles Folgende nur unter `condition`.
+    // Everything below only under `condition`.
 
-    /// So viele Bytes ab dem Dateianfang sind da.
+    /// This many bytes from the start of the file have arrived.
     private var received: Int64 = 0
-    /// Gesamtgröße laut Server; `nil`, wenn er sie nicht nennt (etwa beim Umwandeln).
+    /// Total size according to the server; `nil` if it doesn't say (for example when transcoding).
     private var expected: Int64?
     private var isFinished = false
     private var failure: AudioSourceError?
-    /// Der Server schickt keine Audiodaten, sondern eine Meldung; sie wird hier gesammelt.
+    /// The server sends a message instead of audio data; it is collected here.
     private var isErrorBody = false
     private var errorBody = Data()
 
-    /// Der vorab geholte Abschnitt: ab `start` sind `received` Bytes da.
+    /// The section fetched ahead: `received` bytes from `start` have arrived.
     private struct Ahead {
         var task: URLSessionDataTask
         var start: Int64
@@ -42,11 +43,11 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
     }
 
     private var ahead: Ahead?
-    /// `false`, sobald der Server einen Teilabruf nicht wie gewünscht beantwortet hat.
+    /// `false` as soon as the server has not answered a range request as asked.
     private var supportsRanges = true
     private var isCancelled = false
 
-    /// - Parameter skipThreshold: siehe `defaultSkipThreshold`; Tests setzen ihn herab.
+    /// - Parameter skipThreshold: see `defaultSkipThreshold`; tests lower it.
     public init(request: URLRequest, session: URLSession, skipThreshold: Int64 = ProgressiveDownload.defaultSkipThreshold) throws {
         var template = Array((NSTemporaryDirectory() + "NaviTunes-XXXXXXXX").utf8CString)
         let descriptor = mkstemp(&template)
@@ -92,7 +93,7 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
             if isFinished { end = min(end, received) }
             length = Int(max(0, end - offset))
             if length == 0 { break }
-            // Was schon da ist, darf auch nach einem Fehler noch gelesen werden.
+            // What has already arrived may still be read after an error.
             if received >= end { break }
             if let ahead, ahead.isAccepted, offset >= ahead.start, ahead.start + ahead.received >= end { break }
             if let failure {
@@ -107,8 +108,8 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
         return try readFully(descriptor, at: offset, into: buffer, count: length)
     }
 
-    /// Startet den Teilabruf ab `offset`, wenn die Stelle weit hinter dem Hauptdownload liegt und noch
-    /// kein Abruf dorthin unterwegs ist. Nur unter `condition`.
+    /// Starts the range request from `offset` if the position lies far beyond the main download and no
+    /// request for it is underway yet. Only under `condition`.
     private func requestAheadIfUseful(at offset: Int64) {
         guard supportsRanges, !isCancelled, let expected, offset < expected, offset > received + skipThreshold else { return }
         if let ahead, offset >= ahead.start { return }
@@ -153,7 +154,7 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
         defer { condition.unlock() }
 
         if dataTask !== mainTask {
-            // Teilabruf: nur brauchbar, wenn der Server genau den gewünschten Abschnitt schickt.
+            // Range request: only usable if the server sends exactly the requested section.
             guard var ahead, ahead.task === dataTask else {
                 completionHandler(.cancel)
                 return
@@ -179,7 +180,7 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
             completionHandler(.cancel)
             return
         }
-        // Subsonic meldet Fehler als JSON oder XML mit Status 200.
+        // Subsonic reports errors as JSON or XML with status 200.
         if type.hasPrefix("application/json") || type.contains("xml") || type.hasPrefix("text/") {
             isErrorBody = true
         } else if response.expectedContentLength > 0 {
@@ -200,7 +201,7 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
                 self.ahead = ahead
                 condition.broadcast()
             } else {
-                // Der Hauptdownload liefert die Stelle später ohnehin.
+                // The main download delivers this position later anyway.
                 supportsRanges = false
                 self.ahead = nil
                 dataTask.cancel()
@@ -222,7 +223,7 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
         condition.broadcast()
     }
 
-    /// Schreibt `data` an `offset` in die Zwischendatei. Liefert die Position dahinter, `nil` bei einem Fehler.
+    /// Writes `data` at `offset` into the temporary file. Returns the position after it, `nil` on error.
     private func write(_ data: Data, at offset: Int64) -> Int64? {
         var position = offset
         var failed = false
@@ -253,8 +254,8 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
         }
 
         if task !== mainTask {
-            // Ein abgebrochener oder gescheiterter Teilabruf ist kein Fehler des Titels: Dann wartet der
-            // Leser eben auf den Hauptdownload.
+            // A canceled or failed range request is not an error of the song: the reader then simply
+            // waits for the main download.
             if let ahead, ahead.task === task, error != nil {
                 if (error as? URLError)?.code != .cancelled { supportsRanges = false }
                 self.ahead = nil
@@ -275,7 +276,7 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
         }
     }
 
-    /// Der Fehlertext aus einer Subsonic-Antwort, sonst ein allgemeiner Hinweis.
+    /// The error text from a Subsonic response, otherwise a generic message.
     private static func message(in body: Data) -> String {
         if let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
            let response = object["subsonic-response"] as? [String: Any],
@@ -283,6 +284,6 @@ public final class ProgressiveDownload: NSObject, AudioByteSource, URLSessionDat
            let message = error["message"] as? String, !message.isEmpty {
             return message
         }
-        return "Der Titel ist nicht abrufbar."
+        return String(localized: "The song can’t be loaded from the server.", bundle: .module)
     }
 }

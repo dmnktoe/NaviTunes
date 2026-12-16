@@ -3,9 +3,9 @@ import Foundation
 import Testing
 @testable import AudioEngine
 
-/// Gegen den lokalen Testserver (`DevServer/run.sh`). Läuft nur, wenn dessen Zugangsdaten in der
-/// Umgebung stehen (`DevServer/dev.env`).
-@Suite("Testserver", .enabled(if: LiveServer.current != nil))
+/// Against the local test server (`DevServer/run.sh`). Runs only when its credentials are in the
+/// environment (`DevServer/dev.env`).
+@Suite("Test server", .enabled(if: LiveServer.current != nil))
 struct LiveServerTests {
     struct Song: Decodable, Sendable {
         var id: String
@@ -40,22 +40,22 @@ struct LiveServerTests {
         }
     }
 
-    @Test("Lädt und dekodiert je einen Titel jedes Formats im Original")
+    @Test("Downloads and decodes one original song of each format")
     func originals() async throws {
         let songs = try await songs()
         let suffixes = Set(songs.map(\.suffix))
-        #expect(suffixes.isSuperset(of: ["flac", "mp3", "m4a"]), "Testmediathek: \(suffixes.sorted())")
+        #expect(suffixes.isSuperset(of: ["flac", "mp3", "m4a"]), "test library: \(suffixes.sorted())")
 
         for suffix in suffixes.sorted() where AudioFormats.isPlayable(fileExtension: suffix) {
             let song = try #require(songs.first { $0.suffix == suffix })
             let result = try await decode(server.url("stream", ["id": song.id, "format": "raw"]), as: suffix)
             let seconds = Double(result.frames) / result.rate
             #expect(abs(seconds - Double(song.duration ?? 0)) < 1.5, "\(song.title).\(suffix): \(seconds) s")
-            #expect(result.level > 0.001, "\(song.title).\(suffix) ist still")
+            #expect(result.level > 0.001, "\(song.title).\(suffix) is silent")
         }
     }
 
-    @Test("Spielt eine vom Server umgewandelte Fassung, deren Größe vorher nicht feststeht")
+    @Test("Plays a version transcoded by the server whose size isn't known in advance")
     func transcoded() async throws {
         let songs = try await songs()
         let song = try #require(songs.first { $0.suffix == "opus" } ?? songs.first)
@@ -66,19 +66,19 @@ struct LiveServerTests {
         #expect(result.level > 0.001)
     }
 
-    @Test("Ein unbekannter Titel ergibt die Meldung des Servers")
+    @Test("An unknown song yields the server's message")
     func missingSong() async throws {
         let source = try ProgressiveDownload(
-            request: URLRequest(url: server.url("stream", ["id": "gibt-es-nicht", "format": "raw"])), session: session
+            request: URLRequest(url: server.url("stream", ["id": "does-not-exist", "format": "raw"])), session: session
         )
         do {
             _ = try await onThread { try source.size() }
-            Issue.record("Der Abruf hätte scheitern müssen")
+            Issue.record("The request should have failed")
         } catch let error as AudioSourceError {
             switch error {
             case .server(let message): #expect(!message.isEmpty)
             case .http(let status): #expect(status == 404)
-            default: Issue.record("Unerwarteter Fehler: \(error)")
+            default: Issue.record("Unexpected error: \(error)")
             }
         }
     }
