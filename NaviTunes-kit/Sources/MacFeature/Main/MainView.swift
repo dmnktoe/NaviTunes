@@ -94,6 +94,7 @@ struct MainView: View {
         }
         .task(id: session.content.revision) {
             await smartLists.update(from: session.content)
+            await session.smartPlaylists.update()
         }
         .animation(.easeInOut(duration: 0.35), value: session.playback.track?.coverArt)
     }
@@ -126,6 +127,9 @@ struct MainView: View {
         case .smart(let list):
             SmartListView(list: list, lists: smartLists, session: session, search: search)
                 .id(list)
+        case .smartPlaylist(let id):
+            SmartListView(smartPlaylist: id, session: session, search: search)
+                .id(id)
         case .server:
             ServerSummaryView(session: session)
         case .playlist(let id):

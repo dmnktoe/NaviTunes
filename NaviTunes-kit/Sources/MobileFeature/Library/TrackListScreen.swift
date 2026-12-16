@@ -12,6 +12,8 @@ struct TrackListScreen: View {
         case library
         /// A smart list in its own order.
         case smartList(SmartList, SmartLists)
+        /// A smart playlist defined on this device (`SmartPlaylistDefinition.id`), in its own order.
+        case smartPlaylist(String)
     }
 
     nonisolated enum Order: String, CaseIterable, Identifiable, Sendable {
@@ -58,7 +60,22 @@ struct TrackListScreen: View {
     private var playback: Playback { session.playback }
 
     private var smartTrackIDs: [String] {
-        if case .smartList(let list, let lists) = source { lists.trackIDs[list] ?? [] } else { [] }
+        switch source {
+        case .library: []
+        case .smartList(let list, let lists): lists.trackIDs[list] ?? []
+        case .smartPlaylist(let id): session.smartPlaylists.trackIDs[id] ?? []
+        }
+    }
+
+    private var smartPlaylistID: String? {
+        if case .smartPlaylist(let id) = source { return id }
+        return nil
+    }
+
+    /// A smart playlist shows its current name, also after it was renamed here.
+    private var shownTitle: String {
+        guard let id = smartPlaylistID, let definition = session.smartPlaylists.definition(id) else { return title }
+        return definition.name
     }
 
     private var isLibrary: Bool {
@@ -88,7 +105,7 @@ struct TrackListScreen: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(title)
+        .navigationTitle(shownTitle)
         .toolbar {
             if isLibrary {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -99,6 +116,11 @@ struct TrackListScreen: View {
                             }
                         }
                     }
+                }
+            }
+            if let id = smartPlaylistID {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Edit") { session.smartPlaylists.edit(id) }
                 }
             }
         }
@@ -122,7 +144,7 @@ struct TrackListScreen: View {
             // Sorted differently or reloaded in the meantime; the newer computation is already running.
             guard !Task.isCancelled else { return }
             rows = sorted
-        case .smartList:
+        case .smartList, .smartPlaylist:
             rows = session.content.rows(for: smartTrackIDs)
         }
         isReady = true
@@ -135,6 +157,11 @@ struct TrackListScreen: View {
             ContentUnavailableView("No Songs", systemImage: "music.note")
         case .smartList(let list, _):
             ContentUnavailableView(list.title, systemImage: list.systemImage, description: Text(list.emptyDescription))
+        case .smartPlaylist:
+            ContentUnavailableView(
+                shownTitle, systemImage: SmartPlaylists.systemImage,
+                description: Text("No songs match the rules of this smart playlist.")
+            )
         }
     }
 

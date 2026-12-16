@@ -42,35 +42,16 @@ public enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// The list's tracks in their order.
+    /// The list's tracks in their order. The rules live in `LibraryStore` (`BuiltInSmartListRules`).
     public nonisolated func trackIDs(in tracks: [TrackRow]) -> [String] {
         switch self {
-        case .favorites:
-            return tracks.filter(\.isStarred).sorted(using: TrackSort(.albumArtist)).map(\.id)
-        case .recentlyAdded:
-            // Newest first; within an album in album order.
-            return tracks.filter { $0.dateAdded != nil }
-                .sorted { a, b in
-                    if a.dateAdded != b.dateAdded { return a.dateAdded! > b.dateAdded! }
-                    return (a.albumSort, a.discNumber, a.trackNumber) < (b.albumSort, b.discNumber, b.trackNumber)
-                }
-                .prefix(Self.recentLimit).map(\.id)
-        case .recentlyPlayed:
-            return tracks.filter { $0.lastPlayed != nil }
-                .sorted { $0.lastPlayed! > $1.lastPlayed! }
-                .prefix(Self.recentLimit).map(\.id)
-        case .mostPlayed:
-            return tracks.filter { $0.playCount > 0 }
-                .sorted { $0.playCount != $1.playCount ? $0.playCount > $1.playCount : $0.sortTitle < $1.sortTitle }
-                .prefix(25).map(\.id)
-        case .topRated:
-            return tracks.filter { $0.rating >= 4 }
-                .sorted { $0.rating != $1.rating ? $0.rating > $1.rating : $0.sortTitle < $1.sortTitle }
-                .map(\.id)
+        case .favorites: BuiltInSmartListRules.favorites(in: tracks)
+        case .recentlyAdded: BuiltInSmartListRules.recentlyAdded(in: tracks)
+        case .recentlyPlayed: BuiltInSmartListRules.recentlyPlayed(in: tracks)
+        case .mostPlayed: BuiltInSmartListRules.mostPlayed(in: tracks)
+        case .topRated: BuiltInSmartListRules.topRated(in: tracks)
         }
     }
-
-    private nonisolated static let recentLimit = 200
 }
 
 /// The contents of all smart lists, recomputed when the library changes.

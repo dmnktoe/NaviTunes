@@ -32,6 +32,8 @@ public final class AppModel {
         public let playback: Playback
         /// Playlist editing and the sidebar selection.
         public let playlists: PlaylistsModel
+        /// Smart playlists defined on this device.
+        public let smartPlaylists: SmartPlaylists
     }
 
     public enum Stage {
@@ -177,7 +179,8 @@ public final class AppModel {
         stopCoverPrefetch()
         session = Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
-            playlists: PlaylistsModel(library: library, client: client)
+            playlists: PlaylistsModel(library: library, client: client),
+            smartPlaylists: SmartPlaylists(location: library.location, content: content)
         )
         // Show what the mirror already has right away; the sync runs alongside.
         Task { await content.reload() }

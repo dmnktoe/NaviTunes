@@ -15,6 +15,8 @@ enum MobileRoute: Hashable {
     case genre(String)
     case smartList(SmartList)
     case playlist(String)
+    /// A smart playlist defined on this device (`SmartPlaylistDefinition.id`).
+    case smartPlaylist(String)
 }
 
 extension View {
@@ -40,6 +42,10 @@ extension View {
                 TrackListScreen(session: session, title: list.title, source: .smartList(list, smartLists))
             case .playlist(let id):
                 PlaylistDetailScreen(session: session, playlistID: id)
+            case .smartPlaylist(let id):
+                TrackListScreen(
+                    session: session, title: session.smartPlaylists.definition(id)?.name ?? "", source: .smartPlaylist(id)
+                )
             }
         }
     }
