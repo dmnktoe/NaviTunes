@@ -8,8 +8,10 @@ struct StartGateTests {
     @Test("At the start the output starts as soon as anything is queued")
     func startsAtOnce() {
         var gate = StartGate()
-        #expect(!gate.allowsStart(queued: 0, ahead: 10, isComplete: false))
-        #expect(gate.allowsStart(queued: 0.25, ahead: 0, isComplete: false))
+        let start1 = gate.allowsStart(queued: 0, ahead: 10, isComplete: false)
+        #expect(!start1)
+        let start2 = gate.allowsStart(queued: 0.25, ahead: 0, isComplete: false)
+        #expect(start2)
     }
 
     @Test("After running dry it waits until two seconds are ready")
@@ -17,22 +19,28 @@ struct StartGateTests {
         var gate = StartGate()
         gate.ranDry()
         #expect(gate.isRebuffering)
-        #expect(!gate.allowsStart(queued: 0.25, ahead: 0.5, isComplete: false))
-        #expect(!gate.allowsStart(queued: 1.5, ahead: 0.25, isComplete: false))
+        let start3 = gate.allowsStart(queued: 0.25, ahead: 0.5, isComplete: false)
+        #expect(!start3)
+        let start4 = gate.allowsStart(queued: 1.5, ahead: 0.25, isComplete: false)
+        #expect(!start4)
         #expect(gate.isRebuffering)
-        #expect(gate.allowsStart(queued: 1.5, ahead: 0.5, isComplete: false))
+        let start5 = gate.allowsStart(queued: 1.5, ahead: 0.5, isComplete: false)
+        #expect(start5)
         #expect(!gate.isRebuffering)
         // Running again: only running dry once more makes it wait.
-        #expect(gate.allowsStart(queued: 0.1, ahead: 0, isComplete: false))
+        let start6 = gate.allowsStart(queued: 0.1, ahead: 0, isComplete: false)
+        #expect(start6)
     }
 
     @Test("After running dry it starts at once if the rest of the song is all there")
     func startsWhenComplete() {
         var gate = StartGate()
         gate.ranDry()
-        #expect(gate.allowsStart(queued: 0.3, ahead: 0, isComplete: true))
+        let start7 = gate.allowsStart(queued: 0.3, ahead: 0, isComplete: true)
+        #expect(start7)
         gate.ranDry()
-        #expect(!gate.allowsStart(queued: 0, ahead: 0, isComplete: true))
+        let start8 = gate.allowsStart(queued: 0, ahead: 0, isComplete: true)
+        #expect(!start8)
     }
 }
 
