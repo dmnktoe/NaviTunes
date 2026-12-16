@@ -191,6 +191,16 @@
         }
       }
     },
+    "A small player with the current song, the controls and the next songs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kleiner Player mit dem aktuellen Titel, den Bedienelementen und den nächsten Titeln."
+          }
+        }
+      }
+    },
     "Activity" : {
       "localizations" : {
         "de" : {
@@ -2841,6 +2851,16 @@
         }
       }
     },
+    "Open NaviTunes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NaviTunes öffnen"
+          }
+        }
+      }
+    },
     "Opens Now Playing" : {
       "localizations" : {
         "de" : {
@@ -3601,6 +3621,16 @@
         }
       }
     },
+    "Show in menu bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste anzeigen"
+          }
+        }
+      }
+    },
     "Show lines between rows" : {
       "localizations" : {
         "de" : {
@@ -3727,6 +3757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Melde dich bei deinem Navidrome-Server an."
+          }
+        }
+      }
+    },
+    "Sign in to your server in NaviTunes on your iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich in NaviTunes auf deinem iPhone bei deinem Server an."
           }
         }
       }
