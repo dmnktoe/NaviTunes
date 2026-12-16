@@ -101,7 +101,8 @@ struct SmartListView: View {
                     playlist: TrackTable.PlaylistEditing(
                         keys: arranged.rows.map(\.id), numbers: arranged.numbers, canEdit: false, canReorder: false,
                         move: { _, _ in }, remove: { _ in }
-                    )
+                    ),
+                    downloads: session.downloads
                 )
             }
         }
@@ -115,7 +116,8 @@ struct SmartListView: View {
         .onChange(of: selection) { registerStartList() }
         .focusedSceneValue(\.trackMenu, TrackMenuContext(
             ids: selection, ordered: { arranged.rows.map(\.id).filter { selection.contains($0) } }, content: content,
-            playlists: session.playlists, reveal: reveal, playback: playback, play: { playSelection() }, move: nil
+            playlists: session.playlists, reveal: reveal, playback: playback, play: { playSelection() }, move: nil,
+            downloads: session.downloads
         ))
     }
 

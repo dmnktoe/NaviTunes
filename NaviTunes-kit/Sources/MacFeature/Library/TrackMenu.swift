@@ -16,6 +16,7 @@ struct TrackMenuContext {
     var play: () -> Void
     /// Moves the selection in a playlist by one place (−1 up, +1 down).
     var move: ((Int) -> Void)?
+    var downloads: DownloadsModel?
 }
 
 extension FocusedValues {
@@ -81,6 +82,13 @@ struct TrackMenuItems: View {
             context?.content.setStarred(!allStarred, for: trackIDs)
         }
         .disabled(rows.isEmpty)
+
+        let downloads = context?.downloads
+        let allDownloaded = !rows.isEmpty && rows.allSatisfy { downloads?.isDownloaded($0.id) == true }
+        Button(allDownloaded ? String(localized: "Remove Download") : String(localized: "Download")) {
+            if allDownloaded { downloads?.remove(trackIDs: trackIDs) } else { downloads?.download(trackIDs: trackIDs) }
+        }
+        .disabled(rows.isEmpty || downloads == nil)
 
         Divider()
 

@@ -87,7 +87,8 @@ struct PlaylistView: View {
                     playlist: TrackTable.PlaylistEditing(
                         keys: arranged.keys, numbers: arranged.numbers, canEdit: canEdit, canReorder: canReorder,
                         move: { move($0, to: $1) }, remove: { remove($0) }
-                    )
+                    ),
+                    downloads: session.downloads
                 )
             }
         }
@@ -103,7 +104,8 @@ struct PlaylistView: View {
         .focusedSceneValue(\.trackMenu, TrackMenuContext(
             ids: Set(selectedEntries.map(\.row.id)), ordered: { selectedEntries.map(\.row.id) }, content: content,
             playlists: model, reveal: reveal, playback: playback, play: { playSelection() },
-            move: canEdit && canReorder && !selection.isEmpty ? { moveSelection(by: $0) } : nil
+            move: canEdit && canReorder && !selection.isEmpty ? { moveSelection(by: $0) } : nil,
+            downloads: session.downloads
         ))
     }
 

@@ -59,6 +59,12 @@ struct LibraryHomeScreen: View {
                 NavigationLink(value: MobileRoute.radio) {
                     Label("Radio", systemImage: "dot.radiowaves.left.and.right")
                 }
+                NavigationLink {
+                    DownloadsScreen(session: session)
+                } label: {
+                    Label("Downloaded", systemImage: "arrow.down.circle")
+                        .badge(session.downloads.downloadedIDs.count)
+                }
             }
 
             Section("Smart Playlists") {

@@ -45,6 +45,8 @@ public final class Playback {
     /// The internet radio, which plays outside the queue. Starting library playback stops it; while a
     /// station is active, Now Playing and the media keys belong to it. Set by `RadioPlayer`.
     @ObservationIgnored public weak var radio: RadioPlayer?
+    /// The file of a downloaded track on the device, if there is one. Such tracks play from it.
+    @ObservationIgnored public var localFile: (@Sendable (String) -> URL?)?
 
     /// The button shows “Pause”: something is playing or about to play.
     public var isPlaying: Bool { status == .playing || status == .loading }
@@ -412,6 +414,10 @@ public final class Playback {
     }
 
     private func item(for row: TrackRow, transcoded: Bool) -> AudioPlayer.Item {
+        // A downloaded original plays without the network; an unreadable file streams instead.
+        if !transcoded, let file = localFile?(row.id), FileManager.default.isReadableFile(atPath: file.path) {
+            return AudioPlayer.Item(source: .file(file), fileExtension: row.suffix, gain: gain(for: row))
+        }
         let url = transcoded
             ? client.streamURL(songID: row.id, format: .transcoded("mp3"), maxBitRate: 320)
             : client.streamURL(songID: row.id, format: .original)

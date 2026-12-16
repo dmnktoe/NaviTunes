@@ -38,6 +38,8 @@ public final class AppModel {
         public let lyrics: LyricsModel
         /// Smart playlists defined on this device.
         public let smartPlaylists: SmartPlaylists
+        /// Songs kept on the device.
+        public let downloads: DownloadsModel
     }
 
     public enum Stage {
@@ -178,15 +180,22 @@ public final class AppModel {
         let covers = CoverArtCache(client: client, location: library.location)
         let content = LibraryContent(library: library, client: client)
         let playback = Playback(client: client, library: library, content: content, covers: covers)
+        let downloads = DownloadsModel(library: library, client: client, content: content)
+        let downloadStore = downloads.store
+        playback.localFile = { downloadStore.localURL(for: $0) }
         // Signed in again: whatever was playing from the old server stops.
         session?.playback.shutdown()
+        if let previous = session?.downloads {
+            Task { await previous.shutdown() }
+        }
         stopCoverPrefetch()
         session = Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
             playlists: PlaylistsModel(library: library, client: client),
             radio: RadioPlayer(client: client, playback: playback),
             lyrics: LyricsModel(client: client, playback: playback),
-            smartPlaylists: SmartPlaylists(location: library.location, content: content)
+            smartPlaylists: SmartPlaylists(location: library.location, content: content),
+            downloads: downloads
         )
         // Show what the mirror already has right away; the sync runs alongside.
         Task { await content.reload() }
@@ -245,6 +254,8 @@ public final class AppModel {
         session.playback.shutdown()
         stopCoverPrefetch()
         await stopRefresh()
+        // Nothing may write into the download directory once it is deleted.
+        await session.downloads.shutdown()
         try? credentials.removePassword(for: session.account.credentialKey)
         storedAccount = nil
         let location = session.library.location
@@ -255,6 +266,7 @@ public final class AppModel {
         stage = .needsSetup
         if deletingData {
             Library.removeData(at: location)
+            DownloadsModel.removeSettings(for: location)
         }
         Self.log.info("Signed out, local data deleted=\(deletingData)")
     }
@@ -310,6 +322,7 @@ public final class AppModel {
                 await session.content.reload()
             }
             prefetchCovers()
+            session.downloads.libraryDidSync()
             let seconds = Double(summary.duration.components.seconds) + Double(summary.duration.components.attoseconds) / 1e18
             Self.log.info(
                 "Sync finished in \(seconds, format: .fixed(precision: 2)) s: library loaded=\(summary.didSyncLibrary), tracks +\(summary.tracks.added) ~\(summary.tracks.updated) -\(summary.tracks.removed), albums +\(summary.albums.added) ~\(summary.albums.updated) -\(summary.albums.removed), playlists +\(summary.playlists.added) ~\(summary.playlists.updated) -\(summary.playlists.removed), favorites ~\(summary.favoritesChanged)"

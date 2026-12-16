@@ -16,6 +16,8 @@ struct TrackListView: View {
     /// Set for the album list: an album's cover stands to the left of its songs.
     var covers: CoverArtCache?
 
+    @Environment(AppModel.self) private var app
+
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Library")
 
     @State private var arranged = Arranged()
@@ -67,7 +69,8 @@ struct TrackListView: View {
                     selection: $selection, sort: sortBinding, content: content, playlists: playlists, onReveal: onReveal,
                     onRate: { rate($0, clicked: $1) }, onStar: { star($0, clicked: $1) },
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
-                    actions: actions, artwork: covers.map { TrackTable.Artwork(covers: $0) }
+                    actions: actions, artwork: covers.map { TrackTable.Artwork(covers: $0) },
+                    downloads: app.session?.downloads
                 )
             }
         }
@@ -94,7 +97,7 @@ struct TrackListView: View {
         }
         .focusedSceneValue(\.trackMenu, TrackMenuContext(
             ids: selection, ordered: { orderedSelection(selection) }, content: content, playlists: playlists,
-            reveal: onReveal, playback: playback, play: { playSelection() }
+            reveal: onReveal, playback: playback, play: { playSelection() }, downloads: app.session?.downloads
         ))
         .onChange(of: selection) {
             updateSelectionTotals()

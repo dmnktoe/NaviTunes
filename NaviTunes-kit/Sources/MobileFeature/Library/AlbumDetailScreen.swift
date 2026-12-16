@@ -33,6 +33,9 @@ struct AlbumDetailScreen: View {
         layout
             .navigationTitle(album?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { downloadButton }
+            }
             .task(id: session.content.revision) {
                 lines = await Self.albumLines(albumID, in: session.content.tracks)
                 isReady = true
@@ -134,6 +137,14 @@ struct AlbumDetailScreen: View {
             .disabled(tracks.isEmpty)
         }
         .padding(.bottom, Spacing.s)
+    }
+
+    private var downloadButton: some View {
+        KeepOfflineButton(
+            isKept: session.downloads.isKept(album: albumID), trackIDs: tracks.map(\.id), downloads: session.downloads
+        ) { kept in
+            session.downloads.setKept(kept, album: albumID)
+        }
     }
 
     private func details(of album: AlbumRow) -> String {
