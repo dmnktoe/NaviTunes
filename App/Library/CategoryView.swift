@@ -1,7 +1,7 @@
 import LibraryStore
 import SwiftUI
 
-/// „Interpreten“ und „Genres“ in der Seitenleiste: links die Liste, rechts deren Titel.
+/// Artists and Genres in the sidebar: the list on the left, its songs on the right.
 struct CategoryView: View {
     enum Kind {
         case artists
@@ -9,15 +9,15 @@ struct CategoryView: View {
 
         var title: String {
             switch self {
-            case .artists: "Interpreten"
-            case .genres: "Genres"
+            case .artists: String(localized: "Artists")
+            case .genres: String(localized: "Genres")
             }
         }
 
         var allTitle: String {
             switch self {
-            case .artists: "Alle Interpreten"
-            case .genres: "Alle Genres"
+            case .artists: String(localized: "All Artists")
+            case .genres: String(localized: "All Genres")
             }
         }
     }
@@ -26,7 +26,7 @@ struct CategoryView: View {
     let session: AppModel.Session
     @Binding var search: String
 
-    /// `nil` ist „Alle“.
+    /// `nil` is “All”.
     @State private var picked: String?
 
     private var content: LibraryContent { session.content }
@@ -39,7 +39,7 @@ struct CategoryView: View {
     private var items: [Item] {
         switch kind {
         case .artists:
-            content.browser.artists(genre: nil).map { Item(id: $0.id, name: $0.name.isEmpty ? "Unbekannter Interpret" : $0.name) }
+            content.browser.artists(genre: nil).map { Item(id: $0.id, name: $0.name.isEmpty ? String(localized: "Unknown Artist") : $0.name) }
         case .genres:
             content.browser.genres.map { Item(id: $0, name: $0) }
         }
@@ -47,7 +47,7 @@ struct CategoryView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            // Fester Kopf wie bei der Titelliste daneben: Ohne ihn rollte die Liste unter die Kopfleiste.
+            // Fixed header like the song list next to it: without it the list would scroll under the title bar.
             VStack(spacing: 0) {
                 Text(kind.title)
                     .font(.system(size: 11, weight: .medium))

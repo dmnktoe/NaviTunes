@@ -3,8 +3,8 @@ import NaviTunesUI
 import SwiftData
 import SwiftUI
 
-/// Die Titel einer Wiedergabeliste: dieselbe Tabelle wie die Titelliste, dazu die Reihenfolge der Liste,
-/// Umsortieren durch Ziehen und Entfernen.
+/// The songs of a playlist: the same table as the song list, plus the playlist order,
+/// reordering by dragging, and removing.
 struct PlaylistView: View {
     let playlistID: String
     let session: AppModel.Session
@@ -15,11 +15,11 @@ struct PlaylistView: View {
     @State private var selection = Set<String>()
     @State private var sort: TrackSort?
 
-    /// Ein Platz in der Liste.
+    /// A place in the playlist.
     struct Entry {
-        /// Eindeutig in der Liste, auch wenn derselbe Titel mehrfach vorkommt.
+        /// Unique in the playlist, even if the same song appears more than once.
         var key: String
-        /// Stelle in der Liste des Servers, gezählt ab 0.
+        /// Position in the server's playlist, counted from 0.
         var index: Int
         var row: TrackRow
     }
@@ -29,7 +29,7 @@ struct PlaylistView: View {
         var rows: [TrackRow] = []
         var keys: [String] = []
         var numbers: [Int] = []
-        /// Zahl der Titel vor dem Suchen.
+        /// Number of songs before searching.
         var total = 0
         var duration = 0
         var size = 0
@@ -38,7 +38,7 @@ struct PlaylistView: View {
         var layout = 0
     }
 
-    /// Alles, wovon die gezeigten Zeilen abhängen.
+    /// Everything the shown rows depend on.
     private struct Inputs: Equatable {
         var trackIDs: [String]
         var revision: Int
@@ -59,7 +59,7 @@ struct PlaylistView: View {
     private var content: LibraryContent { session.content }
     private var playback: Playback { session.playback }
 
-    /// Der Inhalt, wie er gerade gilt: eine eben gemachte Änderung vor dem Stand des Spiegels.
+    /// The current contents: a change just made takes precedence over the state of the mirror.
     private var trackIDs: [String] {
         model.pendingTracks[playlistID] ?? playlists.first?.trackIDs ?? []
     }
@@ -111,22 +111,22 @@ struct PlaylistView: View {
             ContentUnavailableView.search(text: search)
         } else {
             ContentUnavailableView(
-                "Leere Wiedergabeliste", systemImage: "music.note.list",
+                "Empty Playlist", systemImage: "music.note.list",
                 description: Text(canEdit
-                    ? "Ziehe Titel aus der Mediathek auf die Liste oder wähle „Zur Wiedergabeliste hinzufügen“."
-                    : "Diese Liste verwaltet der Server.")
+                    ? String(localized: "Drag songs from the library onto the playlist, or choose “Add to Playlist”.")
+                    : String(localized: "This playlist is managed by the server."))
             )
         }
     }
 
-    // MARK: - Zeilen
+    // MARK: - Rows
 
     private func arrange(_ inputs: Inputs, layoutChanged: Bool) {
         guard inputs.isLoaded else { return }
         var seen: [String: Int] = [:]
         var entries: [Entry] = []
         entries.reserveCapacity(inputs.trackIDs.count)
-        // Titel, die es in der Mediathek nicht mehr gibt, fallen heraus; die Nummern bleiben die der Liste.
+        // Songs no longer in the library drop out; the numbers stay those of the playlist.
         for (index, id) in inputs.trackIDs.enumerated() {
             guard let row = content.row(for: id) else { continue }
             let occurrence = seen[id, default: 0]
@@ -141,7 +141,7 @@ struct PlaylistView: View {
             entries = entries.filter { matching.contains($0.row.id) }
         }
         if let sort = inputs.sort {
-            // Gleiche Titel behalten untereinander die Reihenfolge der Liste.
+            // Equal songs keep the playlist order among themselves.
             entries.sort {
                 let order = sort.compare($0.row, $1.row)
                 return order == .orderedSame ? $0.index < $1.index : order == .orderedAscending
@@ -167,13 +167,13 @@ struct PlaylistView: View {
         selection.isEmpty ? [] : arranged.entries.filter { selection.contains($0.key) }
     }
 
-    /// Ein Klick auf Sterne in einer ausgewählten Zeile gilt für die ganze Auswahl, sonst nur für diesen Titel.
+    /// A click on the stars in a selected row applies to the whole selection, otherwise only to this song.
     private func targets(clicked id: String) -> [String] {
         let selected = selectedEntries.map(\.row.id)
         return selected.count > 1 && selected.contains(id) ? Array(Set(selected)) : [id]
     }
 
-    // MARK: - Abspielen
+    // MARK: - Playback
 
     private var actions: TrackTable.Actions {
         TrackTable.Actions(
@@ -185,7 +185,7 @@ struct PlaylistView: View {
         )
     }
 
-    /// „Wiedergeben“ aus dem Menü: ein ausgewählter Titel startet die Liste ab dort, mehrere spielen nur sich selbst.
+    /// “Play” from the menu: one selected song starts the list from there, several play only themselves.
     private func playSelection() {
         let selected = selectedEntries
         if selected.count == 1, let row = arranged.entries.firstIndex(where: { $0.key == selected[0].key }) {
@@ -195,7 +195,7 @@ struct PlaylistView: View {
         }
     }
 
-    /// Solange nichts läuft, startet „Wiedergabe“ diese Liste, beim ausgewählten Titel oder vorn.
+    /// While nothing is playing, Play starts this list, at the selected song or from the top.
     private func registerStartList() {
         guard arranged.isReady else { return }
         let ids = arranged.rows.map(\.id)
@@ -208,10 +208,10 @@ struct PlaylistView: View {
         model.selection = .music
     }
 
-    // MARK: - Bearbeiten
+    // MARK: - Editing
 
-    /// Zieht Zeilen vor die Zielzeile. Gerechnet wird auf der ganzen Liste des Servers, damit dort auch
-    /// Titel stehen bleiben, die diese Mediathek gerade nicht kennt.
+    /// Moves rows before the target row. The work is done on the server's whole playlist, so that songs
+    /// this library does not know right now stay in it.
     private func move(_ rows: IndexSet, to target: Int) {
         let entries = arranged.entries
         let ids = trackIDs
@@ -220,7 +220,7 @@ struct PlaylistView: View {
         model.setTracks(PlaylistOrder.moving(moving, before: destination, in: ids), for: playlistID)
     }
 
-    /// Schiebt die Auswahl um einen Platz nach oben (−1) oder unten (+1): Umsortieren ohne Maus.
+    /// Moves the selection one place up (−1) or down (+1): reordering without the mouse.
     private func moveSelection(by step: Int) {
         let rows = IndexSet(arranged.keys.indices.filter { selection.contains(arranged.keys[$0]) })
         guard let first = rows.first, let last = rows.last else { return }
@@ -238,7 +238,7 @@ struct PlaylistView: View {
         model.setTracks(PlaylistOrder.removing(removing, from: trackIDs), for: playlistID)
     }
 
-    // MARK: - Sortierung merken
+    // MARK: - Remembering the sort order
 
     private static func storedSort(for id: String) -> TrackSort? {
         guard let stored = (AppProfile.defaults.dictionary(forKey: SettingsKey.playlistSort) as? [String: String])?[id] else { return nil }
@@ -253,13 +253,15 @@ struct PlaylistView: View {
         AppProfile.defaults.set(all, forKey: SettingsKey.playlistSort)
     }
 
-    // MARK: - Statuszeile
+    // MARK: - Status line
 
     private var status: String {
         guard arranged.isReady else { return "" }
         let selected = selectedEntries
         if selected.count > 1 {
-            return "\(selected.count.formatted()) von \(arranged.rows.count.formatted()) Titeln ausgewählt, "
+            let count = selected.count.formatted()
+            let total = arranged.rows.count.formatted()
+            return String(localized: "\(count) of \(total) songs selected") + ", "
                 + Formats.totalDuration(seconds: selected.reduce(0) { $0 + $1.row.duration }) + ", "
                 + Formats.size(bytes: selected.reduce(0) { $0 + $1.row.size })
         }

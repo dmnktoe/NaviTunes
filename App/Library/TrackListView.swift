@@ -3,28 +3,28 @@ import NaviTunesUI
 import OSLog
 import SwiftUI
 
-/// Die Titelliste: rechnet Filter und Sortierung im Hintergrund und zeigt das Ergebnis in der Tabelle.
+/// The song list: computes filter and sort order in the background and shows the result in the table.
 struct TrackListView: View {
     let content: LibraryContent
     let playback: Playback
     let playlists: PlaylistsModel
     let filter: TrackFilter
-    /// „Album anzeigen“ und „Interpret anzeigen“ aus dem Kontextmenü.
+    /// “Show Album” and “Show Artist” from the context menu.
     let onReveal: (BrowserSelection) -> Void
-    /// Gesetzt für die Albumliste: links neben den Titeln eines Albums steht dessen Cover.
+    /// Set for the album list: an album's cover stands to the left of its songs.
     var covers: CoverArtCache?
 
-    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Mediathek")
+    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Library")
 
     @State private var arranged = Arranged()
     @State private var selection = Set<TrackRow.ID>()
     @State private var selectionTotals: (count: Int, duration: Int, size: Int)?
 
-    // Die Sortierung steht in den Einstellungen, damit das Menü „Darstellung“ dieselbe sieht und ändert.
+    // The sort order lives in the settings so that the View menu sees and changes the same one.
     @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
     @AppStorage(SettingsKey.trackSortAscending, store: AppProfile.defaults) private var sortAscending = true
 
-    /// Alles, wovon die gezeigten Zeilen abhängen.
+    /// Everything the shown rows depend on.
     private struct Query: Hashable {
         var revision: Int
         var filter: TrackFilter
@@ -35,11 +35,11 @@ struct TrackListView: View {
         var rows: [TrackRow] = []
         var duration = 0
         var size = 0
-        /// `false`, solange noch nie gerechnet wurde.
+        /// `false` until the first computation.
         var isReady = false
-        /// Zählt bei jeder Änderung an `rows` hoch.
+        /// Increments with every change to `rows`.
         var generation = 0
-        /// Zählt hoch, wenn Filter oder Sortierung gewechselt haben.
+        /// Increments when the filter or sort order changed.
         var layout = 0
         var filter = TrackFilter()
         var sort = TrackSort(.albumArtist)
@@ -73,7 +73,7 @@ struct TrackListView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status, tools: covers == nil ? .tracks : .albumList)
         }
-        // Sortieren und Filtern laufen im Hintergrund; ein überholtes Ergebnis wird verworfen.
+        // Sorting and filtering run in the background; an outdated result is discarded.
         .task(id: Query(revision: content.revision, filter: filter, sort: sort)) {
             guard content.isLoaded else { return }
             let clock = ContinuousClock()
@@ -86,7 +86,7 @@ struct TrackListView: View {
             arranged = result
             let elapsed = clock.now - started
             let milliseconds = Int(elapsed.components.seconds) * 1000 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
-            Self.log.info("Titelliste: \(result.rows.count) von \(content.tracks.count) Zeilen in \(milliseconds) ms")
+            Self.log.info("Song list: \(result.rows.count) of \(content.tracks.count) rows in \(milliseconds) ms")
             updateSelectionTotals()
             registerStartList()
         }
@@ -101,7 +101,7 @@ struct TrackListView: View {
         .onAppear { registerStartList() }
     }
 
-    // MARK: - Abspielen
+    // MARK: - Playback
 
     private var actions: TrackTable.Actions {
         TrackTable.Actions(
@@ -113,7 +113,7 @@ struct TrackListView: View {
         )
     }
 
-    /// „Wiedergeben“ aus dem Menü: ein ausgewählter Titel startet die Liste ab dort, mehrere spielen nur sich selbst.
+    /// “Play” from the menu: one selected song starts the list from there, several play only themselves.
     private func playSelection() {
         let ids = orderedSelection(selection)
         if ids.count == 1, let row = arranged.rows.firstIndex(where: { $0.id == ids[0] }) {
@@ -123,7 +123,7 @@ struct TrackListView: View {
         }
     }
 
-    /// Solange nichts läuft, startet „Wiedergabe“ diese Liste, beim ausgewählten Titel oder vorn.
+    /// While nothing is playing, Play starts this list, at the selected song or from the top.
     private func registerStartList() {
         guard arranged.isReady else { return }
         let rows = arranged.rows
@@ -145,14 +145,14 @@ struct TrackListView: View {
         return Arranged(rows: rows, duration: duration, size: size, isReady: true, filter: filter, sort: sort)
     }
 
-    // MARK: - Bewerten
+    // MARK: - Rating
 
-    /// Die Auswahl in der Reihenfolge der Liste (eine Menge hat keine).
+    /// The selection in list order (a set has none).
     private func orderedSelection(_ ids: Set<TrackRow.ID>) -> [String] {
         ids.count <= 1 ? Array(ids) : arranged.rows.lazy.map(\.id).filter(ids.contains)
     }
 
-    /// Ein Klick auf Sterne in einer ausgewählten Zeile gilt für die ganze Auswahl, sonst nur für diese Zeile.
+    /// A click on the stars in a selected row applies to the whole selection, otherwise only to this row.
     private func targets(clicked id: String) -> [String] {
         selection.contains(id) && selection.count > 1 ? orderedSelection(selection) : [id]
     }
@@ -169,7 +169,7 @@ struct TrackListView: View {
         content.setStarred(starred, for: ids)
     }
 
-    /// Zeigt die Änderung sofort; die neu gerechnete Liste folgt einen Augenblick später.
+    /// Shows the change at once; the recomputed list follows a moment later.
     private func patch(_ ids: [String], _ change: (inout TrackRow) -> Void) {
         let ids = Set(ids)
         for index in arranged.rows.indices where ids.contains(arranged.rows[index].id) {
@@ -178,7 +178,7 @@ struct TrackListView: View {
         arranged.generation += 1
     }
 
-    // MARK: - Statuszeile
+    // MARK: - Status line
 
     private func updateSelectionTotals() {
         guard selection.count > 1 else {
@@ -197,8 +197,9 @@ struct TrackListView: View {
     private var status: String {
         guard arranged.isReady else { return "" }
         if let selectionTotals {
+            let count = selectionTotals.count.formatted()
             let total = arranged.rows.count.formatted()
-            return "\(selectionTotals.count.formatted()) von \(total) Titeln ausgewählt, "
+            return String(localized: "\(count) of \(total) songs selected") + ", "
                 + Formats.totalDuration(seconds: selectionTotals.duration) + ", " + Formats.size(bytes: selectionTotals.size)
         }
         return Formats.summary(tracks: arranged.rows.count, seconds: arranged.duration, bytes: arranged.size)

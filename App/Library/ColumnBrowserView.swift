@@ -2,12 +2,12 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Der Spaltenbrowser über der Titelliste: Genre, Interpret, Album. Jede Spalte schränkt die rechts davon ein.
+/// The column browser above the song list: genre, artist, album. Each column narrows the ones to its right.
 struct ColumnBrowserView: View {
     let browser: ColumnBrowser
     @Binding var selection: BrowserSelection
 
-    /// Eine Zeile einer Spalte: „Alle“ oder ein bestimmter Eintrag.
+    /// A row of a column: “All” or a specific entry.
     private enum Pick: Hashable {
         case all
         case value(String)
@@ -25,26 +25,40 @@ struct ColumnBrowserView: View {
 
         HStack(spacing: 0) {
             column(
-                "Genres",
-                all: "Alle (\(Formats.count(browser.genres.count, one: "Genre", many: "Genres")))",
+                String(localized: "Genres"),
+                all: Self.allGenres(browser.genres.count),
                 items: browser.genres.map { (id: $0, label: $0) },
                 pick: Binding(get: { Pick(selection.genre) }, set: { select(genre: $0.value) })
             )
             Divider()
             column(
-                "Interpreten",
-                all: "Alle (\(Formats.count(artists.count, one: "Interpret", many: "Interpreten")))",
-                items: artists.map { (id: $0.id, label: $0.name.isEmpty ? "Unbekannter Interpret" : $0.name) },
+                String(localized: "Artists"),
+                all: Self.allArtists(artists.count),
+                items: artists.map { (id: $0.id, label: $0.name.isEmpty ? String(localized: "Unknown Artist") : $0.name) },
                 pick: Binding(get: { Pick(selection.artistKey) }, set: { select(artistKey: $0.value) })
             )
             Divider()
             column(
-                "Alben",
-                all: "Alle (\(Formats.count(albums.count, one: "Album", many: "Alben")))",
-                items: albums.map { (id: $0.id, label: $0.name.isEmpty ? "Unbekanntes Album" : $0.name) },
+                String(localized: "Albums"),
+                all: Self.allAlbums(albums.count),
+                items: albums.map { (id: $0.id, label: $0.name.isEmpty ? String(localized: "Unknown Album") : $0.name) },
                 pick: Binding(get: { Pick(selection.albumID) }, set: { selection.albumID = $0.value })
             )
         }
+    }
+
+    // The “All” row of each column, with the number of entries.
+
+    private static func allGenres(_ count: Int) -> String {
+        count == 1 ? String(localized: "All (1 Genre)") : String(localized: "All (\(count.formatted()) Genres)")
+    }
+
+    private static func allArtists(_ count: Int) -> String {
+        count == 1 ? String(localized: "All (1 Artist)") : String(localized: "All (\(count.formatted()) Artists)")
+    }
+
+    private static func allAlbums(_ count: Int) -> String {
+        count == 1 ? String(localized: "All (1 Album)") : String(localized: "All (\(count.formatted()) Albums)")
     }
 
     private func column(
@@ -61,7 +75,7 @@ struct ColumnBrowserView: View {
                 .padding(.vertical, 4)
                 .background(.bar)
             Divider()
-            // Ohne Auswahl (Klick ins Leere) gilt wieder „Alle“.
+            // Without a selection (a click into empty space) “All” applies again.
             List(selection: Binding<Pick?>(get: { pick.wrappedValue }, set: { pick.wrappedValue = $0 ?? .all })) {
                 Group {
                     Text(all)
@@ -81,7 +95,7 @@ struct ColumnBrowserView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // Eine neue Auswahl links behält rechts nur, was dazu noch passt.
+    // A new selection on the left keeps only what still matches on the right.
 
     private func select(genre: String?) {
         var next = selection

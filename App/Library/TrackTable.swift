@@ -3,12 +3,12 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-// Die Tabelle der Titelliste ist eine AppKit-Tabelle (NSTableView) in einer SwiftUI-Hülle.
-// Gemessen mit 50.000 Titeln: Die SwiftUI-Tabelle blockiert die Oberfläche beim Umsortieren
-// 1 bis 2,5 Sekunden, weil sie alte und neue Zeilen vergleicht. NSTableView fragt nur die
-// sichtbaren Zeilen ab und bleibt bei jeder Größe sofort bedienbar.
+// The song list table is an AppKit table (NSTableView) in a SwiftUI wrapper.
+// Measured with 50,000 songs: the SwiftUI table blocks the interface for 1 to 2.5 seconds
+// when re-sorting, because it diffs old and new rows. NSTableView only asks for the
+// visible rows and stays responsive at any size.
 
-/// Eine Spalte der Titelliste.
+/// A column of the song list.
 struct TrackColumn {
     enum Kind {
         case text
@@ -56,7 +56,7 @@ struct TrackColumn {
         case .playCount: row.playCount > 0 ? row.playCount.formatted() : ""
         case .dateAdded: Formats.date(row.dateAdded)
         case .lastPlayed: Formats.date(row.lastPlayed)
-        case .bitRate: row.bitRate > 0 ? "\(row.bitRate) kbit/s" : ""
+        case .bitRate: row.bitRate > 0 ? String(localized: "\(row.bitRate) kbps") : ""
         case .format: row.suffix.uppercased()
         case .size: Formats.size(bytes: row.size)
         case .rating, .favorite: ""
@@ -64,74 +64,74 @@ struct TrackColumn {
     }
 }
 
-/// Der laufende Titel, für das Lautsprecher-Symbol in der Liste.
+/// The current song, for the speaker icon in the list.
 struct NowPlayingMark: Equatable {
     var id: TrackRow.ID
     var isPlaying: Bool
 }
 
 struct TrackTable: NSViewRepresentable {
-    /// Was die Liste abspielen kann.
+    /// What the list can play.
     struct Actions {
-        /// Doppelklick oder Eingabetaste: die Liste ab dieser Zeile.
+        /// Double-click or Return: the list from this row on.
         var play: (_ row: Int) -> Void
-        /// Nur diese Titel.
+        /// Only these songs.
         var playOnly: ([TrackRow.ID]) -> Void
         var playNext: ([TrackRow.ID]) -> Void
         var enqueue: ([TrackRow.ID]) -> Void
-        /// Leertaste.
+        /// Space bar.
         var togglePlayPause: () -> Void
     }
 
-    /// Was die Tabelle zusätzlich kann, wenn sie eine Wiedergabeliste zeigt.
+    /// What the table can also do when it shows a playlist.
     struct PlaylistEditing {
-        /// Eindeutiger Schlüssel je Zeile: Derselbe Titel kann in einer Liste mehrfach vorkommen.
+        /// Unique key per row: the same song can appear more than once in a playlist.
         var keys: [String]
-        /// Nummer in der Liste, je Zeile.
+        /// Position in the playlist, per row.
         var numbers: [Int]
-        /// Intelligente und fremde Listen lassen sich nicht ändern.
+        /// Smart playlists and other people's playlists cannot be changed.
         var canEdit: Bool
-        /// Umsortieren geht nur in der Reihenfolge der Liste und ohne Suche.
+        /// Reordering only works in playlist order and without a search.
         var canReorder: Bool
-        /// Zeilen vor die Zielzeile ziehen (Zielzeile = Zeilenzahl: ans Ende).
+        /// Moves rows before the target row (target row = row count: to the end).
         var move: (IndexSet, Int) -> Void
         var remove: (IndexSet) -> Void
     }
 
-    /// Albumliste wie in iTunes 9: links neben den Titeln eines Albums steht dessen Cover.
+    /// Album list as in iTunes 9: an album's cover stands to the left of its songs.
     struct Artwork {
         let covers: CoverArtCache
 
         static let column = NSUserInterfaceItemIdentifier("artwork")
-        /// Luft um das Cover: seitlich und oben wie unten.
+        /// Space around the cover: at the sides, and at the top and bottom.
         static let sidePadding: CGFloat = 15
         static let topPadding: CGFloat = 9
 
         static func columnWidth(cover: CGFloat) -> CGFloat { cover + 2 * sidePadding }
 
-        /// Kürzere Alben bekommen Leerzeilen, damit das Cover Platz hat.
+        /// Shorter albums get empty rows so the cover has room.
         static func minimumRows(cover: CGFloat, rowHeight: CGFloat) -> Int {
             Int(((cover + 2 * topPadding) / rowHeight).rounded(.up))
         }
-        /// Nur bei diesen Sortierungen stehen die Titel eines Albums beisammen.
+        /// Only these sort orders keep an album's songs together.
         static let groupingFields: Set<TrackSortField> = [.album, .albumArtist, .artist, .year]
     }
 
     static let positionColumn = NSUserInterfaceItemIdentifier("position")
 
     let rows: [TrackRow]
-    /// Ändert sich mit jeder Änderung an `rows`; erspart den Vergleich der Listen.
+    /// Changes with every change to `rows`; saves comparing the lists.
     let generation: Int
-    /// Ändert sich, wenn Filter oder Sortierung gewechselt haben: Dann springt die Liste zur Auswahl oder nach oben.
+    /// Changes when the filter or sort order changed: the list then jumps to the selection or to the top.
     let layout: Int
-    /// Schlüssel der ausgewählten Zeilen: die IDs der Titel, in Wiedergabelisten `PlaylistEditing.keys`.
+    /// Keys of the selected rows: the song IDs, in playlists `PlaylistEditing.keys`.
     @Binding var selection: Set<String>
-    /// `nil` ist die Reihenfolge der Wiedergabeliste.
+    /// `nil` is the playlist order.
     @Binding var sort: TrackSort?
     let content: LibraryContent
     let playlists: PlaylistsModel
     let onReveal: (BrowserSelection) -> Void
-    /// Klick auf die Sterne einer Zeile: neue Bewertung und die ID der Zeile.
+    /// Click on a row's stars: the new rating and the row's ID.
     let onRate: (Int, TrackRow.ID) -> Void
     let onStar: (Bool, TrackRow.ID) -> Void
     let nowPlaying: NowPlayingMark?
@@ -139,7 +139,7 @@ struct TrackTable: NSViewRepresentable {
     var playlist: PlaylistEditing?
     var artwork: Artwork?
 
-    // Darstellungsoptionen, für alle Titellisten gemeinsam.
+    // View options, shared by all song lists.
     @AppStorage(SettingsKey.trackRowDensity, store: AppProfile.defaults) private var density = RowDensity.standard
     @AppStorage(SettingsKey.trackTextSize, store: AppProfile.defaults) private var textSize = RowTextSize.standard
     @AppStorage(SettingsKey.trackRowStripes, store: AppProfile.defaults) private var stripes = true
@@ -161,7 +161,7 @@ struct TrackTable: NSViewRepresentable {
         table.allowsColumnResizing = true
         table.allowsTypeSelect = true
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-        table.setAccessibilityLabel("Titel")
+        table.setAccessibilityLabel(String(localized: "Songs"))
 
         if let artwork {
             let column = NSTableColumn(identifier: Artwork.column)
@@ -179,7 +179,7 @@ struct TrackTable: NSViewRepresentable {
             column.minWidth = 28
             column.maxWidth = 64
             column.sortDescriptorPrototype = NSSortDescriptor(key: Self.positionColumn.rawValue, ascending: true)
-            column.headerToolTip = "Reihenfolge der Wiedergabeliste"
+            column.headerToolTip = String(localized: "Playlist Order")
             table.addTableColumn(column)
         }
         for spec in TrackColumn.all {
@@ -193,7 +193,7 @@ struct TrackTable: NSViewRepresentable {
             column.headerCell.alignment = spec.kind == .number ? .right : .left
             table.addTableColumn(column)
         }
-        // Breite, Reihenfolge und Sichtbarkeit der Spalten merkt sich die Tabelle selbst, je Profil getrennt.
+        // The table remembers the width, order and visibility of its columns itself, separately per profile.
         let autosave = artwork != nil ? "AlbumList" : playlist == nil ? "TrackList" : "PlaylistTracks"
         table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
         table.autosaveTableColumns = true
@@ -205,7 +205,7 @@ struct TrackTable: NSViewRepresentable {
         table.spaceHandler = { [weak coordinator] in coordinator?.togglePlayPause() }
         table.deleteHandler = { [weak coordinator] in coordinator?.removeSelection() }
         table.canDelete = { [weak coordinator] in coordinator?.canRemove ?? false }
-        // Titel lassen sich auf eine Wiedergabeliste in der Seitenleiste ziehen, in einer Liste auch umsortieren.
+        // Songs can be dragged onto a playlist in the sidebar, and reordered within a playlist.
         table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
         table.setDraggingSourceOperationMask([], forLocal: false)
         if playlist != nil {
@@ -253,24 +253,24 @@ struct TrackTable: NSViewRepresentable {
         private var rows: [TrackRow] = []
         private var keys: [String]?
         private var numbers: [Int] = []
-        /// Zeilen, die gerade aus dieser Tabelle gezogen werden.
+        /// Rows currently being dragged out of this table.
         private var draggedRows = IndexSet()
         private var generation = -1
         private var layout = -1
         private var mark: NowPlayingMark?
-        /// Die Tabelle wird gerade von hier aus geändert; ihre Rückmeldungen sind dann kein Wunsch des Nutzers.
+        /// The table is being changed from here; its callbacks are then not a request from the user.
         private var isUpdating = false
         weak var table: TrackTableView?
         weak var headerMenu: NSMenu?
 
-        /// Albumliste: je Tabellenzeile der Index des Titels in `rows`, `-1` für eine Leerzeile. `nil` ohne Gruppen.
+        /// Album list: per table row the index of the song in `rows`, `-1` for an empty row. `nil` without groups.
         private var display: [Int]?
-        /// Albumliste: je Titel seine Tabellenzeile.
+        /// Album list: per song its table row.
         private var tableRows: [Int] = []
         private var groupStarts = Set<Int>()
         fileprivate var overlay: ArtworkOverlay?
 
-        /// Die Darstellungsoptionen, wie sie die Tabelle gerade zeigt.
+        /// The view options as the table currently shows them.
         private var appearance = TrackListAppearance()
         private var playingFont = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         private var textFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
@@ -282,7 +282,7 @@ struct TrackTable: NSViewRepresentable {
             self.parent = parent
         }
 
-        // MARK: - Abgleich mit SwiftUI
+        // MARK: - Syncing with SwiftUI
 
         func update(_ parent: TrackTable) {
             self.parent = parent
@@ -290,7 +290,7 @@ struct TrackTable: NSViewRepresentable {
             isUpdating = true
             defer { isUpdating = false }
 
-            // Neue Darstellungsoptionen: Der oberste sichtbare Titel bleibt dabei an seinem Platz.
+            // New view options: the topmost visible song stays in place.
             let appearanceChanged = appearance != parent.appearance
             let anchor = appearanceChanged ? scrollAnchor(in: table) : nil
             if appearanceChanged { apply(parent.appearance, to: table) }
@@ -303,8 +303,8 @@ struct TrackTable: NSViewRepresentable {
 
             if generation != parent.generation || appearanceChanged {
                 if generation == -1 {
-                    // Gemerkte Spaltenbreiten stammen oft aus einem anders breiten Fenster: einmal einpassen,
-                    // sobald die Tabelle ihre Größe hat. Danach hält sie die Spalten selbst passend.
+                    // Saved column widths often come from a window of a different width: fit once
+                    // the table has its size. After that it keeps the columns fitting itself.
                     DispatchQueue.main.async { [weak table] in table?.fitColumns() }
                 }
                 let layoutChanged = layout != parent.layout
@@ -332,7 +332,7 @@ struct TrackTable: NSViewRepresentable {
             }
         }
 
-        /// Stellt Zeilenhöhe, Schrift, Streifen, Linien und die Breite der Cover-Spalte ein.
+        /// Sets row height, font, stripes, lines and the width of the artwork column.
         func apply(_ new: TrackListAppearance, to table: NSTableView) {
             appearance = new
             textFont = NSFont.systemFont(ofSize: new.fontSize)
@@ -343,7 +343,7 @@ struct TrackTable: NSViewRepresentable {
                 table.usesAlternatingRowBackgroundColors = new.stripes
                 table.gridStyleMask = new.lines ? .solidHorizontalGridLineMask : []
             } else if let column = table.tableColumn(withIdentifier: Artwork.column) {
-                // In der Albumliste zeichnen die Zeilen Streifen und Linien selbst, erst hinter dem Cover.
+                // In the album list the rows draw stripes and lines themselves, starting behind the cover.
                 let width = Artwork.columnWidth(cover: new.coverSize)
                 if column.width != width || column.minWidth != width {
                     column.minWidth = 10
@@ -355,7 +355,7 @@ struct TrackTable: NSViewRepresentable {
             }
         }
 
-        /// Der oberste sichtbare Titel und sein Abstand zum oberen Rand.
+        /// The topmost visible song and its distance from the top edge.
         private func scrollAnchor(in table: NSTableView) -> (track: Int, offset: CGFloat)? {
             let visible = table.visibleRect
             let range = table.rows(in: visible)
@@ -374,14 +374,14 @@ struct TrackTable: NSViewRepresentable {
             table.scroll(NSPoint(x: table.visibleRect.minX, y: rect.minY - anchor.offset))
         }
 
-        /// Zeichnet die Titelzelle dieser Titel neu, wenn sich das Lautsprecher-Symbol ändert.
+        /// Redraws the title cell of these songs when the speaker icon changes.
         private func reloadTitles(of ids: [String?]) {
             guard let table else { return }
             let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier(TrackSortField.title.rawValue))
             guard column >= 0 else { return }
             let changed = Set(ids.compactMap { $0 })
             guard !changed.isEmpty else { return }
-            // In einer Wiedergabeliste kann der Titel mehrfach stehen.
+            // In a playlist the song can appear more than once.
             var indexes = IndexSet()
             for (index, row) in rows.enumerated() where changed.contains(row.id) {
                 indexes.insert(tableRow(ofTrack: index))
@@ -391,11 +391,11 @@ struct TrackTable: NSViewRepresentable {
             }
         }
 
-        // MARK: - Albumliste
+        // MARK: - Album list
 
         private var rowCount: Int { display?.count ?? rows.count }
 
-        /// Der Titel in dieser Tabellenzeile; `nil` für Leerzeilen der Albumliste.
+        /// The song in this table row; `nil` for empty rows of the album list.
         private func track(at row: Int) -> Int? {
             if let display {
                 return row >= 0 && row < display.count && display[row] >= 0 ? display[row] : nil
@@ -411,7 +411,7 @@ struct TrackTable: NSViewRepresentable {
             indexes.compactMap { track(at: $0) }
         }
 
-        /// Fasst aufeinanderfolgende Titel desselben Albums zusammen und füllt kurze Alben mit Leerzeilen auf.
+        /// Groups consecutive songs of the same album and pads short albums with empty rows.
         private func rebuildGroups() -> [AlbumGroup] {
             guard parent.artwork != nil, let field = parent.sort?.field, Artwork.groupingFields.contains(field), !rows.isEmpty else {
                 display = nil
@@ -444,8 +444,8 @@ struct TrackTable: NSViewRepresentable {
             return groups
         }
 
-        /// Ändert sich die Breite des Ausschnitts oder der Tabelle, etwa weil die senkrechte Bildlaufleiste
-        /// dazukommt, nimmt die Tabelle einen Rest-Überstand wieder heraus.
+        /// When the width of the clip view or the table changes, for example because the vertical scroller
+        /// appears, the table takes out a leftover overflow again.
         @objc private func trimColumns() {
             table?.trimOverflow()
         }
@@ -480,13 +480,13 @@ struct TrackTable: NSViewRepresentable {
             return view
         }
 
-        /// Die Cover-Spalte bleibt vorn.
+        /// The artwork column stays in front.
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
             guard parent.artwork != nil else { return true }
             return columnIndex != 0 && newColumnIndex != 0
         }
 
-        /// Leerzeilen lassen sich nicht auswählen; die Pfeiltasten springen über sie hinweg.
+        /// Empty rows cannot be selected; the arrow keys skip over them.
         func tableView(_ tableView: NSTableView, selectionIndexesForProposedSelection proposed: IndexSet) -> IndexSet {
             guard let display else { return proposed }
             if proposed.count == 1, let row = proposed.first, track(at: row) == nil {
@@ -498,9 +498,9 @@ struct TrackTable: NSViewRepresentable {
             return proposed.filteredIndexSet { self.track(at: $0) != nil }
         }
 
-        // MARK: - Abspielen
+        // MARK: - Playback
 
-        /// - Parameter row: Zeile der Tabelle.
+        /// - Parameter row: Row of the table.
         func play(row: Int) {
             guard let index = track(at: row) else { return }
             parent.actions.play(index)
@@ -515,7 +515,7 @@ struct TrackTable: NSViewRepresentable {
             play(row: table.clickedRow)
         }
 
-        /// Der Schlüssel eines Titels (Index in `rows`) für die Auswahl.
+        /// The key of a song (index in `rows`) for the selection.
         private func key(_ index: Int) -> String {
             keys?[index] ?? rows[index].id
         }
@@ -524,7 +524,7 @@ struct TrackTable: NSViewRepresentable {
             Set(tracks(in: table.selectedRowIndexes).map { key($0) })
         }
 
-        /// Überträgt die Auswahl (IDs) auf die Zeilen der Tabelle. Was nicht mehr in der Liste steht, fällt aus der Auswahl.
+        /// Applies the selection (IDs) to the table rows. Anything no longer in the list drops out of the selection.
         private func select(_ ids: Set<String>, in table: NSTableView, scroll: Bool) {
             var indexes = IndexSet()
             if !ids.isEmpty {
@@ -540,7 +540,7 @@ struct TrackTable: NSViewRepresentable {
             }
             if indexes.count != ids.count {
                 let visible = Set(tracks(in: indexes).map { key($0) })
-                // Nicht mitten in der Aktualisierung der Ansicht.
+                // Not in the middle of the view update.
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.parent.selection == ids else { return }
                     self.parent.selection = visible
@@ -548,12 +548,12 @@ struct TrackTable: NSViewRepresentable {
             }
         }
 
-        // MARK: - Zeilen
+        // MARK: - Rows
 
         func numberOfRows(in tableView: NSTableView) -> Int { rowCount }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-            // Leerzeilen und die Cover-Spalte bleiben leer; die Cover schweben darüber.
+            // Empty rows and the artwork column stay empty; the covers float above them.
             guard let tableColumn, let index = track(at: row), tableColumn.identifier != Artwork.column else { return nil }
             if tableColumn.identifier == TrackTable.positionColumn {
                 let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
@@ -582,12 +582,12 @@ struct TrackTable: NSViewRepresentable {
                 let isNumber = Self.kinds[field] == .number
                 cell.label.stringValue = TrackColumn.text(field, item)
                 cell.label.alignment = isNumber ? .right : .left
-                // Der Titel führt, die übrigen Spalten treten zurück; der laufende Titel trägt die App-Farbe.
+                // The title leads, the other columns recede; the current song carries the app's accent color.
                 if field == .title, let mark, mark.id == item.id {
                     cell.label.font = playingFont
                     cell.textColor = Self.accent
                     cell.setIcon(
-                        mark.isPlaying ? "speaker.wave.2.fill" : "speaker.fill", label: mark.isPlaying ? "Läuft gerade" : "Angehalten",
+                        mark.isPlaying ? "speaker.wave.2.fill" : "speaker.fill", label: mark.isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"),
                         animated: mark.isPlaying
                     )
                 } else {
@@ -601,7 +601,7 @@ struct TrackTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
             guard let index = track(at: row) else { return nil }
-            // Tippen springt in der sortierten Spalte, wenn sie Text enthält, sonst zum Titel.
+            // Typing jumps within the sorted column if it holds text, otherwise by title.
             switch parent.sort?.field {
             case .artist: return rows[index].artist
             case .album: return rows[index].album
@@ -611,7 +611,7 @@ struct TrackTable: NSViewRepresentable {
             }
         }
 
-        // MARK: - Rückmeldungen der Tabelle
+        // MARK: - Table callbacks
 
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !isUpdating, let table else { return }
@@ -630,7 +630,7 @@ struct TrackTable: NSViewRepresentable {
             }
         }
 
-        // MARK: - Ziehen und Entfernen
+        // MARK: - Dragging and removing
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
             guard let index = track(at: row) else { return nil }
@@ -652,7 +652,7 @@ struct TrackTable: NSViewRepresentable {
             endedAt screenPoint: NSPoint, operation: NSDragOperation
         ) {
             draggedRows = IndexSet()
-            // Das Ziel hat die Titel beim Ablegen schon gelesen.
+            // The destination already read the songs on drop.
             DispatchQueue.main.async { [playlists = parent.playlists] in playlists.draggedTrackIDs = [] }
         }
 
@@ -682,7 +682,7 @@ struct TrackTable: NSViewRepresentable {
             return playlist.canEdit && !table.selectedRowIndexes.isEmpty
         }
 
-        /// Entf-Taste und „Bearbeiten > Löschen“: nimmt die Auswahl aus der Wiedergabeliste.
+        /// Delete key and Edit > Delete: removes the selection from the playlist.
         func removeSelection() {
             guard canRemove, let table else { return }
             parent.playlist?.remove(IndexSet(tracks(in: table.selectedRowIndexes)))
@@ -700,7 +700,7 @@ struct TrackTable: NSViewRepresentable {
             rows.map { "\($0.artist) – \($0.title)" }.joined(separator: "\n")
         }
 
-        // MARK: - Menüs
+        // MARK: - Menus
 
         func menuNeedsUpdate(_ menu: NSMenu) {
             if menu === headerMenu {
@@ -714,7 +714,7 @@ struct TrackTable: NSViewRepresentable {
 
             menu.removeAllItems()
             guard let table else { return }
-            // Rechtsklick auf eine nicht ausgewählte Zeile meint nur diese, sonst die ganze Auswahl.
+            // A right-click on an unselected row means only that row, otherwise the whole selection.
             var indexes = table.selectedRowIndexes
             if table.clickedRow >= 0, !indexes.contains(table.clickedRow) {
                 indexes = IndexSet(integer: table.clickedRow)
@@ -729,23 +729,23 @@ struct TrackTable: NSViewRepresentable {
             let playlists = parent.playlists
             let targetRows = IndexSet(targetIndexes)
 
-            // Ein einzelner Titel startet die Liste ab dort, wie ein Doppelklick; mehrere spielen nur sich selbst.
+            // A single song starts the list from there, like a double-click; several songs play only themselves.
             if targets.count == 1, let row = targetIndexes.first {
-                menu.addItem(ActionMenuItem("Wiedergeben") { actions.play(row) })
+                menu.addItem(ActionMenuItem(String(localized: "Play")) { actions.play(row) })
             } else {
-                menu.addItem(ActionMenuItem("Wiedergeben") { actions.playOnly(ids) })
+                menu.addItem(ActionMenuItem(String(localized: "Play")) { actions.playOnly(ids) })
             }
-            menu.addItem(ActionMenuItem("Als Nächstes spielen") { actions.playNext(ids) })
-            menu.addItem(ActionMenuItem("Zur Warteschlange hinzufügen") { actions.enqueue(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Play Next")) { actions.playNext(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Add to Up Next")) { actions.enqueue(ids) })
 
             let addMenu = NSMenu()
-            addMenu.addItem(ActionMenuItem("Neue Wiedergabeliste") { playlists.create(trackIDs: ids) })
+            addMenu.addItem(ActionMenuItem(String(localized: "New Playlist")) { playlists.create(trackIDs: ids) })
             let editable = playlists.editable
             if !editable.isEmpty { addMenu.addItem(.separator()) }
             for list in editable {
                 addMenu.addItem(ActionMenuItem(list.name) { playlists.add(ids, to: list.id) })
             }
-            let addItem = NSMenuItem(title: "Zur Wiedergabeliste hinzufügen", action: nil, keyEquivalent: "")
+            let addItem = NSMenuItem(title: String(localized: "Add to Playlist"), action: nil, keyEquivalent: "")
             addItem.submenu = addMenu
             menu.addItem(addItem)
             menu.addItem(.separator())
@@ -753,38 +753,38 @@ struct TrackTable: NSViewRepresentable {
             let commonRating = Set(targets.map(\.rating)).count == 1 ? targets[0].rating : nil
             let ratingMenu = NSMenu()
             for value in stride(from: 5, through: 0, by: -1) {
-                let item = ActionMenuItem(value == 0 ? "Keine" : String(repeating: "★", count: value)) {
+                let item = ActionMenuItem(value == 0 ? String(localized: "None") : String(repeating: "★", count: value)) {
                     content.setRating(value, for: ids)
                 }
                 item.state = commonRating == value ? .on : .off
                 ratingMenu.addItem(item)
             }
-            let ratingItem = NSMenuItem(title: "Bewertung", action: nil, keyEquivalent: "")
+            let ratingItem = NSMenuItem(title: String(localized: "Rating"), action: nil, keyEquivalent: "")
             ratingItem.submenu = ratingMenu
             menu.addItem(ratingItem)
 
             let allStarred = targets.allSatisfy(\.isStarred)
-            menu.addItem(ActionMenuItem(allStarred ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen") {
+            menu.addItem(ActionMenuItem(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
                 content.setStarred(!allStarred, for: ids)
             })
 
             if targets.count == 1, let row = targets.first {
                 menu.addItem(.separator())
-                let album = ActionMenuItem("Album anzeigen") {
+                let album = ActionMenuItem(String(localized: "Show Album")) {
                     reveal(BrowserSelection(artistKey: row.albumArtistKey, albumID: row.albumID))
                 }
                 album.isEnabled = row.albumID != nil
                 menu.addItem(album)
-                menu.addItem(ActionMenuItem("Interpret anzeigen") {
+                menu.addItem(ActionMenuItem(String(localized: "Show Artist")) {
                     reveal(BrowserSelection(artistKey: row.albumArtistKey))
                 })
             }
 
             menu.addItem(.separator())
             if let playlist = parent.playlist, playlist.canEdit {
-                menu.addItem(ActionMenuItem("Aus Wiedergabeliste entfernen") { playlist.remove(targetRows) })
+                menu.addItem(ActionMenuItem(String(localized: "Remove from Playlist")) { playlist.remove(targetRows) })
             }
-            menu.addItem(ActionMenuItem("Kopieren") {
+            menu.addItem(ActionMenuItem(String(localized: "Copy")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(Self.clipboardText(targets), forType: .string)
             })
@@ -792,19 +792,19 @@ struct TrackTable: NSViewRepresentable {
     }
 }
 
-// MARK: - Tabelle und Zellen
+// MARK: - Table and cells
 
 final class TrackTableView: NSTableView {
     private var isTrimming = false
 
-    /// Passt die Spalten in den sichtbaren Ausschnitt ein.
+    /// Fits the columns into the visible area.
     func fitColumns() {
         sizeToFit()
         trimOverflow()
     }
 
-    /// Beim Verteilen der Breite bleibt je nach Fensterbreite ein halber Punkt übrig. Der reicht, damit unten
-    /// eine Bildlaufleiste erscheint, obwohl alle Spalten Platz haben. Den Rest gibt die breiteste Spalte ab.
+    /// Distributing the width can leave half a point over, depending on the window width. That is enough for a
+    /// horizontal scroller to appear although all columns fit. The widest column gives up the rest.
     func trimOverflow() {
         guard !isTrimming, let clip = enclosingScrollView?.contentView else { return }
         let overflow = frame.width - clip.bounds.width
@@ -817,14 +817,14 @@ final class TrackTableView: NSTableView {
     }
 
     var copyHandler: (() -> Void)?
-    /// Eingabetaste auf einer ausgewählten Zeile.
+    /// Return on a selected row.
     var playHandler: ((Int) -> Void)?
     var spaceHandler: (() -> Void)?
-    /// Entf-Taste und „Bearbeiten > Löschen“.
+    /// Delete key and Edit > Delete.
     var deleteHandler: (() -> Void)?
     var canDelete: (() -> Bool)?
 
-    /// Die „Darstellungsoptionen“ gelten der Titelliste, die gerade zu sehen ist.
+    /// View Options apply to the song list currently on screen.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window != nil {
@@ -841,7 +841,7 @@ final class TrackTableView: NSTableView {
                 playHandler?(selectedRow)
                 return
             case 49:
-                // Die Leertaste gehört der Wiedergabe, nicht der Suche durch Tippen.
+                // The space bar belongs to playback, not to type-to-select.
                 spaceHandler?()
                 return
             case 51 where canDelete?() == true, 117 where canDelete?() == true:
@@ -872,7 +872,7 @@ final class TrackTableView: NSTableView {
         return super.validateUserInterfaceItem(item)
     }
 
-    /// Sterne und Herz reagieren schon auf den ersten Klick, auch in einer nicht ausgewählten Zeile.
+    /// Stars and heart respond to the first click, even in an unselected row.
     override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool {
         if responder is RatingControl || responder is FavoriteControl {
             return true
@@ -881,9 +881,9 @@ final class TrackTableView: NSTableView {
     }
 }
 
-/// Ziel eines Menüeintrags, das beim Auswählen einen Block ausführt.
+/// Target of a menu item that runs a closure when chosen.
 final class MenuAction: NSObject {
-    /// Frei verwendbares Kennzeichen, hier die Spalte im Menü des Tabellenkopfs.
+    /// Free-form tag, here the column in the table header menu.
     let key: String?
     private let handler: () -> Void
 
@@ -897,12 +897,12 @@ final class MenuAction: NSObject {
     }
 }
 
-/// Menüeintrag, der beim Auswählen einen Block ausführt.
+/// Menu item that runs a closure when chosen.
 func ActionMenuItem(_ title: String, key: String? = nil, handler: @escaping () -> Void) -> NSMenuItem {
     let action = MenuAction(key: key, handler: handler)
     let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
     item.target = action
-    // `target` hält sein Ziel nicht fest, `representedObject` schon.
+    // `target` does not retain its target, `representedObject` does.
     item.representedObject = action
     return item
 }
@@ -910,7 +910,7 @@ func ActionMenuItem(_ title: String, key: String? = nil, handler: @escaping () -
 private final class TextCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("text")
     let label = NSTextField(labelWithString: "")
-    /// Lautsprecher vor dem Titel, der gerade läuft; sonst ohne Breite.
+    /// Speaker in front of the song that is playing; otherwise zero width.
     private let icon = NSImageView()
     private let iconWidth: NSLayoutConstraint
     private let iconGap: NSLayoutConstraint
@@ -929,7 +929,7 @@ private final class TextCell: NSTableCellView {
         icon.isHidden = true
         addSubview(icon)
         addSubview(label)
-        // Als `textField` folgt die Schrift der Auswahlfarbe der Zeile von selbst.
+        // As `textField`, the text follows the row's selection color by itself.
         textField = label
         NSLayoutConstraint.activate([
             icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
@@ -941,12 +941,12 @@ private final class TextCell: NSTableCellView {
         ])
     }
 
-    /// Farbe der Schrift außerhalb einer hervorgehobenen Auswahl; dort ist sie immer weiß.
+    /// Text color outside an emphasized selection; inside one it is always white.
     var textColor: NSColor = .labelColor {
         didSet { applyColors() }
     }
 
-    /// - Parameter animated: Die Schallwellen laufen, solange der Titel spielt.
+    /// - Parameter animated: The sound waves move while the song plays.
     func setIcon(_ symbol: String?, label description: String?, animated: Bool = false) {
         icon.removeAllSymbolEffects(animated: false)
         icon.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: description) }
@@ -972,7 +972,7 @@ private final class TextCell: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 }
 
@@ -995,7 +995,7 @@ private final class RatingCell: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override var backgroundStyle: NSView.BackgroundStyle {
@@ -1022,7 +1022,7 @@ private final class FavoriteCell: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override var backgroundStyle: NSView.BackgroundStyle {
@@ -1030,7 +1030,7 @@ private final class FavoriteCell: NSTableCellView {
     }
 }
 
-/// Zeichnet ein SF-Symbol in einer Farbe, mittig im Rechteck.
+/// Draws an SF Symbol in one color, centered in the rectangle.
 private func drawSymbol(_ name: String, pointSize: CGFloat, color: NSColor, in rect: NSRect) {
     let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
@@ -1041,8 +1041,8 @@ private func drawSymbol(_ name: String, pointSize: CGFloat, color: NSColor, in r
     ))
 }
 
-/// Fünf Sterne wie in der Titelliste von iTunes: klicken oder ziehen bewertet, ein Klick auf die aktuelle
-/// Bewertung oder Ziehen nach links hinaus entfernt sie.
+/// Five stars as in the iTunes song list: clicking or dragging rates, a click on the current rating
+/// or dragging out to the left removes it.
 final class RatingControl: NSControl {
     static let starWidth: CGFloat = 14
 
@@ -1057,7 +1057,7 @@ final class RatingControl: NSControl {
     private var isHovering = false {
         didSet { if isHovering != oldValue { needsDisplay = true } }
     }
-    /// Bewertung unter dem Mauszeiger, solange die Taste gedrückt ist.
+    /// Rating under the pointer while the mouse button is down.
     private var pending: Int? {
         didSet { if pending != oldValue { needsDisplay = true } }
     }
@@ -1067,13 +1067,13 @@ final class RatingControl: NSControl {
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
-        setAccessibilityLabel("Bewertung")
-        toolTip = "Bewerten"
+        setAccessibilityLabel(String(localized: "Rating"))
+        toolTip = String(localized: "Rate")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override var isFlipped: Bool { true }
@@ -1086,7 +1086,7 @@ final class RatingControl: NSControl {
             if value <= shown {
                 drawSymbol("star.fill", pointSize: 10, color: color, in: rect)
             } else if isHovering || pending != nil {
-                // Leere Plätze erscheinen erst unter dem Mauszeiger, sonst bliebe die Spalte unruhig.
+                // Empty slots only appear under the pointer; otherwise the column would look busy.
                 color.withAlphaComponent(0.35).setFill()
                 NSBezierPath(ovalIn: NSRect(x: rect.midX - 1.5, y: rect.midY - 1.5, width: 3, height: 3)).fill()
             }
@@ -1132,17 +1132,17 @@ final class RatingControl: NSControl {
     override func mouseEntered(with event: NSEvent) { isHovering = true }
     override func mouseExited(with event: NSEvent) { isHovering = false }
 
-    // Zellen werden wiederverwendet: Der Zustand unter dem Mauszeiger gehört zur alten Zeile.
+    // Cells are reused: the hover state belongs to the old row.
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
         isHovering = false
         pending = nil
     }
 
-    // MARK: Bedienungshilfen
+    // MARK: Accessibility
 
     override func accessibilityValue() -> Any? {
-        rating == 0 ? "Keine" : "\(rating) von 5 Sternen"
+        rating == 0 ? String(localized: "None") : String(localized: "\(rating) of 5 stars")
     }
 
     override func accessibilityPerformIncrement() -> Bool {
@@ -1160,7 +1160,7 @@ final class RatingControl: NSControl {
     }
 }
 
-/// Herz zum Umschalten des Favoriten. Leer ist es nur unter dem Mauszeiger zu sehen.
+/// Heart that toggles the favorite. When empty it is only visible under the pointer.
 final class FavoriteControl: NSControl {
     var isStarred = false {
         didSet { if isStarred != oldValue { needsDisplay = true } }
@@ -1177,13 +1177,13 @@ final class FavoriteControl: NSControl {
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.checkBox)
-        setAccessibilityLabel("Favorit")
-        toolTip = "Favorit"
+        setAccessibilityLabel(String(localized: "Favorite"))
+        toolTip = String(localized: "Favorite")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -1230,16 +1230,16 @@ final class FavoriteControl: NSControl {
     }
 }
 
-// MARK: - Albumliste
+// MARK: - Album list
 
-/// Die Titel eines Albums in der Albumliste, in Tabellenzeilen samt Leerzeilen.
+/// The songs of one album in the album list, in table rows including empty rows.
 private struct AlbumGroup {
     var firstRow: Int
     var rowCount: Int
     var coverID: String?
 }
 
-/// Zeile der Albumliste: Linie über dem ersten Titel eines Albums, und die Auswahl beginnt erst hinter dem Cover.
+/// Row of the album list: a line above an album's first song, and the selection starts only behind the cover.
 private final class AlbumRowView: NSTableRowView {
     static let identifier = NSUserInterfaceItemIdentifier("albumRow")
 
@@ -1249,16 +1249,16 @@ private final class AlbumRowView: NSTableRowView {
     var isStriped = false {
         didSet { if isStriped != oldValue { needsDisplay = true } }
     }
-    /// Feine Linie unter der Zeile.
+    /// Thin line below the row.
     var showsLine = false {
         didSet { if showsLine != oldValue { needsDisplay = true } }
     }
-    /// Rechter Rand der Cover-Spalte.
+    /// Right edge of the artwork column.
     var artworkEdge: CGFloat = 0 {
         didSet { if artworkEdge != oldValue { needsDisplay = true } }
     }
 
-    /// Streifen und Auswahl beginnen hinter dem Cover und enden vor dem Rand, wie in der Titelliste.
+    /// Stripes and selection start behind the cover and end before the edge, as in the song list.
     private var contentRect: NSRect {
         let leading = max(artworkEdge, 10)
         return NSRect(x: leading, y: 0, width: max(0, bounds.width - leading - 10), height: bounds.height)
@@ -1271,7 +1271,7 @@ private final class AlbumRowView: NSTableRowView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override func drawBackground(in dirtyRect: NSRect) {
@@ -1295,7 +1295,7 @@ private final class AlbumRowView: NSTableRowView {
         let rect = contentRect
         (isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.unemphasizedSelectedContentBackgroundColor).setFill()
         NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
-        // Zusammenhängende Auswahl: innen ohne runde Ecken, wie in der Titelliste.
+        // Contiguous selection: no rounded corners inside, as in the song list.
         let half = rect.height / 2
         let upper = NSRect(x: rect.minX, y: isFlipped ? rect.minY : rect.midY, width: rect.width, height: half)
         let lower = NSRect(x: rect.minX, y: isFlipped ? rect.midY : rect.minY, width: rect.width, height: half)
@@ -1304,12 +1304,12 @@ private final class AlbumRowView: NSTableRowView {
     }
 }
 
-/// Die Cover der Albumliste. Sie schweben über der ersten Spalte, eines neben den Zeilen jedes sichtbaren Albums.
+/// The covers of the album list. They float above the first column, one beside the rows of each visible album.
 private final class ArtworkOverlay {
     private weak var table: NSTableView?
     private let covers: CoverArtCache
     private var groups: [AlbumGroup] = []
-    /// Sichtbare Cover, nach dem Index ihres Albums.
+    /// Visible covers, by the index of their album.
     private var shown: [Int: ArtworkView] = [:]
     private var spare: [ArtworkView] = []
 
@@ -1325,7 +1325,7 @@ private final class ArtworkOverlay {
         layout()
     }
 
-    /// Stellt die Cover der sichtbaren Alben an ihren Platz und räumt die übrigen weg.
+    /// Puts the covers of the visible albums in place and clears away the rest.
     func layout() {
         guard let table else { return }
         var needed = Set<Int>()
@@ -1358,7 +1358,7 @@ private final class ArtworkOverlay {
         }
     }
 
-    /// Das Album, in dem diese Tabellenzeile liegt.
+    /// The album this table row belongs to.
     private func groupIndex(containing row: Int) -> Int {
         var low = 0
         var high = groups.count - 1
@@ -1396,14 +1396,14 @@ private final class ArtworkView: NSView {
         layer?.masksToBounds = true
         layer?.contentsGravity = .resizeAspectFill
         layer?.borderWidth = 0.5
-        // Über den Zeilen der Tabelle.
+        // Above the table rows.
         layer?.zPosition = 1
         setAccessibilityElement(false)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override var wantsUpdateLayer: Bool { true }
@@ -1413,7 +1413,7 @@ private final class ArtworkView: NSView {
         layer?.borderColor = NSColor.separatorColor.cgColor
     }
 
-    /// Klicks gehen an die Zeile darunter.
+    /// Clicks go to the row underneath.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func show(_ id: String?, covers: CoverArtCache) {

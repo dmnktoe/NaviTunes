@@ -2,7 +2,7 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Die Titel einer intelligenten Liste: dieselbe Tabelle wie die Titelliste, in der Reihenfolge der Liste.
+/// The songs of a smart playlist: the same table as the song list, in the playlist's order.
 struct SmartListView: View {
     let list: SmartList
     let lists: SmartLists
@@ -57,7 +57,7 @@ struct SmartListView: View {
                         enqueue: { playback.enqueue($0) },
                         togglePlayPause: { playback.togglePlayPause() }
                     ),
-                    // Nur für die Nummernspalte; bearbeiten lässt sich die Liste nicht.
+                    // Only for the number column; the playlist cannot be edited.
                     playlist: TrackTable.PlaylistEditing(
                         keys: arranged.rows.map(\.id), numbers: arranged.numbers, canEdit: false, canReorder: false,
                         move: { _, _ in }, remove: { _ in }
@@ -121,7 +121,7 @@ struct SmartListView: View {
         }
     }
 
-    /// Solange nichts läuft, startet „Wiedergabe“ diese Liste, beim ausgewählten Titel oder vorn.
+    /// While nothing is playing, Play starts this list, at the selected song or from the top.
     private func registerStartList() {
         guard arranged.isReady else { return }
         let ids = arranged.rows.map(\.id)
