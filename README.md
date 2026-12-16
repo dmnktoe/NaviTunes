@@ -11,7 +11,7 @@ There are two apps in this repository, built from the same model, sync and audio
 - **NaviTunes for Mac** is the full library manager: a dense, sortable track table, column browser, album grid, Cover Flow, playlists, a mini player and complete keyboard control.
 - **NaviTunes for iPhone and iPad** is a player for the same library: browse, search, queue and manage playlists, with background audio and AirPlay. It is new and has not been part of a release yet.
 
-Both need macOS 27 or iOS 27 and a Navidrome server (any server that speaks the Subsonic API with the OpenSubsonic extensions should work, but only Navidrome is tested). The interface is currently German only.
+Both need macOS 27 or iOS 27 and a Navidrome server (any server that speaks the Subsonic API with the OpenSubsonic extensions should work, but only Navidrome is tested). The interface is in English, with a German translation that follows the system language.
 
 ![The Mac app showing Cover Flow above the tracks of the album in the centre](docs/cover-flow.jpg)
 
@@ -205,7 +205,7 @@ Read the log with `/usr/bin/log show --last 5m --info --predicate 'subsystem == 
 
 After a Navidrome update, record the test fixtures again with `DevServer/record-fixtures.py`.
 
-Code comments and interface strings are in German.
+Code, comments and interface strings are in English. Translations live in String Catalogs: `Shared/Localizable.xcstrings` for both apps, `Shared/InfoPlist.xcstrings` for the permission texts, and one `Resources/Localizable.xcstrings` in each package that shows text (`NavidromeKit`, `AudioEngine`, `NaviTunesUI`). Add a language there; stored keys and identifiers are never translated.
 
 ## Releases and updates
 
@@ -233,7 +233,7 @@ There is no release pipeline for the iOS app yet.
 
 ## Not there yet
 
-Lyrics, internet radio, the server-side play queue and similar-song mixes are already covered by the client in `NavidromeKit` but have no interface. Also missing: offline downloads, rule-based smart playlists of your own, editing tags, several servers side by side, a persistent queue across launches, CarPlay, an English interface, and notarised builds.
+Lyrics, internet radio, the server-side play queue and similar-song mixes are already covered by the client in `NavidromeKit` but have no interface. Also missing: offline downloads, rule-based smart playlists of your own, editing tags, several servers side by side, a persistent queue across launches, CarPlay, and notarised builds.
 
 ## License
 
