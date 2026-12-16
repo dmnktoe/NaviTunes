@@ -28,7 +28,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>NaviTunes connects to your Navidrome server on the local network.</string>
+	<string>NaviTunes connects to your Navidrome server on your local network.</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
