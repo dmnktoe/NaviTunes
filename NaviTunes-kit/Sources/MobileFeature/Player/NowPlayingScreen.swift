@@ -193,10 +193,17 @@ private struct PlaybackScrubber: View {
     @State private var scrub: TimeInterval?
 
     var body: some View {
-        let duration = max(playback.duration, 1)
-        let position = min(scrub ?? playback.position, duration)
+        // Four times a second while playing; standing still otherwise.
+        TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
+            scrubber(at: playback.position(at: context.date))
+        }
+    }
 
-        VStack(spacing: Spacing.xs) {
+    private func scrubber(at playbackPosition: TimeInterval) -> some View {
+        let duration = max(playback.duration, 1)
+        let position = min(scrub ?? playbackPosition, duration)
+
+        return VStack(spacing: Spacing.xs) {
             Slider(
                 value: Binding(get: { position }, set: { scrub = $0 }),
                 in: 0...duration,

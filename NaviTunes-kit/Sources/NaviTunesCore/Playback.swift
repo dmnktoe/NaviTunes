@@ -2,6 +2,9 @@ import AudioEngine
 import Foundation
 import LibraryStore
 import NavidromeKit
+#if os(iOS)
+import Network
+#endif
 import Observation
 import OSLog
 
@@ -9,7 +12,8 @@ import OSLog
 ///
 /// Connects the queue (`PlayQueue`) with the player (`AudioPlayer`): the queue decides which track is
 /// loaded and the player plays it. Shortly before a track ends, it tells the player the next one so it
-/// follows gaplessly or crossfades. It also reports plays to Navidrome.
+/// follows gaplessly or crossfades. It also reports plays to Navidrome, and keeps the queue across
+/// launches (on the device and on the server).
 @Observable
 public final class Playback {
     public enum Status: Equatable {
@@ -28,8 +32,12 @@ public final class Playback {
     public private(set) var status: Status = .stopped
     /// The loaded track, otherwise `nil`.
     public private(set) var track: TrackRow?
-    /// Seconds since the start of the track.
+    /// Seconds since the start of the track, as of the last play, pause, seek, track change or drift
+    /// correction. It doesn't run with the music: views that show a running time use `position(at:)`.
     public private(set) var position: TimeInterval = 0
+    /// Where playback stood at a moment and how fast it runs from there. Changes only on play, pause,
+    /// seek, a new track, or when the player's real position drifts away from it.
+    public private(set) var positionAnchor = PositionAnchor.zero
     /// Fraction of the track that has already been downloaded; `nil` if unknown.
     public private(set) var downloaded: Double?
     public private(set) var queue = Queue()
@@ -53,6 +61,13 @@ public final class Playback {
     public var duration: TimeInterval { Double(track?.duration ?? 0) }
     public var isShuffled: Bool { queue.isShuffled }
     public var repeatMode: Queue.RepeatMode { queue.repeatMode }
+    /// The position moves by itself: views showing it need a timeline (it is 0 while paused or loading).
+    public var isPositionRunning: Bool { positionAnchor.rate != 0 }
+
+    /// The playback position at a moment, from the anchor.
+    public func position(at date: Date) -> TimeInterval {
+        positionAnchor.position(at: date, duration: duration)
+    }
 
     private let client: SubsonicClient
     private let library: Library
@@ -61,8 +76,13 @@ public final class Playback {
     private let player = AudioPlayer()
     private let commands: AsyncStream<@Sendable (AudioPlayer) async -> Void>.Continuation
     @ObservationIgnored private var nowPlaying: NowPlayingCenter?
-    @ObservationIgnored private var publishedPosition: TimeInterval = 0
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+
+    /// How often the player's real position is checked: for the play count, preloading the next track
+    /// and correcting the anchor. With the audio log on, as often as before (the log reports every second).
+    private static let reconcileInterval: Duration = AppProfile.logsAudio ? .milliseconds(250) : .seconds(2)
+    /// The anchor is corrected when it is further than this from the player's position.
+    private static let driftTolerance: TimeInterval = 0.25
 
     /// Identifier of the loaded track towards the player; events about older ones no longer count.
     @ObservationIgnored private var token = 0
@@ -103,12 +123,42 @@ public final class Playback {
     @ObservationIgnored private var didSubmit = false
     @ObservationIgnored private var lastLog = ContinuousClock.now
 
+    // Keeping the queue across launches
+    private enum RestoreState {
+        /// Waiting for the library; nothing is saved yet, so the saved queue isn't overwritten.
+        case pending
+        /// Restoring: reading the saved queue and asking the server.
+        case running
+        case done
+        /// Signed out: nothing is saved anymore.
+        case closed
+    }
+
+    @ObservationIgnored private var restoreState = RestoreState.pending
+    private let queueFile: QueueSnapshotFile
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var writeTask: Task<Void, Never>?
+    @ObservationIgnored private var serverSaveTask: Task<Void, Never>?
+    @ObservationIgnored private var lifecycleObserver: (any NSObjectProtocol)?
+    /// While playing, the queue (with the position) is saved at most this often.
+    private static let saveDelay: Duration = .seconds(5)
+    /// Skipping through tracks sends only the last one to the server.
+    private static let serverSaveDelay: Duration = .seconds(2)
+    /// The server gets at most this many tracks of a long queue, around the current one.
+    private static let serverQueueLimit = 1000
+
+    #if os(iOS)
+    /// Cellular or Personal Hotspot: the cellular streaming quality applies.
+    @ObservationIgnored private var isOnExpensiveNetwork = false
+    #endif
+
     public init(client: SubsonicClient, library: Library, content: LibraryContent, covers: CoverArtCache, defaults: UserDefaults = AppProfile.defaults) {
         self.client = client
         self.library = library
         self.content = content
         self.defaults = defaults
         scrobbles = ScrobbleBacklog(location: library.location)
+        queueFile = QueueSnapshotFile(location: library.location)
         // Commands go to the player one after another, in the order they were given.
         let (stream, continuation) = AsyncStream<@Sendable (AudioPlayer) async -> Void>.makeStream()
         commands = continuation
@@ -130,11 +180,18 @@ public final class Playback {
         })
         tasks.append(Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.sleep(for: Self.reconcileInterval)
                 guard let self else { return }
                 self.poll()
             }
         })
+        #if os(iOS)
+        tasks.append(Task { [weak self] in
+            for await path in NWPathMonitor() {
+                self?.isOnExpensiveNetwork = path.isExpensive
+            }
+        })
+        #endif
 
         let gain = Self.gain(volume)
         let metering = AppProfile.logsAudio
@@ -147,10 +204,22 @@ public final class Playback {
         nowPlaying = NowPlayingCenter(covers: covers) { [weak self] command in
             self?.handle(command)
         }
+        // Quitting (Mac) or going to the background (iOS, which may end the app without notice): the
+        // observer runs before the app goes on, so the queue is written synchronously.
+        lifecycleObserver = NotificationCenter.default.addObserver(
+            forName: AppLifecycle.suspendNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.saveQueueNow() }
+        }
     }
 
     /// Ends playback and background work (when signing out).
     public func shutdown() {
+        // Kept for the next sign-in, before stopping empties the queue.
+        saveQueueNow()
+        restoreState = .closed
+        if let lifecycleObserver { NotificationCenter.default.removeObserver(lifecycleObserver) }
+        lifecycleObserver = nil
         radio?.stop()
         stop()
         nowPlaying?.unregister()
@@ -192,9 +261,12 @@ public final class Playback {
 
     public func pause() {
         guard track != nil, isPlaying else { return }
+        let now = Date()
+        let current = position(at: now)
         status = .paused
         send { await $0.pause() }
-        publish()
+        reanchor(at: current, date: now)
+        saveQueueNow(toServer: true)
     }
 
     public func resume() {
@@ -203,18 +275,22 @@ public final class Playback {
             return
         }
         radio?.stop()
+        let current = position(at: Date())
         status = .loading
         lastTick = nil
+        // A track restored at launch counts as played from when listening starts.
+        if listened == .zero { startedAt = Date() }
         if needsReload {
-            // After giving up the player has nothing left: reload at the same position.
+            // After giving up (or restoring at launch) the player has nothing loaded: load at the same position.
             needsReload = false
             consecutiveFailures = 0
             token = newToken()
-            load(track, at: position, playing: true)
+            load(track, at: current, playing: true)
+            announce(track)
         } else {
             send { await $0.resume() }
         }
-        publish()
+        reanchor(at: current)
     }
 
     /// Next track. When paused, playback stays paused.
@@ -226,7 +302,7 @@ public final class Playback {
     /// To the start of the track; at the very beginning to the previous track.
     public func previous() {
         guard track != nil else { return }
-        if position > 3 {
+        if position(at: Date()) > 3 {
             seek(to: 0)
         } else {
             start(queue.goBack(), playing: status != .paused)
@@ -236,22 +312,23 @@ public final class Playback {
     public func seek(to seconds: TimeInterval) {
         guard track != nil else { return }
         let target = min(max(seconds, 0), max(duration, 0))
-        position = target
+        defer { scheduleSave() }
         // Nothing loaded: the position applies at the next start.
         if needsReload {
-            publish()
+            reanchor(at: target)
             return
         }
         if status == .playing { status = .loading }
         lastTick = nil
         send { await $0.seek(to: target) }
-        publish()
+        reanchor(at: target)
     }
 
     /// Stops playback and clears the queue.
     public func stop() {
         queue.removeAll()
         halt()
+        saveQueueNow(toServer: false)
     }
 
     public func setVolume(_ value: Double) {
@@ -268,12 +345,14 @@ public final class Playback {
         queue.setShuffled(shuffled)
         defaults.set(shuffled, forKey: SettingsKey.shuffle)
         planNext()
+        scheduleSave()
     }
 
     public func setRepeatMode(_ mode: Queue.RepeatMode) {
         queue.repeatMode = mode
         defaults.set(mode.rawValue, forKey: SettingsKey.repeatMode)
         planNext()
+        scheduleSave()
     }
 
     public func setEqualizer(_ value: Equalizer) {
@@ -315,6 +394,7 @@ public final class Playback {
         } else {
             queue.insertNext(trackIDs)
             planNext()
+            scheduleSave()
         }
     }
 
@@ -326,6 +406,7 @@ public final class Playback {
         } else {
             queue.append(trackIDs)
             planNext()
+            scheduleSave()
         }
     }
 
@@ -337,11 +418,13 @@ public final class Playback {
     public func removeFromQueue(_ entryIDs: Set<Int>) {
         queue.remove(entryIDs)
         planNext()
+        scheduleSave()
     }
 
     public func clearUpcoming() {
         queue.removeUpcoming()
         planNext()
+        scheduleSave()
     }
 
     // MARK: - Loading
@@ -381,6 +464,8 @@ public final class Playback {
             return
         }
         if playing { radio?.stop() }
+        // Whatever plays now replaces a queue that is still waiting to be restored.
+        if restoreState != .closed { restoreState = .done }
         if let preloaded, preloaded.entry == entry, preloaded.row.id == row.id {
             // The player is already loading this track: with the same identifier it carries on with it.
             token = preloaded.token
@@ -391,7 +476,6 @@ public final class Playback {
         }
         track = row
         needsReload = false
-        position = 0
         downloaded = nil
         status = playing ? .loading : .paused
         startedAt = Date()
@@ -399,8 +483,9 @@ public final class Playback {
         lastTick = nil
         didSubmit = false
         load(row, at: 0, playing: playing)
-        publish()
+        reanchor(at: 0)
         if playing { announce(row) }
+        queueDidChangeTrack()
     }
 
     private func newToken() -> Int {
@@ -418,12 +503,23 @@ public final class Playback {
         if !transcoded, let file = localFile?(row.id), FileManager.default.isReadableFile(atPath: file.path) {
             return AudioPlayer.Item(source: .file(file), fileExtension: row.suffix, gain: gain(for: row))
         }
-        let url = transcoded
-            ? client.streamURL(songID: row.id, format: .transcoded("mp3"), maxBitRate: 320)
-            : client.streamURL(songID: row.id, format: .original)
+        // Above the chosen streaming quality the server transcodes; the fallback for unreadable formats too.
+        let request = StreamRequest.plan(needsTranscoding: transcoded, bitRate: row.bitRate, limit: streamingLimit)
+        let url = client.streamURL(songID: row.id, request: request)
         return AudioPlayer.Item(
-            source: .remote(URLRequest(url: url)), fileExtension: transcoded ? "mp3" : row.suffix, gain: gain(for: row)
+            source: .remote(URLRequest(url: url)),
+            fileExtension: request.isTranscoded ? StreamRequest.transcodedFormat : row.suffix, gain: gain(for: row)
         )
+    }
+
+    /// The streaming quality setting for the current network, in kbit/s; `nil` for the original.
+    private var streamingLimit: Int? {
+        #if os(iOS)
+        let key = isOnExpensiveNetwork ? SettingsKey.streamingQualityCellular : SettingsKey.streamingQuality
+        #else
+        let key = SettingsKey.streamingQuality
+        #endif
+        return StreamingQuality(storedValue: defaults.integer(forKey: key)).maxBitRate
     }
 
     /// Gain of the track according to the volume adjustment setting.
@@ -453,16 +549,16 @@ public final class Playback {
         unpreloadable = nil
         track = nil
         needsReload = false
-        position = 0
         downloaded = nil
         status = .stopped
         send { await $0.stop() }
-        publish()
+        reanchor(at: 0)
     }
 
     /// Stops after failures without forgetting anything: queue, track and position stay, and “Play”
     /// tries again from there (for example once the connection is back).
     private func giveUp() {
+        let current = position(at: Date())
         token = newToken()
         preloaded = nil
         announced = [:]
@@ -472,7 +568,7 @@ public final class Playback {
         status = track == nil ? .stopped : .paused
         lastTick = nil
         send { await $0.stop() }
-        publish()
+        reanchor(at: current)
     }
 
     // MARK: - Player Events
@@ -510,7 +606,7 @@ public final class Playback {
                 // The extension promised more than macOS can do: same position again, transcoded by the server.
                 Self.log.info("“\(track.title)” can't be read directly, second attempt transcoded")
                 isTranscoded = true
-                load(track, at: position, playing: status != .paused)
+                load(track, at: position(at: Date()), playing: status != .paused)
                 return
             }
             Self.log.error("“\(track.title)” not playable: \(failure.message, privacy: .public)")
@@ -524,10 +620,11 @@ public final class Playback {
     /// Tells the player in good time before the end what comes next, and keeps that up to date when the
     /// queue or the settings change.
     private func planNext() {
-        guard let track, status != .stopped else { return }
+        // With nothing loaded (after giving up, or restored at launch) the player has nothing to follow.
+        guard let track, status != .stopped, !needsReload else { return }
         let fade = defaults.bool(forKey: SettingsKey.crossfade)
             ? min(max(defaults.double(forKey: SettingsKey.crossfadeSeconds), 1), 12) : 0
-        let isDue = duration <= 0 || duration - position <= Self.preloadLead + fade
+        let isDue = duration <= 0 || duration - position(at: Date()) <= Self.preloadLead + fade
         guard isDue || preloaded != nil else { return }
 
         // Peek without advancing. If that settles the order of the next shuffle round, it applies.
@@ -582,20 +679,21 @@ public final class Playback {
             start(queue.advance(manually: false), playing: status != .paused)
             return
         }
-        Self.log.info("Seamless transition to “\(next.row.title)” after \(self.position, format: .fixed(precision: 1)) s")
+        let ended = position(at: Date())
+        Self.log.info("Seamless transition to “\(next.row.title)” after \(ended, format: .fixed(precision: 1)) s")
         token = next.token
         track = next.row
         isTranscoded = next.isTranscoded
         unpreloadable = nil
-        position = 0
         downloaded = nil
         startedAt = Date()
         listened = .zero
         lastTick = nil
         didSubmit = false
         epoch += 1
-        publish()
+        reanchor(at: 0)
         announce(next.row)
+        queueDidChangeTrack()
         poll()
     }
 
@@ -643,7 +741,8 @@ public final class Playback {
         case .playing:
             if status != .playing { status = .playing }
             consecutiveFailures = 0
-            if let lastTick { listened += min(now - lastTick, .seconds(1)) }
+            // Capped a little above the query interval: time the app was suspended doesn't count.
+            if let lastTick { listened += min(now - lastTick, Self.reconcileInterval + .seconds(1)) }
             lastTick = now
         case .loading:
             if status != .loading { status = .loading }
@@ -656,12 +755,19 @@ public final class Playback {
             lastTick = nil
         }
         // Only write what changed: every assignment makes all observing views recompute.
-        if position != snapshot.position { position = snapshot.position }
         if downloaded != snapshot.downloaded { downloaded = snapshot.downloaded }
-        // Time stands still when paused: send the system the exact position in case it was still stale when pausing.
-        if status != previous || (status == .paused && abs(position - publishedPosition) > 0.05) { publish() }
+        // The anchor moves only when the state changed or it drifted away from the player. Time stands
+        // still when paused: then even a small difference counts, so the system shows the exact position.
+        let date = Date()
+        let rate: Double = status == .playing ? 1 : 0
+        let tolerance = status == .paused ? 0.05 : Self.driftTolerance
+        if status != previous
+            || positionAnchor.needsUpdate(actual: snapshot.position, rate: rate, at: date, tolerance: tolerance) {
+            reanchor(at: snapshot.position, date: date)
+        }
         submitIfListened(track)
         planNext()
+        if status == .playing { scheduleSave() }
 
         guard AppProfile.logsAudio else { return }
         let peak = snapshot.peak ?? 0
@@ -725,6 +831,184 @@ public final class Playback {
         Task { await scrobbles.flush(using: client) }
     }
 
+    // MARK: - Keeping the Queue
+
+    /// Puts back the queue of the last session, paused at the saved position; tracks no longer in the
+    /// library are left out. If another app saved a newer queue on the server, that one wins. Nothing
+    /// starts playing, and nothing is loaded until “Play”.
+    ///
+    /// Call it once the library is loaded (`AppModel` does, after every load); it acts only once.
+    public func restoreQueue() {
+        guard restoreState == .pending else { return }
+        guard track == nil, status == .stopped, queue.isEmpty else {
+            restoreState = .done
+            return
+        }
+        // An empty library would drop every track: wait for the next load.
+        guard content.isLoaded, !content.tracks.isEmpty else { return }
+        restoreState = .running
+        let (file, client) = (queueFile, client)
+        Task {
+            let local = await Self.read(file)
+            guard restoreState == .running else { return }
+            if let local, let kept = restorable(local) { applyRestored(kept) }
+            guard AppProfile.demoTrackCount == nil else {
+                restoreState = .done
+                return
+            }
+            let (restoredQueue, restoredPosition) = (queue, position)
+            do {
+                let server = try await client.playQueue()
+                guard restoreState == .running else { return }
+                restoreState = .done
+                guard let server, QueueSnapshot.prefersServer(
+                    local: local, serverChanged: server.changed, serverChangedBy: server.changedBy,
+                    serverHasTracks: !server.songs.isEmpty, clientName: client.configuration.clientName
+                ) else { return }
+                // Changed meanwhile (seek, shuffle, edits, play): what the person did wins.
+                guard queue == restoredQueue, position == restoredPosition, !isPlaying else { return }
+                let snapshot = QueueSnapshot(server: server, isShuffled: queue.isShuffled, repeatMode: queue.repeatMode.rawValue)
+                guard let kept = restorable(snapshot) else { return }
+                Self.log.info("Play queue continued from the server (\(kept.trackIDs.count) tracks)")
+                applyRestored(kept)
+                scheduleSave()
+            } catch {
+                if restoreState == .running { restoreState = .done }
+                Self.log.error("Play queue not read from the server: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// The snapshot without the tracks that are no longer in the library.
+    private func restorable(_ snapshot: QueueSnapshot) -> QueueSnapshot? {
+        snapshot.keeping { content.row(for: $0) != nil }
+    }
+
+    /// Takes over a restored queue, paused, with the current track ready but not loaded: “Play” loads it
+    /// at the saved position, so launching costs no network.
+    private func applyRestored(_ snapshot: QueueSnapshot) {
+        queue.restore(
+            order: snapshot.trackIDs, source: snapshot.sourceTrackIDs, currentIndex: snapshot.currentIndex,
+            shuffled: snapshot.isShuffled
+        )
+        queue.repeatMode = Queue.RepeatMode(rawValue: snapshot.repeatMode) ?? queue.repeatMode
+        defaults.set(queue.isShuffled, forKey: SettingsKey.shuffle)
+        defaults.set(queue.repeatMode.rawValue, forKey: SettingsKey.repeatMode)
+        guard let entry = queue.current, let row = content.row(for: entry.trackID) else { return }
+        token = newToken()
+        preloaded = nil
+        announced = [:]
+        unpreloadable = nil
+        isTranscoded = Self.needsTranscoding(row)
+        track = row
+        needsReload = true
+        downloaded = nil
+        status = .paused
+        listened = .zero
+        lastTick = nil
+        didSubmit = false
+        let length = Double(row.duration)
+        reanchor(at: length > 0 ? min(max(snapshot.position, 0), length) : max(snapshot.position, 0))
+    }
+
+    private func queueSnapshot() -> QueueSnapshot {
+        QueueSnapshot(
+            trackIDs: queue.order.map(\.trackID),
+            sourceTrackIDs: queue.isShuffled ? queue.sourceOrder.map(\.trackID) : nil,
+            currentIndex: queue.currentIndex,
+            position: track == nil ? 0 : position(at: Date()),
+            isShuffled: queue.isShuffled, repeatMode: queue.repeatMode.rawValue, savedAt: Date()
+        )
+    }
+
+    /// Saves the queue on the device in a moment; changes in between go along.
+    private func scheduleSave() {
+        guard restoreState == .done, saveTask == nil else { return }
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.saveDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.saveTask = nil
+            self.writeQueue()
+        }
+    }
+
+    /// A new track: saved on the device as usual, and on the server once the skipping is over.
+    private func queueDidChangeTrack() {
+        scheduleSave()
+        scheduleServerSave(immediately: false)
+    }
+
+    /// Saves the queue at once: on pause and stop, and on the server too if `toServer`.
+    private func saveQueueNow(toServer: Bool) {
+        saveTask?.cancel()
+        saveTask = nil
+        guard restoreState == .done else { return }
+        writeQueue()
+        if toServer { scheduleServerSave(immediately: true) }
+    }
+
+    /// Saves the queue right away, on the device synchronously and on the server as far as it gets:
+    /// when the app quits or goes to the background.
+    public func saveQueueNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard restoreState == .done else { return }
+        if !queueFile.save(queueSnapshot()) { Self.log.error("Play queue not saved") }
+        scheduleServerSave(immediately: true)
+    }
+
+    /// Writes off the main thread, one write after the other.
+    private func writeQueue() {
+        let snapshot = queueSnapshot()
+        let file = queueFile
+        let previous = writeTask
+        writeTask = Task {
+            await previous?.value
+            let saved = await Self.write(snapshot, to: file)
+            if !saved { Self.log.error("Play queue not saved") }
+        }
+    }
+
+    @concurrent
+    private nonisolated static func write(_ snapshot: QueueSnapshot, to file: QueueSnapshotFile) async -> Bool {
+        file.save(snapshot)
+    }
+
+    @concurrent
+    private nonisolated static func read(_ file: QueueSnapshotFile) async -> QueueSnapshot? {
+        file.load()
+    }
+
+    /// Sends the queue to the server (`savePlayQueue`), so other apps can continue from it. Failures
+    /// only go to the log. An empty queue isn't sent: it would erase what other devices continue from.
+    private func scheduleServerSave(immediately: Bool) {
+        guard restoreState == .done, AppProfile.demoTrackCount == nil else { return }
+        serverSaveTask?.cancel()
+        // Taken now when it goes out at once: when signing out, the queue is emptied right after.
+        let captured = immediately ? queueSnapshot() : nil
+        let client = client
+        serverSaveTask = Task { [weak self] in
+            var snapshot = captured
+            if snapshot == nil {
+                try? await Task.sleep(for: Self.serverSaveDelay)
+                guard !Task.isCancelled else { return }
+                snapshot = self?.queueSnapshot()
+            }
+            guard let snapshot, !snapshot.isEmpty else { return }
+            let window = snapshot.serverWindow(limit: Self.serverQueueLimit)
+            do {
+                try await client.savePlayQueue(
+                    songIDs: window.trackIDs, currentSongID: window.currentTrackID,
+                    positionMilliseconds: Int(snapshot.position * 1000)
+                )
+            } catch is CancellationError {
+                // A newer save replaced this one.
+            } catch {
+                Self.log.error("Play queue not saved on the server: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
     // MARK: - Radio and Notices
 
     /// The radio was turned off: Now Playing shows the library again.
@@ -739,10 +1023,17 @@ public final class Playback {
 
     // MARK: - Media Keys and Control Center
 
+    /// Moves the anchor (and `position`) and tells the system: on play, pause, seek, a new track, and
+    /// when the player's position drifted away.
+    private func reanchor(at newPosition: TimeInterval, date: Date = Date()) {
+        positionAnchor = PositionAnchor(position: newPosition, date: date, rate: status == .playing ? 1 : 0)
+        if position != newPosition { position = newPosition }
+        publish()
+    }
+
     private func publish() {
-        publishedPosition = position
         if let radio, radio.isActive { return }
-        nowPlaying?.update(track: track, status: status, position: position)
+        nowPlaying?.update(track: track, status: status, position: position(at: Date()))
     }
 
     private func handle(_ command: NowPlayingCenter.Command) {

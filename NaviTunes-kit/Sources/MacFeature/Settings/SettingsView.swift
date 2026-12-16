@@ -99,6 +99,7 @@ private struct PlaybackSettings: View {
             } footer: {
                 Text("Evens out loudness differences using the ReplayGain information in the files. “Per Album” keeps the differences within an album. Songs without this information stay unchanged.")
             }
+            StreamingQualitySection()
         }
         .formStyle(.grouped)
         .onChange(of: crossfade) { app.session?.playback.playbackSettingsChanged() }

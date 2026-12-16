@@ -125,6 +125,41 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex = nil
     }
 
+    /// The order the songs were added in (the same as `order` without shuffle).
+    public var sourceOrder: [Entry] { list }
+
+    /// Puts back a saved queue (after a restart).
+    /// - Parameters:
+    ///   - trackIDs: the playback order.
+    ///   - sourceTrackIDs: the order the songs were added in, only when shuffled. If it doesn't hold
+    ///     the same songs as `trackIDs`, the playback order counts as the source order.
+    ///   - index: the current song in `trackIDs`; `nil` or out of range starts at the beginning.
+    public mutating func restore(order trackIDs: [String], source sourceTrackIDs: [String]?, currentIndex index: Int?, shuffled: Bool) {
+        let entries = makeEntries(trackIDs)
+        var source = entries
+        if shuffled, let sourceTrackIDs, sourceTrackIDs.count == entries.count {
+            // The same song may appear more than once: each source slot takes the next unused entry.
+            var unused = Dictionary(grouping: entries) { $0.trackID }
+            var matched: [Entry] = []
+            for trackID in sourceTrackIDs {
+                guard var candidates = unused[trackID], !candidates.isEmpty else { break }
+                matched.append(candidates.removeFirst())
+                unused[trackID] = candidates
+            }
+            if matched.count == entries.count { source = matched }
+        }
+        list = source
+        order = entries
+        isShuffled = shuffled
+        if entries.isEmpty {
+            currentIndex = nil
+        } else if let index, entries.indices.contains(index) {
+            currentIndex = index
+        } else {
+            currentIndex = 0
+        }
+    }
+
     // MARK: - Order
 
     public mutating func setShuffled(_ shuffled: Bool) {
