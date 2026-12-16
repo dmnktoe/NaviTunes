@@ -211,12 +211,42 @@
         }
       }
     },
+    "Add a Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server hinzufügen"
+          }
+        }
+      }
+    },
     "Add Rule" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regel hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Server…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server hinzufügen …"
           }
         }
       }
@@ -871,6 +901,16 @@
         }
       }
     },
+    "Change Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste ändern"
+          }
+        }
+      }
+    },
     "Check for Changes When Opened" : {
       "localizations" : {
         "de" : {
@@ -1167,6 +1207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel überblenden"
+          }
+        }
+      }
+    },
+    "Current server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktueller Server"
           }
         }
       }
@@ -1537,6 +1587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dauer %@"
+          }
+        }
+      }
+    },
+    "Each server keeps its own library, downloads and covers on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Server hat auf diesem Gerät seine eigene Mediathek, eigene Downloads und Cover."
           }
         }
       }
@@ -3431,6 +3491,16 @@
         }
       }
     },
+    "Remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        }
+      }
+    },
     "Remove All Downloads" : {
       "localizations" : {
         "de" : {
@@ -3457,6 +3527,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Downloads entfernen …"
+          }
+        }
+      }
+    },
+    "Remove and Delete Local Data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen und lokale Daten löschen"
           }
         }
       }
@@ -3511,6 +3591,16 @@
         }
       }
     },
+    "Remove Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server entfernen"
+          }
+        }
+      }
+    },
     "Remove the downloaded songs?" : {
       "localizations" : {
         "de" : {
@@ -3521,12 +3611,52 @@
         }
       }
     },
+    "Remove the server “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server „%@“ entfernen?"
+          }
+        }
+      }
+    },
+    "Remove…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen …"
+          }
+        }
+      }
+    },
     "Rename" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Umbenennen"
+          }
+        }
+      }
+    },
+    "Rename Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste umbenennen"
+          }
+        }
+      }
+    },
+    "Reorder Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste neu ordnen"
           }
         }
       }
@@ -3717,6 +3847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server nicht erreichbar"
+          }
+        }
+      }
+    },
+    "Servers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
           }
         }
       }
@@ -3927,6 +4067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erneut anmelden"
+          }
+        }
+      }
+    },
+    "Sign in to another Navidrome server. You can switch between servers at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich bei einem weiteren Navidrome-Server an. Du kannst jederzeit zwischen den Servern wechseln."
           }
         }
       }
@@ -4337,6 +4487,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speicher"
+          }
+        }
+      }
+    },
+    "Switch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechseln"
+          }
+        }
+      }
+    },
+    "Switch to another server, add one or remove one" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu einem anderen Server wechseln, einen hinzufügen oder entfernen"
           }
         }
       }
