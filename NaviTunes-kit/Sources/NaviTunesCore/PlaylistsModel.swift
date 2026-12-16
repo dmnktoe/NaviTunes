@@ -97,6 +97,17 @@ public final class PlaylistsModel {
         }
     }
 
+    /// Creates a playlist with a given name, for example from an imported file, and selects it.
+    public func create(named name: String, trackIDs: [String]) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? unusedName() : trimmed
+        enqueue(failure: String(localized: "The playlist couldn’t be created.")) { [self] in
+            let id = try await library.createPlaylist(name: name, trackIDs: trackIDs, using: client)
+            Self.log.info("Created from a file with \(trackIDs.count) tracks")
+            selection = .playlist(id)
+        }
+    }
+
     public func rename(_ id: String, to name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, all.first(where: { $0.id == id })?.name != name else { return }

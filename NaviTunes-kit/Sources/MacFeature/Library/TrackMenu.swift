@@ -84,6 +84,8 @@ struct TrackMenuItems: View {
             if let single { context?.reveal(BrowserSelection(artistKey: single.albumArtistKey)) }
         }
         .disabled(single == nil)
+
+        LibraryToolsMenuItems(context: context)
     }
 }
 
@@ -102,6 +104,7 @@ struct PlaylistCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command, .shift])
             .disabled(context?.ids.isEmpty ?? true)
+            PlaylistFileMenuItems(app: app)
         }
     }
 }

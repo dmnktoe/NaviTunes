@@ -783,6 +783,10 @@ struct TrackTable: NSViewRepresentable {
             }
 
             menu.addItem(.separator())
+            menu.addItem(ActionMenuItem(String(localized: "Get Info")) { LibraryTools.shared.showInfo(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Export as Playlist…")) { LibraryTools.shared.export(targets) })
+
+            menu.addItem(.separator())
             if let playlist = parent.playlist, playlist.canEdit {
                 menu.addItem(ActionMenuItem(String(localized: "Remove from Playlist")) { playlist.remove(targetRows) })
             }
