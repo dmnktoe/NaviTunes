@@ -75,6 +75,8 @@ enum SettingsKey {
     static let coverCacheLimit = "coverCacheLimitMB"
 
     static let defaultCoverCacheLimit = 1000
+    /// Nach jedem Abgleich die Cover aller Alben laden, statt erst beim Anzeigen.
+    static let prefetchCovers = "prefetchAlbumCovers"
 
     /// Ansicht von „Musik“: `MusicViewMode.rawValue`.
     static let musicViewMode = "musicViewMode"

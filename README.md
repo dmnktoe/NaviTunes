@@ -20,6 +20,7 @@ Both need macOS 27 or iOS 27 and a Navidrome server (any server that speaks the 
 ### Library
 
 - **Local mirror.** After the first sync the app reads only from its own database. Later syncs reload the library only if the server has scanned since the last time; playlists and favourites are checked every time.
+- **Album covers ahead of time.** After each sync the covers of all albums are downloaded in grid size, so the album grid and Cover Flow are complete at once and offline. It stops at the cache limit, and on iPhone and iPad it runs by itself only on Wi-Fi. You can turn it off in Settings.
 - **Four ways to look at your music on the Mac**: track list, album list with covers, album grid and Cover Flow, each with a column browser (genre, artist, album) on top if you want one.
 - **Sorting that keeps albums together.** The column you click decides the order; ties stay in album and track order. Reversing the direction reverses only that column, so an album still plays front to back.
 - **Search across title, artist, album, album artist and genre.** It ignores case and accents, and every word has to match.

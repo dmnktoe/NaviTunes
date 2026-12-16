@@ -77,6 +77,66 @@ struct CoverArtCacheTests {
         #expect(server.count(of: "getCoverArt") == 1)
     }
 
+    @Test("Im Voraus laden holt nur, was fehlt, und doppelte IDs einmal")
+    func prefetch() async throws {
+        let (cache, server, _) = try makeCache()
+        _ = try await cache.data(id: "al-1", size: .grid)
+
+        let first = await cache.prefetch(ids: ["al-1", "al-2", "al-3", "al-2"], size: .grid)
+        #expect(first.requested == 3)
+        #expect(first.alreadyCached == 1)
+        #expect(first.downloaded == 2)
+        #expect(first.failed == 0)
+        #expect(first.isComplete)
+        #expect(server.count(of: "getCoverArt") == 3)
+
+        let second = await cache.prefetch(ids: ["al-1", "al-2", "al-3"], size: .grid)
+        #expect(second.alreadyCached == 3)
+        #expect(second.downloaded == 0)
+        #expect(server.count(of: "getCoverArt") == 3)
+
+        // Eine andere Größe ist ein anderer Eintrag.
+        let thumbnails = await cache.prefetch(ids: ["al-1"], size: .thumbnail)
+        #expect(thumbnails.downloaded == 1)
+        #expect(server.count(of: "getCoverArt") == 4)
+    }
+
+    @Test("Im Voraus laden hält an der Obergrenze des Caches an")
+    func prefetchStopsAtLimit() async throws {
+        let (cache, server, _) = try makeCache()
+        let size = FakeNavidrome.coverData.count
+
+        let summary = await cache.prefetch(ids: ["a", "b", "c", "d"], size: .grid, byteLimit: 2 * size, concurrency: 1)
+        #expect(summary.downloaded == 2)
+        #expect(summary.stoppedAtLimit)
+        #expect(!summary.isComplete)
+        #expect(server.count(of: "getCoverArt") == 2)
+        #expect(await cache.diskUsage() == 2 * size)
+
+        // Schon voll: kein einziger Abruf mehr.
+        let again = await cache.prefetch(ids: ["a", "b", "c", "d"], size: .grid, byteLimit: 2 * size, concurrency: 1)
+        #expect(again.downloaded == 0)
+        #expect(again.stoppedAtLimit)
+        #expect(server.count(of: "getCoverArt") == 2)
+    }
+
+    @Test("Im Voraus laden zählt Fehlschläge und macht weiter")
+    func prefetchCountsFailures() async throws {
+        let (cache, server, _) = try makeCache()
+        server.fail("getCoverArt", onCall: 1)
+
+        let summary = await cache.prefetch(ids: ["a", "b", "c"], size: .grid, concurrency: 1)
+        #expect(summary.failed == 1)
+        #expect(summary.downloaded == 2)
+        #expect(!summary.isComplete)
+        #expect(!summary.wasInterrupted)
+
+        // Der nächste Lauf holt das fehlende nach.
+        let retry = await cache.prefetch(ids: ["a", "b", "c"], size: .grid, concurrency: 1)
+        #expect(retry.downloaded == 1)
+        #expect(retry.isComplete)
+    }
+
     @Test("Aufräumen löscht zuerst, was am längsten nicht benutzt wurde")
     func prune() async throws {
         let (cache, server, harness) = try makeCache()

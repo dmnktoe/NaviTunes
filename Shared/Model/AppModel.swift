@@ -1,6 +1,9 @@
 import Foundation
 import LibraryStore
 import NavidromeKit
+#if os(iOS)
+import Network
+#endif
 import Observation
 import OSLog
 
@@ -80,10 +83,24 @@ final class AppModel {
 
     var isSynchronizing: Bool { syncProgress != nil }
 
+    /// Stand beim Laden der Albumcover im Voraus.
+    nonisolated struct CoverPrefetch: Equatable, Sendable {
+        var done: Int
+        var total: Int
+    }
+
+    /// Fortschritt, solange Albumcover im Voraus geladen werden, sonst `nil`.
+    private(set) var coverPrefetch: CoverPrefetch?
+    /// Hinweis, wenn der letzte Lauf nicht alle Cover holen konnte.
+    private(set) var coverPrefetchNote: String?
+
     private let credentials: any CredentialStore
     private let defaults: UserDefaults
     private var didStart = false
     private var refreshTask: Task<Void, Never>?
+    private var coverPrefetchTask: Task<Void, Never>?
+    /// Stand der Mediathek (`LibraryContent.revision`), für den schon alle Cover da sind.
+    private var prefetchedRevision: Int?
 
     init(
         credentials: any CredentialStore = KeychainCredentialStore(service: AppProfile.keychainService),
@@ -94,6 +111,7 @@ final class AppModel {
         defaults.register(defaults: [
             SettingsKey.syncOnActivate: true,
             SettingsKey.coverCacheLimit: SettingsKey.defaultCoverCacheLimit,
+            SettingsKey.prefetchCovers: true,
         ])
     }
 
@@ -160,6 +178,7 @@ final class AppModel {
         let playback = Playback(client: client, library: library, content: content, covers: covers)
         // Neu angemeldet: Was vom alten Server lief, endet.
         session?.playback.shutdown()
+        stopCoverPrefetch()
         session = Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
             playlists: PlaylistsModel(library: library, client: client)
@@ -219,6 +238,7 @@ final class AppModel {
     func signOut(deletingData: Bool) async {
         guard let session else { return }
         session.playback.shutdown()
+        stopCoverPrefetch()
         await stopRefresh()
         try? credentials.removePassword(for: session.account.credentialKey)
         storedAccount = nil
@@ -283,6 +303,7 @@ final class AppModel {
             if summary.hasChanges || !session.content.isLoaded {
                 await session.content.reload()
             }
+            prefetchCovers()
             let seconds = Double(summary.duration.components.seconds) + Double(summary.duration.components.attoseconds) / 1e18
             Self.log.info(
                 "Abgleich fertig in \(seconds, format: .fixed(precision: 2)) s: Mediathek geladen=\(summary.didSyncLibrary), Titel +\(summary.tracks.added) ~\(summary.tracks.updated) -\(summary.tracks.removed), Alben +\(summary.albums.added) ~\(summary.albums.updated) -\(summary.albums.removed), Wiedergabelisten +\(summary.playlists.added) ~\(summary.playlists.updated) -\(summary.playlists.removed), Favoriten ~\(summary.favoritesChanged)"
@@ -299,6 +320,86 @@ final class AppModel {
             syncError = error.localizedDescription
             Self.log.error("Abgleich fehlgeschlagen: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    // MARK: - Cover im Voraus
+
+    /// Lädt die Cover aller Alben in der Größe des Albumrasters auf die Platte, damit Raster, Albumliste
+    /// und Cover Flow nicht erst beim Blättern laden und die Bilder auch ohne Verbindung da sind.
+    ///
+    /// Läuft nach jedem Abgleich von selbst, wenn die Einstellung an ist; auf iPhone und iPad dann nur
+    /// im WLAN. Was schon da ist, wird übersprungen; an der Obergrenze des Caches ist Schluss.
+    /// - Parameter manual: vom Menschen angestoßen: läuft unabhängig von Einstellung und Netz.
+    func prefetchCovers(manual: Bool = false) {
+        guard let session, coverPrefetchTask == nil else { return }
+        guard manual || defaults.bool(forKey: SettingsKey.prefetchCovers) else { return }
+        let revision = session.content.revision
+        guard manual || prefetchedRevision != revision else { return }
+
+        let ids = session.content.albums.compactMap(\.coverArt)
+        guard !ids.isEmpty else { return }
+        let megabytes = defaults.integer(forKey: SettingsKey.coverCacheLimit)
+        let byteLimit = megabytes > 0 ? megabytes * 1_000_000 : nil
+        let covers = session.covers
+
+        coverPrefetchTask = Task {
+            defer {
+                // Abgebrochen hat `stopCoverPrefetch` schon aufgeräumt; inzwischen kann ein neuer Lauf begonnen haben.
+                if !Task.isCancelled {
+                    coverPrefetch = nil
+                    coverPrefetchTask = nil
+                }
+            }
+            if !manual, await Self.isOnMeteredNetwork() {
+                Self.log.info("Cover im Voraus: übersprungen, kein WLAN")
+                return
+            }
+            // Der Fortschritt kommt von beliebigen Threads; angezeigt wird immer nur der neueste Stand.
+            let (updates, continuation) = AsyncStream.makeStream(
+                of: CoverPrefetch.self, bufferingPolicy: .bufferingNewest(1)
+            )
+            let display = Task {
+                for await update in updates { coverPrefetch = update }
+            }
+            let summary = await covers.prefetch(ids: ids, size: .grid, byteLimit: byteLimit) { done, total in
+                continuation.yield(CoverPrefetch(done: done, total: total))
+            }
+            continuation.finish()
+            await display.value
+            guard !Task.isCancelled else { return }
+
+            if summary.isComplete { prefetchedRevision = revision }
+            if summary.stoppedAtLimit {
+                coverPrefetchNote = "Die Obergrenze für Cover ist erreicht; es sind nicht alle Albumcover geladen."
+            } else if summary.failed > 0 {
+                coverPrefetchNote = "\(summary.failed.formatted()) Albumcover konnten nicht geladen werden."
+            } else {
+                coverPrefetchNote = nil
+            }
+            if summary.downloaded > 0 || summary.failed > 0 {
+                Self.log.info(
+                    "Cover im Voraus: \(summary.downloaded) geladen, \(summary.alreadyCached) vorhanden, \(summary.failed) gescheitert, Obergrenze erreicht=\(summary.stoppedAtLimit)"
+                )
+            }
+        }
+    }
+
+    private func stopCoverPrefetch() {
+        coverPrefetchTask?.cancel()
+        coverPrefetchTask = nil
+        coverPrefetch = nil
+        coverPrefetchNote = nil
+        prefetchedRevision = nil
+    }
+
+    /// Mobilfunk, persönlicher Hotspot oder Datensparmodus: dort lädt die App nichts ungefragt in Mengen.
+    private nonisolated static func isOnMeteredNetwork() async -> Bool {
+        #if os(iOS)
+        for await path in NWPathMonitor() {
+            return path.isExpensive || path.isConstrained
+        }
+        #endif
+        return false
     }
 
     // MARK: - Cover-Cache

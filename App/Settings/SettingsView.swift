@@ -157,6 +157,8 @@ private struct StorageSettings: View {
     @AppStorage(SettingsKey.coverCacheLimit, store: AppProfile.defaults)
     private var coverCacheLimit = SettingsKey.defaultCoverCacheLimit
 
+    @AppStorage(SettingsKey.prefetchCovers, store: AppProfile.defaults) private var prefetchCovers = true
+
     @State private var coverBytes: Int?
     @State private var databaseBytes: Int?
 
@@ -167,6 +169,23 @@ private struct StorageSettings: View {
                 LabeledContent("Cover", value: coverBytes.map(Formats.size) ?? "–")
             } footer: {
                 Text("Beides sind Kopien vom Server und werden bei Bedarf neu geladen.")
+            }
+            Section {
+                Toggle("Albumcover im Voraus laden", isOn: $prefetchCovers)
+                LabeledContent {
+                    Button("Jetzt laden") { app.prefetchCovers(manual: true) }
+                        .disabled(app.session == nil || app.coverPrefetch != nil)
+                } label: {
+                    if let progress = app.coverPrefetch {
+                        ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
+                            Text("\(progress.done.formatted()) von \(progress.total.formatted()) Albumcovern")
+                        }
+                    } else {
+                        Text("Alle Albumcover")
+                    }
+                }
+            } footer: {
+                Text(app.coverPrefetchNote ?? "Nach jedem Abgleich holt NaviTunes die Cover aller Alben, statt erst beim Blättern. So sind Albumraster und Cover Flow sofort vollständig, auch ohne Verbindung.")
             }
             Section {
                 Picker("Cover höchstens", selection: $coverCacheLimit) {
@@ -187,6 +206,10 @@ private struct StorageSettings: View {
         }
         .formStyle(.grouped)
         .task(id: app.session?.library.location) { await measure() }
+        .onChange(of: prefetchCovers) { app.prefetchCovers() }
+        .onChange(of: app.coverPrefetch == nil) {
+            Task { await measure() }
+        }
         .onChange(of: coverCacheLimit) {
             app.pruneCoverCache()
             Task {

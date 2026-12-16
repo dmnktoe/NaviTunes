@@ -18,6 +18,8 @@ struct SettingsScreen: View {
     @AppStorage(SettingsKey.coverCacheLimit, store: AppProfile.defaults)
     private var coverCacheLimit = SettingsKey.defaultCoverCacheLimit
 
+    @AppStorage(SettingsKey.prefetchCovers, store: AppProfile.defaults) private var prefetchCovers = true
+
     @State private var coverBytes: Int?
     @State private var databaseBytes: Int?
     @State private var password = ""
@@ -37,6 +39,7 @@ struct SettingsScreen: View {
             playbackSection
             equalizerSection
             storageSection
+            coverPrefetchSection
             Section {
                 Button("Abmelden …", role: .destructive) { isConfirmingSignOut = true }
             } footer: {
@@ -49,6 +52,10 @@ struct SettingsScreen: View {
         .onChange(of: crossfade) { playback.playbackSettingsChanged() }
         .onChange(of: crossfadeSeconds) { playback.playbackSettingsChanged() }
         .onChange(of: volumeAdjustment) { playback.playbackSettingsChanged() }
+        .onChange(of: prefetchCovers) { app.prefetchCovers() }
+        .onChange(of: app.coverPrefetch == nil) {
+            Task { await measure() }
+        }
         .onChange(of: coverCacheLimit) {
             app.pruneCoverCache()
             Task {
@@ -225,6 +232,21 @@ struct SettingsScreen: View {
             Text("Speicher")
         } footer: {
             Text("Beides sind Kopien vom Server und werden bei Bedarf neu geladen.")
+        }
+    }
+
+    private var coverPrefetchSection: some View {
+        Section {
+            Toggle("Albumcover im Voraus laden", isOn: $prefetchCovers)
+            if let progress = app.coverPrefetch {
+                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
+                    Text("\(progress.done.formatted()) von \(progress.total.formatted()) Albumcovern")
+                }
+            } else {
+                Button("Jetzt alle Albumcover laden") { app.prefetchCovers(manual: true) }
+            }
+        } footer: {
+            Text(app.coverPrefetchNote ?? "Nach jedem Abgleich holt NaviTunes die Cover aller Alben, statt erst beim Blättern. Von selbst nur im WLAN; der Knopf lädt auch über Mobilfunk.")
         }
     }
 

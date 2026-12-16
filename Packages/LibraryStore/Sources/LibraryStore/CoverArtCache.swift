@@ -108,6 +108,85 @@ public actor CoverArtCache {
         decoded.object(forKey: Self.key(id: id, size: size) as NSString)
     }
 
+    // MARK: - Im Voraus laden
+
+    /// Lädt fehlende Cover auf die Platte, ohne sie zu dekodieren: damit Raster und Listen nicht erst beim
+    /// Blättern laden und die Bilder auch ohne Verbindung da sind.
+    ///
+    /// Bricht ab, wenn die Aufgabe abgebrochen wird, wenn fünf Abrufe in Folge scheitern (der Server ist
+    /// dann wohl nicht erreichbar) oder wenn der Cache `byteLimit` erreicht.
+    ///
+    /// - Parameters:
+    ///   - ids: Cover-IDs; doppelte zählen einmal.
+    ///   - byteLimit: Obergrenze für den ganzen Cache auf der Platte in Bytes, `nil` für unbegrenzt.
+    ///   - concurrency: So viele Abrufe laufen höchstens gleichzeitig.
+    ///   - progress: Nach jedem Abruf: wie viele der Cover erledigt sind (vorhanden, geladen oder
+    ///     gescheitert) und wie viele es insgesamt sind. Kommt von einem beliebigen Thread.
+    public nonisolated func prefetch(
+        ids: [String],
+        size: CoverSize,
+        byteLimit: Int? = nil,
+        concurrency: Int = 4,
+        progress: (@Sendable (_ done: Int, _ total: Int) -> Void)? = nil
+    ) async -> CoverPrefetchSummary {
+        var seen = Set<String>()
+        let unique = ids.filter { seen.insert($0).inserted }
+        let missing = await missing(unique, size: size)
+        var summary = CoverPrefetchSummary(requested: unique.count, alreadyCached: unique.count - missing.count)
+        guard !missing.isEmpty else { return summary }
+
+        var used = 0
+        if let byteLimit {
+            used = await diskUsage()
+            guard used < byteLimit else {
+                summary.stoppedAtLimit = true
+                return summary
+            }
+        }
+
+        var remaining = missing.makeIterator()
+        var consecutiveFailures = 0
+        await withTaskGroup(of: Int?.self) { group in
+            for _ in 0..<max(concurrency, 1) {
+                guard let id = remaining.next() else { break }
+                group.addTask { try? await self.data(id: id, size: size).count }
+            }
+            for await bytes in group {
+                if let bytes {
+                    summary.downloaded += 1
+                    used += bytes
+                    consecutiveFailures = 0
+                } else {
+                    summary.failed += 1
+                    consecutiveFailures += 1
+                }
+                progress?(summary.alreadyCached + summary.downloaded + summary.failed, summary.requested)
+
+                if Task.isCancelled || consecutiveFailures >= 5 {
+                    summary.wasInterrupted = true
+                    group.cancelAll()
+                    break
+                }
+                if let byteLimit, used >= byteLimit {
+                    summary.stoppedAtLimit = true
+                    group.cancelAll()
+                    break
+                }
+                if let id = remaining.next() {
+                    group.addTask { try? await self.data(id: id, size: size).count }
+                }
+            }
+        }
+        return summary
+    }
+
+    /// Die Cover aus `ids`, die noch nicht auf der Platte liegen.
+    private func missing(_ ids: [String], size: CoverSize) -> [String] {
+        ids.filter { id in
+            !FileManager.default.fileExists(atPath: directory.appending(path: Self.key(id: id, size: size)).path)
+        }
+    }
+
     private static func decode(_ data: Data) -> CGImage? {
         let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
@@ -165,6 +244,28 @@ public actor CoverArtCache {
     static func key(id: String, size: CoverSize) -> String {
         let digest = SHA256.hash(data: Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         return "\(digest)-\(size.name)"
+    }
+}
+
+/// Was `CoverArtCache.prefetch` getan hat.
+public struct CoverPrefetchSummary: Sendable, Hashable {
+    /// So viele verschiedene Cover waren gewünscht.
+    public var requested: Int
+    /// Davon lagen schon auf der Platte.
+    public var alreadyCached: Int
+    public var downloaded = 0
+    public var failed = 0
+    /// Die Obergrenze des Caches war erreicht; der Rest fehlt noch.
+    public var stoppedAtLimit = false
+    /// Abgebrochen oder der Server war nicht erreichbar; der Rest fehlt noch.
+    public var wasInterrupted = false
+
+    /// Alle gewünschten Cover liegen jetzt auf der Platte.
+    public var isComplete: Bool { alreadyCached + downloaded == requested }
+
+    public init(requested: Int, alreadyCached: Int) {
+        self.requested = requested
+        self.alreadyCached = alreadyCached
     }
 }
 
