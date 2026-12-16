@@ -17,6 +17,7 @@ struct ServerSummaryView: View {
     @State private var newPassword = ""
     @State private var isSigningIn = false
     @State private var signInError: String?
+    @State private var servers = ServerManagement()
 
     private var state: LibraryState? { states.first }
 
@@ -43,6 +44,7 @@ struct ServerSummaryView: View {
             }
             .background(.bar)
         }
+        .serverManagement(servers)
         .confirmationDialog("Sign out of \(session.account.displayName)?", isPresented: $isConfirmingSignOut) {
             Button("Sign Out") {
                 Task { await app.signOut(deletingData: false) }
@@ -83,6 +85,11 @@ struct ServerSummaryView: View {
                 .font(.callout)
             }
             Spacer(minLength: 0)
+            Menu("Servers") {
+                ServerMenuItems(management: servers)
+            }
+            .fixedSize()
+            .help("Switch to another server, add one or remove one")
         }
     }
 

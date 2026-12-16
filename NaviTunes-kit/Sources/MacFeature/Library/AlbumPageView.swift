@@ -249,6 +249,8 @@ private struct AlbumPageTrackRow: View {
     let isPlaying: Bool
     let content: LibraryContent
 
+    @Environment(\.undoManager) private var undoManager
+
     var body: some View {
         HStack(spacing: Spacing.m) {
             number
@@ -263,8 +265,8 @@ private struct AlbumPageTrackRow: View {
                     .lineLimit(1)
                     .frame(width: 200, alignment: .leading)
             }
-            FavoriteButton(isStarred: track.isStarred) { content.setStarred($0, for: [track.id]) }
-            RatingView(rating: track.rating) { content.setRating($0, for: [track.id]) }
+            FavoriteButton(isStarred: track.isStarred) { content.setStarred($0, for: [track.id], undoManager: undoManager) }
+            RatingView(rating: track.rating) { content.setRating($0, for: [track.id], undoManager: undoManager) }
             Text(Formats.trackTime(seconds: track.duration))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)

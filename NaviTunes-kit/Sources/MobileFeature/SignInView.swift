@@ -3,7 +3,12 @@ import NaviTunesCore
 import SwiftUI
 
 /// First-time setup: server address and credentials. The password goes into the keychain.
+///
+/// With `onDone` it adds another server instead (in a sheet): the open one stays in the list, and
+/// `onDone` runs after connecting.
 struct SignInView: View {
+    var onDone: (() -> Void)? = nil
+
     @Environment(AppModel.self) private var app
 
     @State private var address = ""
@@ -29,9 +34,9 @@ struct SignInView: View {
                         .font(.system(size: 52))
                         .foregroundStyle(.tint)
                         .accessibilityHidden(true)
-                    Text("Welcome to NaviTunes")
+                    Text(isAdding ? "Add a Server" : "Welcome to NaviTunes")
                         .font(.title2.weight(.semibold))
-                    Text("Sign in to your Navidrome server.")
+                    Text(isAdding ? "Sign in to another Navidrome server. You can switch between servers at any time." : "Sign in to your Navidrome server.")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -63,7 +68,7 @@ struct SignInView: View {
             }
             .disabled(isConnecting)
 
-            if let message = error ?? app.launchError {
+            if let message = error ?? (isAdding ? nil : app.launchError) {
                 Section {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
@@ -87,6 +92,8 @@ struct SignInView: View {
         .onAppear(perform: prefill)
     }
 
+    private var isAdding: Bool { onDone != nil }
+
     private func advance() {
         switch focus {
         case .address: focus = .username
@@ -96,7 +103,9 @@ struct SignInView: View {
     }
 
     private func prefill() {
-        if let account = app.pendingAccount {
+        if isAdding {
+            focus = .address
+        } else if let account = app.pendingAccount {
             // Account known, password missing (e.g. after restoring the device).
             address = account.baseURL.absoluteString
             username = account.username
@@ -114,7 +123,12 @@ struct SignInView: View {
         error = nil
         Task {
             do {
-                try await app.signIn(address: address, username: username, password: password)
+                if isAdding {
+                    try await app.addAccount(address: address, username: username, password: password)
+                    onDone?()
+                } else {
+                    try await app.signIn(address: address, username: username, password: password)
+                }
             } catch is CancellationError {
                 // Cancelled: not an error.
             } catch {

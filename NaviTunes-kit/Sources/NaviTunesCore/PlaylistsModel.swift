@@ -62,9 +62,9 @@ public final class PlaylistsModel {
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Playlists")
     public static let untitled = String(localized: "Untitled")
 
-    /// Selection in the sidebar.
+    /// Selection in the sidebar, remembered per server: playlists of one server mean nothing on another.
     public var selection: SidebarItem? = .music {
-        didSet { AppProfile.defaults.set(selection?.storageKey, forKey: SettingsKey.sidebarSelection) }
+        didSet { AppProfile.defaults.set(selection?.storageKey, forKey: selectionKey) }
     }
     /// Playlist whose name is currently being edited in the sidebar.
     public var renaming: String?
@@ -83,15 +83,36 @@ public final class PlaylistsModel {
     @ObservationIgnored private let client: SubsonicClient
     @ObservationIgnored private var tail: Task<Void, Never>?
     @ObservationIgnored private var pendingCount: [String: Int] = [:]
+    @ObservationIgnored private let selectionKey: String
 
     public init(library: Library, client: SubsonicClient) {
         self.library = library
         self.client = client
+        selectionKey = Self.selectionKey(forServer: library.location.serverID)
         // Continue where the app left off. The sidebar handles a playlist that has since been deleted.
-        if let stored = AppProfile.defaults.string(forKey: SettingsKey.sidebarSelection),
+        if let stored = AppProfile.defaults.string(forKey: selectionKey),
            let item = SidebarItem(storageKey: stored) {
             selection = item
         }
+    }
+
+    // MARK: - Settings per Server
+
+    static func selectionKey(forServer serverID: String) -> String {
+        "\(SettingsKey.sidebarSelection).\(serverID)"
+    }
+
+    /// Takes over the selection that versions before several servers stored once for all.
+    static func adoptSharedSelection(forServer serverID: String, defaults: UserDefaults) {
+        let key = selectionKey(forServer: serverID)
+        guard defaults.object(forKey: key) == nil,
+              let shared = defaults.string(forKey: SettingsKey.sidebarSelection) else { return }
+        defaults.set(shared, forKey: key)
+    }
+
+    /// Forgets the remembered selection of a server (when its local data is deleted).
+    static func removeSettings(forServer serverID: String, defaults: UserDefaults) {
+        defaults.removeObject(forKey: selectionKey(forServer: serverID))
     }
 
     /// Playlists that can be edited (no smart ones, none owned by others).
@@ -126,16 +147,32 @@ public final class PlaylistsModel {
         }
     }
 
-    public func rename(_ id: String, to name: String) {
+    /// - Parameter undoManager: registers “Undo Rename Playlist”, which renames it back.
+    public func rename(_ id: String, to name: String, undoManager: UndoManager? = nil) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, all.first(where: { $0.id == id })?.name != name else { return }
+        let previous = all.first(where: { $0.id == id })?.name
+        guard !name.isEmpty, previous != name else { return }
+        if let undoManager, let previous {
+            undoManager.registerEdit(on: self, named: String(localized: "Rename Playlist")) { model, manager in
+                model.rename(id, to: previous, undoManager: manager)
+            }
+        }
         enqueue(failure: String(localized: "The playlist couldn’t be renamed."), refreshing: id) { [self] in
             try await library.renamePlaylist(id: id, to: name, using: client)
             Self.log.info("Renamed to “\(name)”")
         }
     }
 
-    public func delete(_ id: String) {
+    /// - Parameter undoManager: registers “Undo Delete Playlist”, which creates the playlist again with
+    ///   the same name and songs. The server gives it a new ID.
+    public func delete(_ id: String, undoManager: UndoManager? = nil) {
+        if let undoManager, let playlist = all.first(where: { $0.id == id }) {
+            let name = playlist.name
+            let trackIDs = tracks(of: id)
+            undoManager.registerEdit(on: self, named: String(localized: "Delete Playlist")) { model, manager in
+                model.recreate(named: name, trackIDs: trackIDs, undoManager: manager)
+            }
+        }
         if selection == .playlist(id) { selection = .music }
         enqueue(failure: String(localized: "The playlist couldn’t be deleted.")) { [self] in
             try await library.deletePlaylist(id: id, using: client)
@@ -143,10 +180,29 @@ public final class PlaylistsModel {
         }
     }
 
+    /// Undoing a deletion: the playlist comes back under a new ID. Redo deletes that one, once the
+    /// server has confirmed it.
+    private func recreate(named name: String, trackIDs: [String], undoManager: UndoManager) {
+        let created = CreatedPlaylist()
+        undoManager.registerEdit(on: self, named: String(localized: "Delete Playlist")) { model, manager in
+            if let id = created.id { model.delete(id, undoManager: manager) }
+        }
+        enqueue(failure: String(localized: "The playlist couldn’t be created.")) { [self] in
+            let id = try await library.createPlaylist(name: name, trackIDs: trackIDs, using: client)
+            Self.log.info("Created again with \(trackIDs.count) tracks")
+            created.id = id
+            selection = .playlist(id)
+        }
+    }
+
     // MARK: - Tracks
 
-    public func add(_ trackIDs: [String], to id: String) {
+    /// - Parameter undoManager: registers “Undo Add to Playlist”, which restores the previous contents.
+    public func add(_ trackIDs: [String], to id: String, undoManager: UndoManager? = nil) {
         guard !trackIDs.isEmpty else { return }
+        if let undoManager {
+            registerUndo(restoring: tracks(of: id), for: id, named: String(localized: "Add to Playlist"), with: undoManager)
+        }
         show(tracks(of: id) + trackIDs, for: id)
         var result: [String]?
         enqueue(failure: String(localized: "The songs couldn’t be added."), refreshing: id) { [self] in
@@ -159,15 +215,40 @@ public final class PlaylistsModel {
     ///
     /// The change refers to the contents currently shown. If another device has changed the playlist
     /// in the meantime, the change is carried over to that state instead of overwriting it.
-    public func setTracks(_ trackIDs: [String], for id: String) {
+    /// - Parameter undoManager: registers “Undo Reorder Playlist” or “Undo Remove from Playlist”, which
+    ///   restores the previous contents.
+    public func setTracks(_ trackIDs: [String], for id: String, undoManager: UndoManager? = nil) {
+        setTracks(trackIDs, for: id, undoManager: undoManager, actionName: nil)
+    }
+
+    private func setTracks(_ trackIDs: [String], for id: String, undoManager: UndoManager?, actionName: String?) {
         let base = tracks(of: id)
         guard trackIDs != base else { return }
+        if let undoManager {
+            let name = actionName ?? Self.actionName(replacing: base, with: trackIDs)
+            registerUndo(restoring: base, for: id, named: name, with: undoManager)
+        }
         show(trackIDs, for: id)
         var result: [String]?
         enqueue(failure: String(localized: "The playlist couldn’t be changed."), refreshing: id) { [self] in
             result = try await library.setPlaylistTracks(id: id, trackIDs: trackIDs, basedOn: base, using: client)
             Self.log.info("Contents replaced: \(trackIDs.count) tracks")
         } finally: { [self] in confirm(id, result: result) }
+    }
+
+    /// Undo puts the contents back; it goes through `setTracks` again, which registers the redo under the same name.
+    private func registerUndo(restoring contents: [String], for id: String, named name: String, with undoManager: UndoManager) {
+        undoManager.registerEdit(on: self, named: name) { model, manager in
+            model.setTracks(contents, for: id, undoManager: manager, actionName: name)
+        }
+    }
+
+    /// The same songs in another order are a reordering; anything else counts as removing.
+    private static func actionName(replacing old: [String], with new: [String]) -> String {
+        if old.count == new.count, old.sorted() == new.sorted() {
+            return String(localized: "Reorder Playlist")
+        }
+        return new.count < old.count ? String(localized: "Remove from Playlist") : String(localized: "Change Playlist")
     }
 
     // MARK: - Processing
@@ -231,4 +312,9 @@ public final class PlaylistsModel {
         while taken.contains("\(Self.untitled) \(number)") { number += 1 }
         return "\(Self.untitled) \(number)"
     }
+}
+
+/// The ID a playlist gets when undoing its deletion creates it again; known once the server has answered.
+private final class CreatedPlaylist {
+    var id: String?
 }

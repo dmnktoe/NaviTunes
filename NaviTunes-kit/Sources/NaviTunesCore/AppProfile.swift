@@ -69,6 +69,10 @@ public enum AppProfile {
 /// Settings keys.
 public enum SettingsKey {
     public static let account = "account"
+    /// All known servers (`[Account]` as JSON) and the open one (`Account` as JSON). `account` keeps
+    /// mirroring the open one for older versions.
+    public static let accounts = "accounts"
+    public static let activeAccount = "activeAccount"
     /// Check for changes when switching back to the app.
     public static let syncOnActivate = "syncOnActivate"
     /// Cover cache limit in MB; `0` means unlimited.
@@ -125,7 +129,8 @@ public enum SettingsKey {
     public static let coverFlowHeight = "coverFlowHeight"
     public static let coverFlowAlbum = "coverFlowAlbum"
 
-    /// Last selected sidebar item (`SidebarItem.storageKey`).
+    /// Last selected sidebar item (`SidebarItem.storageKey`). Stored per server as `sidebarSelection.<server ID>`;
+    /// the key on its own is what versions before several servers wrote.
     public static let sidebarSelection = "sidebarSelection"
     /// The mini player was open at quit and comes back at the next launch.
     public static let miniPlayerOpen = "miniPlayerOpen"

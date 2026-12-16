@@ -8,14 +8,24 @@ import Observation
 import OSLog
 
 /// The configured account. The password is kept separately in the keychain.
-public struct Account: Codable, Hashable {
+public nonisolated struct Account: Codable, Hashable, Sendable {
     public var baseURL: URL
     public var username: String
+
+    public init(baseURL: URL, username: String) {
+        self.baseURL = baseURL
+        self.username = username
+    }
 
     /// Short name for the sidebar and titles, e.g. `music.example.com`.
     public var displayName: String { baseURL.host() ?? baseURL.absoluteString }
 
     public var credentialKey: CredentialKey { CredentialKey(baseURL: baseURL, username: username) }
+
+    /// Where this account's library, covers and downloads live; the password plays no part in it.
+    public var location: LibraryLocation {
+        LibraryLocation(configuration: ServerConfiguration(baseURL: baseURL, username: username, password: ""))
+    }
 }
 
 /// State of the whole app: account, connection to the server and library sync.
@@ -89,6 +99,15 @@ public final class AppModel {
     /// Account whose password is missing: prefills the server setup.
     public private(set) var pendingAccount: Account?
 
+    /// All servers the app knows, in the order they were added, and the one that is open.
+    public private(set) var accountList = AccountList() {
+        didSet { storeAccounts() }
+    }
+    /// All servers the app knows, in the order they were added.
+    public var accounts: [Account] { accountList.accounts }
+    /// The server that is open, or whose password the setup is asking for.
+    public var activeAccount: Account? { accountList.active }
+
     public var isSynchronizing: Bool { syncProgress != nil }
 
     /// Progress of preloading the album covers.
@@ -134,10 +153,41 @@ public final class AppModel {
             Self.log.info("Profile: \(profile, privacy: .public)")
         }
 
-        guard let account = storedAccount else {
+        loadAccounts()
+        guard let account = accountList.active else {
             stage = .needsSetup
             return
         }
+        if openStored(account) { refresh() }
+    }
+
+    /// Reads the server list; on the first launch with a list, takes over the single account of older versions.
+    private func loadAccounts() {
+        let isFirstLaunchWithList = defaults.object(forKey: SettingsKey.accounts) == nil
+        let loaded = AccountList.decode(
+            list: defaults.data(forKey: SettingsKey.accounts),
+            active: defaults.data(forKey: SettingsKey.activeAccount),
+            legacy: defaults.data(forKey: SettingsKey.account)
+        )
+        if isFirstLaunchWithList, let account = loaded.active {
+            // The sidebar selection used to be stored once for all; it belongs to the server set up then.
+            PlaylistsModel.adoptSharedSelection(forServer: account.location.serverID, defaults: defaults)
+        }
+        accountList = loaded
+    }
+
+    private func storeAccounts() {
+        let stored = accountList.encoded()
+        defaults.set(stored.list, forKey: SettingsKey.accounts)
+        defaults.set(stored.active, forKey: SettingsKey.activeAccount)
+        // Older versions only know the single account: it stays the active one, so going back loses nothing.
+        defaults.set(stored.active, forKey: SettingsKey.account)
+    }
+
+    /// Opens a stored account with the password from the keychain. Without a password, or if the
+    /// library can't be opened, the server setup asks again, prefilled with the account.
+    /// - Returns: `true` if the account is open.
+    private func openStored(_ account: Account) -> Bool {
         let password: String?
         do {
             password = try credentials.password(for: account.credentialKey)
@@ -148,33 +198,21 @@ public final class AppModel {
         guard let password else {
             pendingAccount = account
             stage = .needsSetup
-            return
+            return false
         }
         do {
-            try open(account, password: password)
+            install(try makeSession(account, password: password))
         } catch {
             launchError = error.localizedDescription
             pendingAccount = account
             stage = .needsSetup
-            return
+            return false
         }
-        refresh()
+        return true
     }
 
-    private var storedAccount: Account? {
-        get {
-            defaults.data(forKey: SettingsKey.account).flatMap { try? JSONDecoder().decode(Account.self, from: $0) }
-        }
-        set {
-            if let newValue, let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: SettingsKey.account)
-            } else {
-                defaults.removeObject(forKey: SettingsKey.account)
-            }
-        }
-    }
-
-    private func open(_ account: Account, password: String) throws {
+    /// Builds everything that belongs to a server. Changes nothing in the app yet.
+    private func makeSession(_ account: Account, password: String) throws -> Session {
         let configuration = ServerConfiguration(baseURL: account.baseURL, username: account.username, password: password)
         let client = SubsonicClient(configuration: configuration)
         let library = try Library(configuration: configuration)
@@ -184,13 +222,7 @@ public final class AppModel {
         let downloads = DownloadsModel(library: library, client: client, content: content)
         let downloadStore = downloads.store
         playback.localFile = { downloadStore.localURL(for: $0) }
-        // Signed in again: whatever was playing from the old server stops.
-        session?.playback.shutdown()
-        if let previous = session?.downloads {
-            Task { await previous.shutdown() }
-        }
-        stopCoverPrefetch()
-        session = Session(
+        return Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
             playlists: PlaylistsModel(library: library, client: client),
             radio: RadioPlayer(client: client, playback: playback),
@@ -198,20 +230,48 @@ public final class AppModel {
             smartPlaylists: SmartPlaylists(location: library.location, content: content),
             downloads: downloads
         )
+    }
+
+    /// Makes a new session the current one. The previous one must be closed already (`closeSession`).
+    private func install(_ new: Session) {
+        session = new
         // Show what the mirror already has right away; the sync runs alongside.
+        let content = new.content
         Task { await content.reload() }
         connection = .unknown
         syncError = nil
         launchError = nil
         pendingAccount = nil
+        lastRefresh = nil
         stage = .ready
         pruneCoverCache()
+    }
+
+    /// Ends the current session: playback, radio, sync, cover preloading and downloads stop, and
+    /// nothing writes into its directories any more. The account stays in the list.
+    private func closeSession() async {
+        guard let session else { return }
+        session.radio.stop()
+        session.playback.shutdown()
+        stopCoverPrefetch()
+        await stopRefresh()
+        await session.downloads.shutdown()
+        self.session = nil
+        connection = .unknown
+        syncError = nil
+        credentialWarning = nil
     }
 
     // MARK: - Signing In and Out
 
     /// Checks the credentials against the server, saves them and opens the library.
     public func signIn(address: String, username: String, password: String) async throws {
+        try await addAccount(address: address, username: username, password: password)
+    }
+
+    /// Checks the credentials against the server, adds the account to the list (or updates its password
+    /// if it is already there), and makes it the open one. The other accounts stay signed in.
+    public func addAccount(address: String, username: String, password: String) async throws {
         let username = username.trimmingCharacters(in: .whitespaces)
         guard !username.isEmpty, !password.isEmpty else { throw SignInError.missingFields }
         guard let baseURL = ServerConfiguration.normalizedBaseURL(from: address) else { throw SignInError.invalidAddress }
@@ -225,12 +285,23 @@ public final class AppModel {
             "Signed in: \(info.type ?? "?", privacy: .public) \(info.serverVersion ?? "?", privacy: .public), http=\(baseURL.scheme == "http")"
         )
 
-        await stopRefresh()
-        try open(account, password: password)
-        storedAccount = account
+        // Built before the current session closes: if the library can't be opened, nothing changes.
+        let new = try makeSession(account, password: password)
+        await closeSession()
+        install(new)
+        accountList.add(account)
         store(password, for: account)
         connection = .online
         refresh()
+    }
+
+    /// Closes the open server and opens another known one with its stored password.
+    public func switchTo(_ account: Account) async {
+        guard accountList.accounts.contains(account), account != session?.account else { return }
+        await closeSession()
+        accountList.activate(account)
+        Self.log.info("Switched server")
+        if openStored(account) { refresh() }
     }
 
     /// Signs in to the same server with a new password (after `unauthorized`).
@@ -249,27 +320,38 @@ public final class AppModel {
         }
     }
 
-    /// Forgets account and password. With `deletingData` the library and covers are also removed from disk.
+    /// Forgets the open account and its password, and opens the next one in the list; after the last
+    /// one the server setup appears. With `deletingData` the library and covers are also removed from disk.
     public func signOut(deletingData: Bool) async {
-        guard let session else { return }
-        session.playback.shutdown()
-        stopCoverPrefetch()
-        await stopRefresh()
-        // Nothing may write into the download directory once it is deleted.
-        await session.downloads.shutdown()
-        try? credentials.removePassword(for: session.account.credentialKey)
-        storedAccount = nil
-        let location = session.library.location
-        self.session = nil
-        connection = .unknown
-        syncError = nil
-        credentialWarning = nil
-        stage = .needsSetup
+        guard let account = session?.account ?? accountList.active else { return }
+        await remove(account, deletingData: deletingData)
+    }
+
+    /// Forgets an account and its password. If it is the open one, the next account in the list opens;
+    /// after the last one the server setup appears. With `deletingData` its library, covers, downloads
+    /// and per-server settings are also removed from disk.
+    public func remove(_ account: Account, deletingData: Bool) async {
+        guard accountList.accounts.contains(account) else { return }
+        let wasActive = accountList.active == account
+        // Nothing may write into the account's directories once they are deleted.
+        if session?.account == account { await closeSession() }
+        try? credentials.removePassword(for: account.credentialKey)
+        accountList.remove(account)
         if deletingData {
+            let location = account.location
             Library.removeData(at: location)
             DownloadsModel.removeSettings(for: location)
+            PlaylistsModel.removeSettings(forServer: location.serverID, defaults: defaults)
         }
         Self.log.info("Signed out, local data deleted=\(deletingData)")
+        guard wasActive else { return }
+        pendingAccount = nil
+        launchError = nil
+        if let next = accountList.active {
+            if openStored(next) { refresh() }
+        } else {
+            stage = .needsSetup
+        }
     }
 
     // MARK: - Sync

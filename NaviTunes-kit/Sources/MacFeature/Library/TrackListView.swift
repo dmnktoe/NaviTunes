@@ -17,6 +17,7 @@ struct TrackListView: View {
     var covers: CoverArtCache?
 
     @Environment(AppModel.self) private var app
+    @Environment(\.undoManager) private var undoManager
 
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Library")
 
@@ -165,13 +166,13 @@ struct TrackListView: View {
     private func rate(_ rating: Int, clicked id: String) {
         let ids = targets(clicked: id)
         patch(ids) { $0.rating = rating }
-        content.setRating(rating, for: ids)
+        content.setRating(rating, for: ids, undoManager: undoManager)
     }
 
     private func star(_ starred: Bool, clicked id: String) {
         let ids = targets(clicked: id)
         patch(ids) { $0.isStarred = starred }
-        content.setStarred(starred, for: ids)
+        content.setStarred(starred, for: ids, undoManager: undoManager)
     }
 
     /// Shows the change at once; the recomputed list follows a moment later.
