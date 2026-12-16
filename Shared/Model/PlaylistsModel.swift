@@ -8,8 +8,8 @@ import OSLog
 import SwiftData
 import UniformTypeIdentifiers
 
-/// Titel, die aus einer Liste gezogen werden. Auf der Zwischenablage liegt nur die Kennung;
-/// welche Titel es sind, steht in `PlaylistsModel.draggedTrackIDs`.
+/// Tracks dragged out of a list. The pasteboard only holds the identifier; which tracks they are
+/// is stored in `PlaylistsModel.draggedTrackIDs`.
 enum TrackDrag {
     static let identifier = "local.navitunes.track"
     #if os(macOS)
@@ -18,13 +18,13 @@ enum TrackDrag {
     static let contentType = UTType(exportedAs: identifier)
 }
 
-/// Wiedergabelisten bearbeiten und die Auswahl in der Seitenleiste.
+/// Playlist editing and the sidebar selection.
 ///
-/// Änderungen laufen der Reihe nach zum Server. Die neue Reihenfolge einer Liste ist sofort zu sehen
-/// (`pendingTracks`); bestätigt der Server sie nicht, gilt wieder sein Stand.
+/// Changes go to the server one after another. A playlist's new order is visible immediately
+/// (`pendingTracks`); if the server doesn't confirm it, the server's state applies again.
 @Observable
 final class PlaylistsModel {
-    /// Was Menüs von einer Liste wissen müssen.
+    /// What menus need to know about a playlist.
     struct Summary: Hashable, Identifiable {
         var id: String
         var name: String
@@ -32,26 +32,26 @@ final class PlaylistsModel {
         var trackIDs: [String]
     }
 
-    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Wiedergabelisten")
-    static let untitled = "Ohne Titel"
+    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Playlists")
+    static let untitled = String(localized: "Untitled")
 
-    /// Auswahl in der Seitenleiste.
+    /// Selection in the sidebar.
     var selection: SidebarItem? = .music {
         didSet { AppProfile.defaults.set(selection?.storageKey, forKey: SettingsKey.sidebarSelection) }
     }
-    /// Liste, deren Name gerade in der Seitenleiste bearbeitet wird.
+    /// Playlist whose name is currently being edited in the sidebar.
     var renaming: String?
-    /// Alle Listen, sortiert wie in der Seitenleiste. Die Seitenleiste hält das aktuell.
+    /// All playlists, sorted as in the sidebar. The sidebar keeps this up to date.
     var all: [Summary] = [] {
         didSet { dropConfirmed() }
     }
-    /// Meldung, wenn der Server eine Änderung abgelehnt hat.
+    /// Message when the server rejected a change.
     var error: String?
-    /// Album oder Interpret, den „Musik“ als Nächstes zeigen soll.
+    /// Album or artist that “Music” should show next.
     var reveal: BrowserSelection?
-    /// Titel, die gerade gezogen werden.
+    /// Tracks currently being dragged.
     var draggedTrackIDs: [String] = []
-    /// Noch nicht bestätigter Inhalt je Liste.
+    /// Unconfirmed contents per playlist.
     private(set) var pendingTracks: [String: [String]] = [:]
 
     @ObservationIgnored private let library: Library
@@ -62,29 +62,29 @@ final class PlaylistsModel {
     init(library: Library, client: SubsonicClient) {
         self.library = library
         self.client = client
-        // Dort weitermachen, wo die App zuletzt stand. Eine inzwischen gelöschte Liste fängt die Seitenleiste ab.
+        // Continue where the app left off. The sidebar handles a playlist that has since been deleted.
         if let stored = AppProfile.defaults.string(forKey: SettingsKey.sidebarSelection),
            let item = SidebarItem(storageKey: stored) {
             selection = item
         }
     }
 
-    /// Listen, die sich bearbeiten lassen (keine intelligenten, keine fremden).
+    /// Playlists that can be edited (no smart ones, none owned by others).
     var editable: [Summary] { all.filter { !$0.isReadOnly } }
 
-    /// Der Inhalt einer Liste, wie er gerade zu sehen ist.
+    /// A playlist's contents as currently shown.
     func tracks(of id: String) -> [String] {
         pendingTracks[id] ?? all.first { $0.id == id }?.trackIDs ?? []
     }
 
-    // MARK: - Listen
+    // MARK: - Playlists
 
-    /// Legt eine Liste an, wählt sie aus und lässt gleich ihren Namen bearbeiten, wie in iTunes.
+    /// Creates a playlist, selects it and starts editing its name right away, as in iTunes.
     func create(trackIDs: [String] = []) {
         let name = unusedName()
-        enqueue(failure: "Die Wiedergabeliste konnte nicht angelegt werden.") { [self] in
+        enqueue(failure: String(localized: "The playlist couldn’t be created.")) { [self] in
             let id = try await library.createPlaylist(name: name, trackIDs: trackIDs, using: client)
-            Self.log.info("Angelegt: „\(name, privacy: .public)“ mit \(trackIDs.count) Titeln")
+            Self.log.info("Created: “\(name)” with \(trackIDs.count) tracks")
             selection = .playlist(id)
             renaming = id
         }
@@ -93,72 +93,72 @@ final class PlaylistsModel {
     func rename(_ id: String, to name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, all.first(where: { $0.id == id })?.name != name else { return }
-        enqueue(failure: "Die Wiedergabeliste konnte nicht umbenannt werden.", refreshing: id) { [self] in
+        enqueue(failure: String(localized: "The playlist couldn’t be renamed."), refreshing: id) { [self] in
             try await library.renamePlaylist(id: id, to: name, using: client)
-            Self.log.info("Umbenannt in „\(name, privacy: .public)“")
+            Self.log.info("Renamed to “\(name)”")
         }
     }
 
     func delete(_ id: String) {
         if selection == .playlist(id) { selection = .music }
-        enqueue(failure: "Die Wiedergabeliste konnte nicht gelöscht werden.") { [self] in
+        enqueue(failure: String(localized: "The playlist couldn’t be deleted.")) { [self] in
             try await library.deletePlaylist(id: id, using: client)
-            Self.log.info("Gelöscht: \(id, privacy: .public)")
+            Self.log.info("Deleted: \(id, privacy: .public)")
         }
     }
 
-    // MARK: - Titel
+    // MARK: - Tracks
 
     func add(_ trackIDs: [String], to id: String) {
         guard !trackIDs.isEmpty else { return }
         show(tracks(of: id) + trackIDs, for: id)
         var result: [String]?
-        enqueue(failure: "Die Titel konnten nicht hinzugefügt werden.", refreshing: id) { [self] in
+        enqueue(failure: String(localized: "The songs couldn’t be added."), refreshing: id) { [self] in
             result = try await library.addToPlaylist(id: id, trackIDs: trackIDs, using: client)
-            Self.log.info("\(trackIDs.count) Titel hinzugefügt")
+            Self.log.info("\(trackIDs.count) tracks added")
         } finally: { [self] in confirm(id, result: result) }
     }
 
-    /// Ersetzt den Inhalt einer Liste: nach dem Umsortieren und nach dem Entfernen.
+    /// Replaces a playlist's contents: after reordering and after removing.
     ///
-    /// Die Änderung bezieht sich auf den Inhalt, der gerade zu sehen ist. Hat ein anderes Gerät die Liste
-    /// inzwischen geändert, wird sie auf dessen Stand übertragen, statt ihn zu überschreiben.
+    /// The change refers to the contents currently shown. If another device has changed the playlist
+    /// in the meantime, the change is carried over to that state instead of overwriting it.
     func setTracks(_ trackIDs: [String], for id: String) {
         let base = tracks(of: id)
         guard trackIDs != base else { return }
         show(trackIDs, for: id)
         var result: [String]?
-        enqueue(failure: "Die Wiedergabeliste konnte nicht geändert werden.", refreshing: id) { [self] in
+        enqueue(failure: String(localized: "The playlist couldn’t be changed."), refreshing: id) { [self] in
             result = try await library.setPlaylistTracks(id: id, trackIDs: trackIDs, basedOn: base, using: client)
-            Self.log.info("Inhalt ersetzt: \(trackIDs.count) Titel")
+            Self.log.info("Contents replaced: \(trackIDs.count) tracks")
         } finally: { [self] in confirm(id, result: result) }
     }
 
-    // MARK: - Ablauf
+    // MARK: - Processing
 
     private func show(_ trackIDs: [String], for id: String) {
         pendingTracks[id] = trackIDs
         pendingCount[id, default: 0] += 1
     }
 
-    /// Eine Änderung ist durch.
-    /// - Parameter result: der Inhalt, den der Server danach hat; `nil`, wenn sie scheiterte.
+    /// A change is through.
+    /// - Parameter result: the contents the server has afterwards; `nil` if it failed.
     private func confirm(_ id: String, result: [String]?) {
         let left = (pendingCount[id] ?? 1) - 1
         pendingCount[id] = left > 0 ? left : nil
         guard left <= 0 else { return }
         guard let result else {
-            // Gescheitert: Der Spiegel hat den Stand des Servers schon geholt.
+            // Failed: the mirror has already fetched the server's state.
             pendingTracks[id] = nil
             return
         }
-        // Der Spiegel meldet seinen neuen Stand erst einen Augenblick später (über `all`). Bis dahin zeigt
-        // die Liste, was der Server bestätigt hat; `dropConfirmed` räumt auf, sobald beide übereinstimmen.
+        // The mirror reports its new state only a moment later (via `all`). Until then the playlist shows
+        // what the server confirmed; `dropConfirmed` cleans up as soon as both match.
         pendingTracks[id] = result
         dropConfirmed()
     }
 
-    /// Vergisst bestätigte Inhalte, sobald der Spiegel sie ebenfalls zeigt (oder die Liste weg ist).
+    /// Forgets confirmed contents as soon as the mirror shows them too (or the playlist is gone).
     private func dropConfirmed() {
         for (id, shown) in pendingTracks where pendingCount[id] == nil {
             let mirrored = all.first { $0.id == id }?.trackIDs
@@ -178,8 +178,8 @@ final class PlaylistsModel {
             do {
                 try await work()
             } catch {
-                Self.log.error("Ändern fehlgeschlagen: \(String(describing: error), privacy: .public)")
-                // Was der Server wirklich hat, zählt.
+                Self.log.error("Edit failed: \(String(describing: error), privacy: .public)")
+                // What the server really has is what counts.
                 if let id { try? await library.refreshPlaylist(id: id, using: client) }
                 self.error = failure + " " + error.localizedDescription
             }
@@ -187,7 +187,7 @@ final class PlaylistsModel {
         }
     }
 
-    /// „Ohne Titel“, „Ohne Titel 2“ …
+    /// “Untitled”, “Untitled 2”, …
     private func unusedName() -> String {
         let taken = Set(all.map(\.name))
         if !taken.contains(Self.untitled) { return Self.untitled }

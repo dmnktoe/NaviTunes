@@ -1,7 +1,7 @@
 import AVKit
 import SwiftUI
 
-/// Der Systemknopf für die Wahl des Ausgabegeräts (AirPlay, Bluetooth, Kopfhörer).
+/// The system button for choosing the output device (AirPlay, Bluetooth, headphones).
 struct RoutePickerButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()

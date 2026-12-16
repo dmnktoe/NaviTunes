@@ -3,7 +3,7 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Einstieg in die Mediathek: was neu ist, die vier Sichten auf die Sammlung und die intelligenten Listen.
+/// Entry point to the library: what's new, the four views of the collection and the smart lists.
 struct LibraryHomeScreen: View {
     let session: AppModel.Session
     let smartLists: SmartLists
@@ -18,7 +18,7 @@ struct LibraryHomeScreen: View {
             statusRows
 
             if !recent.isEmpty {
-                Section("Zuletzt hinzugefügt") {
+                Section("Recently Added") {
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: Spacing.l) {
                             ForEach(recent) { album in
@@ -38,16 +38,16 @@ struct LibraryHomeScreen: View {
                 }
             }
 
-            Section("Mediathek") {
+            Section("Library") {
                 NavigationLink(value: MobileRoute.albums) {
-                    Label("Alben", systemImage: "square.stack")
+                    Label("Albums", systemImage: "square.stack")
                         .badge(content.albums.count)
                 }
                 NavigationLink(value: MobileRoute.artists) {
-                    Label("Interpreten", systemImage: "music.mic")
+                    Label("Artists", systemImage: "music.mic")
                 }
                 NavigationLink(value: MobileRoute.tracks) {
-                    Label("Titel", systemImage: "music.note")
+                    Label("Songs", systemImage: "music.note")
                         .badge(content.tracks.count)
                 }
                 NavigationLink(value: MobileRoute.genres) {
@@ -56,7 +56,7 @@ struct LibraryHomeScreen: View {
                 }
             }
 
-            Section("Intelligente Listen") {
+            Section("Smart Playlists") {
                 ForEach(SmartList.allCases) { list in
                     NavigationLink(value: MobileRoute.smartList(list)) {
                         Label(list.title, systemImage: list.systemImage)
@@ -75,7 +75,7 @@ struct LibraryHomeScreen: View {
                 }
             }
         }
-        .navigationTitle("Mediathek")
+        .navigationTitle("Library")
         .refreshable { await app.refreshAndWait() }
         .task(id: content.revision) {
             recent = await Self.recentAlbums(content.albums)
@@ -83,21 +83,21 @@ struct LibraryHomeScreen: View {
         .overlay {
             if !content.isLoaded, let error = content.loadError {
                 ContentUnavailableView(
-                    "Mediathek nicht lesbar", systemImage: "externaldrive.badge.exclamationmark",
-                    description: Text(error + " Zieh nach unten, um es erneut zu versuchen.")
+                    "Library Unavailable", systemImage: "externaldrive.badge.exclamationmark",
+                    description: Text("\(error) Pull down to try again.")
                 )
             } else if !content.isLoaded {
-                ProgressView("Mediathek wird geladen …")
+                ProgressView("Loading library…")
             } else if content.tracks.isEmpty, !app.isSynchronizing {
                 ContentUnavailableView(
-                    "Noch keine Musik", systemImage: "music.note.house",
-                    description: Text("Auf dem Server wurden keine Titel gefunden. Zieh nach unten, um erneut abzugleichen.")
+                    "No Music Yet", systemImage: "music.note.house",
+                    description: Text("No songs were found on the server. Pull down to sync again.")
                 )
             }
         }
     }
 
-    /// Abgleich, Verbindung und Fehler: nur zu sehen, wenn es etwas zu sagen gibt.
+    /// Sync, connection and errors: only visible when there is something to say.
     @ViewBuilder
     private var statusRows: some View {
         if let progress = app.syncProgress {
@@ -109,7 +109,7 @@ struct LibraryHomeScreen: View {
                     } else {
                         ProgressView()
                     }
-                    Text("Mediathek wird abgeglichen …")
+                    Text("Syncing library…")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -119,8 +119,8 @@ struct LibraryHomeScreen: View {
             Section {
                 Label {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text("Server nicht erreichbar")
-                        Text("Du siehst den zuletzt geladenen Stand. \(reason)")
+                        Text("Server Unreachable")
+                        Text("You’re seeing the library as it was last loaded. \(reason)")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -131,7 +131,7 @@ struct LibraryHomeScreen: View {
             }
         case .unauthorized:
             Section {
-                Label("Der Server lehnt das Passwort ab. Gib es unter „Einstellungen“ neu ein.", systemImage: "lock.trianglebadge.exclamationmark")
+                Label("The server rejected the password. Enter it again in Settings.", systemImage: "lock.trianglebadge.exclamationmark")
                     .foregroundStyle(.red)
             }
         case .unknown, .online:
@@ -145,7 +145,7 @@ struct LibraryHomeScreen: View {
         }
     }
 
-    /// Die zwanzig neuesten Alben.
+    /// The twenty newest albums.
     @concurrent
     private nonisolated static func recentAlbums(_ albums: [AlbumRow]) async -> [AlbumRow] {
         Array(

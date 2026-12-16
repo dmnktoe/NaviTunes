@@ -3,7 +3,7 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Eine Wiedergabeliste in ihrer Reihenfolge. Eigene Listen lassen sich umsortieren und ausdünnen.
+/// A playlist in its order. Your own playlists can be reordered and trimmed.
 struct PlaylistDetailScreen: View {
     let session: AppModel.Session
     let playlistID: String
@@ -11,8 +11,8 @@ struct PlaylistDetailScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [Entry] = []
 
-    /// Ein Titel an seiner Stelle in der Liste. Die Stelle zählt über alle Einträge der Liste, auch über
-    /// solche, deren Titel die Mediathek nicht (mehr) kennt und die deshalb nicht zu sehen sind.
+    /// A track at its position in the playlist. The position counts across all entries of the playlist,
+    /// including those whose track the library doesn't know (anymore) and that are therefore hidden.
     private struct Entry: Identifiable {
         let position: Int
         let row: TrackRow
@@ -60,7 +60,7 @@ struct PlaylistDetailScreen: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(summary?.name ?? "Wiedergabeliste")
+        .navigationTitle(summary?.name ?? String(localized: "Playlist"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isEditable, !entries.isEmpty {
@@ -73,18 +73,18 @@ struct PlaylistDetailScreen: View {
         .overlay {
             if entries.isEmpty {
                 ContentUnavailableView(
-                    "Keine Titel", systemImage: "music.note.list",
+                    "No Songs", systemImage: "music.note.list",
                     description: Text(emptyNote)
                 )
             }
         }
-        // Auf einem anderen Gerät gelöscht: zurück zur Übersicht.
+        // Deleted on another device: back to the overview.
         .onChange(of: summary == nil) { _, isGone in
             if isGone { dismiss() }
         }
     }
 
-    /// Die Zeilen der Liste. Über die Stelle statt über die ID: Derselbe Titel darf mehrfach vorkommen.
+    /// The rows of the playlist. By position rather than by ID: the same track may appear more than once.
     private var rows: some DynamicViewContent {
         ForEach(entries) { entry in
             Button {
@@ -109,8 +109,8 @@ struct PlaylistDetailScreen: View {
 
     private var emptyNote: String {
         isEditable
-            ? "Füge Titel über ihr Menü „Zu Wiedergabeliste hinzufügen“ hinzu."
-            : "Diese Wiedergabeliste ist leer."
+            ? String(localized: "Add songs with “Add to Playlist” in their menu.")
+            : String(localized: "This playlist is empty.")
     }
 
     private func makeEntries() -> [Entry] {

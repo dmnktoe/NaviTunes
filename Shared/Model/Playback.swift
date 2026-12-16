@@ -5,45 +5,45 @@ import NavidromeKit
 import Observation
 import OSLog
 
-/// Die Wiedergabe, wie die App sie sieht: was läuft, an welcher Stelle, was als Nächstes kommt.
+/// Playback as the app sees it: what is playing, at which position, what comes next.
 ///
-/// Verbindet die Warteschlange (`PlayQueue`) mit dem Player (`AudioPlayer`): Sie entscheidet, welcher
-/// Titel geladen wird, und der Player spielt ihn. Kurz vor dem Ende eines Titels nennt sie dem Player den
-/// nächsten, damit er lückenlos anschließt oder überblendet. Außerdem meldet sie Wiedergaben an Navidrome.
+/// Connects the queue (`PlayQueue`) with the player (`AudioPlayer`): the queue decides which track is
+/// loaded and the player plays it. Shortly before a track ends, it tells the player the next one so it
+/// follows gaplessly or crossfades. It also reports plays to Navidrome.
 @Observable
 final class Playback {
     enum Status: Equatable {
         case stopped
-        /// Soll spielen, aber es ist noch kein Ton da (Titel lädt, Spulen, langsames Netz).
+        /// Should be playing, but there's no sound yet (track loading, seeking, slow network).
         case loading
         case playing
         case paused
     }
 
-    /// Navidrome hat einen eigenen Typ gleichen Namens (die auf dem Server gesicherte Warteschlange).
+    /// Navidrome has its own type of the same name (the queue saved on the server).
     typealias Queue = AudioEngine.PlayQueue
 
-    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Wiedergabe")
+    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Playback")
 
     private(set) var status: Status = .stopped
-    /// Der geladene Titel, sonst `nil`.
+    /// The loaded track, otherwise `nil`.
     private(set) var track: TrackRow?
-    /// Sekunden seit Titelanfang.
+    /// Seconds since the start of the track.
     private(set) var position: TimeInterval = 0
-    /// Anteil des Titels, der schon geladen ist; `nil`, wenn unbekannt.
+    /// Fraction of the track that has already been downloaded; `nil` if unknown.
     private(set) var downloaded: Double?
     private(set) var queue = Queue()
-    /// Kurze Meldung für das LCD, wenn ein Titel sich nicht abspielen ließ. Verschwindet von selbst.
+    /// Short message for the LCD when a track couldn't be played. Disappears by itself.
     private(set) var notice: String?
-    /// Stellung des Lautstärkereglers, 0 bis 1.
+    /// Position of the volume slider, 0 to 1.
     private(set) var volume: Double
     private(set) var equalizer: Equalizer
 
-    /// Was „Wiedergabe“ startet, solange nichts läuft: die Titel der sichtbaren Liste und, wenn einer
-    /// ausgewählt ist, dessen Platz darin.
+    /// What “Play” starts while nothing is playing: the tracks of the visible list and, if one is
+    /// selected, its place in it.
     @ObservationIgnored var startList: (() -> (trackIDs: [String], start: Int?))?
 
-    /// Der Knopf zeigt „Pause“: Es läuft etwas oder soll gleich laufen.
+    /// The button shows “Pause”: something is playing or about to play.
     var isPlaying: Bool { status == .playing || status == .loading }
     var duration: TimeInterval { Double(track?.duration ?? 0) }
     var isShuffled: Bool { queue.isShuffled }
@@ -59,11 +59,11 @@ final class Playback {
     @ObservationIgnored private var publishedPosition: TimeInterval = 0
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
-    /// Kennung des geladenen Titels gegenüber dem Player; Meldungen zu älteren zählen nicht mehr.
+    /// Identifier of the loaded track towards the player; events about older ones no longer count.
     @ObservationIgnored private var token = 0
     @ObservationIgnored private var lastToken = 0
 
-    /// Ein Titel, den der Player schon als nächsten kennt und lädt.
+    /// A track the player already knows as the next one and is loading.
     private struct Preloaded {
         var token: Int
         var entry: Queue.Entry
@@ -72,26 +72,26 @@ final class Playback {
         var transition: AudioPlayer.Transition
     }
 
-    /// So viele Sekunden vor dem Ende (zuzüglich der Blende) erfährt der Player den nächsten Titel.
+    /// This many seconds before the end (plus the crossfade) the player learns the next track.
     private static let preloadLead: TimeInterval = 30
     @ObservationIgnored private var preloaded: Preloaded?
-    /// Alles, was dem Player seit dem letzten Laden angekündigt wurde, nach Kennung.
+    /// Everything announced to the player since the last load, by identifier.
     @ObservationIgnored private var announced: [Int: Preloaded] = [:]
-    /// Platz, dessen Vorladen scheiterte. Der Fehler zeigt sich, wenn der Titel an der Reihe ist.
+    /// Queue entry whose preloading failed. The error shows when the track's turn comes.
     @ObservationIgnored private var unpreloadable: Queue.Entry?
     @ObservationIgnored private var quietestPeak: Float = 1
     @ObservationIgnored private var lastPeakAt = ContinuousClock.now
-    /// Zählt bei jedem Befehl an den Player hoch. Ein Stand, der davor abgefragt wurde, ist überholt.
+    /// Increments with every command to the player. A state queried before that is outdated.
     @ObservationIgnored private var epoch = 0
     @ObservationIgnored private var isTranscoded = false
     @ObservationIgnored private var consecutiveFailures = 0
-    /// Nach mehreren Fehlern hintereinander angehalten: Der Player hat nichts geladen, „Wiedergabe“ lädt neu.
+    /// Stopped after several failures in a row: the player has nothing loaded, “Play” reloads.
     @ObservationIgnored private var needsReload = false
-    /// Gehörte Titel, die der Server noch nicht kennt.
+    /// Played tracks the server doesn't know about yet.
     private let scrobbles: ScrobbleBacklog
     @ObservationIgnored private var noticeSerial = 0
 
-    // Melden an Navidrome
+    // Reporting to Navidrome
     @ObservationIgnored private var startedAt = Date()
     @ObservationIgnored private var listened: Duration = .zero
     @ObservationIgnored private var lastTick: ContinuousClock.Instant?
@@ -104,7 +104,7 @@ final class Playback {
         self.content = content
         self.defaults = defaults
         scrobbles = ScrobbleBacklog(location: library.location)
-        // Befehle gehen der Reihe nach an den Player, in der Reihenfolge, in der sie gegeben wurden.
+        // Commands go to the player one after another, in the order they were given.
         let (stream, continuation) = AsyncStream<@Sendable (AudioPlayer) async -> Void>.makeStream()
         commands = continuation
         defaults.register(defaults: [
@@ -144,7 +144,7 @@ final class Playback {
         }
     }
 
-    /// Beendet Wiedergabe und Hintergrundarbeit (beim Abmelden).
+    /// Ends playback and background work (when signing out).
     func shutdown() {
         stop()
         nowPlaying?.unregister()
@@ -154,10 +154,10 @@ final class Playback {
         tasks = []
     }
 
-    // MARK: - Steuern
+    // MARK: - Controls
 
-    /// Ersetzt die Warteschlange und spielt los.
-    /// - Parameter index: dieser Titel zuerst; `nil` beginnt vorn (bei Zufallswiedergabe mit irgendeinem).
+    /// Replaces the queue and starts playing.
+    /// - Parameter index: this track first; `nil` starts at the beginning (with any track when shuffling).
     func play(trackIDs: [String], startAt index: Int? = nil) {
         guard !trackIDs.isEmpty else { return }
         queue.replace(with: trackIDs, startAt: index)
@@ -165,7 +165,7 @@ final class Playback {
         start(queue.current, playing: true)
     }
 
-    /// Alle Titel eines Albums in dessen Reihenfolge.
+    /// All tracks of an album in its order.
     func albumTrackIDs(_ albumID: String) -> [String] {
         content.tracks
             .filter { $0.albumID == albumID }
@@ -199,7 +199,7 @@ final class Playback {
         status = .loading
         lastTick = nil
         if needsReload {
-            // Nach dem Aufgeben hat der Player nichts mehr: an derselben Stelle neu laden.
+            // After giving up the player has nothing left: reload at the same position.
             needsReload = false
             consecutiveFailures = 0
             token = newToken()
@@ -210,13 +210,13 @@ final class Playback {
         publish()
     }
 
-    /// Nächster Titel. In der Pause bleibt es bei der Pause.
+    /// Next track. When paused, playback stays paused.
     func next() {
         guard track != nil else { return }
         start(queue.advance(manually: true), playing: status != .paused)
     }
 
-    /// Zum Titelanfang; ganz am Anfang zum vorigen Titel.
+    /// To the start of the track; at the very beginning to the previous track.
     func previous() {
         guard track != nil else { return }
         if position > 3 {
@@ -230,7 +230,7 @@ final class Playback {
         guard track != nil else { return }
         let target = min(max(seconds, 0), max(duration, 0))
         position = target
-        // Nichts geladen: Die Stelle gilt beim nächsten Start.
+        // Nothing loaded: the position applies at the next start.
         if needsReload {
             publish()
             return
@@ -241,7 +241,7 @@ final class Playback {
         publish()
     }
 
-    /// Beendet die Wiedergabe und leert die Warteschlange.
+    /// Stops playback and clears the queue.
     func stop() {
         queue.removeAll()
         halt()
@@ -254,7 +254,7 @@ final class Playback {
         commands.yield { await $0.setVolume(gain) }
     }
 
-    /// Der Regler wirkt quadratisch: So entspricht die Mitte etwa „halb so laut“.
+    /// The slider is quadratic, so the middle roughly corresponds to “half as loud”.
     private static func gain(_ volume: Double) -> Float { Float(volume * volume) }
 
     func setShuffled(_ shuffled: Bool) {
@@ -276,7 +276,7 @@ final class Playback {
         commands.yield { await $0.setEqualizer(value) }
     }
 
-    /// Überblenden oder Lautstärkeanpassung wurden in den Einstellungen geändert.
+    /// Crossfade or volume adjustment was changed in the settings.
     func playbackSettingsChanged() {
         if let track {
             let (gain, token) = (gain(for: track), token)
@@ -289,7 +289,7 @@ final class Playback {
         planNext()
     }
 
-    /// Aus → Alle → Titel → Aus, wie der Knopf in iTunes.
+    /// Off → All → One → Off, like the button in iTunes.
     func cycleRepeatMode() {
         switch queue.repeatMode {
         case .off: setRepeatMode(.all)
@@ -298,9 +298,9 @@ final class Playback {
         }
     }
 
-    // MARK: - Warteschlange
+    // MARK: - Queue
 
-    /// Spielt die Titel direkt nach dem laufenden. Läuft nichts, beginnen sie sofort.
+    /// Plays the tracks right after the current one. If nothing is playing, they start immediately.
     func playNext(_ trackIDs: [String]) {
         guard !trackIDs.isEmpty else { return }
         if track == nil {
@@ -311,7 +311,7 @@ final class Playback {
         }
     }
 
-    /// Hängt die Titel ans Ende der Warteschlange. Läuft nichts, beginnen sie sofort.
+    /// Appends the tracks to the end of the queue. If nothing is playing, they start immediately.
     func enqueue(_ trackIDs: [String]) {
         guard !trackIDs.isEmpty else { return }
         if track == nil {
@@ -337,14 +337,14 @@ final class Playback {
         planNext()
     }
 
-    // MARK: - Laden
+    // MARK: - Loading
 
     private func startFromVisibleList() {
         if let list = startList?(), !list.trackIDs.isEmpty {
             play(trackIDs: list.trackIDs, startAt: list.start)
             return
         }
-        // Keine Liste zu sehen: die ganze Mediathek, Interpret für Interpret und Album für Album.
+        // No list visible: the whole library, artist by artist and album by album.
         let tracks = content.tracks
         Task {
             let ids = await Self.libraryOrder(tracks)
@@ -362,19 +362,19 @@ final class Playback {
         commands.yield(command)
     }
 
-    /// Lädt den Titel an diesem Platz der Warteschlange; `nil` beendet die Wiedergabe.
+    /// Loads the track at this queue entry; `nil` stops playback.
     private func start(_ entry: Queue.Entry?, playing: Bool) {
         guard let entry else {
             stop()
             return
         }
         guard let row = content.rows(for: [entry.trackID]).first else {
-            // Den Titel gibt es in der Mediathek nicht mehr.
+            // The track no longer exists in the library.
             skipAfterFailure(playing: playing)
             return
         }
         if let preloaded, preloaded.entry == entry, preloaded.row.id == row.id {
-            // Der Player lädt diesen Titel schon: Mit derselben Kennung macht er damit weiter.
+            // The player is already loading this track: with the same identifier it carries on with it.
             token = preloaded.token
             isTranscoded = preloaded.isTranscoded
         } else {
@@ -400,7 +400,7 @@ final class Playback {
         return lastToken
     }
 
-    /// Was macOS nicht selbst liest, wandelt der Server um.
+    /// What macOS can't read by itself, the server transcodes.
     private static func needsTranscoding(_ row: TrackRow) -> Bool {
         !AudioFormats.isPlayable(fileExtension: row.suffix) && !AppProfile.assumedPlayable.contains(row.suffix.lowercased())
     }
@@ -414,7 +414,7 @@ final class Playback {
         )
     }
 
-    /// Verstärkung des Titels nach der Einstellung „Lautstärke anpassen“.
+    /// Gain of the track according to the volume adjustment setting.
     private func gain(for row: TrackRow) -> Float {
         let mode = defaults.string(forKey: SettingsKey.volumeAdjustment).flatMap(VolumeAdjustment.Mode.init) ?? .off
         return VolumeAdjustment.factor(
@@ -425,15 +425,15 @@ final class Playback {
     private func load(_ row: TrackRow, at position: TimeInterval, playing: Bool) {
         let item = item(for: row, transcoded: isTranscoded)
         let token = token
-        // Mit dem Laden vergisst der Player, was ihm als Nächstes angekündigt war.
+        // Loading makes the player forget what was announced to it as next.
         preloaded = nil
         announced = [:]
         unpreloadable = nil
-        Self.log.info("Lade „\(row.title, privacy: .public)“ (\(row.suffix, privacy: .public)\(self.isTranscoded ? ", umgewandelt in mp3" : "", privacy: .public))")
+        Self.log.info("Loading “\(row.title)” (\(row.suffix, privacy: .public)\(self.isTranscoded ? ", transcoded to mp3" : "", privacy: .public))")
         send { await $0.load(item, token: token, at: position, playing: playing) }
     }
 
-    /// Hält den Player an, lässt die Warteschlange aber stehen.
+    /// Stops the player but keeps the queue.
     private func halt() {
         token = newToken()
         preloaded = nil
@@ -448,8 +448,8 @@ final class Playback {
         publish()
     }
 
-    /// Hält nach Fehlern an, ohne etwas zu vergessen: Warteschlange, Titel und Stelle bleiben, und
-    /// „Wiedergabe“ versucht es dort noch einmal (etwa wenn die Verbindung wieder da ist).
+    /// Stops after failures without forgetting anything: queue, track and position stay, and “Play”
+    /// tries again from there (for example once the connection is back).
     private func giveUp() {
         token = newToken()
         preloaded = nil
@@ -463,7 +463,7 @@ final class Playback {
         publish()
     }
 
-    // MARK: - Meldungen des Players
+    // MARK: - Player Events
 
     private func handle(_ event: AudioPlayer.Event) {
         switch event {
@@ -472,7 +472,7 @@ final class Playback {
 
         case .finished(let finished):
             guard finished == token, let track else { return }
-            // Ganz gehört: zählt in jedem Fall.
+            // Played to the end: always counts.
             listened += .seconds(0.5)
             submitIfListened(track)
             consecutiveFailures = 0
@@ -488,29 +488,29 @@ final class Playback {
                 if failure.isUnsupportedFormat, !next.isTranscoded {
                     preload(next.entry, next.row, transition: next.transition, transcoded: true)
                 } else {
-                    Self.log.error("Vorladen von „\(next.row.title, privacy: .public)“ gescheitert: \(failure.message, privacy: .public)")
+                    Self.log.error("Preloading “\(next.row.title)” failed: \(failure.message, privacy: .public)")
                     unpreloadable = next.entry
                 }
                 return
             }
             guard failed == token, let track else { return }
             if failure.isUnsupportedFormat, !isTranscoded {
-                // Die Endung versprach mehr, als macOS kann: dieselbe Stelle noch einmal, vom Server umgewandelt.
-                Self.log.info("„\(track.title, privacy: .public)“ lässt sich nicht direkt lesen, zweiter Versuch umgewandelt")
+                // The extension promised more than macOS can do: same position again, transcoded by the server.
+                Self.log.info("“\(track.title)” can't be read directly, second attempt transcoded")
                 isTranscoded = true
                 load(track, at: position, playing: status != .paused)
                 return
             }
-            Self.log.error("„\(track.title, privacy: .public)“ nicht abspielbar: \(failure.message, privacy: .public)")
-            show(notice: "„\(track.title)“ lässt sich nicht abspielen. \(failure.message)")
+            Self.log.error("“\(track.title)” not playable: \(failure.message, privacy: .public)")
+            show(notice: String(localized: "“\(track.title)” can’t be played. \(failure.message)"))
             skipAfterFailure(playing: status != .paused)
         }
     }
 
-    // MARK: - Der nächste Titel
+    // MARK: - The Next Track
 
-    /// Nennt dem Player rechtzeitig vor dem Ende, was als Nächstes kommt, und hält das aktuell, wenn sich
-    /// Warteschlange oder Einstellungen ändern.
+    /// Tells the player in good time before the end what comes next, and keeps that up to date when the
+    /// queue or the settings change.
     private func planNext() {
         guard let track, status != .stopped else { return }
         let fade = defaults.bool(forKey: SettingsKey.crossfade)
@@ -518,7 +518,7 @@ final class Playback {
         let isDue = duration <= 0 || duration - position <= Self.preloadLead + fade
         guard isDue || preloaded != nil else { return }
 
-        // Schauen, ohne weiterzuschalten. Steht dabei die Folge der nächsten Zufallsrunde fest, gilt sie.
+        // Peek without advancing. If that settles the order of the next shuffle round, it applies.
         var peek = queue
         let entry = peek.peekNext()
         if peek != queue { queue = peek }
@@ -529,7 +529,7 @@ final class Playback {
             }
             return
         }
-        // Ein Album, das durchläuft, wird nie überblendet.
+        // An album that plays through is never crossfaded.
         let transition: AudioPlayer.Transition = fade > 0 && !Self.continuesAlbum(track, row) ? .crossfade(fade) : .gapless
         if let preloaded, preloaded.entry == entry, preloaded.row.id == row.id, preloaded.transition == transition { return }
         preload(entry, row, transition: transition, transcoded: Self.needsTranscoding(row))
@@ -540,24 +540,24 @@ final class Playback {
         preloaded = next
         announced[next.token] = next
         let item = item(for: row, transcoded: transcoded)
-        let kind = if case .crossfade(let seconds) = transition { "Überblenden \(Int(seconds)) s" } else { "lückenlos" }
-        Self.log.info("Als Nächstes „\(row.title, privacy: .public)“ (\(kind, privacy: .public), Verstärkung \(item.gain, format: .fixed(precision: 3))\(transcoded ? ", umgewandelt in mp3" : "", privacy: .public))")
+        let kind = if case .crossfade(let seconds) = transition { "crossfade \(Int(seconds)) s" } else { "gapless" }
+        Self.log.info("Up next “\(row.title)” (\(kind, privacy: .public), gain \(item.gain, format: .fixed(precision: 3))\(transcoded ? ", transcoded to mp3" : "", privacy: .public))")
         commands.yield { await $0.setNext(item, token: next.token, transition: transition) }
     }
 
-    /// `next` ist der Titel, der auf dem Album direkt auf `current` folgt.
+    /// `next` is the track that directly follows `current` on the album.
     private static func continuesAlbum(_ current: TrackRow, _ next: TrackRow) -> Bool {
         guard let album = current.albumID, album == next.albumID else { return false }
         if next.discNumber == current.discNumber { return next.trackNumber == current.trackNumber + 1 }
         return next.discNumber == current.discNumber + 1 && next.trackNumber <= 1
     }
 
-    /// Der Player ist von selbst zum angekündigten Titel übergegangen.
+    /// The player moved on to the announced track by itself.
     private func advance(to advanced: Int) {
         guard let next = announced[advanced], let previous = track else { return }
         announced = [:]
         if preloaded?.token == advanced { preloaded = nil }
-        // Ganz gehört: zählt in jedem Fall.
+        // Played to the end: always counts.
         listened += .seconds(0.5)
         submitIfListened(previous)
         consecutiveFailures = 0
@@ -566,11 +566,11 @@ final class Playback {
         if peek.peekNext() == next.entry {
             queue.advance(manually: false)
         } else if queue.jump(to: next.entry.id) == nil {
-            // Den Platz gibt es nicht mehr: Es gilt, was die Warteschlange jetzt sagt.
+            // The entry no longer exists: what the queue says now applies.
             start(queue.advance(manually: false), playing: status != .paused)
             return
         }
-        Self.log.info("Übergang ohne Unterbrechung zu „\(next.row.title, privacy: .public)“ nach \(self.position, format: .fixed(precision: 1)) s")
+        Self.log.info("Seamless transition to “\(next.row.title)” after \(self.position, format: .fixed(precision: 1)) s")
         token = next.token
         track = next.row
         isTranscoded = next.isTranscoded
@@ -587,14 +587,14 @@ final class Playback {
         poll()
     }
 
-    /// Nach einem Fehler geht es mit dem nächsten Titel weiter. Scheitern mehrere nacheinander (etwa ohne
-    /// Verbindung) oder kommt nichts mehr, hält die Wiedergabe an, statt die ganze Warteschlange
-    /// durchzuprobieren. Die Warteschlange bleibt dabei erhalten.
+    /// After a failure playback continues with the next track. If several fail in a row (for example
+    /// without a connection) or nothing comes next, playback stops instead of trying the whole queue.
+    /// The queue is kept.
     private func skipAfterFailure(playing: Bool) {
         consecutiveFailures += 1
         if consecutiveFailures >= 3 || !queue.hasNext {
             if consecutiveFailures >= 3 {
-                show(notice: "Wiedergabe angehalten: Mehrere Titel ließen sich nacheinander nicht abspielen.")
+                show(notice: String(localized: "Playback stopped: several songs in a row couldn’t be played."))
             }
             giveUp()
         } else {
@@ -612,7 +612,7 @@ final class Playback {
         }
     }
 
-    /// Fragt den Stand des Players ab. Die Abfrage reiht sich hinter die Befehle ein.
+    /// Queries the player's state. The query is queued behind the commands.
     private func poll() {
         guard status != .stopped else { return }
         let epoch = epoch
@@ -623,7 +623,7 @@ final class Playback {
     }
 
     private func apply(_ snapshot: AudioPlayer.Snapshot, epoch: Int) {
-        // Seit der Abfrage kam ein neuer Befehl: Der Stand ist überholt, die nächste Abfrage folgt gleich.
+        // A new command arrived since the query: the state is outdated, the next query follows shortly.
         guard epoch == self.epoch, snapshot.token == token, let track, status != .stopped else { return }
         let now = ContinuousClock.now
         let previous = status
@@ -640,36 +640,36 @@ final class Playback {
             if status != .paused { status = .paused }
             lastTick = nil
         case .idle:
-            // Zu Ende oder gescheitert; die Meldung dazu folgt.
+            // Finished or failed; the event for it follows.
             lastTick = nil
         }
-        // Nur schreiben, was sich geändert hat: Jede Zuweisung lässt alle Ansichten neu rechnen, die mitlesen.
+        // Only write what changed: every assignment makes all observing views recompute.
         if position != snapshot.position { position = snapshot.position }
         if downloaded != snapshot.downloaded { downloaded = snapshot.downloaded }
-        // In der Pause steht die Zeit: Dem System die genaue Stelle nachreichen, falls sie beim Anhalten noch alt war.
+        // Time stands still when paused: send the system the exact position in case it was still stale when pausing.
         if status != previous || (status == .paused && abs(position - publishedPosition) > 0.05) { publish() }
         submitIfListened(track)
         planNext()
 
         guard AppProfile.logsAudio else { return }
         let peak = snapshot.peak ?? 0
-        // Zwei Abfragen kurz nacheinander: Dazwischen hat der Pegelmesser noch nichts Neues gesehen.
+        // Two queries in quick succession: the level meter hasn't seen anything new in between.
         if now - lastPeakAt >= .milliseconds(220) { quietestPeak = min(quietestPeak, peak) }
         lastPeakAt = now
         if now - lastLog >= .seconds(1) {
             lastLog = now
             let loaded = snapshot.downloaded.map { "\(Int($0 * 100)) %" } ?? "?"
-            // „leisester“: der kleinste Pegel aller Abfragen seit der letzten Zeile. Eine Lücke fiele hier auf.
+            // “quietest”: the lowest level of all queries since the last line. A gap would show up here.
             Self.log.info(
-                "Stand: \(String(describing: self.status), privacy: .public) \(snapshot.position, format: .fixed(precision: 1)) s, Pegel \(peak, format: .fixed(precision: 3)), leisester \(self.quietestPeak, format: .fixed(precision: 3)), geladen \(loaded, privacy: .public), „\(track.title, privacy: .public)“"
+                "State: \(String(describing: self.status), privacy: .public) \(snapshot.position, format: .fixed(precision: 1)) s, level \(peak, format: .fixed(precision: 3)), quietest \(self.quietestPeak, format: .fixed(precision: 3)), downloaded \(loaded, privacy: .public), “\(track.title)”"
             )
             quietestPeak = 1
         }
     }
 
-    // MARK: - Melden an Navidrome
+    // MARK: - Reporting to Navidrome
 
-    /// „Läuft gerade“: erscheint bei anderen Geräten und in der Aktivität des Servers.
+    /// “Now playing”: appears on other devices and in the server's activity.
     private func announce(_ row: TrackRow) {
         guard AppProfile.demoTrackCount == nil else { return }
         let client = client
@@ -677,15 +677,15 @@ final class Playback {
             do {
                 try await client.scrobble(songID: row.id, submission: false)
             } catch {
-                Self.log.error("„Läuft gerade“ nicht gemeldet: \(String(describing: error), privacy: .public)")
+                Self.log.error("“Now playing” not reported: \(String(describing: error), privacy: .public)")
             }
         }
     }
 
-    /// Ein Titel gilt als gehört nach der Hälfte seiner Dauer, spätestens nach vier Minuten.
+    /// A track counts as played after half its duration, at the latest after four minutes.
     ///
-    /// Gezählt wird sofort auf dem Gerät. Gemeldet wird über `ScrobbleBacklog`: Ohne Verbindung bleibt die
-    /// Wiedergabe liegen und geht später mit ihrer ursprünglichen Uhrzeit hinaus.
+    /// The play is counted on the device right away. It is reported via `ScrobbleBacklog`: without a
+    /// connection the play waits and goes out later with its original time.
     private func submitIfListened(_ row: TrackRow) {
         guard !didSubmit else { return }
         let threshold = row.duration > 0 ? min(Double(row.duration) / 2, 240) : 240
@@ -697,23 +697,23 @@ final class Playback {
             do {
                 try await library.recordPlay(trackID: row.id, at: startedAt)
             } catch {
-                Self.log.error("Wiedergabe nicht gezählt: \(String(describing: error), privacy: .public)")
+                Self.log.error("Play not counted: \(String(describing: error), privacy: .public)")
             }
-            // Vorführdaten gibt es auf keinem Server.
+            // Demo data doesn't exist on any server.
             guard AppProfile.demoTrackCount == nil else { return }
             let sent = await scrobbles.submit(trackID: row.id, playedAt: startedAt, using: client)
-            if !sent { Self.log.info("Wiedergabe vorgemerkt, der Server ist gerade nicht erreichbar") }
+            if !sent { Self.log.info("Play queued, the server is currently unreachable") }
         }
     }
 
-    /// Meldet Wiedergaben, die ohne Verbindung liegen geblieben sind (nach einem gelungenen Abgleich).
+    /// Reports plays that were held back without a connection (after a successful sync).
     func flushPendingScrobbles() {
         guard AppProfile.demoTrackCount == nil else { return }
         let (client, scrobbles) = (client, scrobbles)
         Task { await scrobbles.flush(using: client) }
     }
 
-    // MARK: - Medientasten und Kontrollzentrum
+    // MARK: - Media Keys and Control Center
 
     private func publish() {
         publishedPosition = position

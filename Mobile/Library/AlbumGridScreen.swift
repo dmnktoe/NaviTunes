@@ -3,12 +3,12 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Alben als Raster: alle, die eines Interpreten oder die eines Genres.
+/// Albums as a grid: all of them, those of an artist or those of a genre.
 struct AlbumGridScreen: View {
-    /// Welche Alben das Raster zeigt.
+    /// Which albums the grid shows.
     nonisolated enum Scope: Hashable, Sendable {
         case all
-        /// Schlüssel des Albuminterpreten (`AlbumRow.artistKey`).
+        /// Key of the album artist (`AlbumRow.artistKey`).
         case artist(String)
         case genre(String)
     }
@@ -20,10 +20,10 @@ struct AlbumGridScreen: View {
 
         var title: String {
             switch self {
-            case .artist: "Interpret"
-            case .name: "Albumname"
-            case .year: "Jahr"
-            case .dateAdded: "Zuletzt hinzugefügt"
+            case .artist: String(localized: "Artist")
+            case .name: String(localized: "Album Name")
+            case .year: String(localized: "Year")
+            case .dateAdded: String(localized: "Recently Added")
             }
         }
     }
@@ -65,13 +65,13 @@ struct AlbumGridScreen: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        Button("Wiedergeben", systemImage: "play") {
+                        Button("Play", systemImage: "play") {
                             playback.playInOrder(playback.albumTrackIDs(album.id))
                         }
-                        Button("Als Nächstes spielen", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
                             playback.playNext(playback.albumTrackIDs(album.id))
                         }
-                        Button("Zur Warteschlange hinzufügen", systemImage: "text.line.last.and.arrowtriangle.forward") {
+                        Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
                             playback.enqueue(playback.albumTrackIDs(album.id))
                         }
                     }
@@ -83,8 +83,8 @@ struct AlbumGridScreen: View {
         .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Sortieren", systemImage: "arrow.up.arrow.down") {
-                    Picker("Sortieren nach", selection: $storedOrder) {
+                Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                    Picker("Sort By", selection: $storedOrder) {
                         ForEach(Order.allCases) { order in
                             Text(order.title).tag(order.rawValue)
                         }
@@ -98,12 +98,12 @@ struct AlbumGridScreen: View {
         }
         .overlay {
             if isReady, albums.isEmpty {
-                ContentUnavailableView("Keine Alben", systemImage: "square.stack")
+                ContentUnavailableView("No Albums", systemImage: "square.stack")
             }
         }
     }
 
-    /// Alle Titel des Interpreten oder Genres, Album für Album.
+    /// All tracks of the artist or genre, album by album.
     private func scopeTrackIDs() -> [String] {
         let filter: TrackFilter
         switch scope {
@@ -114,7 +114,7 @@ struct AlbumGridScreen: View {
         return filter.apply(to: session.content.tracks).sorted(using: TrackSort(.album)).map(\.id)
     }
 
-    /// `albums` kommt nach Interpret, Jahr und Name sortiert an (die Reihenfolge von `LibraryContent`).
+    /// `albums` arrives sorted by artist, year and name (the order of `LibraryContent`).
     @concurrent
     private nonisolated static func arrange(_ albums: [AlbumRow], scope: Scope, order: Order) async -> [AlbumRow] {
         let shown: [AlbumRow]

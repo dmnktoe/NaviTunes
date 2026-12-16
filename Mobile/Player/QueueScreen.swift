@@ -3,18 +3,18 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// „Als Nächstes“: was nach dem laufenden Titel kommt. Tippen springt dorthin, Wischen entfernt.
+/// “Up Next”: what comes after the current song. Tapping jumps there, swiping removes.
 struct QueueScreen: View {
     let session: AppModel.Session
 
     @Environment(\.dismiss) private var dismiss
 
-    /// So viele Titel zeigt die Liste höchstens; die Warteschlange kann die ganze Mediathek enthalten.
+    /// The list shows at most this many songs; the queue may contain the whole library.
     private static let limit = 200
 
     private var playback: Playback { session.playback }
 
-    /// Ein Eintrag der Warteschlange samt seinem Titel aus der Mediathek.
+    /// A queue entry together with its track from the library.
     private struct Item: Identifiable {
         let entry: Playback.Queue.Entry
         let track: TrackRow
@@ -43,27 +43,27 @@ struct QueueScreen: View {
                     playback.removeFromQueue(Set(offsets.map { shown[$0].entry.id }))
                 }
                 if upcoming.count > Self.limit {
-                    Text("und \((upcoming.count - Self.limit).formatted()) weitere")
+                    Text("and \((upcoming.count - Self.limit).formatted()) more")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }
             .listStyle(.plain)
-            .navigationTitle("Als Nächstes")
+            .navigationTitle("Up Next")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Leeren") { playback.clearUpcoming() }
+                    Button("Clear") { playback.clearUpcoming() }
                         .disabled(upcoming.isEmpty)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
             .overlay {
                 if shown.isEmpty {
                     ContentUnavailableView(
-                        "Keine weiteren Titel", systemImage: "music.note.list",
+                        "No Upcoming Songs", systemImage: "music.note.list",
                         description: Text(emptyNote)
                     )
                 }
@@ -73,9 +73,9 @@ struct QueueScreen: View {
 
     private var emptyNote: String {
         switch playback.repeatMode {
-        case .off: "Nach dem laufenden Titel endet die Wiedergabe."
-        case .all: "Danach beginnt die Warteschlange von vorn."
-        case .one: "Der laufende Titel wiederholt sich."
+        case .off: String(localized: "Playback ends after the current song.")
+        case .all: String(localized: "After that, the queue starts over.")
+        case .one: String(localized: "The current song repeats.")
         }
     }
 }

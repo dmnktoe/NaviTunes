@@ -1,16 +1,16 @@
 import AVFAudio
 import Foundation
 
-/// Hält die Wiedergabe an, wenn iOS die Audioausgabe braucht oder die Kopfhörer verschwinden.
+/// Pauses playback when iOS needs the audio output or the headphones go away.
 ///
-/// - Unterbrechung (Anruf, Wecker, Siri): Das System nimmt der App die Audiositzung; anhalten. Sobald es
-///   danach das Weiterspielen empfiehlt und vorher etwas lief, geht es weiter. Die Sitzung übernimmt der
-///   Player beim Start wieder selbst (`PlaybackSession.activate`).
-/// - Ausgabe weg (Kopfhörer abgezogen, Bluetooth getrennt): anhalten, damit nichts aus dem
-///   Lautsprecher weiterläuft.
+/// - Interruption (call, alarm, Siri): the system takes the audio session away from the app; pause. As soon
+///   as it then recommends resuming and something was playing before, playback continues. The player
+///   takes the session back by itself when it starts (`PlaybackSession.activate`).
+/// - Output gone (headphones unplugged, Bluetooth disconnected): pause, so nothing keeps playing from
+///   the speaker.
 ///
-/// Seit iOS 27 meldet die Sitzung Unterbrechungen als „inaktiv geworden“ und „Weiterspielen empfohlen“
-/// statt als Beginn und Ende; die Empfehlung kommt auch dann, wenn die störende App ihr Ende nie meldet.
+/// Since iOS 27 the session reports interruptions as “became inactive” and “resumption recommended”
+/// instead of begin and end; the recommendation arrives even if the interrupting app never reports its end.
 final class PlaybackInterruptions {
     private var observers: [any NSObjectProtocol] = []
     private var playback: () -> Playback? = { nil }
@@ -28,8 +28,8 @@ final class PlaybackInterruptions {
         observers = Self.observe { [weak self] signal in self?.handle(signal) }
     }
 
-    /// Die Rückrufe entstehen in einer Funktion ohne Bindung an den Hauptthread, werten die Mitteilung
-    /// dort aus und reichen erst das Ergebnis weiter.
+    /// The callbacks are created in a function not bound to the main thread, evaluate the notification
+    /// there and only forward the result.
     private nonisolated static func observe(
         _ handler: @escaping @MainActor @Sendable (Signal) -> Void
     ) -> [any NSObjectProtocol] {
@@ -58,7 +58,7 @@ final class PlaybackInterruptions {
         ]
     }
 
-    /// Nur wenn das System die Sitzung nimmt; gibt die App sie selbst ab, ist nichts zu tun.
+    /// Only when the system takes the session; if the app gives it up itself, there's nothing to do.
     private nonisolated static func isSystemInterruption(_ userInfo: [AnyHashable: Any]?) -> Bool {
         guard let context = userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext
         else { return false }
@@ -83,7 +83,7 @@ final class PlaybackInterruptions {
         guard let playback = playback() else { return }
         switch signal {
         case .interrupted:
-            // Eine zweite Unterbrechung während der ersten darf das Merken nicht löschen.
+            // A second interruption during the first must not clear what was remembered.
             resumesAfterInterruption = resumesAfterInterruption || playback.isPlaying
             playback.pause()
         case .resumption(let shouldResume):

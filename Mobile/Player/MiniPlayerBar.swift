@@ -3,7 +3,7 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Der laufende Titel über der Reiterleiste. Tippen öffnet die große Ansicht.
+/// The current song above the tab bar. Tapping opens the large view.
 struct MiniPlayerBar: View {
     let session: AppModel.Session
     let open: () -> Void
@@ -20,7 +20,7 @@ struct MiniPlayerBar: View {
                         .frame(width: CoverMetric.accessory, height: CoverMetric.accessory)
                         .clipShape(.rect(cornerRadius: Radius.thumbnail))
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(playback.track?.title ?? "Nichts wird gespielt")
+                        Text(playback.track?.title ?? String(localized: "Not Playing"))
                             .font(.subheadline.weight(.semibold))
                         if let artist = playback.track?.artist, !artist.isEmpty {
                             Text(artist)
@@ -36,17 +36,17 @@ struct MiniPlayerBar: View {
             .buttonStyle(.plain)
             .disabled(playback.track == nil)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityHint("Öffnet die Wiedergabe")
+            .accessibilityHint("Opens Now Playing")
 
             Button(
-                playback.isPlaying ? "Pause" : "Wiedergabe",
+                playback.isPlaying ? "Pause" : "Play",
                 systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
             ) {
                 playback.togglePlayPause()
             }
-            // In der zusammengezogenen Leiste ist nur Platz für einen Knopf.
+            // The collapsed bar only has room for one button.
             if placement != .inline {
-                Button("Nächster Titel", systemImage: "forward.fill") { playback.next() }
+                Button("Next", systemImage: "forward.fill") { playback.next() }
                     .disabled(playback.track == nil)
             }
         }
@@ -56,7 +56,7 @@ struct MiniPlayerBar: View {
     }
 
     private var accessibilityTitle: String {
-        guard let track = playback.track else { return "Nichts wird gespielt" }
+        guard let track = playback.track else { return String(localized: "Not Playing") }
         return [track.title, track.artist].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }

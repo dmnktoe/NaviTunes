@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Erste Einrichtung: Server-Adresse und Zugangsdaten. Das Passwort landet im Schlüsselbund.
+/// First-time setup: server address and credentials. The password goes into the keychain.
 struct SignInView: View {
     @Environment(AppModel.self) private var app
 
@@ -27,9 +27,9 @@ struct SignInView: View {
                         .font(.system(size: 52))
                         .foregroundStyle(.tint)
                         .accessibilityHidden(true)
-                    Text("Willkommen bei NaviTunes")
+                    Text("Welcome to NaviTunes")
                         .font(.title2.weight(.semibold))
-                    Text("Melde dich bei deinem Navidrome-Server an.")
+                    Text("Sign in to your Navidrome server.")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -39,25 +39,25 @@ struct SignInView: View {
             }
 
             Section {
-                TextField("Server", text: $address, prompt: Text("musik.example.com"))
+                TextField("Server", text: $address, prompt: Text("music.example.com"))
                     .focused($focus, equals: .address)
                     .textContentType(.URL)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.next)
-                TextField("Benutzer", text: $username)
+                TextField("Username", text: $username)
                     .focused($focus, equals: .username)
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.next)
-                SecureField("Passwort", text: $password)
+                SecureField("Password", text: $password)
                     .focused($focus, equals: .password)
                     .textContentType(.password)
                     .submitLabel(.go)
             } footer: {
-                Text("Das Passwort wird im Schlüsselbund gesichert.")
+                Text("The password is saved in the keychain.")
             }
             .disabled(isConnecting)
 
@@ -73,7 +73,7 @@ struct SignInView: View {
                     HStack {
                         Spacer()
                         if isConnecting { ProgressView().padding(.trailing, 6) }
-                        Text(isConnecting ? "Verbinde …" : "Verbinden")
+                        Text(isConnecting ? "Connecting…" : "Connect")
                             .fontWeight(.semibold)
                         Spacer()
                     }
@@ -95,7 +95,7 @@ struct SignInView: View {
 
     private func prefill() {
         if let account = app.pendingAccount {
-            // Konto bekannt, Passwort fehlt (z. B. nach dem Wiederherstellen des Geräts).
+            // Account known, password missing (e.g. after restoring the device).
             address = account.baseURL.absoluteString
             username = account.username
             focus = .password
@@ -114,7 +114,7 @@ struct SignInView: View {
             do {
                 try await app.signIn(address: address, username: username, password: password)
             } catch is CancellationError {
-                // Abgebrochen: kein Fehler.
+                // Cancelled: not an error.
             } catch {
                 self.error = error.localizedDescription
             }
