@@ -1,187 +1,272 @@
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="NaviTunes icon">
+</p>
+
 # NaviTunes
 
-Nativer macOS-Client für [Navidrome](https://www.navidrome.org) im Stil von iTunes 9/10, gebaut mit aktuellen macOS-APIs (macOS 27, SwiftUI, Swift 6).
+NaviTunes is a music player and library manager for people who run their own [Navidrome](https://www.navidrome.org) server. It keeps a local copy of your library's metadata, so browsing, sorting and searching tens of thousands of tracks happens on your device and keeps working when the server is unreachable. Audio is streamed from the server and played through its own engine with gapless transitions, crossfade, ReplayGain and a ten-band equalizer.
 
-## Entscheidungen
+There are two apps in this repository, built from the same model, sync and audio code:
 
-- **Look:** Hybrid. Toolbar, Seitenleiste und Controls im Systemlook; iTunes-Elemente (LCD-Anzeige, Albumraster, Statusleiste, „Now Playing“-Cover) selbst gezeichnet.
-- **Audio:** eigene Engine auf AVAudioEngine (lückenlos, Überblenden, Equalizer, ReplayGain).
-- **Verteilung:** nur privat, lokaler Build ohne Sandbox und Notarisierung.
-- **Nach Version 1:** Cover Flow, Mixes und iTunes DJ, Offline-Downloads, Smart-Listen, Internetradio, Liedtexte.
+- **NaviTunes for Mac** is the full library manager: a dense, sortable track table, column browser, album grid, Cover Flow, playlists, a mini player and complete keyboard control.
+- **NaviTunes for iPhone and iPad** is a player for the same library: browse, search, queue and manage playlists, keep music on the device for offline listening, with background audio, AirPlay, CarPlay and a Home Screen widget. It is new and has not been part of a release yet.
 
-## Aufbau
+Both need macOS 27 or iOS 27 and a Navidrome server (any server that speaks the Subsonic API with the OpenSubsonic extensions should work, but only Navidrome is tested). The interface is in English, with a German translation that follows the system language.
 
-| Ort | Inhalt |
+![The Mac app showing Cover Flow above the tracks of the album in the centre](docs/cover-flow.jpg)
+
+## What it does
+
+### Library
+
+- **Local mirror.** After the first sync the app reads only from its own database. Later syncs reload the library only if the server has scanned since the last time; playlists and favourites are checked every time.
+- **Album covers ahead of time.** After each sync the covers of all albums are downloaded in grid size, so the album grid and Cover Flow are complete at once and offline. It stops at the cache limit, and on iPhone and iPad it runs by itself only on Wi-Fi. You can turn it off in Settings.
+- **Four ways to look at your music on the Mac**: track list, album list with covers, album grid and Cover Flow, each with a column browser (genre, artist, album) on top if you want one.
+- **Sorting that keeps albums together.** The column you click decides the order; ties stay in album and track order. Reversing the direction reverses only that column, so an album still plays front to back.
+- **Search across title, artist, album, album artist and genre.** It ignores case and accents, and every word has to match.
+- **Ratings and favourites** are written to the server first and shown immediately. If the server refuses, the old value comes back with a note.
+- **Smart lists**: Favourites, Recently Added, Recently Played, the 25 Most Played, and Top Rated (four stars and up).
+- **Smart playlists of your own**, defined by rules on title, artist, album, genre, year, rating, play count, favourite, date added, last played, length, bit rate and format; match all rules or any, with an optional limit. They are evaluated on the device and stay up to date with the library.
+- **Playlists**: create, rename, delete, reorder, add by drag and drop or from the menu. Server-side smart playlists and other users' playlists show up read-only. Playlists can be exported as M3U8 and imported from M3U or M3U8: each entry is matched to a track the library already has.
+- **Artist and album pages**: an artist's own albums, then the compilations and other artists' albums they appear on; an album by disc, with the album artist's other albums.
+- **Library checks** on the Mac: likely duplicates (same title and artist, nearly the same length, best copy first) and gaps (missing track numbers on an album, tracks without genre, year or cover).
+- **Get Info** (⌘I) for one or several tracks, with shared values and totals. Ratings and favourites can be changed there; the tags themselves can't, because the Subsonic API has no way to write them.
+- **Undo** for ratings, favourites and playlist edits, from the Edit menu or with ⌘Z.
+- **Several servers.** Add as many Navidrome accounts as you like and switch between them; each has its own mirror, cover cache and downloads.
+- **Offline downloads.** Keep tracks, albums or playlists on the device as the original files. They play without a connection; on iPhone and iPad the library home has a list of what is downloaded.
+- **Display options** on the Mac (⌘J): row height, text size, stripes, separators, visible columns, cover size.
+
+### Playback
+
+- **Starts before the download finishes.** A track is fetched from the front into a temporary file; seeking past the loaded part starts a ranged request from there.
+- **Gapless.** Two tracks in the same format continue in one stream, through sample-rate conversion as well, so a live album split into files plays as the unsplit recording.
+- **Crossfade** of 1 to 12 seconds with an equal-power curve. Consecutive tracks of one album are never crossfaded.
+- **Volume levelling** from ReplayGain tags, per track or per album, never beyond the stored peak.
+- **Equalizer** with ten bands, preamp and 22 presets, followed by a peak limiter, so a strong boost doesn't clip.
+- **Queue** with Play Next, Add to Queue, shuffle and repeat (all or one). It is kept across launches, and saved to the server, so another client can continue where you stopped.
+- **Play Similar Songs** starts a mix from a track: from the server if it has an agent such as Last.fm, otherwise from the library (same genre, around the same year).
+- **Lyrics**, synced line by line where the server has timed lyrics.
+- **Internet radio** with the stations configured on the server.
+- **Streaming quality**: a bit-rate limit for streamed tracks (original, 320, 256, 192 or 128 kbit/s). Downloaded tracks always play from their file.
+- **Survives a shaky network.** A download that breaks off resumes where it stopped, with ranged requests where the server supports them, and retries a few times before giving up. Playback pauses to rebuffer instead of ending the track.
+- **Formats**: everything Core Audio decodes (MP3, AAC, ALAC, FLAC, WAV, AIFF, Ogg Opus and Vorbis among them). For anything else the app asks the server for a 320 kbit/s MP3.
+- **Reports to Navidrome**: "now playing" when a track starts, "played" at half the track or four minutes, whichever comes first. Plays that can't be reported are kept and sent later with their original time.
+- **System integration**: media keys, Control Centre, lock screen and headphone buttons.
+
+### On the Mac
+
+- Mini player as a separate window that can float above everything else (⇧⌘M switches between the windows).
+- A player in the menu bar with the current track, controls, volume and what comes next (can be turned off in Settings).
+- Lyrics in a window of their own that follows the song.
+- Tracks can be dragged from the table onto playlists in the sidebar.
+- The app keeps playing with the main window closed; the Dock menu has the transport controls.
+- A menu command and a shortcut for everything: Space plays and pauses, Return plays the selection, ⌘→ and ⌘← skip, ⌥⌘→ and ⌥⌘← seek ten seconds, ⌘↑ and ⌘↓ change the volume, ⌘L reveals the current track, ⌘F searches, ⌘B toggles the column browser, ⌥⌘E opens the equalizer.
+- Updates through [Sparkle](https://sparkle-project.org) in release builds.
+
+<img src="docs/mini-player.jpg" width="381" alt="The mini player">
+
+### On iPhone and iPad
+
+- Four tabs: Library, Playlists, Settings and Search. The current track sits above the tab bar and expands into the full player.
+- Library home with the most recently added albums, then albums, artists, tracks and genres, and the smart lists.
+- Search over the local mirror for artists, albums and tracks, which also works offline.
+- Full player with scrubber, shuffle and repeat, favourite, rating, output picker (AirPlay, Bluetooth) and the queue.
+- Playlists can be created, renamed, deleted, reordered and trimmed; smart playlists can be defined with rules.
+- On the iPad a sidebar takes the place of the tab bar.
+- CarPlay: playlists, recently added albums and smart lists, played with one tap.
+- A Now Playing widget for the Home Screen, in two sizes.
+- The mirror is refreshed in the background now and then, so it is current when you open the app.
+- Music continues in the background and on the lock screen. It pauses for calls and when headphones are unplugged, and resumes after an interruption if the system says so.
+- Crossfade, volume levelling, equalizer presets, cache size and sync are in Settings.
+
+Not on iOS yet: the editable equalizer bands, and library checks (duplicates and gaps).
+
+## Building
+
+You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xcode project is generated from `project.yml` and not checked in.
+
+```bash
+brew install xcodegen
+scripts/generate.sh
+open NaviTunes.xcodeproj
+```
+
+The project has two schemes: `NaviTunes-mac` (macOS) and `NaviTunes` (iPhone and iPad). From the command line:
+
+```bash
+xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes-mac -configuration Debug \
+  -derivedDataPath build -destination 'platform=macOS' build
+
+xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Debug \
+  -derivedDataPath build -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+To run on a real iPhone, pick your development team for the `NaviTunes` target in Xcode. The bundle identifier is `dev.yl33ly.NaviTunes` (`Config/Shared.xcconfig`), the widget's `dev.yl33ly.NaviTunes.Widgets` and the App Group `group.dev.yl33ly.NaviTunes`.
+
+CarPlay and the App Group shared with the widget need entitlements that only a signed build with a development team gets. Builds without signing (CI, simulator) leave them out; CarPlay and the widget's data then aren't available. Once your profile has both, add to `project.yml`:
+
+```yaml
+# target NaviTunes, settings → base
+CODE_SIGN_ENTITLEMENTS: NaviTunes/NaviTunes.entitlements
+# target NaviTunesWidgets, settings → base
+CODE_SIGN_ENTITLEMENTS: NaviTunes-widgets/NaviTunesWidgets.entitlements
+```
+
+Plain `http://` is allowed for addresses on the local network only. A server on the internet needs HTTPS.
+
+## How the code is organised
+
+The app folders are thin: each holds an entry point and its `Info.plist`. Every line of real code lives in one local Swift package, `NaviTunes-kit`, split into modules that depend on each other in one direction only.
+
+```mermaid
+graph TD
+  MacApp["NaviTunes-mac/"] --> MacFeature
+  iOSApp["NaviTunes/"] --> MobileFeature
+  MacFeature --> Core[NaviTunesCore]
+  MobileFeature --> Core
+  MacFeature --> DesignSystem
+  MobileFeature --> DesignSystem
+  MobileFeature --> NowPlayingShare
+  WidgetsApp["NaviTunes-widgets/"] --> WidgetFeature
+  WidgetFeature --> NowPlayingShare
+  WidgetFeature --> Tokens
+  Core --> LibraryStore
+  Core --> AudioEngine
+  DesignSystem --> Tokens
+  DesignSystem --> LibraryStore
+  LibraryStore --> NavidromeKit
+```
+
+| Path | Contents |
 |---|---|
-| `App/` | SwiftUI-App: `Model` (Konto, Sitzung, Abgleich, Mediathek im Speicher, Wiedergabe), `Main` (Fenster, Seitenleiste, Toolbar, LCD mit Spulbalken, Warteschlange, Equalizer), `Library` (Titelliste, Spaltenbrowser, Albumraster, Cover Flow), `Server`, `Settings` |
-| `Packages/NavidromeKit` | Subsonic-/OpenSubsonic-Client: Anmeldung, Endpunkte, Modelle, Fehler, Passwort-Ablage im Schlüsselbund |
-| `Packages/LibraryStore` | Lokaler Spiegel der Mediathek in SwiftData, Abgleich mit dem Server, Cover-Cache, Zeilen für die Ansichten samt Sortierung, Suche und Filter, Bewertungen und Favoriten |
-| `Packages/AudioEngine` | Wiedergabe: Laden während des Abspielens, Dekodieren über Core Audio, Mischpult für lückenlose Übergänge und Überblenden, Player auf AVAudioEngine mit Equalizer, Lautstärkeanpassung, Warteschlange mit Zufall und Wiederholen |
-| `DevServer/` | Lokaler Navidrome-Testserver mit generierter Testmusik |
-| `project.yml` | Quelle für das Xcode-Projekt (XcodeGen) |
+| `NaviTunes/` | The iPhone and iPad app's entry point, plus what both apps share: the app icon, colours and the String Catalogs |
+| `NaviTunes/AppIcon.icon` | The app icon as an Icon Composer document: four Liquid Glass layers (tonearm, label, record, platter) on a blue gradient. `docs/icon.png` is a flat preview; the system renders the real icon from the layers |
+| `NaviTunes-mac/` | The Mac app's entry point: it owns the model and installs the app delegate |
+| `NaviTunes-widgets/` | The widget extension's entry point |
+| `NaviTunes-kit/Sources/MacFeature` | The Mac app: windows, sidebar, toolbar, track table (`NSTableView`), column browser, album grid, Cover Flow, artist and album pages, mini player, menu bar player, equalizer, lyrics, Get Info, duplicates and gaps, menus, settings, Dock menu, Sparkle |
+| `NaviTunes-kit/Sources/MobileFeature` | The iOS app: tabs and iPad sidebar, library screens, search, playlists, player, queue, lyrics, downloads, settings, CarPlay, background refresh, audio-session interruptions |
+| `NaviTunes-kit/Sources/NaviTunesCore` | What both apps run on: accounts and session (`AppModel`), the library in memory (`LibraryContent`), playback and queue (`Playback`), playlists, smart lists and smart playlists, downloads, lyrics, radio, similar-song mixes, undo, Now Playing info |
+| `NaviTunes-kit/Sources/NowPlayingShare` | What the app leaves in the App Group for the widget |
+| `NaviTunes-kit/Sources/WidgetFeature` | The Now Playing widget |
+| `NaviTunes-kit/Sources/NavidromeKit` | Subsonic and OpenSubsonic client: authentication, endpoints, models, errors, password storage in the keychain |
+| `NaviTunes-kit/Sources/LibraryStore` | The local mirror in SwiftData, sync, cover cache, plain value rows for the views with sorting, search and filtering, ratings, favourites, playlist edits, smart-playlist rules, M3U, duplicates and gaps, downloaded files, the saved queue, scrobbles kept while offline |
+| `NaviTunes-kit/Sources/AudioEngine` | Progressive download with resume, decoding through Core Audio, a mixer for gapless and crossfade, the player on `AVAudioEngine` with equalizer, limiter and levelling, the play queue |
+| `NaviTunes-kit/Sources/Tokens` | Spacing, corner radii, cover sizes, shadows and animation timings used by both apps |
+| `NaviTunes-kit/Sources/DesignSystem` | Views shared by both apps: cover image, album tile, track row, play and shuffle buttons, number and time formats |
+| `Config/` | Build settings as xcconfig files: shared, Mac, iOS, widgets |
+| `scripts/` | `generate.sh` (Xcode project) and `test.sh` (kit tests) |
 
-## Entwickeln
+`MacFeature` is wrapped in `#if os(macOS)`, `MobileFeature` and `WidgetFeature` in `#if os(iOS)`, so the whole package builds and tests on a Mac with `swift test`.
 
-Voraussetzungen: Xcode 27, `brew install xcodegen navidrome ffmpeg`.
+### The library mirror
 
-```bash
-xcodegen generate            # erzeugt NaviTunes.xcodeproj
-DevServer/run.sh             # Testserver auf http://127.0.0.1:45330 (erzeugt Musik und Zugangsdaten)
-```
+The mirror lives in `Application Support/NaviTunes/Libraries/<server and user>/v<schema>/`, covers in `Caches/NaviTunes/<server and user>/Covers/`. It is a cache: when the schema version changes or the file is damaged, it is thrown away and loaded again. Nothing is deleted locally until a sync has loaded everything.
 
-Tests ohne Netzwerk (gegen aufgezeichnete Antworten bzw. einen simulierten Server):
+The views never touch SwiftData objects. After opening and after every sync that changed something, the whole library is read once in the background into plain values (`TrackRow`, `AlbumRow`). Sorting, searching and filtering run on those values in memory, off the main thread.
 
-```bash
-swift test --package-path Packages/NavidromeKit
-swift test --package-path Packages/LibraryStore
-swift test --package-path Packages/AudioEngine
-```
+The Mac's track list is an `NSTableView` inside a SwiftUI wrapper. SwiftUI's `Table` blocked the interface for 0.5 to 2.4 seconds when sorting or searching 50,000 rows.
 
-Zusätzlich gegen den laufenden Testserver:
+Measured with 50,000 tracks and 5,000 albums (debug build, no network, Apple silicon Mac):
 
-```bash
-set -a; source DevServer/dev.env; set +a; swift test --package-path Packages/NavidromeKit
-set -a; source DevServer/dev.env; set +a; swift test --package-path Packages/LibraryStore
-set -a; source DevServer/dev.env; set +a; swift test --package-path Packages/AudioEngine
-```
-
-Die Player-Tests spielen stumm über das echte Ausgabegerät und laufen deshalb nur auf Wunsch (etwa eine Minute):
-
-```bash
-NAVITUNES_AUDIO_DEVICE_TESTS=1 swift test --package-path Packages/AudioEngine --filter PlayerTests
-```
-
-Tempo-Messung mit 50.000 erzeugten Titeln (dauert etwa eine Minute):
-
-```bash
-NAVITUNES_PERF=1 swift test --package-path Packages/LibraryStore --filter PerformanceTests
-```
-
-App gegen den Testserver starten, ohne das eigene Konto zu berühren (eigenes Profil für Einstellungen und Schlüsselbund, Anmeldefelder vorbelegt):
-
-```bash
-set -a; source DevServer/dev.env; set +a; open -g -n --env NAVITUNES_PROFILE=dev --env NAVIDROME_TEST_URL="$NAVIDROME_TEST_URL" --env NAVIDROME_TEST_USER="$NAVIDROME_TEST_USER" --env NAVIDROME_TEST_PASSWORD="$NAVIDROME_TEST_PASSWORD" build/Build/Products/Debug/NaviTunes.app
-```
-
-Weitere Schalter für denselben Aufruf (nur Debug-Build):
-
-- `--env NAVITUNES_DEMO_TRACKS=50000` zeigt statt der echten Mediathek so viele erzeugte Titel. Damit lässt sich die Oberfläche mit einer großen Mediathek prüfen.
-- `--env NAVITUNES_HITCH_LOG=1` schreibt ins Protokoll, wenn die Oberfläche 100 ms oder länger nicht reagiert (Kategorie „Hänger“; im Vorführmodus immer an). Lesen mit `/usr/bin/log show --last 5m --info --predicate 'subsystem == "local.navitunes.NaviTunes"'`.
-- `--env NAVITUNES_AUDIO_LOG=1` schreibt jede Sekunde Zustand, Stelle, Pegel (auch den leisesten seit der letzten Zeile) und Ladestand der Wiedergabe ins Protokoll (Kategorie „Wiedergabe“), dazu jeden vorgeladenen Titel, jeden Übergang und jede Meldung ans System. Damit lässt sich die Wiedergabe auch stumm prüfen: vorher `defaults write local.navitunes.NaviTunes.dev volume -float 0`.
-- `--env NAVITUNES_ASSUME_PLAYABLE=wv` lässt die App Dateien mit dieser Endung direkt versuchen, obwohl macOS sie nicht lesen kann. So lässt sich der Rückfall auf die Umwandlung durch den Server prüfen.
-
-Fixtures neu aufzeichnen (z. B. nach einem Navidrome-Update): `DevServer/record-fixtures.py`
-
-## Stand
-
-- [x] Phase 0: Projekt-Setup, Testserver
-- [x] Phase 1: NavidromeKit
-- [x] Phase 2: Mediathek-Sync
-- [x] Phase 3: App-Gerüst
-- [x] Phase 4: Mediathek-Ansichten
-- [x] Phase 5: Wiedergabe Basis
-- [x] Phase 6: Lückenlos, Überblenden, Equalizer, ReplayGain
-- [x] Phase 7: Wiedergabelisten (offen: Prüfung von „Neue Liste aus Auswahl“, Löschen mit Rückfrage, Serverwechsel)
-- [x] Phase 8: Titelansicht (Albumliste mit Covern, Feinschliff der Zeilen), Kopfleiste in Liquid Glass, Seitenleiste
-  - Darstellungsoptionen (⌘J): Zeilenhöhe, Schrift, Streifen, Trennlinien, Spalten; Regler für die Covergröße in der Statusleiste
-- [x] Phase 9: App-Icon aus Icon Composer (`App/AppIcon.icon`: ein Stapel aus drei Glaskarten mit weißer Note auf Blau, vier Glasgruppen; Vorschau in `docs/`), Akzentfarbe Blau
-- [x] Phase 10: Mini-Player, Tastenkürzel, Fensterzustand
-  - Mini-Player als eigenes Fenster (`App/Main/MiniPlayer.swift`): Cover, Titel, Spulbalken, Steuerung, Lautstärke; auf Wunsch immer im Vordergrund; ⇧⌘M wechselt zwischen beiden Fenstern, ⌃⌘M blendet ihn ein und aus
-  - Menü „Steuerung“ mit den Kürzeln von iTunes, „Mediathek“ mit ⌘1 bis ⌘4, Dock-Menü mit Titel und Steuerung
-  - Die App läuft weiter, wenn das Hauptfenster zu ist (⌘0 holt es zurück), und merkt sich je Profil die letzte Ansicht und ob der Mini-Player offen war
-- [x] Phase 11: Cover Flow
-  - Vierte Ansicht von „Musik“ (⌥⌘6): Alben als gekippte Cover mit Spiegelung auf dunkler Bühne, darunter die Titel des mittleren Albums; die Höhe der Bühne lässt sich an der Trennlinie ziehen
-  - Blättern mit Wischen oder Mausrad, Ziehen, ← und →, dem Regler oder einem Klick auf ein Cover; Doppelklick oder Eingabetaste spielt das Album
-  - Die Bühne startet beim laufenden Album, sonst beim zuletzt gezeigten; „Album anzeigen“ und ⌘L fahren in dieser Ansicht zum Album
-  - Ansichtsumschalter in der Kopfleiste als eine Gruppe mit gleitender Markierung; das Albumraster füllt die Breite in ganzen Spalten und folgt dem Größenregler weich
-- [ ] Phase 12: Sparkle-Updates, öffentliches Repository, Release-CI (vorerst ohne Notarisierung)
-  - [x] Sparkle eingebaut (`App/Updates/AppUpdater.swift`): „Nach Updates suchen …“ im App-Menü, Abschnitt „Updates“ in den Einstellungen
-  - [x] `.github/workflows/ci.yml` (Tests und Build) und `release.yml` (Release bei einem Tag wie `v1.2.0`); lokal durchgespielt bis zum unterschriebenen Appcast
-  - [x] Öffentliches Repository, MIT-Lizenz, Schlüsselpaar für Updates (privater Schlüssel im Schlüsselbund unter dem Konto „NaviTunes“ und als Secret im Repository)
-  - [ ] Erstes Release (Tag `v1.0.0` pushen)
-
-## Updates und Releases
-
-NaviTunes aktualisiert sich über [Sparkle](https://sparkle-project.org). Der Updater ist nur in Builds aktiv, die eine Feed-Adresse und den öffentlichen Schlüssel mitbringen; ein lokaler Build sucht nie nach Updates.
-
-Ein Release entsteht, sobald ein Tag wie `v1.2.0` gepusht wird. Die CI baut die App, packt sie als DMG (zum Laden) und ZIP (für Sparkle), unterschreibt das ZIP und hängt beides samt `appcast.xml` an ein GitHub-Release. Die App liest den Feed immer vom neuesten Release.
-
-Einmal einzurichten:
-
-1. Schlüsselpaar erzeugen: `generate_keys --account NaviTunes` aus dem Sparkle-Paket legt den privaten Schlüssel im Schlüsselbund ab und zeigt den öffentlichen.
-2. Im Repository unter „Secrets and variables → Actions“ das Secret `SPARKLE_PRIVATE_KEY` (aus `generate_keys --account NaviTunes -x datei`) und die Variable `SPARKLE_PUBLIC_KEY` anlegen.
-
-Die Releases sind vorerst ad hoc signiert und nicht notarisiert: Beim ersten Start muss man die App in den Systemeinstellungen unter „Datenschutz & Sicherheit“ freigeben. Sobald die Secrets für Developer ID und Notarisierung gesetzt sind (Namen stehen oben in `release.yml`), signiert und notarisiert derselbe Workflow.
-
-## Lokale Mediathek
-
-Die App spiegelt die Metadaten des Servers in eine SwiftData-Datenbank und liest nur daraus.
-
-- Ablage je Server und Benutzer: `~/Library/Application Support/NaviTunes/Libraries/<Kennung>/v<Schema>/`, Cover unter `~/Library/Caches/NaviTunes/<Kennung>/Covers/`. Der Spiegel ist ein Cache: Bei geändertem Schema (`LibraryLocation.schemaVersion`) oder beschädigter Datei wird er verworfen und neu geladen.
-- Abgleich: Die Mediathek wird nur neu geladen, wenn der Server seit dem letzten Mal gescannt hat (`getScanStatus.lastScan`). Wiedergabelisten und Favoriten werden jedes Mal abgeglichen. Gelöscht wird erst, nachdem alles vollständig geladen ist.
-- Die Modelle sind flach (keine Beziehungen); Titel tragen Album- und Interpretennamen samt Sortierschlüsseln selbst.
-
-Messwerte mit 50.000 Titeln und 5.000 Alben (Debug-Build, ohne Netzwerk, M-Mac):
-
-| Vorgang | Zeit |
+| Operation | Time |
 |---|---|
-| Erster Abgleich | 17 s |
-| Abgleich ohne Scan | 0,07 s |
-| Abgleich nach Scan ohne Änderungen | 8 s |
-| Erste 100 Titel sortiert, Suche, Titel eines Albums oder Genres | 1 bis 27 ms |
-| Alle 5.000 Alben sortiert laden | 70 ms |
-| Alle 50.000 Titel auf einmal laden | 1,4 s und rund 400 MB |
+| First sync | 17 s |
+| Sync when the server has not scanned | 0.07 s |
+| Sync after a scan without changes | 8 s |
+| Read all tracks from the mirror into rows | 1.1 s |
+| Re-sort (in the background) | 0.03 to 0.26 s |
+| Search with two words | 0.07 to 0.12 s |
+| Selection in the column browser | 0.01 to 0.03 s |
 
-## Mediathek-Ansichten
+These numbers are from the Mac. The iOS app uses the same code but has not been measured with a library of that size.
 
-- **Daten:** Die Ansichten arbeiten nicht mit SwiftData-Objekten. Nach dem Öffnen und nach jedem Abgleich mit Änderungen liest `LibraryReader` die ganze Mediathek einmal im Hintergrund in einfache Werte (`TrackRow`, `AlbumRow`), in mehreren Bereichen gleichzeitig. `LibraryContent` hält sie; sortiert, gesucht und gefiltert wird im Speicher (`TrackSort`, `TrackFilter`, `ColumnBrowser`), ebenfalls im Hintergrund.
-- **Titelliste:** `TrackTable` ist eine `NSTableView` in einer SwiftUI-Hülle. Die SwiftUI-`Table` war mit 50.000 Zeilen nicht brauchbar: Beim Umsortieren und Suchen stand die Oberfläche 0,5 bis 2,4 s. Spaltenbreite, -reihenfolge und -sichtbarkeit merkt sich die Tabelle selbst; Spalten ein- und ausblenden per Rechtsklick auf den Tabellenkopf.
-- **Sortierung** wie in iTunes: Die gewählte Spalte entscheidet, bei Gleichstand bleiben Alben in Titelreihenfolge zusammen. „Absteigend“ dreht nur die gewählte Spalte um.
-- **Bewertung und Favorit** gehen zuerst an den Server, dann in den Spiegel; die Liste zeigt sie sofort. Schlägt das Speichern fehl, wird der alte Stand wiederhergestellt und ein Hinweis gezeigt.
-- **Menüs:** „Titel“ (Wiedergeben, Einreihen, Bewertung, Favorit, Album oder Interpret anzeigen) und „Darstellung“ (Titelliste ⌥⌘3, Albumraster ⌥⌘5, Cover Flow ⌥⌘6, Spaltenbrowser ⌘B, Sortierung) bieten dasselbe wie Kontextmenü und Tabellenkopf.
+### The audio pipeline
 
-Messwerte mit 50.000 Titeln und 5.000 Alben (Debug-Build):
+`ProgressiveDownload` → `AudioDecoder` → `Deck` → `Mixdown` → `AudioPlayer`.
 
-| Vorgang | Zeit |
+- Each loaded track gets a **deck**: its download, its decoder and a thread that decodes up to 15 seconds ahead. That is how the end of a track is known before it is heard.
+- **`Mixdown`** turns the current and the announced next track into one continuous stream at the output device's sample rate. It is pure computation without an audio device, so the tests check it sample by sample.
+- **`AudioPlayer`** is an actor around one `AVAudioEngine`: player node → `AVAudioUnitEQ` → peak limiter → volume. A feeder thread keeps about 1.5 seconds queued at the node. When the output device changes, playback is set up again at the same position with the new sample rate.
+- **`Playback`** (in `NaviTunesCore`) owns the queue and the state the interface shows. Thirty seconds before a track ends it tells the player what comes next, and keeps that up to date when the queue, shuffle, repeat or settings change.
+
+## Development
+
+```bash
+brew install xcodegen
+scripts/generate.sh
+```
+
+Tests need no network: they run against recorded server responses and a simulated server.
+
+```bash
+scripts/test.sh
+```
+
+The player tests play silently through the real output device and only run on request (about a minute):
+
+```bash
+NAVITUNES_AUDIO_DEVICE_TESTS=1 scripts/test.sh --filter PlayerTests
+```
+
+Timing with 50,000 generated tracks (about a minute):
+
+```bash
+NAVITUNES_PERF=1 scripts/test.sh --filter PerformanceTests
+```
+
+To try the Mac app against a test server without touching your own account, give it a profile. A profile has its own settings and keychain entry, and the sign-in fields are filled in:
+
+```bash
+open -g -n --env NAVITUNES_PROFILE=dev \
+  --env NAVIDROME_TEST_URL=http://127.0.0.1:4533 \
+  --env NAVIDROME_TEST_USER=admin \
+  --env NAVIDROME_TEST_PASSWORD=… \
+  build/Build/Products/Debug/NaviTunes.app
+```
+
+More switches for the same call (debug builds only):
+
+| Variable | Effect |
 |---|---|
-| Alle Titel aus dem Spiegel als Zeilen lesen | 1,1 s |
-| Alle Alben als Zeilen lesen | 0,13 s |
-| Umsortieren (im Hintergrund) | 0,03 bis 0,26 s |
-| Suche mit zwei Wörtern | 0,07 bis 0,12 s |
-| Auswahl im Spaltenbrowser | 0,01 bis 0,03 s |
-| Oberfläche blockiert beim Sortieren, Suchen, Filtern, im Albumraster | nicht messbar (unter 0,1 s) |
-| Oberfläche blockiert beim Anmelden und beim Wechsel zurück zur Titelliste | 0,15 bis 0,25 s |
+| `NAVITUNES_DEMO_TRACKS=50000` | Shows that many generated tracks instead of the real library, to check the interface with a large one |
+| `NAVITUNES_HITCH_LOG=1` | Logs whenever the interface does not respond for 100 ms or longer |
+| `NAVITUNES_AUDIO_LOG=1` | Logs state, position, level and download progress once a second, plus every preload, transition and report to the system |
+| `NAVITUNES_ASSUME_PLAYABLE=wv` | Tries files with this extension directly, to exercise the fallback to server-side transcoding |
 
-## Wiedergabe
+Read the log with `/usr/bin/log show --last 5m --info --predicate 'subsystem == "dev.yl33ly.NaviTunes"'`.
 
-- **Laden:** `ProgressiveDownload` lädt den Titel von vorn in eine Zwischendatei, die Wiedergabe beginnt, sobald der Anfang da ist. Spult man hinter das Geladene, holt eine zweite Anfrage (`Range`) den Rest ab dieser Stelle. Die Zwischendatei verschwindet mit dem Titel.
-- **Dekodieren:** `AudioDecoder` liest über Core Audio alles, was macOS kann (auf macOS 27 unter anderem MP3, AAC, ALAC, FLAC, WAV, AIFF, Ogg mit Opus oder Vorbis). Formate, die macOS nicht liest (zum Beispiel WavPack), wandelt der Server in MP3 mit 320 kbit/s um. Das entscheidet zuerst die Dateiendung; scheitert das Öffnen trotzdem, folgt ein zweiter Versuch mit Umwandlung.
-- **Deck:** Zu jedem geladenen Titel gehört ein `Deck`: Download, Decoder und ein Thread, der bis zu 15 s voraus dekodiert. So ist das Ende eines Titels bekannt, bevor es zu hören ist.
-- **Mischpult:** `Mixdown` macht aus dem laufenden und dem angekündigten Titel einen durchgehenden Audiostrom in der Abtastrate des Ausgabegeräts. Es ist reine Rechnung ohne Audiogerät und deshalb Wert für Wert testbar.
-  - *Lückenlos:* Hat der nächste Titel dasselbe Format, läuft er im selben Strang weiter, auch durch die Umrechnung der Abtastrate hindurch. Zwei Teile einer Aufnahme ergeben damit genau die ungeteilte Aufnahme. Bei anderem Format folgt er ebenfalls ohne Pause, nur mit eigener Umrechnung.
-  - *Überblenden:* Der alte Titel blendet mit gleicher Leistung aus, während der neue einblendet (1 bis 12 s). Die Blende beginnt, wenn vom alten Titel genau ihre Länge übrig ist; ist ein Titel kürzer, wird sie kürzer. Aufeinanderfolgende Titel eines Albums werden nie überblendet.
-  - *Lautstärkeanpassung:* Je Titel ein Faktor aus den ReplayGain-Angaben (`VolumeAdjustment`): Titel- oder Albumwert, ersatzweise der andere, nie über den Spitzenpegel hinaus.
-- **Player:** `AudioPlayer` ist ein Actor mit einer `AVAudioEngine`: Player-Knoten → Equalizer (`AVAudioUnitEQ`, zehn Bänder und Vorverstärker, die Voreinstellungen von iTunes) → Lautstärke. Ein Thread holt den Strom in Häppchen von 0,25 s vom Mischpult und hält rund 1,5 s beim Knoten vor. Die Stelle im Titel kommt aus der Abtastzeit des Knotens und einer Liste, ab welchem Frame welcher Titel läuft. Wechselt das Ausgabegerät, wird an derselben Stelle mit dessen Abtastrate neu aufgesetzt.
-- **App:** `Playback` hält Warteschlange und Zustand für die Oberfläche und schickt Befehle der Reihe nach an den Player. 30 s vor dem Ende (zuzüglich der Blende) nennt sie ihm den nächsten Titel und hält das aktuell, wenn sich Warteschlange, Zufall, Wiederholen oder Einstellungen ändern. „Weiter“ zu einem schon vorgeladenen Titel beginnt ohne Ladezeit. Lautstärke, Zufall, Wiederholen, Überblenden, Lautstärkeanpassung und Equalizer bleiben über Neustarts erhalten.
-- **Einstellen:** Überblenden und „Lautstärke anpassen“ (Aus, je Titel, je Album) stehen in den Einstellungen unter „Wiedergabe“, der Equalizer hat ein eigenes Fenster („Fenster > Equalizer“, ⌥⌘E).
-- **Warteschlange:** Doppelklick spielt ab der Stelle weiter durch die gerade sichtbare Liste (mit Sortierung, Suche und Filter). „Als Nächstes spielen“ und „Zur Warteschlange hinzufügen“ reihen ein, ohne die laufende Liste zu ersetzen. Am Ende der Warteschlange stoppt die Wiedergabe.
-- **Melden an Navidrome:** Beim Start als „läuft gerade“, nach der Hälfte des Titels (spätestens nach vier Minuten) als gespielt. Danach zählt die Spalte „Wiedergaben“ sofort mit.
-- **System:** Medientasten, Kontrollzentrum und Kopfhörertasten laufen über `MPRemoteCommandCenter` und `MPNowPlayingInfoCenter` (`NowPlayingCenter`).
-- **Fehler:** Lässt sich ein Titel nicht abspielen, erscheint der Grund im LCD und es geht mit dem nächsten weiter. Nach drei Fehlschlägen in Folge (etwa ohne Verbindung) stoppt die Wiedergabe.
-- **Tasten:** Leertaste Wiedergabe/Pause, Eingabetaste spielt die Auswahl, ⌘. stoppt, ⌘→ und ⌘← wechseln den Titel, ⌥⌘→ und ⌥⌘← spulen zehn Sekunden, ⌘↑ und ⌘↓ regeln die Lautstärke, ⌘L zeigt den laufenden Titel, ⌘F springt ins Suchfeld. In Textfeldern behalten Leertaste und ⌘ mit Pfeil ihre übliche Bedeutung, dafür sorgt `SpaceKeyGuard`.
-- **Fenster:** Schließt man das Hauptfenster, spielt die Musik weiter. Wird die App im Mini-Player-Modus hart beendet, merkt sich macOS das Hauptfenster als geschlossen und würde ohne Fenster starten; `AppDelegate` öffnet es dann selbst.
+Code and interface strings are in English. Translations live in String Catalogs: `NaviTunes/Localizable.xcstrings` for both apps (including `NaviTunesCore`, `MacFeature` and `MobileFeature`, which look their strings up in the app bundle), `NaviTunes/InfoPlist.xcstrings` for the permission texts, and one `Resources/Localizable.xcstrings` in each kit module that ships its own text (`NavidromeKit`, `AudioEngine`, `DesignSystem`). Add a language there; stored keys and identifiers are never translated.
 
-Bekannte Grenzen:
+## Releases and updates
 
-- Ogg-Dateien und vom Server umgewandelte Titel starten erst, wenn sie ganz geladen sind: Core Audio durchsucht Ogg beim Öffnen komplett, und umgewandelte Datenströme haben keine bekannte Länge.
-- MP3- und AAC-Dateien schließen nur dann lückenlos an, wenn sie ihre Füllstücke am Anfang und Ende angeben (wie es LAME und die üblichen AAC-Encoder tun). Vom Server umgewandelte Titel tun das nicht.
-- Überblendet wird nur am Ende eines Titels, nicht beim Weiterschalten von Hand.
-- Die Lautstärkeanpassung begrenzt nach dem Spitzenpegel aus den Dateiangaben; einen Limiter gibt es nicht. Der Equalizer kann bei starker Anhebung übersteuern, dann hilft der Vorverstärker.
-- Ist der Server beim Melden nicht erreichbar, geht diese eine Meldung verloren.
-- In Wiedergabelisten zeigt noch kein Lautsprecher den laufenden Titel (Phase 7).
+Pushing a tag like `v1.2.0` builds the Mac app, packs it as a DMG (for downloading) and a ZIP (for Sparkle), signs the ZIP with the EdDSA key and attaches both, together with `appcast.xml`, to a GitHub release. The app always reads the feed from the latest release. A local build has no feed address and never looks for updates.
 
-## Konto und Schlüsselbund
+To set this up once:
 
-- Adresse und Benutzer stehen in den Einstellungen der App, das Passwort im Anmelde-Schlüsselbund (Eintrag „NaviTunes (<Server>)“).
-- Die App ist nur lokal signiert. Nach jedem neuen Build hält macOS sie für ein anderes Programm und fragt beim ersten Lesen des Passworts nach. Abhilfe wäre, mit einem festen Entwicklerzertifikat zu signieren (`CODE_SIGN_IDENTITY` in `project.yml`).
-- Ist der Server beim Start nicht erreichbar, zeigt die App den zuletzt geladenen Stand. Lehnt der Server das Passwort ab, lässt es sich unter „Server“ in der Seitenleiste neu eingeben.
+1. Create a key pair with `generate_keys --account NaviTunes` from the Sparkle package. It stores the private key in the keychain and prints the public one.
+2. Under "Secrets and variables → Actions" in the repository, add the secret `SPARKLE_PRIVATE_KEY` (from `generate_keys --account NaviTunes -x file`) and the variable `SPARKLE_PUBLIC_KEY`.
+
+Releases are ad-hoc signed and not notarised for now, so macOS asks you to allow the app under "Privacy & Security" on first launch. Once the secrets `DEVELOPER_ID_P12` (base64), `DEVELOPER_ID_P12_PASSWORD`, `DEVELOPER_ID_NAME`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` and `NOTARY_PASSWORD` (an app-specific password) are set, the same workflow signs and notarises.
+
+There is no release pipeline for the iOS app yet.
+
+## Known limits
+
+- Ogg files and tracks transcoded by the server start only once they are fully downloaded: Core Audio scans Ogg completely on opening, and transcoded streams have no known length.
+- MP3 and AAC files join without a gap only if they declare their padding, as LAME and the common AAC encoders do. Transcoded tracks do not.
+- Crossfade applies at the natural end of a track, not when you skip by hand.
+- Internet radio plays only stations with an `https://` address; App Transport Security blocks plain `http://` streams from the internet.
+- Downloads for offline listening run while the app is open; there is no background transfer yet.
+- Undoing the deletion of a playlist creates it again with a new ID, so other clients see a new playlist.
+- Both apps report themselves to the server under the same client name, so the server's saved queue never tells which device it came from.
+- The widget shows what is playing but has no controls.
+- On iOS the system can suspend the app while playback is paused. What happens to a half-downloaded track after that has not been tested.
+- The Mac app is signed locally. After each new build macOS treats it as a different program and asks again before it reads the password from the keychain.
+
+## Not there yet
+
+Editing tags (the Subsonic API can't write them), background downloads on iOS, controls in the widget, notarised builds, and a release pipeline for the iOS app. CarPlay and the widget's data need the entitlements described under [Building](#building).
+
+## License
+
+[MIT](LICENSE)

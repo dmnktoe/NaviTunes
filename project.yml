@@ -1,84 +1,142 @@
-# Xcode-Projekt wird mit `xcodegen generate` aus dieser Datei erzeugt.
 name: NaviTunes
 options:
-  bundleIdPrefix: local.navitunes
   deploymentTarget:
     macOS: "27.0"
+    iOS: "27.0"
   createIntermediateGroups: true
-  developmentLanguage: de
+  developmentLanguage: en
+  fileTypes:
+    icon:
+      file: true
+      buildPhase: resources
 
 packages:
-  NavidromeKit:
-    path: Packages/NavidromeKit
-  LibraryStore:
-    path: Packages/LibraryStore
-  AudioEngine:
-    path: Packages/AudioEngine
-  # Updates. Sparkle prüft jedes Update gegen den öffentlichen Schlüssel (SUPublicEDKey).
-  Sparkle:
-    url: https://github.com/sparkle-project/Sparkle
-    from: "2.6.0"
+  NaviTunes-kit:
+    path: NaviTunes-kit
 
-settings:
-  base:
-    SWIFT_VERSION: "6.0"
-    SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+fileGroups:
+  - Config
+  - README.md
+  - CLAUDE.md
 
 targets:
   NaviTunes:
     type: application
-    platform: macOS
+    platform: iOS
     sources:
-      - path: App
+      - path: NaviTunes
         excludes:
           - Info.plist
-          - AppIcon.icon
-      # Das App-Icon aus Icon Composer: ein Ordner, den Xcode als eine Datei behandelt.
-      - path: App/AppIcon.icon
-        type: file
-        buildPhase: resources
     dependencies:
-      - package: NavidromeKit
-      - package: LibraryStore
-      - package: AudioEngine
-      - package: Sparkle
+      - package: NaviTunes-kit
+        product: NaviTunesCore
+      - package: NaviTunes-kit
+        product: MobileFeature
+      - target: NaviTunesWidgets
+        embed: true
+    configFiles:
+      Debug: Config/iOS.xcconfig
+      Release: Config/iOS.xcconfig
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
     info:
-      path: App/Info.plist
+      path: NaviTunes/Info.plist
       properties:
         CFBundleDisplayName: NaviTunes
-        # Version und Build-Nummer kommen aus den Build-Einstellungen; die Release-CI setzt sie aus dem Tag.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
-        NSLocalNetworkUsageDescription: NaviTunes verbindet sich mit deinem Navidrome-Server im lokalen Netzwerk.
-        # Kennung für Titel, die innerhalb der App gezogen werden (Titelliste → Wiedergabeliste).
+        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [dev.yl33ly.NaviTunes.refresh]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: MobileFeature.CarPlaySceneDelegate
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: local.navitunes.track
-            UTTypeDescription: NaviTunes-Titel
+          - UTTypeIdentifier: dev.yl33ly.NaviTunes.track
+            UTTypeDescription: NaviTunes Song
             UTTypeConformsTo: [public.data]
-        # Updates: Beide Werte kommen aus den Build-Einstellungen. Leer (lokaler Build) heißt: keine Updates.
+
+  NaviTunesWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NaviTunes-widgets
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: NaviTunes-kit
+        product: WidgetFeature
+    configFiles:
+      Debug: Config/Widgets.xcconfig
+      Release: Config/Widgets.xcconfig
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: NaviTunes-widgets/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  NaviTunes-mac:
+    type: application
+    platform: macOS
+    sources:
+      - path: NaviTunes-mac
+        excludes:
+          - Info.plist
+      - path: NaviTunes/AppIcon.icon
+      - path: NaviTunes/Assets.xcassets
+      - path: NaviTunes/Localizable.xcstrings
+      - path: NaviTunes/InfoPlist.xcstrings
+    dependencies:
+      - package: NaviTunes-kit
+        product: NaviTunesCore
+      - package: NaviTunes-kit
+        product: MacFeature
+    configFiles:
+      Debug: Config/Mac.xcconfig
+      Release: Config/Mac.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: NaviTunes
+        CODE_SIGN_IDENTITY: "-"
+    info:
+      path: NaviTunes-mac/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.yl33ly.NaviTunes.track
+            UTTypeDescription: NaviTunes Song
+            UTTypeConformsTo: [public.data]
         SUFeedURL: $(SPARKLE_FEED_URL)
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
         SUEnableAutomaticChecks: true
         NSAppTransportSecurity:
-          # Erlaubt http:// nur für lokale Adressen (Heimserver, Testserver).
           NSAllowsLocalNetworking: true
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: local.navitunes.NaviTunes
-        PRODUCT_NAME: NaviTunes
-        CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_IDENTITY: "-"
-        ENABLE_HARDENED_RUNTIME: NO
-        ENABLE_APP_SANDBOX: NO
-        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
-        SWIFT_APPROACHABLE_CONCURRENCY: YES
-        # Eigene Akzentfarbe der App (Assets.xcassets/AccentColor).
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ENABLE_USER_SCRIPT_SANDBOXING: YES
-        # Die Release-CI setzt beide; siehe .github/workflows/release.yml.
-        SPARKLE_FEED_URL: ""
-        SPARKLE_PUBLIC_KEY: ""

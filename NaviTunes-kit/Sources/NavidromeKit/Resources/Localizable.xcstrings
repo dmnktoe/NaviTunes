@@ -1,0 +1,186 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Access to the keychain was not allowed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zugriff auf den Schlüsselbund wurde nicht erlaubt."
+          }
+        }
+      }
+    },
+    "Connection error (%lld)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungsfehler (%lld)."
+          }
+        }
+      }
+    },
+    "No network connection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Netzwerkverbindung."
+          }
+        }
+      }
+    },
+    "Not found: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gefunden: %@"
+          }
+        }
+      }
+    },
+    "The API key is invalid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der API-Schlüssel ist ungültig."
+          }
+        }
+      }
+    },
+    "The keychain item cannot be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag im Schlüsselbund ist nicht lesbar."
+          }
+        }
+      }
+    },
+    "The keychain reported an error (%lld)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüsselbund meldet einen Fehler (%lld)."
+          }
+        }
+      }
+    },
+    "The secure connection to the server failed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die sichere Verbindung zum Server ist fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "The server cannot be reached." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server ist nicht erreichbar."
+          }
+        }
+      }
+    },
+    "The server is not responding (timed out)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server antwortet nicht (Zeitüberschreitung)."
+          }
+        }
+      }
+    },
+    "The server reported an error (%lld): %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server meldet einen Fehler (%1$lld): %2$@"
+          }
+        }
+      }
+    },
+    "The server responded with HTTP status %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat mit HTTP-Status %lld geantwortet."
+          }
+        }
+      }
+    },
+    "The server’s response to “%@” could not be read. Is this a Navidrome server?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort des Servers auf „%@“ war nicht lesbar. Ist das ein Navidrome-Server?"
+          }
+        }
+      }
+    },
+    "The server’s response to “%@” was incomplete." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort des Servers auf „%@“ war unvollständig."
+          }
+        }
+      }
+    },
+    "The user name or password is incorrect." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzername oder Passwort ist falsch."
+          }
+        }
+      }
+    },
+    "Unencrypted connections (http) are only allowed on the local network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unverschlüsselte Verbindungen (http) sind nur im lokalen Netzwerk erlaubt."
+          }
+        }
+      }
+    },
+    "Unknown error" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannter Fehler"
+          }
+        }
+      }
+    },
+    "Your user is not allowed to do this." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Benutzer darf das nicht."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

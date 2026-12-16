@@ -1,0 +1,48 @@
+import SwiftUI
+
+public enum Spacing {
+    public static let xxs: CGFloat = 2
+    public static let xs: CGFloat = 4
+    public static let s: CGFloat = 8
+    public static let m: CGFloat = 12
+    public static let l: CGFloat = 16
+    public static let xl: CGFloat = 24
+    public static let xxl: CGFloat = 32
+}
+
+public enum Radius {
+    public static let thumbnail: CGFloat = 6
+    public static let tile: CGFloat = 10
+    public static let artwork: CGFloat = 16
+}
+
+public enum CoverMetric {
+    public static let accessory: CGFloat = 30
+    public static let row: CGFloat = 44
+    public static let listItem: CGFloat = 52
+    public static let tileMinimum: CGFloat = 150
+    public static let tileMaximum: CGFloat = 220
+    public static let shelf: CGFloat = 140
+    public static let heroMaximum: CGFloat = 340
+}
+
+public struct Elevation: Sendable {
+    public var color: Color
+    public var radius: CGFloat
+    public var y: CGFloat
+
+    public static let tile = Elevation(color: .black.opacity(0.18), radius: 6, y: 3)
+    public static let artwork = Elevation(color: .black.opacity(0.35), radius: 24, y: 12)
+}
+
+public enum Motion {
+    public static let quick: Animation = .snappy(duration: 0.2)
+    public static let standard: Animation = .smooth(duration: 0.35)
+}
+
+extension View {
+    public func elevation(_ elevation: Elevation) -> some View {
+        shadow(color: elevation.color, radius: elevation.radius, y: elevation.y)
+    }
+}
+
