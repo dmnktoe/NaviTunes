@@ -1,7 +1,6 @@
 import Tokens
 import SwiftUI
 
-/// "Play" and "Shuffle" side by side, as Liquid Glass above the content.
 public struct PlayShuffleButtons: View {
     let play: () -> Void
     let shuffle: () -> Void
@@ -28,3 +27,4 @@ public struct PlayShuffleButtons: View {
         .fontWeight(.semibold)
     }
 }
+

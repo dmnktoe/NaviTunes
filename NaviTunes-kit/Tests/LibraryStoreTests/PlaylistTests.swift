@@ -26,7 +26,6 @@ struct PlaylistTests {
         #expect(second.trackIDs == ["t4", "t2", "t4"], "The same track may appear more than once")
         #expect(second.duration == 130 + 110 + 130)
         #expect(second.sortName == SortKey.make("With Tracks"))
-        // The server knows the same playlists.
         #expect(try await harness.client.playlists().map(\.name).sorted() == ["Favorites", "New Playlist", "With Tracks"])
     }
 
@@ -51,7 +50,6 @@ struct PlaylistTests {
         #expect(try playlist("p1", in: harness)?.trackIDs == ["t3", "t1", "t9", "t5", "t3"])
         #expect(try playlist("p1", in: harness)?.songCount == 5)
 
-        // The first "t3" and "t9" go, the second "t3" stays.
         try await harness.library.removeFromPlaylist(id: "p1", indexes: [2, 0], using: harness.client)
         #expect(try playlist("p1", in: harness)?.trackIDs == ["t1", "t5", "t3"])
         #expect(try playlist("p1", in: harness)?.duration == 100 + 140 + 120)
@@ -83,16 +81,13 @@ struct PlaylistTests {
         #expect(PlaylistOrder.moving([1, 3], before: 0, in: ids) == ["b", "d", "a", "c", "e"])
         #expect(PlaylistOrder.moving([3, 1], before: 5, in: ids) == ["a", "c", "e", "b", "d"])
         #expect(PlaylistOrder.moving([0, 4], before: 2, in: ids) == ["b", "a", "e", "c", "d"])
-        // Dragging onto itself or directly after itself changes nothing.
         #expect(PlaylistOrder.moving([2], before: 2, in: ids) == ids)
         #expect(PlaylistOrder.moving([2], before: 3, in: ids) == ids)
         #expect(PlaylistOrder.moving([1, 2], before: 2, in: ids) == ids)
-        // Invalid positions are skipped.
         #expect(PlaylistOrder.moving([9, -1], before: 0, in: ids) == ids)
         #expect(PlaylistOrder.moving([4], before: 99, in: ids) == ids)
         #expect(PlaylistOrder.moving([4], before: -5, in: ids) == ["e", "a", "b", "c", "d"])
         #expect(PlaylistOrder.moving([0], before: 1, in: []) == [])
-        // The same track more than once: the position counts, not the ID.
         #expect(PlaylistOrder.moving([2], before: 0, in: ["x", "y", "x"]) == ["x", "x", "y"])
         #expect(PlaylistOrder.removing([0, 2, 7], from: ["x", "y", "x", "z"]) == ["y", "z"])
         #expect(PlaylistOrder.removing([], from: ids) == ids)
@@ -149,14 +144,12 @@ struct PlaylistTests {
         try await harness.sync()
         let library = harness.library
         let client = harness.client
-        // The sync already has the overview in hand when a new playlist is created.
         harness.server.whileAnswering("getPlaylists") {
             _ = try? await library.createPlaylist(name: "Meanwhile", trackIDs: ["t2"], using: client)
         }
         try await harness.sync()
         #expect(try harness.playlists().map(\.name).sorted() == ["Favorites", "Meanwhile"])
 
-        // In the sync after that it is included as usual.
         try await harness.sync()
         #expect(try harness.playlists().count == 2)
     }
@@ -168,7 +161,6 @@ struct PlaylistTests {
         let library = harness.library
         let client = harness.client
         harness.server.update { $0.playlists[0].changed += 5 }
-        // The playlist's details are already on their way when the app changes it itself.
         harness.server.whileAnswering("getPlaylist") {
             try? await library.setPlaylistTracks(id: "p1", trackIDs: ["t9", "t1"], using: client)
         }
@@ -190,3 +182,4 @@ struct PlaylistTests {
         #expect(try harness.playlists().isEmpty)
     }
 }
+

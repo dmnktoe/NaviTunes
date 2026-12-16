@@ -5,10 +5,7 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// One artist: name, counts and playback beside the most played songs, then the albums newest first,
-/// with compilations and guest appearances apart from the artist's own albums.
 struct ArtistPageView: View {
-    /// Key of the album artist (`AlbumRow.artistKey`).
     let artistKey: String
     let session: AppModel.Session
     let pages: LibraryPageStack
@@ -18,14 +15,11 @@ struct ArtistPageView: View {
     nonisolated struct Page: Sendable {
         var artist: ArtistIdentity?
         var albums = ArtistAlbums()
-        /// Everything by the artist, album by album as shown.
         var trackIDs: [String] = []
-        /// The ten most played songs.
         var top: [TrackRow] = []
         var isReady = false
     }
 
-    /// Everything the page depends on.
     private struct Inputs: Hashable {
         var revision: Int
         var artistKey: String
@@ -78,7 +72,6 @@ struct ArtistPageView: View {
         return name.isEmpty ? String(localized: "Unknown Artist") : name
     }
 
-    /// "4 albums, 52 songs"
     private var counts: String {
         let albumCount = page.albums.own.count + page.albums.appearances.count
         let songCount = page.trackIDs.count
@@ -124,7 +117,6 @@ struct ArtistPageView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The most played songs from this one on.
     private func playTop(from id: String) {
         let ids = page.top.map { $0.id }
         guard let index = ids.firstIndex(of: id) else { return }
@@ -157,3 +149,4 @@ struct ArtistPageView: View {
     }
 }
 #endif
+

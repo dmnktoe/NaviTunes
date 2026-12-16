@@ -95,3 +95,4 @@ struct ErrorTests {
         #expect(error == .api(SubsonicAPIError(code: 70, message: "Album not found")))
     }
 }
+

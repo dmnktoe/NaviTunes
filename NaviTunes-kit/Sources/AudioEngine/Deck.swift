@@ -1,16 +1,10 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// A loaded song: source, decoder and a thread that always decodes a few seconds ahead.
-///
-/// The buffer is kept in the file's format; the mixer (`Mixdown`) picks it up piece by piece. Because
-/// decoding here may wait for the download, the mixer itself never has to wait.
 final class Deck: @unchecked Sendable {
     struct Status {
-        /// Format of the file; `nil` while it is not open yet.
         var format: AVAudioFormat?
         var bufferedFrames: Int
-        /// The decoder is at the end of the file: everything still to come is in the buffer.
         var reachedEnd: Bool
         var failure: AudioPlayer.Failure?
     }
@@ -18,12 +12,10 @@ final class Deck: @unchecked Sendable {
     let token: Int
     let source: any AudioByteSource
     private let fileExtension: String
-    /// The thread decodes at most this many seconds ahead.
     private let lookahead: TimeInterval
     private let wake: @Sendable () -> Void
 
     private let condition = NSCondition()
-    // Everything below only under `condition`.
     private var chunks: [AVAudioPCMBuffer] = []
     private var bufferedFrames = 0
     private var format: AVAudioFormat?
@@ -36,9 +28,6 @@ final class Deck: @unchecked Sendable {
     private var currentGain: Float
     private var position: TimeInterval
 
-    /// - Parameters:
-    ///   - gain: Gain as a factor (1 = unchanged), for example from ReplayGain.
-    ///   - wake: Called as soon as there is something new for the mixer. Never under one of the deck's locks.
     init(
         token: Int, source: any AudioByteSource, fileExtension: String, gain: Float = 1,
         startPosition: TimeInterval = 0, lookahead: TimeInterval = 15, wake: @escaping @Sendable () -> Void
@@ -55,7 +44,6 @@ final class Deck: @unchecked Sendable {
 
     // MARK: - From outside
 
-    /// Position in the song (seconds) where the buffer begins, or began after the last seek.
     var startPosition: TimeInterval {
         condition.withLock { position }
     }
@@ -77,7 +65,6 @@ final class Deck: @unchecked Sendable {
         thread.start()
     }
 
-    /// Discards the buffer and decodes again from `seconds`.
     func seek(to seconds: TimeInterval) {
         condition.lock()
         generation += 1
@@ -88,7 +75,6 @@ final class Deck: @unchecked Sendable {
         pendingSeek = position
         condition.broadcast()
         condition.unlock()
-        // The thread may be waiting for bytes of the old position that are far from arriving.
         source.interrupt()
     }
 
@@ -108,7 +94,6 @@ final class Deck: @unchecked Sendable {
         }
     }
 
-    /// The next piece from the buffer; `nil` if there is none right now.
     func pop() -> AVAudioPCMBuffer? {
         condition.lock()
         defer { condition.unlock() }
@@ -132,9 +117,7 @@ final class Deck: @unchecked Sendable {
         condition.unlock()
         wake()
 
-        /// The frame the decoder delivers next.
         var nextFrame: Int64 = 0
-        /// A read was interrupted: continue from this frame.
         var resumeFrame: Int64?
         while true {
             condition.lock()
@@ -160,12 +143,9 @@ final class Deck: @unchecked Sendable {
                 }
                 buffer = try decoder.read(frames: chunkFrames)
             } catch AudioDecoderError.source(.interrupted) {
-                // A seek woke the read, or a wake-up was left over from one: in both cases the decoder's
-                // position is uncertain, so it starts again from a known frame. A new seek takes precedence.
                 resumeFrame = target ?? nextFrame
                 continue
             } catch AudioDecoderError.decoding where target != nil {
-                // Seeked past the end: the song is over.
                 buffer = nil
             } catch {
                 fail(error)
@@ -178,7 +158,6 @@ final class Deck: @unchecked Sendable {
                 condition.unlock()
                 return
             }
-            // A seek happened in the meantime: this piece belongs to the old position.
             if generation != self.generation {
                 condition.unlock()
                 continue
@@ -194,13 +173,11 @@ final class Deck: @unchecked Sendable {
         }
     }
 
-    /// Opens the decoder. `nil` if that failed or the deck was canceled meanwhile.
     private func open() -> AudioDecoder? {
         while true {
             do {
                 return try AudioDecoder(source: source, fileExtension: fileExtension)
             } catch AudioDecoderError.source(.interrupted) {
-                // A seek during opening; the position is applied once the file is open.
                 if condition.withLock({ isCancelled }) { return nil }
             } catch {
                 fail(error)
@@ -221,3 +198,4 @@ final class Deck: @unchecked Sendable {
         if !wasCancelled { wake() }
     }
 }
+

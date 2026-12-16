@@ -2,7 +2,6 @@ import Tokens
 import LibraryStore
 import SwiftUI
 
-/// An album as a tile: cover, with name and artist below. For grids and horizontal shelves.
 public struct AlbumTile: View {
     let album: AlbumRow
     let covers: CoverArtCache
@@ -30,3 +29,4 @@ public struct AlbumTile: View {
         .accessibilityAddTraits(.isButton)
     }
 }
+

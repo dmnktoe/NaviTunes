@@ -2,12 +2,7 @@ import Foundation
 import NavidromeKit
 import SwiftData
 
-// Changes go to the server first. Only once it has accepted them do they land in the local
-// mirror, so the mirror never shows anything the server does not know.
-
 extension Library {
-    /// Rates tracks with 0 to 5 stars (0 removes the rating).
-    /// - Parameter client: `nil` changes only the local mirror (for tests and demo data).
     public func setRating(_ rating: Int, trackIDs: [String], using client: SubsonicClient?) async throws {
         let rating = min(max(rating, 0), 5)
         guard !trackIDs.isEmpty else { return }
@@ -19,7 +14,6 @@ extension Library {
                     done.append(id)
                 }
             } catch {
-                // Whatever the server has already accepted applies locally too.
                 try? await synchronizer.writeRating(rating, trackIDs: done)
                 throw error
             }
@@ -27,7 +21,6 @@ extension Library {
         try await synchronizer.writeRating(rating, trackIDs: trackIDs)
     }
 
-    /// Marks tracks as favorites or removes the mark.
     public func setStarred(_ starred: Bool, trackIDs: [String], using client: SubsonicClient?) async throws {
         guard !trackIDs.isEmpty else { return }
         if let client {
@@ -42,14 +35,11 @@ extension Library {
 }
 
 extension Library {
-    /// Counts a play in the local mirror, the way the server counts it after it was reported.
-    /// The report itself (`SubsonicClient.scrobble`) happens before and separately.
     public func recordPlay(trackID: String, at date: Date) async throws {
         try await synchronizer.writePlay(trackID: trackID, at: date)
     }
 }
 
-/// What the app itself last changed on a track, with the counter value of the change.
 struct TrackEdit {
     var rating: Int?
     var ratingAt = 0
@@ -76,7 +66,6 @@ extension LibrarySynchronizer {
 
     func writeStarred(_ date: Date?, trackIDs: [String]) throws {
         try update(trackIDs) { track in
-            // An existing date stays, so that "favorite since" is correct.
             if date == nil || track.starred == nil { track.starred = date }
         }
         trackEditCount += 1
@@ -86,8 +75,6 @@ extension LibrarySynchronizer {
         }
     }
 
-    /// Writes again the ratings and favorites changed after counter value `start`,
-    /// and forgets all older ones: the server already knows them.
     func reapplyTrackEdits(since start: Int) throws {
         trackEdits = trackEdits.filter { max($0.value.ratingAt, $0.value.starredAt) > start }
         let recent = trackEdits
@@ -116,3 +103,4 @@ extension LibrarySynchronizer {
         }
     }
 }
+

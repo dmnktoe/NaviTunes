@@ -4,25 +4,16 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Cover Flow as in iTunes: at the top the albums as a row of tilted covers on a dark stage, the middle one
-/// facing front with a reflection; below it the songs of the album in the middle.
-///
-/// Flip through with a swipe or the scroll wheel over the stage, the arrow keys, the scrubber or a
-/// click on a cover. A double-click (or Return) plays the album.
 struct CoverFlowView: View {
     let session: AppModel.Session
     let search: String
-    /// Album the stage should bring to the middle next (“Show Album”, ⌘L).
     @Binding var target: String?
     let onReveal: (BrowserSelection) -> Void
 
     @AppStorage(SettingsKey.coverFlowHeight) private var stageHeight = StageHeight.standard
     @AppStorage(SettingsKey.coverFlowAlbum) private var storedAlbum = ""
 
-    /// Position in the row of albums; whole numbers are albums, in between is flipping.
     @State private var position = 0.0
-    /// Album whose songs the list shows. Follows the middle with a short delay so the list does not
-    /// recompute for every album while flipping quickly.
     @State private var listAlbum: String?
     @State private var settle: Task<Void, Never>?
     @State private var listUpdate: Task<Void, Never>?
@@ -43,7 +34,6 @@ struct CoverFlowView: View {
             } else {
                 let index = Self.index(for: position, count: albums.count)
                 GeometryReader { geometry in
-                    // The song list always keeps some room.
                     let limit = max(StageHeight.minimum, geometry.size.height - 150)
                     VStack(spacing: 0) {
                         stage(albums, index: index)
@@ -76,7 +66,6 @@ struct CoverFlowView: View {
                     colors: [.black, Color(white: 0.03), Color(white: 0.11)],
                     startPoint: .top, endPoint: .bottom
                 )
-                // A faint spotlight sets the middle apart from the edges.
                 RadialGradient(
                     colors: [.white.opacity(0.1), .clear], center: UnitPoint(x: 0.5, y: 0.42),
                     startRadius: 0, endRadius: max(geometry.size.width * 0.42, 200)
@@ -95,7 +84,6 @@ struct CoverFlowView: View {
                 caption(album, count: albums.count)
             }
             .contentShape(.rect)
-            // Dragging flips like swiping.
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { drag in
@@ -113,12 +101,10 @@ struct CoverFlowView: View {
         }
         .clipped()
         .environment(\.colorScheme, .dark)
-        // Even in a background window the first click flips.
         .allowsWindowActivationEvents(true)
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
-        // The arrow keys flip right away, without having to click the stage first.
         .onAppear { isFocused = true }
         .onKeyPress(.leftArrow) {
             move(to: index - 1, count: albums.count)
@@ -147,9 +133,7 @@ struct CoverFlowView: View {
         }
     }
 
-    /// Height of the album caption and scrubber below the covers.
     private static let captionHeight: CGFloat = 70
-    /// How far to swipe or drag to flip by one album.
     private static let pointsPerAlbum: CGFloat = 70
 
     private func caption(_ album: AlbumRow, count: Int) -> some View {
@@ -161,7 +145,6 @@ struct CoverFlowView: View {
             Text(album.artist.isEmpty ? String(localized: "Unknown Artist") : album.artist)
                 .font(.system(size: 11.5))
                 .foregroundStyle(.white.opacity(0.62))
-                // The text switches without a transition; cross-fading would overlap two names while flipping.
                 .transaction(value: album.id) { $0.animation = nil }
             if count > 1 {
                 FlowScrubber(
@@ -193,7 +176,6 @@ struct CoverFlowView: View {
         min(max(Int(position.rounded()), 0), max(count - 1, 0))
     }
 
-    /// Moves smoothly to an album; long jumps take a little longer.
     private func move(to index: Int, count: Int) {
         isFocused = true
         settle?.cancel()
@@ -203,7 +185,6 @@ struct CoverFlowView: View {
         withAnimation(.smooth(duration: min(0.9, 0.34 + 0.035 * distance))) { position = goal }
     }
 
-    /// Snaps to the nearest album once flipping has come to rest.
     private func snap(after delay: Duration) {
         settle?.cancel()
         settle = Task {
@@ -218,14 +199,11 @@ struct CoverFlowView: View {
         let delta = abs(dx) >= abs(dy) ? dx : dy
         guard delta != 0 else { return }
         guard event.hasPreciseScrollingDeltas else {
-            // A scroll wheel reports detents: each flips smoothly by one album, fast spinning by up to three.
             let steps = Int(max(-3, min(3, (-delta).rounded(.awayFromZero))))
             move(to: Self.index(for: position, count: count) + steps, count: count)
             return
         }
-        // A trackpad reports points; the covers follow the finger.
         position = Self.clamp(position - delta / Self.pointsPerAlbum, count: count)
-        // The momentum after lifting the fingers arrives as events too; snapping happens only afterwards.
         snap(after: .milliseconds(140))
     }
 
@@ -235,7 +213,6 @@ struct CoverFlowView: View {
 
     // MARK: - State
 
-    /// The album in the middle changed.
     private func centered(_ album: AlbumRow) {
         guard didSetUp else { return }
         storedAlbum = album.id
@@ -251,13 +228,11 @@ struct CoverFlowView: View {
         }
     }
 
-    /// The row of albums is new (first appearance, search, sync): the stage stays on the same album.
     private func arrange(_ ids: [String]) {
         guard !ids.isEmpty else { return }
         settle?.cancel()
         if !didSetUp {
             didSetUp = true
-            // First a requested album, otherwise the playing one, otherwise the one from last time.
             let wanted = [target, playback.track?.albumID, storedAlbum].compactMap(\.self)
             target = nil
             position = Double(wanted.lazy.compactMap { ids.firstIndex(of: $0) }.first ?? 0)
@@ -280,7 +255,6 @@ struct CoverFlowView: View {
     }
 }
 
-/// The scrubber below the covers: a thin track whose thumb shows where in the collection you are.
 private struct FlowScrubber: View {
     let position: Double
     let count: Int
@@ -293,7 +267,6 @@ private struct FlowScrubber: View {
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            // The thumb is as wide as the share of visible albums, but never tiny.
             let thumb = min(width * 0.3, max(36, width * 9 / Double(max(count, 1))))
             let travel = max(width - thumb, 1)
             let fraction = count > 1 ? position / Double(count - 1) : 0
@@ -332,14 +305,11 @@ private enum StageHeight {
     static let standard = 320.0
 }
 
-/// The covers themselves. The position is animatable: on a jump SwiftUI computes every intermediate
-/// position, and the covers travel through the middle instead of just gliding from start to end.
 private struct CoverFlowStage: View, Animatable {
     var position: Double
     let albums: [AlbumRow]
     let covers: CoverArtCache
     let size: CGSize
-    /// Album the stage rests on; it gets the high-resolution cover.
     let settledIndex: Int?
     let onSelect: (Int) -> Void
     let onPlay: (Int) -> Void
@@ -355,15 +325,11 @@ private struct CoverFlowStage: View, Animatable {
         var id: String { album.id }
     }
 
-    /// Height of the reflection as a share of the cover height.
     private static let reflection: CGFloat = 0.42
-    /// Angle of the side covers.
     private static let tilt = 64.0
-    /// Side covers are a little smaller, so even their front edge never overlaps the middle one.
     private static let sideScale = 0.84
 
     var body: some View {
-        // The cover fills the height except for a margin and part of the reflection.
         let side = max(60, min(size.height * 0.74, size.width * 0.36, 360))
         let gap = side * 0.75
         let spacing = side * 0.2
@@ -376,7 +342,6 @@ private struct CoverFlowStage: View, Animatable {
         ZStack(alignment: .top) {
             ForEach(items) { item in
                 let distance = Double(item.index) - position
-                // Between the middle and the first neighbor the cover turns; further out it only shifts.
                 let turn = max(-1, min(1, distance))
                 let beyond = distance - turn
                 FlowCover(
@@ -384,16 +349,13 @@ private struct CoverFlowStage: View, Animatable {
                     shade: 0.42 * abs(turn), isSharp: settledIndex == item.index
                 )
                 .rotation3DEffect(
-                    // The covers face the middle: the outer edge is in front, the inner edge recedes.
                     .degrees(-turn * Self.tilt), axis: (x: 0, y: 1, z: 0),
                     anchor: UnitPoint(x: 0.5, y: 0.5 / (1 + Self.reflection)), perspective: 0.4
                 )
                 .scaleEffect(1 - (1 - Self.sideScale) * abs(turn), anchor: UnitPoint(x: 0.5, y: 1 / (1 + Self.reflection)))
                 .offset(x: turn * gap + beyond * spacing)
-                // A single click acts at once and does not wait for a possible second click.
                 .onTapGesture { onSelect(item.index) }
                 .simultaneousGesture(TapGesture(count: 2).onEnded { onPlay(item.index) })
-                // Last, so the stack sees it: covers closer to the middle lie on top.
                 .zIndex(-abs(distance))
             }
         }
@@ -402,13 +364,11 @@ private struct CoverFlowStage: View, Animatable {
     }
 }
 
-/// A cover with its reflection on the floor.
 private struct FlowCover: View {
     let id: String?
     let covers: CoverArtCache
     let side: CGFloat
     let reflection: CGFloat
-    /// Darkening from 0 to 1; side covers recede.
     let shade: Double
     let isSharp: Bool
 
@@ -442,12 +402,10 @@ private struct FlowCover: View {
                 image = nil
                 return
             }
-            // What is already in memory appears at once; the grid image is usually there already.
             image = covers.cachedImage(id: id, size: .large) ?? covers.cachedImage(id: id, size: .grid)
             if image == nil {
                 image = try? await covers.image(id: id, size: .grid)
             }
-            // When the stage rests on this album, the large image follows.
             guard isSharp, covers.cachedImage(id: id, size: .large) == nil else { return }
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled, let large = try? await covers.image(id: id, size: .large) else { return }
@@ -473,8 +431,6 @@ private struct FlowCover: View {
     }
 }
 
-/// Catches swipes and the scroll wheel over the stage. SwiftUI only passes these events to scroll views,
-/// so the view listens to its window's events itself.
 private struct ScrollCatcher: NSViewRepresentable {
     let onScroll: (NSEvent) -> Void
 
@@ -494,7 +450,6 @@ private struct ScrollCatcher: NSViewRepresentable {
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
                 guard let self, let window = self.window, event.window === window else { return event }
-                // Only over the stage, and not when something else lies on top (popover, sheet).
                 guard window.attachedSheet == nil, self.bounds.contains(self.convert(event.locationInWindow, from: nil)) else {
                     return event
                 }
@@ -510,3 +465,4 @@ private struct ScrollCatcher: NSViewRepresentable {
     }
 }
 #endif
+

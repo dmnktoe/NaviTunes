@@ -2,10 +2,6 @@
 import NaviTunesCore
 import SwiftUI
 
-/// First setup: server address and credentials. The password goes into the keychain.
-///
-/// With `onDone` it adds another server instead (in a sheet): the open one stays in the list, and
-/// `onDone` runs after connecting or cancelling.
 struct ServerSetupView: View {
     var onDone: (() -> Void)? = nil
 
@@ -110,7 +106,6 @@ struct ServerSetupView: View {
         if isAdding {
             focus = .address
         } else if let account = app.pendingAccount {
-            // Account known, password missing (for example, keychain access was denied).
             address = account.baseURL.absoluteString
             username = account.username
             focus = .password
@@ -144,3 +139,4 @@ struct ServerSetupView: View {
     }
 }
 #endif
+

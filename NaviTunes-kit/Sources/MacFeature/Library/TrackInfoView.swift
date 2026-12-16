@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The Get Info window (⌘I). Shows the songs `LibraryTools` was handed last.
 struct TrackInfoWindow: View {
     @Environment(AppModel.self) private var app
     private let tools = LibraryTools.shared
@@ -30,8 +29,6 @@ struct TrackInfoWindow: View {
     }
 }
 
-/// Everything the library knows about one or more songs. With several songs, values they share are shown,
-/// “Mixed” where they differ, plus count and totals. Only rating and favorite can be changed.
 struct TrackInfoView: View {
     let rows: [TrackRow]
     let content: LibraryContent
@@ -136,7 +133,6 @@ struct TrackInfoView: View {
         result.append(InfoSectionModel(title: String(localized: "Activity"), fields: activity))
         result.append(InfoSectionModel(title: String(localized: "ReplayGain"), fields: replayGain))
         result.append(InfoSectionModel(title: String(localized: "Identifiers"), fields: identifiers))
-        // Fields that no song has are left out; a section without fields disappears.
         return result
             .map { section in InfoSectionModel(title: section.title, fields: section.fields.filter { !$0.value.isEmpty }) }
             .filter { !$0.fields.isEmpty }
@@ -199,12 +195,10 @@ struct TrackInfoView: View {
 
     private var mixed: String { String(localized: "Mixed") }
 
-    /// A field as the song list shows it.
     private func column(_ field: TrackSortField) -> InfoField {
         InfoField(label: field.title, value: shared { TrackColumn.text(field, $0) })
     }
 
-    /// The value all songs share, or “Mixed”.
     private func shared(_ text: (TrackRow) -> String) -> String {
         guard let first = rows.first else { return "" }
         let value = text(first)
@@ -261,3 +255,4 @@ private struct InfoSection: View {
     }
 }
 #endif
+

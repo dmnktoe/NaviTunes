@@ -3,17 +3,10 @@ import LibraryStore
 import Observation
 import OSLog
 
-/// The smart playlists people define themselves with rules.
-///
-/// They are kept on this device only, in a small file next to the server's mirror (`SmartPlaylistFile`).
-/// Their contents are computed in the background whenever the library or a definition changes, like
-/// those of the built-in `SmartLists`.
 @Observable
 public final class SmartPlaylists {
-    /// A list open in the editor.
     public nonisolated struct Draft: Identifiable, Hashable, Sendable {
         public var definition: SmartPlaylistDefinition
-        /// `false` while an existing list is being edited.
         public var isNew: Bool
 
         public var id: String { definition.id }
@@ -24,25 +17,18 @@ public final class SmartPlaylists {
         }
     }
 
-    /// Symbol of a smart playlist in the sidebar and the library, as the gear in iTunes.
     public static let systemImage = "gearshape"
 
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "SmartPlaylists")
 
-    /// All lists, sorted by name.
     public private(set) var definitions: [SmartPlaylistDefinition] = []
-    /// The tracks of each list (by its ID), in the list's order.
     public private(set) var trackIDs: [String: [String]] = [:]
-    /// The list in the editor sheet; `nil` while the sheet is closed.
     public var draft: Draft?
-    /// The list for which the app is asking whether to delete it.
     public var confirmingDeletion: SmartPlaylistDefinition?
-    /// Message when the lists could not be saved.
     public var error: String?
 
     private let file: SmartPlaylistFile
     private let content: LibraryContent
-    /// Library revision and edit count the current `trackIDs` were computed for.
     @ObservationIgnored private var computed: Stamp?
     @ObservationIgnored private var edits = 0
 
@@ -65,13 +51,11 @@ public final class SmartPlaylists {
 
     // MARK: - Contents
 
-    /// Recomputes the contents if the library or a definition changed since the last time.
     public func update() async {
         guard content.isLoaded else { return }
         let stamp = Stamp(revision: content.revision, edits: edits)
         guard stamp != computed else { return }
         let result = await Self.compute(definitions, tracks: content.tracks, now: Date())
-        // Something changed in the meantime; the computation for that is already running.
         guard stamp == Stamp(revision: content.revision, edits: edits) else { return }
         computed = stamp
         trackIDs = result
@@ -90,7 +74,6 @@ public final class SmartPlaylists {
 
     // MARK: - Editing
 
-    /// Opens the editor with a new list.
     public func createNew() {
         let definition = SmartPlaylistDefinition(
             name: String(localized: "Untitled Smart Playlist"),
@@ -99,13 +82,11 @@ public final class SmartPlaylists {
         draft = Draft(definition: definition, isNew: true)
     }
 
-    /// Opens the editor with an existing list.
     public func edit(_ id: String) {
         guard let existing = self.definition(id) else { return }
         draft = Draft(definition: existing, isNew: false)
     }
 
-    /// Stores a new or changed list.
     public func save(_ definition: SmartPlaylistDefinition) {
         var stored = definition
         let name = stored.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -118,7 +99,6 @@ public final class SmartPlaylists {
         changed()
     }
 
-    /// Adds a copy of the list and returns its ID.
     @discardableResult
     public func duplicate(_ id: String) -> String? {
         guard var copy = self.definition(id) else { return nil }
@@ -162,7 +142,6 @@ public final class SmartPlaylists {
 
 // MARK: - Editor Values
 
-/// The order as the editors offer it: random or a column. The direction is chosen separately.
 public nonisolated enum SmartPlaylistOrderChoice: Hashable, Sendable, Identifiable {
     case random
     case field(TrackSortField)
@@ -185,7 +164,6 @@ public nonisolated enum SmartPlaylistOrderChoice: Hashable, Sendable, Identifiab
 }
 
 extension SmartPlaylistDefinition {
-    /// Order for the editor's picker. Switching to random picks a new seed; switching columns keeps the direction.
     public nonisolated var orderChoice: SmartPlaylistOrderChoice {
         get {
             switch order {
@@ -204,7 +182,6 @@ extension SmartPlaylistDefinition {
         }
     }
 
-    /// Direction of a column order; has no effect on random order.
     public nonisolated var isDescending: Bool {
         get {
             if case .field(_, let descending) = order { descending } else { false }
@@ -219,13 +196,11 @@ extension SmartPlaylistDefinition {
         set { limit = newValue ? (limit ?? 25) : nil }
     }
 
-    /// The limit for the editor's number field: at least 1.
     public nonisolated var limitValue: Int {
         get { limit ?? 25 }
         set { limit = max(1, newValue) }
     }
 
-    /// Whether the order is random (the editors hide the direction then).
     public nonisolated var isRandomOrder: Bool {
         if case .random = order { true } else { false }
     }
@@ -262,7 +237,6 @@ extension SmartPlaylistRule.Field {
         }
     }
 
-    /// Unit after a number value, matching the number; `nil` for plain numbers.
     public nonisolated func unit(for value: Int) -> String? {
         switch self {
         case .duration: value == 1 ? String(localized: "second") : String(localized: "seconds")
@@ -293,14 +267,12 @@ extension SmartPlaylistRule.Operator {
         }
     }
 
-    /// Unit after the number of days of `inLast` and `notInLast`.
     public nonisolated static func dayUnit(for value: Int) -> String {
         value == 1 ? String(localized: "day") : String(localized: "days")
     }
 }
 
 extension TrackSortField {
-    /// Name of the column in the order picker of the smart playlist editors.
     public nonisolated var smartPlaylistLabel: String {
         switch self {
         case .title: String(localized: "Title")
@@ -322,3 +294,4 @@ extension TrackSortField {
         }
     }
 }
+

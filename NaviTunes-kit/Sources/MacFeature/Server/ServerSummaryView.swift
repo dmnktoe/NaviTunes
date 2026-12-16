@@ -4,8 +4,6 @@ import NaviTunesCore
 import SwiftData
 import SwiftUI
 
-/// Server summary, modeled on the device summary in iTunes:
-/// details and sync at the top, usage by file format at the bottom.
 struct ServerSummaryView: View {
     let session: AppModel.Session
 
@@ -235,3 +233,4 @@ struct ServerSummaryView: View {
     }
 }
 #endif
+

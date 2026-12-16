@@ -4,8 +4,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The Lyrics window (Controls ▸ Show Lyrics): the lyrics of the current song. Synced lyrics scroll with
-/// the music and emphasise the line being sung; clicking a line jumps there.
 struct LyricsWindow: View {
     @Environment(AppModel.self) private var app
 
@@ -33,7 +31,6 @@ private struct LyricsPane: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        // Loads when the window opens and with every new song while it is open.
         .task(id: session.playback.track?.id) {
             await model.load()
         }
@@ -89,14 +86,12 @@ private struct LyricsPane: View {
     }
 }
 
-/// Timed lyrics: the current line stands out and stays in the middle.
 private struct SyncedLyricsView: View {
     let lyrics: Lyrics
     let model: LyricsModel
     let playback: Playback
 
     var body: some View {
-        // The current line follows the running position, four times a second while playing.
         TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
             lines(current: lyrics.currentLineIndex(at: playback.position(at: context.date)))
         }
@@ -144,7 +139,6 @@ private struct LyricsLineButton: View {
     }
 }
 
-/// Lyrics without times: plain text to read and select.
 private struct PlainLyricsView: View {
     let lyrics: Lyrics
 
@@ -160,3 +154,4 @@ private struct PlainLyricsView: View {
     }
 }
 #endif
+

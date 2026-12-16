@@ -3,7 +3,6 @@ import NavidromeKit
 import SwiftData
 @testable import LibraryStore
 
-/// A simulated server plus a fresh mirror in a temporary directory.
 final class Harness: Sendable {
     static let configuration = ServerConfiguration(
         baseURL: URL(string: "https://music.example.com")!, username: "anna", password: "secret"
@@ -31,8 +30,6 @@ final class Harness: Sendable {
     func sync(_ mode: SyncMode = .automatic) async throws -> SyncSummary {
         try await library.synchronize(using: client, mode: mode)
     }
-
-    // Every query uses a fresh context, so the test sees what is really on disk.
 
     func tracks() throws -> [LibraryTrack] {
         try ModelContext(library.container).fetch(FetchDescriptor<LibraryTrack>(sortBy: [SortDescriptor(\.id)]))
@@ -68,3 +65,4 @@ final class Harness: Sendable {
         try ModelContext(library.container).fetch(FetchDescriptor<LibraryState>()).first
     }
 }
+

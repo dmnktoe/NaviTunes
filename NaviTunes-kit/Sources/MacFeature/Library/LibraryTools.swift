@@ -6,10 +6,6 @@ import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Get Info, M3U export and import, and the windows that check the library (duplicates, gaps).
-///
-/// The track table's context menu is AppKit and has no `openWindow`; like `WindowState`, the
-/// Library menu hands this object a closure that opens windows as soon as the menu is built.
 @Observable
 final class LibraryTools {
     static let shared = LibraryTools()
@@ -21,9 +17,7 @@ final class LibraryTools {
 
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "LibraryTools")
 
-    /// The songs the info window shows, in selection order.
     var infoIDs: [String] = []
-    /// Opens a window by its ID. Set by the Library menu.
     @ObservationIgnored var openWindow: ((String) -> Void)?
 
     func showInfo(_ ids: [String]) {
@@ -34,7 +28,6 @@ final class LibraryTools {
 
     // MARK: - Export
 
-    /// Saves the songs as an extended M3U8 file with their paths on the server.
     func export(_ rows: [TrackRow], name: String? = nil) {
         guard !rows.isEmpty else { return }
         let panel = NSSavePanel()
@@ -55,7 +48,6 @@ final class LibraryTools {
         }
     }
 
-    /// Slashes and colons can't appear in a file name on the Mac.
     private static func fileName(_ name: String) -> String {
         let cleaned = name
             .replacingOccurrences(of: "/", with: "-")
@@ -66,7 +58,6 @@ final class LibraryTools {
 
     // MARK: - Import
 
-    /// Reads an M3U or M3U8 file, finds its songs in the library and creates a playlist from them.
     func importPlaylist(into session: AppModel.Session) {
         let panel = NSOpenPanel()
         panel.title = String(localized: "Import Playlist")
@@ -120,7 +111,6 @@ final class LibraryTools {
         return (entries.count, M3U.match(entries, in: tracks))
     }
 
-    /// The first few entries that were not found, one per line.
     private static func describe(_ entries: [M3U.Entry]) -> String {
         let limit = 12
         var lines = entries.prefix(limit).map { (entry: M3U.Entry) -> String in
@@ -144,8 +134,6 @@ final class LibraryTools {
 
     // MARK: - Track actions in the tool windows
 
-    /// The usual song actions (play, show album, add to playlist, …) for songs in a tool window.
-    /// “Show” brings the main window forward.
     static func menuContext(trackIDs: [String], session: AppModel.Session) -> TrackMenuContext {
         let playlists = session.playlists
         let playback = session.playback
@@ -165,7 +153,6 @@ final class LibraryTools {
     }
 }
 
-/// Get Info and export, in the Song menu and in the context menus built from `TrackMenuItems`.
 struct LibraryToolsMenuItems: View {
     let context: TrackMenuContext?
 
@@ -182,7 +169,6 @@ struct LibraryToolsMenuItems: View {
     }
 }
 
-/// Import and export of playlists in the File menu.
 struct PlaylistFileMenuItems: View {
     let app: AppModel
 
@@ -196,7 +182,6 @@ struct PlaylistFileMenuItems: View {
             .disabled(selectedPlaylist == nil)
     }
 
-    /// The playlist selected in the sidebar.
     private var selectedPlaylist: PlaylistsModel.Summary? {
         guard let playlists = app.session?.playlists, case .playlist(let id)? = playlists.selection else { return nil }
         return playlists.all.first { $0.id == id }
@@ -209,3 +194,4 @@ struct PlaylistFileMenuItems: View {
     }
 }
 #endif
+

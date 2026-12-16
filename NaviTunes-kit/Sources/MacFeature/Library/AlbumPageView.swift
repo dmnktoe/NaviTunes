@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// One album: the cover with the details beside it, the songs by disc below, more by the artist at the end.
 struct AlbumPageView: View {
     let albumID: String
     let session: AppModel.Session
@@ -17,16 +16,13 @@ struct AlbumPageView: View {
     nonisolated struct Page: Sendable {
         var album: AlbumRow?
         var discs: [AlbumDisc] = []
-        /// All songs in album order.
         var tracks: [TrackRow] = []
         var more: [AlbumRow] = []
         var duration = 0
-        /// Some songs are by someone other than the album artist: the list gets an artist column.
         var hasGuests = false
         var isReady = false
     }
 
-    /// Everything the page depends on.
     private struct Inputs: Hashable {
         var revision: Int
         var albumID: String
@@ -82,7 +78,6 @@ struct AlbumPageView: View {
         page.album?.artistKey ?? page.tracks.first?.albumArtistKey
     }
 
-    /// "2019 · Rock, Indie"
     private var details: String {
         var parts: [String] = []
         if let album = page.album {
@@ -92,7 +87,6 @@ struct AlbumPageView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// "12 songs, 48 minutes"
     private var summary: String {
         let count = page.tracks.count
         let songs = count == 1 ? String(localized: "1 song") : String(localized: "\(count.formatted()) songs")
@@ -201,7 +195,6 @@ struct AlbumPageView: View {
         page.tracks.filter { ids.contains($0.id) }
     }
 
-    /// One song plays the album from there, like a double-click in the song list; several play only themselves.
     private func play(_ ids: Set<TrackRow.ID>) {
         let all = page.tracks.map { $0.id }
         let chosen = all.filter { ids.contains($0) }
@@ -212,7 +205,6 @@ struct AlbumPageView: View {
         }
     }
 
-    /// The Song menu works on the selection here as in the song list.
     private var menuContext: TrackMenuContext {
         TrackMenuContext(
             ids: selection, ordered: { page.tracks.map { $0.id }.filter { selection.contains($0) } },
@@ -241,7 +233,6 @@ struct AlbumPageView: View {
     }
 }
 
-/// A song on the album page: number, title, artist if it differs from the album artist, favorite, rating, time.
 private struct AlbumPageTrackRow: View {
     let track: TrackRow
     let showsArtistColumn: Bool
@@ -289,3 +280,4 @@ private struct AlbumPageTrackRow: View {
     }
 }
 #endif
+

@@ -1,19 +1,10 @@
 import Foundation
 
-/// Reading and writing playlists as extended M3U, and finding their entries in the library.
-///
-/// Navidrome cannot import a file through the Subsonic API, so an import matches each entry to a
-/// track the library already has and creates an ordinary playlist from the matches.
 public enum M3U {
-    /// One entry of a playlist file.
     public struct Entry: Sendable, Hashable {
-        /// The location line as written in the file (a `file://` URL is turned into its path).
         public var location: String
-        /// Seconds from `#EXTINF`; `nil` without one or when the file says `-1`.
         public var duration: Int?
-        /// From `#EXTINF:<seconds>,<artist> - <title>`; `nil` when the text has no “ - ”.
         public var artist: String?
-        /// The text after the comma of `#EXTINF` (without the artist, if there was one).
         public var title: String?
 
         public init(location: String, duration: Int? = nil, artist: String? = nil, title: String? = nil) {
@@ -24,11 +15,8 @@ public enum M3U {
         }
     }
 
-    /// Entries matched to library tracks.
     public struct Match: Sendable, Hashable {
-        /// IDs of the matched tracks in the order of the file. A track can appear more than once.
         public var trackIDs: [String]
-        /// Entries for which no track was found.
         public var unmatched: [Entry]
 
         public init(trackIDs: [String], unmatched: [Entry]) {
@@ -39,8 +27,6 @@ public enum M3U {
 
     // MARK: - Reading
 
-    /// Reads a file's bytes: UTF-8 (with or without a byte order mark), otherwise Windows Latin-1,
-    /// which older `.m3u` files often use.
     public static func parse(_ data: Data) -> [Entry] {
         if let text = String(data: data, encoding: .utf8) {
             return parse(text)
@@ -51,12 +37,9 @@ public enum M3U {
         return []
     }
 
-    /// Reads the entries of an M3U or M3U8 text. Comment lines other than `#EXTINF` are skipped;
-    /// an `#EXTINF` line describes the location line that follows it.
     public static func parse(_ text: String) -> [Entry] {
         var entries: [Entry] = []
         var pending: (duration: Int?, artist: String?, title: String?)?
-        // "\r\n" is a single Character in Swift, so this handles Windows line endings too.
         for rawLine in text.split(whereSeparator: \.isNewline) {
             var line = String(rawLine)
             if line.hasPrefix("\u{FEFF}") { line.removeFirst() }
@@ -76,7 +59,6 @@ public enum M3U {
         return entries
     }
 
-    /// `123,Artist - Title` or `123 tvg-id="x",Title`.
     private static func info(_ text: String) -> (duration: Int?, artist: String?, title: String?) {
         guard let comma = text.firstIndex(of: ",") else {
             return (seconds(text), nil, nil)
@@ -108,8 +90,6 @@ public enum M3U {
 
     // MARK: - Writing
 
-    /// An extended M3U8 text (UTF-8, `\n` line endings): `#EXTM3U`, then per track
-    /// `#EXTINF:<seconds>,<artist> - <title>` and the path on the server.
     public static func write(_ tracks: [TrackRow]) -> String {
         var lines = ["#EXTM3U"]
         lines.reserveCapacity(tracks.count * 2 + 1)
@@ -120,7 +100,6 @@ public enum M3U {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    /// The track's path; without one (some servers hide it) the layout Navidrome uses for made-up paths.
     static func serverPath(of track: TrackRow) -> String {
         if let path = track.path, !path.isEmpty { return path }
         let name = track.suffix.isEmpty ? track.title : track.title + "." + track.suffix
@@ -135,11 +114,6 @@ public enum M3U {
 
     // MARK: - Matching
 
-    /// Finds a library track for every entry.
-    ///
-    /// In this order: the exact path; then the path whose trailing folders and file name agree with
-    /// the entry's (paths in a file usually start at another root, or are relative); then artist and
-    /// title from `#EXTINF`, with the duration within `tolerance` seconds when the file gives one.
     public static func match(_ entries: [Entry], in tracks: [TrackRow], tolerance: Int = 2) -> Match {
         let index = MatchIndex(tracks)
         var ids: [String] = []
@@ -154,7 +128,6 @@ public enum M3U {
         return Match(trackIDs: ids, unmatched: unmatched)
     }
 
-    /// Path components without empty, `.` and `..` parts; `\` counts as a separator too.
     static func components(_ path: String) -> [String] {
         path.replacingOccurrences(of: "\\", with: "/")
             .split(separator: "/")
@@ -164,13 +137,9 @@ public enum M3U {
 
     private struct MatchIndex {
         let tracks: [TrackRow]
-        /// Normalized path → positions.
         var exact: [String: [Int]] = [:]
-        /// Folded file name → positions with their folded path components.
         var byFileName: [String: [(position: Int, components: [String])]] = [:]
-        /// Folded artist and title → positions.
         var byArtistTitle: [String: [Int]] = [:]
-        /// Folded title → positions, for entries whose text names no artist.
         var byTitle: [String: [Int]] = [:]
 
         init(_ tracks: [TrackRow]) {
@@ -206,16 +175,12 @@ public enum M3U {
             if let artist = entry.artist {
                 let candidates = byArtistTitle[Self.key(artist, title)] ?? []
                 if let hit = closest(candidates, to: entry.duration, tolerance: tolerance) { return hit }
-                // "Artist - Title" may also be a title that contains " - ".
                 let whole = artist + " - " + title
                 return closest(byTitle[SortKey.fold(whole)] ?? [], to: entry.duration, tolerance: tolerance, requireDuration: true)
             }
-            // Without an artist the title alone is too weak a hint unless the duration agrees as well.
             return closest(byTitle[SortKey.fold(title)] ?? [], to: entry.duration, tolerance: tolerance, requireDuration: true)
         }
 
-        /// The track whose path shares the most trailing components with the entry's, at least the file name.
-        /// A tie is resolved by artist, title and duration; if that doesn't help, the entry stays open.
         private func bySuffix(_ parts: [String], entry: Entry, tolerance: Int) -> Int? {
             guard let name = parts.last, let candidates = byFileName[name] else { return nil }
             var best = 0
@@ -248,7 +213,6 @@ public enum M3U {
             return count
         }
 
-        /// The candidate whose duration is closest to `duration`, within the tolerance; the first one without a duration.
         private func closest(_ candidates: [Int], to duration: Int?, tolerance: Int, requireDuration: Bool = false) -> Int? {
             guard let duration else { return requireDuration ? nil : candidates.first }
             var best: Int?
@@ -264,3 +228,4 @@ public enum M3U {
         }
     }
 }
+

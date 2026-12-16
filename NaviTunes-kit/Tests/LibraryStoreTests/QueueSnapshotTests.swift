@@ -71,11 +71,9 @@ struct QueueSnapshotTests {
         }
         #expect(prefers(local, later, by: "Feishin"))
         #expect(!prefers(local, earlier, by: "Feishin"))
-        // This app's own save is already on the device.
         #expect(!prefers(local, later, by: "NaviTunes"))
         #expect(!prefers(local, later, by: "Feishin", hasTracks: false))
         #expect(!prefers(local, nil, by: "Feishin"))
-        // Nothing on the device: another app's queue is welcome.
         #expect(prefers(nil, earlier, by: "Feishin"))
         #expect(prefers(snapshot([], current: nil), earlier, by: nil))
     }
@@ -147,3 +145,4 @@ struct QueueSnapshotTests {
         #expect(QueueSnapshotFile(location: location).url.deletingLastPathComponent().lastPathComponent == "abc")
     }
 }
+

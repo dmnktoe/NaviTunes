@@ -1,4 +1,3 @@
-# Xcode
 *.xcodeproj
 !*.xcodeproj/project.xcworkspace/xcshareddata/
 xcuserdata/
@@ -8,11 +7,9 @@ build/
 .swiftpm/
 *.xcresult
 
-# macOS
 .DS_Store
 
 build-check/
 
-# Icon drafts (working material)
 docs/icon-entwuerfe*.png
 docs/icon-varianten.png

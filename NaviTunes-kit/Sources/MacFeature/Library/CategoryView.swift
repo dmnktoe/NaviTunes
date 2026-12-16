@@ -3,7 +3,6 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Artists and Genres in the sidebar: the list on the left, its songs on the right.
 struct CategoryView: View {
     enum Kind {
         case artists
@@ -28,7 +27,6 @@ struct CategoryView: View {
     let session: AppModel.Session
     @Binding var search: String
 
-    /// `nil` is “All”.
     @State private var picked: String?
     @Environment(\.openLibraryPage) private var openPage
 
@@ -50,7 +48,6 @@ struct CategoryView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            // Fixed header like the song list next to it: without it the list would scroll under the title bar.
             VStack(spacing: 0) {
                 Text(kind.title)
                     .font(.system(size: 11, weight: .medium))
@@ -70,7 +67,6 @@ struct CategoryView: View {
                     }
                 }
                 .listStyle(.inset)
-                // Double-click or Return on an artist opens the artist's page; a click filters the songs.
                 .contextMenu(forSelectionType: String.self) { ids in
                     if let key = artistKey(ids) {
                         Button("Show Artist") { openArtist(key) }
@@ -96,7 +92,6 @@ struct CategoryView: View {
         }
     }
 
-    /// The artist a menu or double-click in the list applies to; none for genres and for “All”.
     private func artistKey(_ ids: Set<String>) -> String? {
         guard kind == .artists, ids.count == 1, let id = ids.first, id != Self.all else { return nil }
         return id
@@ -116,3 +111,4 @@ struct CategoryView: View {
     }
 }
 #endif
+

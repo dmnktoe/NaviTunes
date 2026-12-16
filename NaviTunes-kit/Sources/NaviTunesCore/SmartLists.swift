@@ -1,7 +1,6 @@
 import LibraryStore
 import Observation
 
-/// Lists that fill themselves from the library, like the smart playlists of iTunes.
 public enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
     case favorites
     case recentlyAdded
@@ -31,7 +30,6 @@ public enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// What the list shows when it is empty.
     public var emptyDescription: String {
         switch self {
         case .favorites: String(localized: "Mark songs with the heart and they appear here.")
@@ -42,7 +40,6 @@ public enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// The list's tracks in their order. The rules live in `LibraryStore` (`BuiltInSmartListRules`).
     public nonisolated func trackIDs(in tracks: [TrackRow]) -> [String] {
         switch self {
         case .favorites: BuiltInSmartListRules.favorites(in: tracks)
@@ -54,7 +51,6 @@ public enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
     }
 }
 
-/// The contents of all smart lists, recomputed when the library changes.
 @Observable
 public final class SmartLists {
     public private(set) var trackIDs: [SmartList: [String]] = [:]
@@ -68,7 +64,6 @@ public final class SmartLists {
         guard content.isLoaded, content.revision != revision else { return }
         let revision = content.revision
         let result = await Self.compute(content.tracks)
-        // A newer version arrived in the meantime; its computation is already running.
         guard revision == content.revision else { return }
         self.revision = revision
         trackIDs = result
@@ -81,3 +76,4 @@ public final class SmartLists {
         return result
     }
 }
+

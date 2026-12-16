@@ -5,18 +5,15 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// “Up Next”: what comes after the current song. Tapping jumps there, swiping removes.
 struct QueueScreen: View {
     let session: AppModel.Session
 
     @Environment(\.dismiss) private var dismiss
 
-    /// The list shows at most this many songs; the queue may contain the whole library.
     private static let limit = 200
 
     private var playback: Playback { session.playback }
 
-    /// A queue entry together with its track from the library.
     private struct Item: Identifiable {
         let entry: Playback.Queue.Entry
         let track: TrackRow
@@ -82,3 +79,4 @@ struct QueueScreen: View {
     }
 }
 #endif
+

@@ -5,8 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// An album: cover, details, playback buttons and the songs in album order. In a regular width
-/// (iPad) the cover and details stand beside the songs instead of above them.
 struct AlbumDetailScreen: View {
     let session: AppModel.Session
     let albumID: String
@@ -15,7 +13,6 @@ struct AlbumDetailScreen: View {
     @State private var lines: [Line] = []
     @State private var isReady = false
 
-    /// A track of the album; with several discs, the disc number precedes the first track of each disc.
     nonisolated struct Line: Sendable {
         var track: TrackRow
         var discHeader: Int?
@@ -26,7 +23,6 @@ struct AlbumDetailScreen: View {
     private var playback: Playback { session.playback }
     private var album: AlbumRow? { session.content.albums.first { $0.id == albumID } }
 
-    /// Width of the column with cover and details beside the songs.
     private static let headerWidth = CoverMetric.heroMaximum + 2 * Spacing.xxl
 
     var body: some View {
@@ -166,3 +162,4 @@ struct AlbumDetailScreen: View {
     }
 }
 #endif
+

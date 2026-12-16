@@ -4,18 +4,14 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// The songs selected in the song list, for the context menu and the Song menu.
 struct TrackMenuContext {
     var ids: Set<TrackRow.ID>
-    /// The selection in list order.
     var ordered: () -> [String]
     var content: LibraryContent
     var playlists: PlaylistsModel
     var reveal: (BrowserSelection) -> Void
     var playback: Playback
-    /// Plays the selection the way the list does for “Play”.
     var play: () -> Void
-    /// Moves the selection in a playlist by one place (−1 up, +1 down).
     var move: ((Int) -> Void)?
     var downloads: DownloadsModel?
 }
@@ -24,17 +20,13 @@ extension FocusedValues {
     @Entry var trackMenu: TrackMenuContext?
 }
 
-/// Play, rating, favorite and “show” for the selected songs. Without a selection the items are disabled.
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
-    /// “Show Album” and “Show Artist” open the pages; without it they show the songs in the list.
     var openPage: OpenLibraryPageAction? = nil
-    /// For what needs the server, such as “Play Similar Songs”.
     var session: AppModel.Session?
 
     @Environment(\.undoManager) private var environmentUndoManager
 
-    /// In the menu bar there may be no view around the menu: there the key window's undo manager applies.
     private var undoManager: UndoManager? { environmentUndoManager ?? NSApp.keyWindow?.undoManager }
 
     var body: some View {
@@ -64,7 +56,6 @@ struct TrackMenuItems: View {
             }
         }
         .disabled(rows.isEmpty)
-        // Reordering without the mouse; with the mouse, dragging is enough.
         Button("Move Up in Playlist") { context?.move?(-1) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
@@ -120,7 +111,6 @@ struct TrackMenuItems: View {
     }
 }
 
-/// “New Playlist” in the File menu. There is no second main window, so there is no “New Window” either.
 struct PlaylistCommands: Commands {
     let app: AppModel
     @FocusedValue(\.trackMenu) private var context
@@ -140,7 +130,6 @@ struct PlaylistCommands: Commands {
     }
 }
 
-/// The Song menu in the menu bar.
 struct TrackCommands: Commands {
     let app: AppModel
     @FocusedValue(\.trackMenu) private var context
@@ -154,7 +143,6 @@ struct TrackCommands: Commands {
 }
 
 extension TrackSortField {
-    /// Name of the column, in the table header and in the Sort By menu.
     var title: String {
         switch self {
         case .title: String(localized: "Title")
@@ -176,10 +164,10 @@ extension TrackSortField {
         }
     }
 
-    /// Order in the menu: the same as the columns of the song list.
     static let menuOrder: [TrackSortField] = [
         .title, .duration, .artist, .album, .genre, .rating, .playCount,
         .favorite, .year, .trackNumber, .albumArtist, .dateAdded, .lastPlayed, .bitRate, .format, .size,
     ]
 }
 #endif
+

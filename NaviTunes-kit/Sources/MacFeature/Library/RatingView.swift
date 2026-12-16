@@ -2,8 +2,6 @@
 import NaviTunesCore
 import SwiftUI
 
-/// Five clickable stars, as in the iTunes song list.
-/// A click on star n rates n; a click on the current rating removes it.
 struct RatingView: View {
     let rating: Int
     let onChange: (Int) -> Void
@@ -43,7 +41,6 @@ struct RatingView: View {
             Image(systemName: "star.fill")
                 .font(.system(size: 10))
         } else {
-            // Empty slots only appear under the pointer; otherwise the column would look busy.
             Circle()
                 .frame(width: 3, height: 3)
                 .foregroundStyle(.tertiary)
@@ -52,7 +49,6 @@ struct RatingView: View {
     }
 }
 
-/// Heart that toggles the favorite.
 struct FavoriteButton: View {
     let isStarred: Bool
     let onChange: (Bool) -> Void
@@ -78,3 +74,4 @@ struct FavoriteButton: View {
     }
 }
 #endif
+

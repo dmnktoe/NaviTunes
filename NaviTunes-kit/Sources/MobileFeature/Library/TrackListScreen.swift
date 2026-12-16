@@ -5,14 +5,10 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// A song list: the whole library or a smart list.
 struct TrackListScreen: View {
     enum Source {
-        /// All tracks, sortable.
         case library
-        /// A smart list in its own order.
         case smartList(SmartList, SmartLists)
-        /// A smart playlist defined on this device (`SmartPlaylistDefinition.id`), in its own order.
         case smartPlaylist(String)
     }
 
@@ -53,7 +49,6 @@ struct TrackListScreen: View {
     private struct Inputs: Equatable {
         var revision: Int
         var order: String
-        /// Contents of the smart list; empty for the library.
         var trackIDs: [String]
     }
 
@@ -72,7 +67,6 @@ struct TrackListScreen: View {
         return nil
     }
 
-    /// A smart playlist shows its current name, also after it was renamed here.
     private var shownTitle: String {
         guard let id = smartPlaylistID, let definition = session.smartPlaylists.definition(id) else { return title }
         return definition.name
@@ -141,7 +135,6 @@ struct TrackListScreen: View {
         case .library:
             let order = Order(rawValue: storedOrder) ?? .title
             let sorted = await Self.sorted(session.content.tracks, by: order.sort)
-            // Sorted differently or reloaded in the meantime; the newer computation is already running.
             guard !Task.isCancelled else { return }
             rows = sorted
         case .smartList, .smartPlaylist:
@@ -171,3 +164,4 @@ struct TrackListScreen: View {
     }
 }
 #endif
+

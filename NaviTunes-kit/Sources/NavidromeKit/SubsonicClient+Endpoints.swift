@@ -3,7 +3,6 @@ import Foundation
 // MARK: - Server
 
 extension SubsonicClient {
-    /// Checks reachability and login.
     @discardableResult
     public func ping() async throws -> ServerInfo {
         try await request("ping", payloadKey: nil, as: NoPayload.self).info
@@ -22,7 +21,6 @@ extension SubsonicClient {
         try await require("getScanStatus", payloadKey: "scanStatus")
     }
 
-    /// Starts a scan of the music folders (administrators only).
     @discardableResult
     public func startScan(fullScan: Bool = false) async throws -> ScanStatus {
         var query = Query()
@@ -63,7 +61,6 @@ extension SubsonicClient {
         return try await request("getGenres", payloadKey: "genres", as: Payload.self).payload?.genre ?? []
     }
 
-    /// One page of the album list. An empty result means there are no more albums.
     public func albumList(
         _ type: AlbumListType,
         size: Int = 50,
@@ -103,7 +100,6 @@ extension SubsonicClient {
         return try await request("getRandomSongs", query, payloadKey: "randomSongs", as: Payload.self).payload?.song ?? []
     }
 
-    /// Songs similar to a song, album or artist.
     public func similarSongs(id: String, count: Int = 50) async throws -> [Song] {
         struct Payload: Decodable { let song: [Song]? }
         var query = Query()
@@ -116,8 +112,6 @@ extension SubsonicClient {
         try await request("getStarred2", payloadKey: "starred2").payload ?? .empty
     }
 
-    /// Full-text search. With an empty query Navidrome returns everything, page by page via the offsets:
-    /// this is how the whole library is synced.
     public func search(
         _ text: String,
         artistCount: Int = 20,
@@ -138,7 +132,6 @@ extension SubsonicClient {
         return try await request("search3", query, payloadKey: "searchResult3").payload ?? .empty
     }
 
-    /// Lyrics (OpenSubsonic extension `songLyrics`).
     public func lyrics(songID: String) async throws -> [StructuredLyrics] {
         struct Payload: Decodable { let structuredLyrics: [StructuredLyrics]? }
         var query = Query()
@@ -173,7 +166,6 @@ extension SubsonicClient {
         return query
     }
 
-    /// Rating from 1 to 5 stars; `0` removes it. Works for songs, albums and artists.
     public func setRating(id: String, rating: Int) async throws {
         var query = Query()
         query.add("id", id)
@@ -181,7 +173,6 @@ extension SubsonicClient {
         try await perform("setRating", query)
     }
 
-    /// Reports a song as "now playing" (`submission: false`) or as played (`submission: true`).
     public func scrobble(songID: String, at time: Date? = nil, submission: Bool = true) async throws {
         var query = Query()
         query.add("id", songID)
@@ -215,7 +206,6 @@ extension SubsonicClient {
         return try await require("createPlaylist", query, payloadKey: "playlist", method: .post)
     }
 
-    /// Replaces the entire contents of a playlist, for example after reordering.
     @discardableResult
     public func replacePlaylistSongs(id: String, songIDs: [String]) async throws -> PlaylistDetail {
         var query = Query()
@@ -224,7 +214,6 @@ extension SubsonicClient {
         return try await require("createPlaylist", query, payloadKey: "playlist", method: .post)
     }
 
-    /// Changes name, comment or visibility, and adds songs or removes them by position.
     public func updatePlaylist(
         id: String,
         name: String? = nil,
@@ -253,7 +242,6 @@ extension SubsonicClient {
 // MARK: - Play queue
 
 extension SubsonicClient {
-    /// The play queue stored on the server, `nil` if none is stored.
     public func playQueue() async throws -> PlayQueue? {
         try await request("getPlayQueue", payloadKey: "playQueue").payload
     }
@@ -269,11 +257,8 @@ extension SubsonicClient {
 
 // MARK: - Audio and covers
 
-/// Target format for streaming.
 public enum StreamFormat: Sendable, Hashable {
-    /// Original file without transcoding.
     case original
-    /// The server transcodes, for example to `mp3`, `aac`, `opus`, `flac` (depending on the Navidrome configuration).
     case transcoded(String)
 
     var apiName: String {
@@ -285,10 +270,6 @@ public enum StreamFormat: Sendable, Hashable {
 }
 
 extension SubsonicClient {
-    /// URL for playing a song.
-    /// - Parameters:
-    ///   - maxBitRate: Upper limit in kbit/s when transcoding, `nil` for none.
-    ///   - timeOffset: Start position in seconds (extension `transcodeOffset`, only when transcoding).
     public func streamURL(
         songID: String,
         format: StreamFormat = .original,
@@ -303,15 +284,12 @@ extension SubsonicClient {
         return url("stream", query)
     }
 
-    /// URL of the unmodified original file.
     public func downloadURL(songID: String) -> URL {
         var query = Query()
         query.add("id", songID)
         return url("download", query)
     }
 
-    /// URL of a cover. `id` is the `coverArt` field of an album, song or playlist.
-    /// - Parameter size: Edge length in pixels, `nil` for the original size.
     public func coverArtURL(id: String, size: Int? = nil) -> URL {
         var query = Query()
         query.add("id", id)
@@ -319,7 +297,6 @@ extension SubsonicClient {
         return url("getCoverArt", query)
     }
 
-    /// Loads a cover. The server reports errors here as JSON instead of an image; this is detected.
     public func coverArt(id: String, size: Int? = nil) async throws -> Data {
         var request = URLRequest(url: coverArtURL(id: id, size: size))
         request.setValue("image/*", forHTTPHeaderField: "Accept")
@@ -348,3 +325,4 @@ extension SubsonicClient {
         throw NavidromeError.decoding(endpoint: "getCoverArt", description: "Unexpected content type: \(contentType)")
     }
 }
+

@@ -2,11 +2,7 @@
 import AppKit
 import NaviTunesCore
 
-/// What SwiftUI does not offer itself: the app keeps running when the main window is closed (the music
-/// keeps playing, as in iTunes), and the Dock icon gets a menu with the controls. The app target
-/// installs it with `@NSApplicationDelegateAdaptor`.
 public final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Set by the main window when it first appears; the delegate is created before the model.
     static weak var model: AppModel?
 
     override public init() {
@@ -15,9 +11,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// If the app was killed in MiniPlayer mode (crash, Force Quit), macOS remembers the main window as
-    /// closed and launches the app without any window. The app does register the main window, though,
-    /// so in that case it is opened from here.
     public func applicationDidFinishLaunching(_ notification: Notification) {
         HitchMonitor.startIfRequested()
         SpaceKeyGuard.install()
@@ -59,3 +52,4 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 #endif
+

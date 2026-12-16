@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// “Download”, “Cancel Download” or “Remove Download” in a song's menu.
 struct DownloadMenuItems: View {
     let trackID: String
     let downloads: DownloadsModel
@@ -27,7 +26,6 @@ struct DownloadMenuItems: View {
     }
 }
 
-/// Keeps an album or playlist on the device, or no longer. While its songs load, the button shows the progress.
 struct KeepOfflineButton: View {
     let isKept: Bool
     let trackIDs: [String]
@@ -65,14 +63,12 @@ struct KeepOfflineButton: View {
     }
 }
 
-/// The downloaded songs, grouped by album.
 struct DownloadsScreen: View {
     let session: AppModel.Session
 
     @State private var groups: [AlbumGroup] = []
     @State private var isReady = false
 
-    /// The downloaded songs of one album, in album order.
     nonisolated struct AlbumGroup: Sendable, Identifiable {
         var id: String
         var album: String
@@ -170,7 +166,6 @@ struct DownloadsScreen: View {
     }
 }
 
-/// Downloads in the settings: space used, cellular and removing everything.
 struct DownloadSettingsSection: View {
     let downloads: DownloadsModel
 
@@ -206,3 +201,4 @@ struct DownloadSettingsSection: View {
     }
 }
 #endif
+

@@ -5,7 +5,6 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// The Settings window (⌘,).
 struct SettingsView: View {
     var body: some View {
         TabView {
@@ -243,3 +242,4 @@ private struct StorageSettings: View {
     }
 }
 #endif
+

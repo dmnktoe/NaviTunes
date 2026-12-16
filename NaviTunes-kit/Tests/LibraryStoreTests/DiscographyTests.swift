@@ -128,3 +128,4 @@ struct DiscographyTests {
         #expect(Discography.topTracks(of: alpha, in: tracks, limit: 2).map(\.id) == ["often", "tie-new"])
     }
 }
+

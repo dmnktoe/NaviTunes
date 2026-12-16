@@ -7,7 +7,6 @@ import Network
 import Observation
 import OSLog
 
-/// The configured account. The password is kept separately in the keychain.
 public nonisolated struct Account: Codable, Hashable, Sendable {
     public var baseURL: URL
     public var username: String
@@ -17,38 +16,28 @@ public nonisolated struct Account: Codable, Hashable, Sendable {
         self.username = username
     }
 
-    /// Short name for the sidebar and titles, e.g. `music.example.com`.
     public var displayName: String { baseURL.host() ?? baseURL.absoluteString }
 
     public var credentialKey: CredentialKey { CredentialKey(baseURL: baseURL, username: username) }
 
-    /// Where this account's library, covers and downloads live; the password plays no part in it.
     public var location: LibraryLocation {
         LibraryLocation(configuration: ServerConfiguration(baseURL: baseURL, username: username, password: ""))
     }
 }
 
-/// State of the whole app: account, connection to the server and library sync.
 @Observable
 public final class AppModel {
-    /// Everything that belongs to a signed-in server.
     public struct Session {
         public let account: Account
         public let client: SubsonicClient
         public let library: Library
         public let covers: CoverArtCache
-        /// The library as the views show it.
         public let content: LibraryContent
         public let playback: Playback
-        /// Playlist editing and the sidebar selection.
         public let playlists: PlaylistsModel
-        /// Internet radio, beside library playback.
         public let radio: RadioPlayer
-        /// Lyrics of the current track, loaded on request.
         public let lyrics: LyricsModel
-        /// Smart playlists defined on this device.
         public let smartPlaylists: SmartPlaylists
-        /// Songs kept on the device.
         public let downloads: DownloadsModel
     }
 
@@ -59,12 +48,9 @@ public final class AppModel {
     }
 
     public enum Connection: Equatable {
-        /// No contact yet in this session.
         case unknown
         case online
-        /// The server doesn't respond; the local library stays usable.
         case offline(String)
-        /// The server rejects the saved password.
         case unauthorized
     }
 
@@ -86,39 +72,27 @@ public final class AppModel {
     public private(set) var session: Session?
     public private(set) var connection: Connection = .unknown
 
-    /// Progress of the running sync, otherwise `nil`.
     public private(set) var syncProgress: SyncProgress?
-    /// Error of the last sync that was not a connection or sign-in problem.
     public private(set) var syncError: String?
-    /// Time of the last sync attempt in this session.
     public private(set) var lastRefresh: Date?
-    /// Notice when the password could not be saved.
     public private(set) var credentialWarning: String?
-    /// Error opening the local library.
     public private(set) var launchError: String?
-    /// Account whose password is missing: prefills the server setup.
     public private(set) var pendingAccount: Account?
 
-    /// All servers the app knows, in the order they were added, and the one that is open.
     public private(set) var accountList = AccountList() {
         didSet { storeAccounts() }
     }
-    /// All servers the app knows, in the order they were added.
     public var accounts: [Account] { accountList.accounts }
-    /// The server that is open, or whose password the setup is asking for.
     public var activeAccount: Account? { accountList.active }
 
     public var isSynchronizing: Bool { syncProgress != nil }
 
-    /// Progress of preloading the album covers.
     public nonisolated struct CoverPrefetch: Equatable, Sendable {
         public var done: Int
         public var total: Int
     }
 
-    /// Progress while album covers are being preloaded, otherwise `nil`.
     public private(set) var coverPrefetch: CoverPrefetch?
-    /// Notice when the last run could not fetch all covers.
     public private(set) var coverPrefetchNote: String?
 
     private let credentials: any CredentialStore
@@ -126,7 +100,6 @@ public final class AppModel {
     private var didStart = false
     private var refreshTask: Task<Void, Never>?
     private var coverPrefetchTask: Task<Void, Never>?
-    /// Library state (`LibraryContent.revision`) for which all covers are already present.
     private var prefetchedRevision: Int?
 
     public init(
@@ -144,7 +117,6 @@ public final class AppModel {
 
     // MARK: - Start
 
-    /// Restores the last session at launch.
     public func start() async {
         guard !didStart else { return }
         didStart = true
@@ -161,7 +133,6 @@ public final class AppModel {
         if openStored(account) { refresh() }
     }
 
-    /// Reads the server list; on the first launch with a list, takes over the single account of older versions.
     private func loadAccounts() {
         let isFirstLaunchWithList = defaults.object(forKey: SettingsKey.accounts) == nil
         let loaded = AccountList.decode(
@@ -170,7 +141,6 @@ public final class AppModel {
             legacy: defaults.data(forKey: SettingsKey.account)
         )
         if isFirstLaunchWithList, let account = loaded.active {
-            // The sidebar selection used to be stored once for all; it belongs to the server set up then.
             PlaylistsModel.adoptSharedSelection(forServer: account.location.serverID, defaults: defaults)
         }
         accountList = loaded
@@ -180,13 +150,9 @@ public final class AppModel {
         let stored = accountList.encoded()
         defaults.set(stored.list, forKey: SettingsKey.accounts)
         defaults.set(stored.active, forKey: SettingsKey.activeAccount)
-        // Older versions only know the single account: it stays the active one, so going back loses nothing.
         defaults.set(stored.active, forKey: SettingsKey.account)
     }
 
-    /// Opens a stored account with the password from the keychain. Without a password, or if the
-    /// library can't be opened, the server setup asks again, prefilled with the account.
-    /// - Returns: `true` if the account is open.
     private func openStored(_ account: Account) -> Bool {
         let password: String?
         do {
@@ -211,7 +177,6 @@ public final class AppModel {
         return true
     }
 
-    /// Builds everything that belongs to a server. Changes nothing in the app yet.
     private func makeSession(_ account: Account, password: String) throws -> Session {
         let configuration = ServerConfiguration(baseURL: account.baseURL, username: account.username, password: password)
         let client = SubsonicClient(configuration: configuration)
@@ -232,10 +197,8 @@ public final class AppModel {
         )
     }
 
-    /// Makes a new session the current one. The previous one must be closed already (`closeSession`).
     private func install(_ new: Session) {
         session = new
-        // Show what the mirror already has right away; the sync runs alongside.
         let content = new.content
         let playback = new.playback
         Task {
@@ -251,8 +214,6 @@ public final class AppModel {
         pruneCoverCache()
     }
 
-    /// Ends the current session: playback, radio, sync, cover preloading and downloads stop, and
-    /// nothing writes into its directories any more. The account stays in the list.
     private func closeSession() async {
         guard let session else { return }
         session.radio.stop()
@@ -268,13 +229,10 @@ public final class AppModel {
 
     // MARK: - Signing In and Out
 
-    /// Checks the credentials against the server, saves them and opens the library.
     public func signIn(address: String, username: String, password: String) async throws {
         try await addAccount(address: address, username: username, password: password)
     }
 
-    /// Checks the credentials against the server, adds the account to the list (or updates its password
-    /// if it is already there), and makes it the open one. The other accounts stay signed in.
     public func addAccount(address: String, username: String, password: String) async throws {
         let username = username.trimmingCharacters(in: .whitespaces)
         guard !username.isEmpty, !password.isEmpty else { throw SignInError.missingFields }
@@ -289,7 +247,6 @@ public final class AppModel {
             "Signed in: \(info.type ?? "?", privacy: .public) \(info.serverVersion ?? "?", privacy: .public), http=\(baseURL.scheme == "http")"
         )
 
-        // Built before the current session closes: if the library can't be opened, nothing changes.
         let new = try makeSession(account, password: password)
         await closeSession()
         install(new)
@@ -299,7 +256,6 @@ public final class AppModel {
         refresh()
     }
 
-    /// Closes the open server and opens another known one with its stored password.
     public func switchTo(_ account: Account) async {
         guard accountList.accounts.contains(account), account != session?.account else { return }
         await closeSession()
@@ -308,7 +264,6 @@ public final class AppModel {
         if openStored(account) { refresh() }
     }
 
-    /// Signs in to the same server with a new password (after `unauthorized`).
     public func updatePassword(_ password: String) async throws {
         guard let account = session?.account else { return }
         try await signIn(address: account.baseURL.absoluteString, username: account.username, password: password)
@@ -324,20 +279,14 @@ public final class AppModel {
         }
     }
 
-    /// Forgets the open account and its password, and opens the next one in the list; after the last
-    /// one the server setup appears. With `deletingData` the library and covers are also removed from disk.
     public func signOut(deletingData: Bool) async {
         guard let account = session?.account ?? accountList.active else { return }
         await remove(account, deletingData: deletingData)
     }
 
-    /// Forgets an account and its password. If it is the open one, the next account in the list opens;
-    /// after the last one the server setup appears. With `deletingData` its library, covers, downloads
-    /// and per-server settings are also removed from disk.
     public func remove(_ account: Account, deletingData: Bool) async {
         guard accountList.accounts.contains(account) else { return }
         let wasActive = accountList.active == account
-        // Nothing may write into the account's directories once they are deleted.
         if session?.account == account { await closeSession() }
         try? credentials.removePassword(for: account.credentialKey)
         accountList.remove(account)
@@ -360,7 +309,6 @@ public final class AppModel {
 
     // MARK: - Sync
 
-    /// Syncs the local library with the server. If a sync is already running, nothing happens.
     public func refresh(mode: SyncMode = .automatic) {
         guard session != nil, refreshTask == nil else { return }
         refreshTask = Task {
@@ -369,20 +317,16 @@ public final class AppModel {
         }
     }
 
-    /// Like `refresh`, but waits until the sync is done (e.g. for pull to refresh).
     public func refreshAndWait(mode: SyncMode = .automatic) async {
         refresh(mode: mode)
         await refreshTask?.value
     }
 
-    /// Like `refresh`, but only if the last attempt was more than `interval` ago.
     public func refreshIfStale(olderThan interval: TimeInterval = 300) {
         if let lastRefresh, Date().timeIntervalSince(lastRefresh) < interval { return }
         refresh()
     }
 
-    /// Background app refresh (iOS): like `refreshAndWait`, but the sync stops when the system
-    /// ends the background time.
     public func refreshInBackground() async {
         await withTaskCancellationHandler {
             await refreshAndWait()
@@ -409,7 +353,6 @@ public final class AppModel {
         do {
             let summary = try await session.library.synchronize(using: session.client, mode: mode) { [weak self] progress in
                 Task { @MainActor in
-                    // Only while the sync runs; late updates would otherwise turn the display back on.
                     if self?.syncProgress != nil { self?.syncProgress = progress }
                 }
             }
@@ -418,7 +361,6 @@ public final class AppModel {
             if summary.hasChanges || !session.content.isLoaded {
                 await session.content.reload()
             }
-            // On the first launch the library only exists after the sync.
             session.playback.restoreQueue()
             prefetchCovers()
             session.downloads.libraryDidSync()
@@ -427,7 +369,6 @@ public final class AppModel {
                 "Sync finished in \(seconds, format: .fixed(precision: 2)) s: library loaded=\(summary.didSyncLibrary), tracks +\(summary.tracks.added) ~\(summary.tracks.updated) -\(summary.tracks.removed), albums +\(summary.albums.added) ~\(summary.albums.updated) -\(summary.albums.removed), playlists +\(summary.playlists.added) ~\(summary.playlists.updated) -\(summary.playlists.removed), favorites ~\(summary.favoritesChanged)"
             )
         } catch is CancellationError {
-            // Signed out or signed in again: not an error.
         } catch let error as NavidromeError where error.isAuthenticationFailure {
             connection = .unauthorized
             Self.log.error("Sync: sign-in rejected")
@@ -436,19 +377,12 @@ public final class AppModel {
             Self.log.error("Sync: server unreachable (\(String(describing: error), privacy: .public))")
         } catch {
             syncError = error.localizedDescription
-            // Anything but a `NavidromeError` may come from SwiftData and carry the store's path.
             Self.log.error("Sync failed: \(String(describing: error), privacy: .private)")
         }
     }
 
     // MARK: - Cover Preloading
 
-    /// Downloads the covers of all albums at album grid size to disk, so the grid, album list and
-    /// Cover Flow don't load while scrolling and the images are there even without a connection.
-    ///
-    /// Runs by itself after every sync when the setting is on; on iPhone and iPad only on Wi-Fi.
-    /// Whatever is already there is skipped; it stops at the cache limit.
-    /// - Parameter manual: started by a person: runs regardless of the setting and the network.
     public func prefetchCovers(manual: Bool = false) {
         guard let session, coverPrefetchTask == nil else { return }
         guard manual || defaults.bool(forKey: SettingsKey.prefetchCovers) else { return }
@@ -463,7 +397,6 @@ public final class AppModel {
 
         coverPrefetchTask = Task {
             defer {
-                // When cancelled, `stopCoverPrefetch` has already cleaned up; a new run may have started meanwhile.
                 if !Task.isCancelled {
                     coverPrefetch = nil
                     coverPrefetchTask = nil
@@ -473,7 +406,6 @@ public final class AppModel {
                 Self.log.info("Cover preloading: skipped, not on Wi-Fi")
                 return
             }
-            // Progress arrives on arbitrary threads; only the latest state is shown.
             let (updates, continuation) = AsyncStream.makeStream(
                 of: CoverPrefetch.self, bufferingPolicy: .bufferingNewest(1)
             )
@@ -513,7 +445,6 @@ public final class AppModel {
         prefetchedRevision = nil
     }
 
-    /// Cellular, Personal Hotspot or Low Data Mode: there the app doesn't download in bulk without being asked.
     private nonisolated static func isOnMeteredNetwork() async -> Bool {
         #if os(iOS)
         for await path in NWPathMonitor() {
@@ -525,7 +456,6 @@ public final class AppModel {
 
     // MARK: - Cover Cache
 
-    /// Trims the cover cache down to the configured limit.
     public func pruneCoverCache() {
         guard let covers = session?.covers else { return }
         let limit = defaults.integer(forKey: SettingsKey.coverCacheLimit)
@@ -536,3 +466,4 @@ public final class AppModel {
         }
     }
 }
+

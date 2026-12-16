@@ -45,10 +45,8 @@ struct BrowseTests {
     @Test("Reading rows in batches: complete and without duplicates, at any batch size",
           arguments: [1, 7, 10, 100, 273, 5_000])
     func rowsInBatches(batchSize: Int) async throws {
-        // IDs like "t9-…" and "t10-…" sort differently with locale-aware order than bytewise.
         let harness = try Harness(.generated(artists: 13, albumsPerArtist: 3, tracksPerAlbum: 7))
         try await harness.sync()
-        // With one and with several ranges read concurrently.
         for partitions in [1, 2, 6, 50] {
             let reader = LibraryReader(container: harness.library.container, batchSize: batchSize, maxPartitions: partitions)
             let tracks = try await reader.trackRows()
@@ -66,7 +64,6 @@ struct BrowseTests {
     func sortByAlbumArtist() async throws {
         let (_, tracks, _) = try await synced()
         let sorted = tracks.sorted(using: TrackSort(.albumArtist))
-        // "The Alphas" sorts under A, "Émile" under E.
         #expect(ids(sorted) == ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10"])
     }
 
@@ -89,7 +86,6 @@ struct BrowseTests {
         let (_, tracks, _) = try await synced()
         #expect(ids(tracks.sorted(using: TrackSort(.duration, order: .reverse))) == (1...10).reversed().map { "t\($0)" })
 
-        // Rating descending: the one rated track first, the rest by artist and album.
         let byRating = tracks.sorted(using: TrackSort(.rating, order: .reverse))
         #expect(ids(byRating) == ["t3", "t1", "t2", "t9", "t4", "t5", "t6", "t7", "t8", "t10"])
     }
@@ -137,7 +133,6 @@ struct BrowseTests {
         #expect(found(TrackFilter(genre: "Indie")) == ["t4", "t5"])
         #expect(found(TrackFilter(genre: "Rock")) == ["t1", "t2", "t3", "t4", "t5"])
         #expect(found(TrackFilter(artistKey: "a1")) == ["t1", "t2", "t3", "t4", "t5"])
-        // Compilations belong to the album artist, not to the individual guests.
         #expect(found(TrackFilter(artistKey: "a3")) == ["t9", "t10"])
         #expect(found(TrackFilter(albumID: "al3")) == ["t6", "t7", "t8"])
         #expect(found(TrackFilter(search: "two", genre: "Rock")) == ["t2"])
@@ -173,13 +168,11 @@ struct BrowseTests {
         try await harness.library.recordPlay(trackID: "t1", at: first)
         try await harness.library.recordPlay(trackID: "t1", at: first.addingTimeInterval(-600))
         #expect(try harness.track("t1")?.playCount == before + 2)
-        // An older time does not overwrite the newer one.
         #expect(try harness.track("t1")?.lastPlayed == first)
         let rows = try await harness.library.trackRows()
         #expect(rows.first { $0.id == "t1" }?.playCount == before + 2)
         #expect(rows.first { $0.id == "t1" }?.lastPlayed == first)
 
-        // Unknown tracks are not an error.
         try await harness.library.recordPlay(trackID: "does-not-exist", at: first)
     }
 
@@ -214,7 +207,6 @@ struct BrowseTests {
         let rows = try await harness.library.trackRows()
         #expect(rows.first { $0.id == "t2" }?.rating == 4)
 
-        // Server and mirror agree: a full sync changes nothing.
         let summary = try await harness.sync(.full)
         #expect(summary.tracks.updated == 0)
 
@@ -262,3 +254,4 @@ struct BrowseTests {
         #expect(try harness.track("t1")?.isStarred == false)
     }
 }
+

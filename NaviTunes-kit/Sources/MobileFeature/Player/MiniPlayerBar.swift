@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The current song above the tab bar. Tapping opens the large view.
 struct MiniPlayerBar: View {
     let session: AppModel.Session
     let open: () -> Void
@@ -46,7 +45,6 @@ struct MiniPlayerBar: View {
             ) {
                 playback.togglePlayPause()
             }
-            // The collapsed bar only has room for one button.
             if placement != .inline {
                 Button("Next", systemImage: "forward.fill") { playback.next() }
                     .disabled(playback.track == nil)
@@ -63,3 +61,4 @@ struct MiniPlayerBar: View {
     }
 }
 #endif
+

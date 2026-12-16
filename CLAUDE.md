@@ -42,12 +42,12 @@ The app folders (`NaviTunes/`, `NaviTunes-mac/`) hold an `@main` struct, `Info.p
 
 ## Conventions
 
-- English everywhere: code, comments, logs, tests, docs and the interface. German is a translation.
+- English everywhere: code, logs, tests, docs and the interface. German is a translation.
 - Interface text in the app layers is `String(localized:)` or a SwiftUI string literal; both look in the app bundle, so new strings go into `NaviTunes/Localizable.xcstrings` with their German translation. Modules that ship their own catalog (`NavidromeKit`, `AudioEngine`, `DesignSystem`) use `String(localized:bundle: .module)`. Stored keys and identifiers are never translated.
 - Swift API Design Guidelines; `lowerCamelCase` static members.
 - Use tokens (`Spacing`, `Radius`, `CoverMetric`, `Motion`) instead of raw numbers in views, unless the value is genuinely one-off.
 - Log with `Logger(subsystem: AppProfile.bundleID, category: …)`. Titles, names, paths and server addresses are never logged `.public`.
-- Comments explain *why*, not *what*. A workaround or platform quirk says so.
+- No comments in code, configuration or scripts; names carry the meaning. `// MARK:` only to divide long files.
 
 ## Testing
 

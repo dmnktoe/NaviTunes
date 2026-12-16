@@ -4,12 +4,10 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// The column browser above the song list: genre, artist, album. Each column narrows the ones to its right.
 struct ColumnBrowserView: View {
     let browser: ColumnBrowser
     @Binding var selection: BrowserSelection
 
-    /// A row of a column: “All” or a specific entry.
     private enum Pick: Hashable {
         case all
         case value(String)
@@ -49,8 +47,6 @@ struct ColumnBrowserView: View {
         }
     }
 
-    // The “All” row of each column, with the number of entries.
-
     private static func allGenres(_ count: Int) -> String {
         count == 1 ? String(localized: "All (1 Genre)") : String(localized: "All (\(count.formatted()) Genres)")
     }
@@ -77,7 +73,6 @@ struct ColumnBrowserView: View {
                 .padding(.vertical, 4)
                 .background(.bar)
             Divider()
-            // Without a selection (a click into empty space) “All” applies again.
             List(selection: Binding<Pick?>(get: { pick.wrappedValue }, set: { pick.wrappedValue = $0 ?? .all })) {
                 Group {
                     Text(all)
@@ -96,8 +91,6 @@ struct ColumnBrowserView: View {
         }
         .frame(maxWidth: .infinity)
     }
-
-    // A new selection on the left keeps only what still matches on the right.
 
     private func select(genre: String?) {
         var next = selection
@@ -124,3 +117,4 @@ struct ColumnBrowserView: View {
     }
 }
 #endif
+

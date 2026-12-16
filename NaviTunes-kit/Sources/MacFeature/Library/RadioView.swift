@@ -4,8 +4,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The internet radio stations configured on the server: play, stop, and each station's homepage.
-/// A double-click starts a station.
 struct RadioView: View {
     let session: AppModel.Session
 
@@ -89,7 +87,6 @@ struct RadioView: View {
     }
 }
 
-/// A station: name and homepage, with play or stop on the right.
 private struct RadioStationRow: View {
     let station: InternetRadioStation
     let radio: RadioPlayer
@@ -151,7 +148,6 @@ private struct RadioStationRow: View {
 }
 
 extension RadioPlayer {
-    /// What the radio is doing, for when the stream reports no title.
     var statusText: String {
         switch status {
         case .loading: String(localized: "Connecting…")
@@ -162,3 +158,4 @@ extension RadioPlayer {
     }
 }
 #endif
+

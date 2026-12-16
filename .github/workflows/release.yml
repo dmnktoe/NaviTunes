@@ -1,14 +1,3 @@
-# Builds a release as soon as a tag like v1.2.0 is pushed:
-# build the app → package it as a DMG (for download) and a ZIP (for Sparkle) → sign the ZIP
-# with the EdDSA key → generate appcast.xml → attach everything to a GitHub release.
-#
-# One-time setup (repository settings → Secrets and variables → Actions):
-#   Secret   SPARKLE_PRIVATE_KEY  private EdDSA key (from `generate_keys -x`)
-#   Variable SPARKLE_PUBLIC_KEY   the matching public key
-#
-# Later, for Developer ID and notarization (optional; without them the app is signed ad hoc):
-#   Secrets  DEVELOPER_ID_P12 (base64), DEVELOPER_ID_P12_PASSWORD, DEVELOPER_ID_NAME,
-#            NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD (app-specific password)
 name: Release
 
 on:
@@ -26,7 +15,6 @@ jobs:
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       DEVELOPER_ID_NAME: ${{ secrets.DEVELOPER_ID_NAME }}
-      # Sparkle always reads the feed from the latest release.
       FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
       DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/
     steps:
@@ -100,7 +88,6 @@ jobs:
           xcrun notarytool submit "dist/updates/NaviTunes-$VERSION.zip" --wait \
             --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
           xcrun stapler staple "$app"
-          # Package again with the stapled ticket.
           rm "dist/updates/NaviTunes-$VERSION.zip" "dist/NaviTunes-$VERSION.dmg"
           rm -rf dist/dmg/NaviTunes.app
           ditto -c -k --sequesterRsrc --keepParent "$app" "dist/updates/NaviTunes-$VERSION.zip"
@@ -110,7 +97,6 @@ jobs:
       - name: Sign update and generate appcast
         run: |
           tools="build/SourcePackages/artifacts/sparkle/Sparkle/bin"
-          # The key comes in through standard input and never ends up in a file or in the log.
           printf '%s' "$SPARKLE_PRIVATE_KEY" | "$tools/generate_appcast" --ed-key-file - \
             --download-url-prefix "$DOWNLOAD_PREFIX" \
             --link "https://github.com/$GITHUB_REPOSITORY" \

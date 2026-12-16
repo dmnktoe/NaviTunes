@@ -181,3 +181,4 @@ struct AccountListTests {
         #expect(list.title(for: other) == "ben@music.example.com")
     }
 }
+

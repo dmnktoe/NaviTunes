@@ -3,11 +3,9 @@ import Foundation
 import Testing
 @testable import AudioEngine
 
-/// What a mixer delivered from start to end.
 struct Rendered: Sendable {
     var left: [Float] = []
     var right: [Float] = []
-    /// Song changes, with their position in the whole stream.
     var marks: [Mixdown.Mark] = []
     var failures: [Int] = []
     var retired: [Int] = []
@@ -30,7 +28,6 @@ func makeDeck(_ name: String, token: Int, gain: Float = 1, at position: TimeInte
     return deck
 }
 
-/// Waits until the deck has decoded its whole file (the test files are shorter than the buffer).
 func waitDecoded(_ decks: Deck...) throws {
     let deadline = Date().addingTimeInterval(10)
     for deck in decks {
@@ -43,8 +40,6 @@ func waitDecoded(_ decks: Deck...) throws {
     }
 }
 
-/// Picks up everything until the mixer reports the end. `onRound` runs before every round with the number
-/// of frames delivered so far.
 func renderAll(
     _ mixdown: Mixdown, frames: Int = 4_096, timeout: TimeInterval = 15, onRound: (Int) -> Void = { _ in }
 ) throws -> Rendered {
@@ -77,7 +72,6 @@ func renderAll(
     }
 }
 
-/// The first channel of a test file, as the decoder delivers it.
 func reference(_ name: String) throws -> [Float] {
     let decoder = try AudioDecoder(
         source: FileByteSource(url: Fixture.url(name)), fileExtension: URL(filePath: name).pathExtension
@@ -85,18 +79,14 @@ func reference(_ name: String) throws -> [Float] {
     return try decodeAll(decoder)
 }
 
-/// Largest difference between two sequences, position by position.
 func maxDifference(_ a: some Collection<Float>, _ b: some Collection<Float>) -> Float {
     zip(a, b).reduce(0) { max($0, abs($1.0 - $1.1)) }
 }
 
-/// Largest step between two adjacent samples.
 func maxStep(_ samples: ArraySlice<Float>) -> Float {
     zip(samples, samples.dropFirst()).reduce(0) { max($0, abs($1.0 - $1.1)) }
 }
 
-/// The test files `gap-a` and `gap-b` are the two halves of `gap-full`: a continuous tone that rises steadily.
-/// Any gap, any overlap and any click at the seam stands out with it.
 @Suite("Mixer")
 struct MixdownTests {
     private let half = 132_300
@@ -112,7 +102,6 @@ struct MixdownTests {
             return try renderAll(mixdown)
         }
         let whole = try reference("gap-full.flac")
-        // Lossless and the same sample rate: the stream is the undivided recording, value for value.
         #expect(result.left.count == whole.count)
         #expect(result.left == whole)
         #expect(result.marks == [
@@ -138,7 +127,6 @@ struct MixdownTests {
         }
         #expect(abs(joined.left.count - 288_000) <= 64)
         #expect(joined.left.count == whole.left.count)
-        // The conversion runs across the song boundary: no difference from the undivided recording.
         let difference = maxDifference(joined.left, whole.left)
         print("MEASURED gapless 48 kHz: difference \(difference), length \(joined.left.count)")
         #expect(difference < 0.000_1)
@@ -158,7 +146,6 @@ struct MixdownTests {
             return try renderAll(mixdown)
         }
         let whole = try reference("gap-full.flac")
-        // The padding at the start and end of the files is gone: no gap, no overlap.
         #expect(result.left.count == whole.count)
         #expect(result.marks.last == Mixdown.Mark(frame: half, token: 2, position: 0))
         let seam = (half - 2_000)..<(half + 2_000)
@@ -203,9 +190,7 @@ struct MixdownTests {
         let second = try reference("gap-b.flac")
         let fade = 44_100
         let start = half - fade
-        // One second of overlap: the stream is shorter by exactly this second.
         #expect(result.left.count == 2 * half - fade)
-        // The new song counts from the start of the fade.
         #expect(result.marks == [
             Mixdown.Mark(frame: 0, token: 1, position: 0), Mixdown.Mark(frame: start, token: 2, position: 0),
         ])
@@ -233,7 +218,6 @@ struct MixdownTests {
         }
         #expect(abs(result.left.count - (288_000 - 48_000)) <= 128)
         #expect(abs((result.marks.last?.frame ?? 0) - 96_000) <= 64)
-        // Two different tones with equal power: in the middle of the fade the loudness stays the same.
         let before = rms(result.left[40_000..<60_000])
         let middle = rms(result.left[110_000..<130_000])
         print("MEASURED crossfade 48 kHz: level before \(before), during the fade \(middle), length \(result.left.count)")
@@ -242,7 +226,6 @@ struct MixdownTests {
 
     @Test("If a song is shorter than the fade, nothing is cut off")
     func crossfadeWithShortTracks() async throws {
-        // The current song (3 s) is shorter than the fade (5 s): it begins at once and lasts 3 s.
         let short = try await onThread {
             let a = try makeDeck("gap-a.flac", token: 1)
             let b = try makeDeck("gap-b.flac", token: 2)
@@ -256,7 +239,6 @@ struct MixdownTests {
         #expect(short.marks.last?.frame == 0)
         #expect(abs(short.left[half - 1]) <= 0.26)
 
-        // The new song (2 s) ends before the old one (4 s left) has faded out: the old one plays to the end.
         let long = try await onThread {
             let a = try makeDeck("gap-full.flac", token: 1)
             let b = try makeDeck("tone.flac", token: 2)
@@ -268,7 +250,6 @@ struct MixdownTests {
         #expect(long.left.count == 2 * half)
         #expect(long.marks.last == Mixdown.Mark(frame: 2 * 44_100, token: 2, position: 0))
         #expect(long.didEnd)
-        // At the end the old song has faded out: no audible cut.
         #expect(long.left.suffix(200).allSatisfy { abs($0) < 0.01 })
         #expect(rms(long.left[(5 * 44_100)..<(5 * 44_100 + 8_000)]) > 0.01)
     }
@@ -356,7 +337,6 @@ struct MixdownTests {
             let mixdown = Mixdown(format: streamFormat(44_100))
             mixdown.reset(main: a)
             let first = try renderAll(mixdown)
-            // Seeking: back to an earlier position.
             a.seek(to: 4)
             mixdown.reset(main: a)
             let second = try renderAll(mixdown)
@@ -392,10 +372,8 @@ struct GainAndEqualizerTests {
         #expect(abs(boosted - 1.25) < 0.000_1)
         let free = VolumeAdjustment.factor(mode: .track, trackGain: 6.0206, albumGain: nil, trackPeak: nil, albumPeak: nil)
         #expect(abs(free - 2) < 0.000_1)
-        // Lowering stays, even if the peak level would allow more.
         let lowered = VolumeAdjustment.factor(mode: .track, trackGain: -6.0206, albumGain: nil, trackPeak: 0.5, albumPeak: nil)
         #expect(abs(lowered - 0.5) < 0.000_1)
-        // Nonsensical values stay within bounds.
         #expect(VolumeAdjustment.factor(mode: .track, trackGain: 90, albumGain: nil, trackPeak: nil, albumPeak: nil) < 16)
     }
 
@@ -428,7 +406,6 @@ struct GainAndEqualizerTests {
 
     @Test("Equalizer: presets have stable identifiers and English names")
     func equalizerPresetNames() throws {
-        // The identifiers are what the app may store or tag; they must never change.
         #expect(Set(Equalizer.Preset.all.map(\.id)) == [
             "acoustic", "bassBooster", "bassReducer", "classical", "dance", "deep", "electronic", "flat", "hipHop",
             "jazz", "latin", "loudness", "lounge", "piano", "pop", "rnb", "rock", "smallSpeakers", "spokenWord",
@@ -443,14 +420,12 @@ struct GainAndEqualizerTests {
 
     @Test("Equalizer: settings saved by earlier versions still load")
     func equalizerLegacyDecoding() throws {
-        // Exactly what the previous version wrote to `UserDefaults`: no preset name, the preset follows from the bands.
         let saved = #"{"isEnabled":true,"preamp":-2.5,"bands":[5,4,3,1.5,-0.5,-1,0.5,2.5,3.5,4.5]}"#
         let equalizer = try JSONDecoder().decode(Equalizer.self, from: Data(saved.utf8))
         #expect(equalizer.isEnabled)
         #expect(equalizer.preamp == -2.5)
         #expect(equalizer.preset?.id == "rock")
 
-        // Out-of-range or incomplete values are brought into range, missing ones fall back to the defaults.
         let odd = #"{"isEnabled":false,"preamp":30,"bands":[-20,3]}"#
         let repaired = try JSONDecoder().decode(Equalizer.self, from: Data(odd.utf8))
         #expect(repaired == Equalizer(isEnabled: false, preamp: 12, bands: [-12, 3]))
@@ -483,3 +458,4 @@ struct GainAndEqualizerTests {
         #expect(unit.bypass)
     }
 }
+

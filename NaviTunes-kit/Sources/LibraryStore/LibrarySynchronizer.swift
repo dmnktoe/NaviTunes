@@ -2,19 +2,11 @@ import Foundation
 import NavidromeKit
 import SwiftData
 
-/// Syncs the local mirror with the server.
-///
-/// The process alternates between network (waiting) and database (short, self-contained write
-/// steps, each with its own `ModelContext`). This keeps memory use small even for large
-/// libraries, and a cancelled sync leaves only complete pages behind.
 actor LibrarySynchronizer {
     let container: ModelContainer
     private let pageSize: Int
-    /// When each playlist was last changed by the app itself (counter value).
     private var playlistEdits: [String: Int] = [:]
     private var playlistEditCount = 0
-    /// Ratings and favorites the app wrote itself. A sync that fetched its data before
-    /// must not overwrite them with the older state.
     var trackEdits: [String: TrackEdit] = [:]
     var trackEditCount = 0
 
@@ -33,7 +25,6 @@ actor LibrarySynchronizer {
 
         progress?(SyncProgress(phase: .checking))
         let server = try await client.ping()
-        // Recorded before loading: if the server scans again in the meantime, the next sync notices.
         let scan = try await client.scanStatus()
         let known = try readState()
 
@@ -57,12 +48,10 @@ actor LibrarySynchronizer {
         summary.playlists = try await syncPlaylists(client: client, progress: progress)
 
         if !needsLibrary {
-            // Favorites change without a scan; in a full sync they are already part of the data.
             progress?(SyncProgress(phase: .favorites))
             summary.favoritesChanged = try applyFavorites(try await client.starred())
         }
 
-        // Whatever the app rated or marked itself in the meantime is newer than anything just loaded.
         try reapplyTrackEdits(since: trackEditsAtStart)
 
         let now = Date()
@@ -101,7 +90,6 @@ actor LibrarySynchronizer {
         var tracks = 0
         var duration = 0
         var size = 0
-        /// File extension → count and bytes
         var formats: [String: (count: Int, size: Int)] = [:]
     }
 
@@ -121,7 +109,6 @@ actor LibrarySynchronizer {
         var result = LibraryResult()
         var lookups = SyncLookups()
 
-        // Artists: one request.
         progress?(SyncProgress(phase: .artists))
         let index = try await client.artists()
         let artists = index.artists
@@ -137,8 +124,6 @@ actor LibrarySynchronizer {
 
         try replaceGenres(try await client.genres())
 
-        // Albums: page by page until the first empty page. (A short page is not a reliable end,
-        // because the server may limit the page size.)
         var seenAlbums = Set<String>()
         var offset = 0
         while true {
@@ -155,7 +140,6 @@ actor LibrarySynchronizer {
         }
         result.totals.albums = seenAlbums.count
 
-        // Tracks: a search with empty text returns all of them.
         var seenTracks = Set<String>()
         offset = 0
         while true {
@@ -180,7 +164,6 @@ actor LibrarySynchronizer {
         }
         result.totals.tracks = seenTracks.count
 
-        // Only now, after everything has been loaded completely, does whatever no longer exists on the server disappear.
         progress?(SyncProgress(phase: .cleaningUp))
         result.tracks.removed = try removeStale(LibraryTrack.self, id: \.id, keeping: seenTracks)
         result.albums.removed = try removeStale(LibraryAlbum.self, id: \.id, keeping: seenAlbums)
@@ -215,10 +198,6 @@ actor LibrarySynchronizer {
         )
     }
 
-    /// Writes one page of server items into the mirror: existing rows are updated, missing ones inserted.
-    ///
-    /// The fetch is passed in rather than built here because a `#Predicate` needs the concrete model
-    /// type to reach its `id`. An ID that occurs twice on a page updates the row inserted for the first.
     private func upsert<Item, Row: PersistentModel>(
         _ items: [Item],
         id: (Item) -> String,
@@ -228,7 +207,6 @@ actor LibrarySynchronizer {
         apply: (Row, Item) -> Bool
     ) throws -> SyncSummary.Changes {
         guard !items.isEmpty else { return SyncSummary.Changes() }
-        // The pool releases the database's intermediate objects after every page.
         return try autoreleasepool {
             let context = makeContext()
             var rows = Dictionary(
@@ -274,10 +252,6 @@ actor LibrarySynchronizer {
         try context.save()
     }
 
-    /// Deletes all records whose ID does not occur in `seen`. Returns the count.
-    ///
-    /// Precondition: all IDs from `seen` are already saved. Then comparing counts is usually enough;
-    /// only if something is really left over is the table scanned page by page.
     private func removeStale<Model: PersistentModel>(
         _ type: Model.Type,
         id: KeyPath<Model, String> & Sendable,
@@ -321,7 +295,6 @@ actor LibrarySynchronizer {
 
     private func syncPlaylists(client: SubsonicClient, progress: SyncProgressHandler?) async throws -> SyncSummary.Changes {
         progress?(SyncProgress(phase: .playlists))
-        // If the app itself changes a playlist in the meantime, its state is newer than anything loaded here.
         let editsAtStart = playlistEditCount
         let remote = try await client.playlists()
         let known = try playlistVersions()
@@ -330,7 +303,6 @@ actor LibrarySynchronizer {
         for (index, playlist) in remote.enumerated() {
             try Task.checkCancellation()
             let version = known[playlist.id]
-            // Smart playlists can change without their modification date showing it.
             let isUnchanged = version != nil
                 && !playlist.isReadOnly
                 && playlist.changed != nil
@@ -345,7 +317,6 @@ actor LibrarySynchronizer {
             progress?(SyncProgress(phase: .playlists, completed: index + 1, total: remote.count))
         }
 
-        // A playlist that was just created is still missing from the overview loaded earlier.
         let editedMeanwhile = playlistEdits.filter { $0.value > editsAtStart }.keys
         changes.removed = try removeStale(
             LibraryPlaylist.self, id: \.id, keeping: Set(remote.map(\.id)).union(editedMeanwhile)
@@ -395,7 +366,6 @@ actor LibrarySynchronizer {
 
     // MARK: - Favorites
 
-    /// Sets and removes favorite marks based on `getStarred2`. Returns the number of changes.
     private func applyFavorites(_ starred: SearchResult) throws -> Int {
         let context = makeContext()
         var changed = 0
@@ -408,7 +378,6 @@ actor LibrarySynchronizer {
         )) {
             let value = tracks[row.id] ?? nil
             if row.starred != value {
-                // A different date alone (set locally, reported more precisely by the server) does not count as a change.
                 if (row.starred == nil) != (value == nil) { changed += 1 }
                 row.starred = value
                 dirty = true
@@ -422,7 +391,6 @@ actor LibrarySynchronizer {
         )) {
             let value = albums[row.id] ?? nil
             if row.starred != value {
-                // A different date alone (set locally, reported more precisely by the server) does not count as a change.
                 if (row.starred == nil) != (value == nil) { changed += 1 }
                 row.starred = value
                 dirty = true
@@ -436,7 +404,6 @@ actor LibrarySynchronizer {
         )) {
             let value = artists[row.id] ?? nil
             if row.starred != value {
-                // A different date alone (set locally, reported more precisely by the server) does not count as a change.
                 if (row.starred == nil) != (value == nil) { changed += 1 }
                 row.starred = value
                 dirty = true
@@ -488,3 +455,4 @@ extension Array {
         return stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
     }
 }
+

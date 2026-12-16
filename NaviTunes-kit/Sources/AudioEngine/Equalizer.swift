@@ -1,17 +1,12 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// Equalizer settings: ten bands and a preamp, as in iTunes.
 public struct Equalizer: Sendable, Equatable, Codable {
-    /// Center frequencies of the bands in hertz.
     public static let frequencies: [Float] = [32, 64, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000]
-    /// Adjustment range per band and for the preamp in decibels.
     public static let range: ClosedRange<Float> = -12...12
 
     public var isEnabled: Bool
-    /// Preamp gain in decibels.
     public var preamp: Float
-    /// Boost per band in decibels, in the order of `frequencies`.
     public var bands: [Float]
 
     public init(isEnabled: Bool = false, preamp: Float = 0, bands: [Float] = []) {
@@ -28,14 +23,10 @@ public struct Equalizer: Sendable, Equatable, Codable {
 
     // MARK: - Coding
 
-    // The stored format holds only these three values; the preset is derived from the bands, so neither
-    // its identifier nor its (localized) name is ever written. Keep it that way.
     private enum CodingKeys: String, CodingKey {
         case isEnabled, preamp, bands
     }
 
-    /// Reads settings saved by any earlier version. Missing values fall back to the defaults, and the
-    /// values go through `init` so they end up in range with exactly ten bands.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -47,7 +38,6 @@ public struct Equalizer: Sendable, Equatable, Codable {
 
     // MARK: - Presets
 
-    /// The preset with exactly these bands, if there is one.
     public var preset: Preset? {
         Preset.all.first { preset in
             zip(preset.bands, bands).allSatisfy { abs($0 - $1) < 0.01 }
@@ -58,32 +48,26 @@ public struct Equalizer: Sendable, Equatable, Codable {
         bands = preset.bands
     }
 
-    /// Transfers the settings to the engine's equalizer unit.
     func apply(to unit: AVAudioUnitEQ) {
         unit.bypass = !isEnabled
         unit.globalGain = Self.clamp(preamp)
         for (index, band) in unit.bands.enumerated() where index < Self.frequencies.count {
             band.filterType = .parametric
             band.frequency = Self.frequencies[index]
-            // One octave wide: the bands are one octave apart.
             band.bandwidth = 1
-            // `bands` is public and may have been set to fewer values or values out of range.
             band.gain = index < bands.count ? Self.clamp(bands[index]) : 0
             band.bypass = false
         }
     }
 
     public struct Preset: Sendable, Equatable, Identifiable {
-        /// Stable identifier such as `"rock"`. Not localized and never shown; use it to store or tag a preset.
         public let id: String
         public var bands: [Float]
 
-        /// The name shown to people, in the current language.
         public var name: String { Self.displayName(for: id) }
 
         public static let flat = Preset(id: "flat", bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
-        /// The iTunes presets, sorted by their name in the current language.
         public static let all: [Preset] = [
             Preset(id: "acoustic", bands: [5, 4.9, 3.95, 1.05, 2.15, 1.75, 3.5, 4.1, 3.55, 2.15]),
             Preset(id: "bassBooster", bands: [5.5, 4.25, 3.5, 2.5, 1.25, 0, 0, 0, 0, 0]),
@@ -139,20 +123,13 @@ public struct Equalizer: Sendable, Equatable, Codable {
     }
 }
 
-/// Gain for a song from its ReplayGain values.
 public enum VolumeAdjustment {
     public enum Mode: String, Sendable, CaseIterable {
         case off
-        /// Every song equally loud.
         case track
-        /// Every album equally loud; the differences between the songs of an album remain.
         case album
     }
 
-    /// Factor the audio is multiplied by (1 = unchanged).
-    ///
-    /// If the requested value is missing, the other one is used. If a peak level is known, the song is
-    /// never boosted so far that it clips.
     public static func factor(
         mode: Mode, trackGain: Double?, albumGain: Double?, trackPeak: Double?, albumPeak: Double?
     ) -> Float {
@@ -170,3 +147,4 @@ public enum VolumeAdjustment {
         return Float(factor)
     }
 }
+

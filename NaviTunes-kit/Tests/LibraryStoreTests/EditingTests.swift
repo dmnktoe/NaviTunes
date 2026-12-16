@@ -13,7 +13,6 @@ struct EditingTests {
         try await harness.sync()
         let library = harness.library
         harness.server.rescan()
-        // The tracks are already on their way (with rating 0) when the app rates one itself.
         harness.server.whileAnswering("search3") {
             try? await library.setRating(4, trackIDs: ["t1"], using: nil)
         }
@@ -43,7 +42,6 @@ struct EditingTests {
         try await harness.sync()
         try await harness.library.setRating(2, trackIDs: ["t1"], using: harness.client)
         try await harness.sync()
-        // Another device rates the track again.
         harness.server.rescan { $0.tracks[0].rating = 5 }
         try await harness.sync()
         #expect(try harness.track("t1")?.rating == 5)
@@ -85,7 +83,6 @@ struct EditingTests {
         #expect(await backlog.submit(trackID: "t1", playedAt: first, using: harness.client) == false)
         #expect(await backlog.pending.map(\.trackID) == ["t1"])
 
-        // A restart loses nothing.
         let reopened = ScrobbleBacklog(location: harness.location)
         #expect(await reopened.pending == [ScrobbleBacklog.Entry(trackID: "t1", playedAt: first)])
 
@@ -125,7 +122,6 @@ struct EditingTests {
     func reorderAgainstFreshState() async throws {
         let harness = try Harness()
         try await harness.sync()
-        // The app knows ["t3", "t1", "t9"]; another device appends t5 and removes t1.
         harness.server.update { $0.playlists[0].trackIDs = ["t3", "t9", "t5"] }
         let result = try await harness.library.setPlaylistTracks(
             id: "p1", trackIDs: ["t9", "t1", "t3"], basedOn: ["t3", "t1", "t9"], using: harness.client
@@ -150,17 +146,12 @@ struct EditingTests {
 
     @Test("Carrying a change over to a newer state")
     func rebasing() {
-        // Nothing changed: the desired order applies.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["a", "b"]) == ["b", "a"])
-        // Added elsewhere: goes to the end.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["a", "b", "c"]) == ["b", "a", "c"])
-        // Removed elsewhere: stays gone.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["b"]) == ["b"])
-        // Removed here, unchanged elsewhere: stays removed.
         #expect(PlaylistOrder.rebasing(["a"], from: ["a", "b"], onto: ["a", "b", "c"]) == ["a", "c"])
-        // Duplicates count per occurrence: a second "a" was appended elsewhere.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["a", "b", "a"]) == ["b", "a", "a"])
-        // One of two "a" removed elsewhere.
         #expect(PlaylistOrder.rebasing(["a", "b", "a"], from: ["a", "a", "b"], onto: ["a", "b"]) == ["a", "b"])
     }
 }
+

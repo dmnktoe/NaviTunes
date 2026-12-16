@@ -4,10 +4,6 @@ import SwiftData
 import Testing
 @testable import LibraryStore
 
-// Speed measurement with a large, generated library. Runs only on request:
-// `NAVITUNES_PERF=1 scripts/test.sh --filter PerformanceTests`
-// The times include no network; they show what decoding and the database cost.
-
 @Suite("Performance", .serialized, .enabled(if: ProcessInfo.processInfo.environment["NAVITUNES_PERF"] != nil))
 struct PerformanceTests {
     private func measure<T>(_ label: String, _ work: () async throws -> T) async rethrows -> T {
@@ -33,12 +29,10 @@ struct PerformanceTests {
 
     @Test("50,000 tracks: sync and typical queries")
     func fiftyThousandTracks() async throws {
-        // 500 artists × 10 albums × 10 tracks
         let fake = FakeLibrary.generated(artists: 500, albumsPerArtist: 10, tracksPerAlbum: 10)
         let harness = try Harness(fake)
         print("PERF Memory before sync: \(Self.residentMegabytes()) MB")
 
-        // Baseline: only generate and decode responses, without the database.
         let decoded = try await measure("Load and decode only, without database") {
             var offset = 0
             while true {
@@ -80,7 +74,6 @@ struct PerformanceTests {
         let size = (try? FileManager.default.attributesOfItem(atPath: harness.location.storeURL.path)[.size] as? Int) ?? 0
         print("PERF Database on disk: \(size / 1_048_576) MB")
 
-        // Queries as the UI will make them.
         let context = ModelContext(harness.library.container)
 
         let count = try await measure("Count tracks") { try context.fetchCount(FetchDescriptor<LibraryTrack>()) }
@@ -109,7 +102,6 @@ struct PerformanceTests {
         }
         #expect(totalDuration > 0)
 
-        // This is how the UI actually works: everything once as plain values, then in memory.
         print("PERF Memory before rows: \(Self.residentMegabytes()) MB")
         let rows = try await measure("Read all tracks as rows") { try await harness.library.trackRows() }
         #expect(rows.count == 49_500)
@@ -174,3 +166,4 @@ struct PerformanceTests {
         #expect(albums == 5_000)
     }
 }
+

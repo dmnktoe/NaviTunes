@@ -13,7 +13,6 @@ struct PlayQueueRestoreTests {
         #expect(tracks(queue.sourceOrder) == ["a", "b", "c"])
         #expect(queue.current?.trackID == "a")
         #expect(queue.isShuffled)
-        // Turning shuffle off continues in the source order after the current track.
         queue.setShuffled(false)
         #expect(tracks(queue.order) == ["a", "b", "c"])
         #expect(queue.current?.trackID == "a")
@@ -36,7 +35,6 @@ struct PlayQueueRestoreTests {
         #expect(tracks(restored.order) == tracks(original.order))
         #expect(tracks(restored.sourceOrder) == tracks(original.sourceOrder))
         #expect(restored.currentIndex == original.currentIndex)
-        // Each slot is one entry in both orders, also for a track that appears twice.
         #expect(Set(restored.order.map(\.id)) == Set(restored.sourceOrder.map(\.id)))
     }
 
@@ -80,3 +78,4 @@ struct PlayQueueRestoreTests {
         #expect(queue.order.last == added.first)
     }
 }
+

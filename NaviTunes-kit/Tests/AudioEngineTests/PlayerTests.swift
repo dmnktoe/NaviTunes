@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import AudioEngine
 
-/// Collects a player's events.
 final class EventLog: @unchecked Sendable {
     private let lock = NSLock()
     private var events: [AudioPlayer.Event] = []
@@ -25,8 +24,6 @@ final class EventLog: @unchecked Sendable {
     }
 }
 
-/// These tests really play through the output device, but at zero volume. They only run with
-/// `NAVITUNES_AUDIO_DEVICE_TESTS=1`, so that a normal test run doesn't touch the device.
 @Suite("Player", .serialized, .enabled(if: ProcessInfo.processInfo.environment["NAVITUNES_AUDIO_DEVICE_TESTS"] == "1"))
 struct PlayerTests {
     private func makePlayer() async -> (AudioPlayer, EventLog) {
@@ -57,7 +54,6 @@ struct PlayerTests {
             peak = max(peak, snapshot.peak ?? 0)
             positions.append(snapshot.position)
         }
-        // The test tones have an amplitude of 0.0625.
         #expect(peak > 0.03 && peak < 0.1, "no sound flows through the player")
         #expect(positions == positions.sorted())
         #expect((positions.last ?? 0) > 0.5)
@@ -65,7 +61,6 @@ struct PlayerTests {
         #expect(await eventually { log.contains(.finished(token: 7)) })
         let total = clock.now - start
         print("TIMING \(name): start after \(startup), end after \(total)")
-        // Two seconds of music: the end must not take long to arrive.
         #expect(total < .seconds(3.5))
         let end = await player.snapshot()
         #expect(end.phase == .idle)
@@ -108,7 +103,6 @@ struct PlayerTests {
         let position = await player.snapshot().position
         #expect(position > 12.2 && position < 13)
 
-        // While paused: the position applies at once, playback starts only after resuming.
         await player.pause()
         await player.seek(to: 3)
         try await Task.sleep(for: .milliseconds(300))
@@ -119,12 +113,10 @@ struct PlayerTests {
         #expect(await eventually { await player.snapshot().position > 3.2 })
         #expect(await player.snapshot().position < 4.5)
 
-        // Back to the start.
         await player.seek(to: 0)
         try await Task.sleep(for: .milliseconds(400))
         #expect(await player.snapshot().position < 1)
 
-        // Past the end: the song is over.
         await player.seek(to: 500)
         #expect(await eventually { log.contains(.finished(token: 2)) })
         #expect(log.failure == nil)
@@ -164,7 +156,6 @@ struct PlayerTests {
     @Test("Plays from the server while the file is still loading, and waits on a slow network")
     func playsWhileDownloading() async throws {
         let (player, log) = await makePlayer()
-        // 20 seconds of music that arrive in about 3 seconds.
         let data = try Fixture.data("long.flac")
         let url = StubServer.serve(.init(data: data, chunk: 4_096, delay: 0.04))
         await player.load(.init(source: .remote(URLRequest(url: url)), fileExtension: "flac"), token: 4)
@@ -173,9 +164,6 @@ struct PlayerTests {
         let early = await player.snapshot()
         #expect((early.downloaded ?? 1) < 0.6, "playback starts before everything has arrived")
 
-        // Far ahead: nothing has loaded there yet. Core Audio may need the whole FLAC file before it can
-        // seek, so this can take the full download (about 3 seconds), the rebuffer threshold and the last
-        // 2 seconds of music; the CI machines are slow, hence the generous limit.
         await player.seek(to: 18)
         #expect(await eventually(within: .seconds(12)) { log.contains(.finished(token: 4)) })
         #expect(abs(await player.snapshot().position - 20) < 0.3)
@@ -223,7 +211,6 @@ struct PlayerTests {
         #expect(await eventually(within: .seconds(5)) { log.contains(.finished(token: 2)) })
         let total = clock.now - start
         print("TIMING gapless: start after \(startup), change after \(advanced), end after \(total)")
-        // Twice three seconds, without a pause in between.
         #expect(advanced - startup > .seconds(2.7) && advanced - startup < .seconds(3.4))
         #expect(total - startup > .seconds(5.7) && total - startup < .seconds(6.5))
         #expect(!log.contains(.finished(token: 1)))
@@ -246,7 +233,6 @@ struct PlayerTests {
         #expect(await eventually(within: .seconds(5)) { log.contains(.finished(token: 2)) })
         let total = clock.now - start
         print("TIMING crossfade: change after \(advanced), end after \(total)")
-        // The change counts from the start of the fade, one second before the end of the first song.
         #expect(advanced > .seconds(1.7) && advanced < .seconds(2.4))
         #expect(total > .seconds(4.7) && total < .seconds(5.5))
         #expect(log.failure == nil)
@@ -270,7 +256,6 @@ struct PlayerTests {
         await second.seek(to: 2.4)
         #expect(await eventually(within: .seconds(3)) { secondLog.contains(.advanced(token: 4)) })
         #expect(await second.snapshot().position < 0.5)
-        // Seeking back in the new song stays in the new song.
         await second.seek(to: 2.5)
         #expect(await eventually(within: .seconds(3)) { secondLog.contains(.finished(token: 4)) })
         #expect(!secondLog.contains(.finished(token: 3)))
@@ -284,7 +269,6 @@ struct PlayerTests {
         let (player, log) = await makePlayer()
         await player.load(file("gap-a.flac"), token: 1)
         await player.setNext(file("gap-b.flac"), token: 2)
-        // At this point the transition is already mixed but not audible yet.
         #expect(await eventually { await player.snapshot().position > 2.2 })
         await player.setNext(file("tone.flac"), token: 3)
         #expect(await eventually(within: .seconds(4)) { log.contains(.advanced(token: 3)) })
@@ -327,7 +311,6 @@ struct PlayerTests {
 
     // MARK: - Sound
 
-    /// Highest level over half a second.
     private func peak(of player: AudioPlayer) async throws -> Float {
         _ = await player.snapshot()
         var peak: Float = 0
@@ -341,7 +324,6 @@ struct PlayerTests {
     @Test("Sound Check and equalizer change the level")
     func gainAndEqualizer() async throws {
         let (player, log) = await makePlayer()
-        // The test tone has an amplitude of 0.25.
         await player.load(.init(source: .file(Fixture.url("gap-full.flac")), fileExtension: "flac", gain: 0.5), token: 1)
         #expect(await eventually { await player.snapshot().phase == .playing })
         let halved = try await peak(of: player)
@@ -352,7 +334,6 @@ struct PlayerTests {
         let plain = try await peak(of: player)
         #expect(abs(plain - 0.25) < 0.02)
 
-        // Preamp at −12 dB: a quarter.
         await player.setEqualizer(Equalizer(isEnabled: true, preamp: -12))
         try await Task.sleep(for: .milliseconds(300))
         let lowered = try await peak(of: player)
@@ -367,3 +348,4 @@ struct PlayerTests {
         await player.stop()
     }
 }
+

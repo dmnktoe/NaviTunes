@@ -2,7 +2,6 @@
 import NaviTunesCore
 import SwiftUI
 
-/// Chooses between launch, sign-in and the actual app.
 struct MobileRootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
@@ -19,7 +18,6 @@ struct MobileRootView: View {
                 if let session = app.session {
                     MainTabView(session: session)
                         .modelContainer(session.library.container)
-                        // Different server, different library: rebuild the views along with their queries.
                         .id(session.library.location.serverID)
                 }
             }
@@ -32,3 +30,4 @@ struct MobileRootView: View {
     }
 }
 #endif
+

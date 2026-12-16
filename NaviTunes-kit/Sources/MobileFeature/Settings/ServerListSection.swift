@@ -2,15 +2,12 @@
 import NaviTunesCore
 import SwiftUI
 
-/// What the server list has asked for: the sheet to add a server, or the question before removing one.
-/// The screen that shows the list keeps it; `serverManagement(_:)` presents both.
 @Observable
 final class ServerManagement {
     var isAdding = false
     var removing: Account?
 }
 
-/// The servers in Settings: the open one has a checkmark, a tap opens another, swiping removes one.
 struct ServerListSection: View {
     let management: ServerManagement
 
@@ -71,7 +68,6 @@ private struct ServerListRow: View {
     }
 }
 
-/// Presents what the server list asks for: the sheet to add a server and the question before removing one.
 private struct ServerManagementPresenter: ViewModifier {
     let management: ServerManagement
 
@@ -106,7 +102,6 @@ private struct ServerManagementPresenter: ViewModifier {
     }
 }
 
-/// The sign-in form in a sheet, for one more server.
 private struct AddServerSheet: View {
     let onDone: () -> Void
 
@@ -125,9 +120,9 @@ private struct AddServerSheet: View {
 }
 
 extension View {
-    /// Presents the sheet and the question the server list asks for.
     func serverManagement(_ management: ServerManagement) -> some View {
         modifier(ServerManagementPresenter(management: management))
     }
 }
 #endif
+

@@ -4,29 +4,18 @@ import NavidromeKit
 import Observation
 import OSLog
 
-/// The library in memory, as the views show it.
-///
-/// Tracks and albums are read from the mirror once in the background and reloaded after every sync
-/// that brought changes. Sorting, filtering and searching then work on these lists and are instant
-/// even for large libraries.
 @Observable
 public final class LibraryContent {
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Library")
 
-    /// All tracks, in no particular order.
     public private(set) var tracks: [TrackRow] = []
-    /// All albums, sorted by artist, year and name (the order of the grid).
     public private(set) var albums: [AlbumRow] = []
     public private(set) var browser = ColumnBrowser(albums: [])
-    /// `false` until the library has been read for the first time.
     public private(set) var isLoaded = false
-    /// Increments with every change to `tracks`; views then recompute.
     public private(set) var revision = 0
     public private(set) var totalDuration = 0
     public private(set) var totalSize = 0
-    /// Message when a rating or favorite could not be saved.
     public var editError: String?
-    /// Message when the mirror could not be read. The next sync tries again.
     public private(set) var loadError: String?
 
     private let library: Library
@@ -34,15 +23,12 @@ public final class LibraryContent {
     private var positions: [String: Int] = [:]
     private var generation = 0
 
-    /// Changes the server hasn't confirmed yet. They keep applying after a reload until they're through,
-    /// so the display doesn't briefly jump back to the old state.
     private struct Overlay {
         var ids: [String]
         var apply: (inout TrackRow) -> Void
     }
     @ObservationIgnored private var overlays: [Int: Overlay] = [:]
     @ObservationIgnored private var overlaySerial = 0
-    /// Changes go to the server one after another, in the order they were made.
     @ObservationIgnored private var tail: Task<Void, Never>?
 
     public init(library: Library, client: SubsonicClient) {
@@ -52,7 +38,6 @@ public final class LibraryContent {
 
     // MARK: - Loading
 
-    /// Rereads the library from the mirror. If a later call overtakes this one, the later one wins.
     public func reload() async {
         generation += 1
         let current = generation
@@ -88,9 +73,7 @@ public final class LibraryContent {
             let milliseconds = Int(elapsed.components.seconds) * 1000 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
             Self.log.info("Library read: \(loaded.tracks.count) tracks, \(loaded.albums.count) albums in \(milliseconds) ms")
         } catch is CancellationError {
-            // Signed out: nothing to do.
         } catch {
-            // SwiftData errors can carry the store's path, which names the server and user.
             Self.log.error("Reading the library failed: \(String(describing: error), privacy: .private)")
             guard current == generation else { return }
             loadError = String(localized: "The library on this device couldn’t be read. \(error.localizedDescription)")
@@ -126,7 +109,6 @@ public final class LibraryContent {
         )
     }
 
-    /// Generated library for testing large amounts: 10 tracks per album, 10 albums per artist.
     @concurrent
     private nonisolated static func demo(trackCount: Int) async -> Loaded {
         let genres = ["Rock", "Pop", "Jazz", "Electronic", "Classical", "Hip-Hop", "Metal", "Folk", "Soul", "Ambient"]
@@ -173,15 +155,12 @@ public final class LibraryContent {
         positions[id].map { tracks[$0] }
     }
 
-    /// The rows for the IDs, in the order of `ids`; unknown IDs are left out.
     public func rows(for ids: some Sequence<String>) -> [TrackRow] {
         ids.compactMap { id in positions[id].map { tracks[$0] } }
     }
 
     // MARK: - Editing
 
-    /// Rates tracks with 0 to 5 stars. The display changes immediately; if the server refuses, the old state applies again.
-    /// - Parameter undoManager: registers “Undo Rating”, which gives every track its previous rating back.
     public func setRating(_ rating: Int, for ids: [String], undoManager: UndoManager? = nil) {
         let rating = min(max(rating, 0), 5)
         if let undoManager, !ids.isEmpty {
@@ -197,8 +176,6 @@ public final class LibraryContent {
         }
     }
 
-    /// Marks tracks as favorites or removes the mark.
-    /// - Parameter undoManager: registers “Undo Favorite”, which gives every track its previous mark back.
     public func setStarred(_ starred: Bool, for ids: [String], undoManager: UndoManager? = nil) {
         if let undoManager, !ids.isEmpty {
             let previous = Dictionary(grouping: ids) { row(for: $0)?.isStarred ?? false }
@@ -213,7 +190,6 @@ public final class LibraryContent {
         }
     }
 
-    /// Counts a play in the display. `Playback` has already informed the server and the mirror.
     public func recordPlay(trackID: String, at date: Date) {
         guard let position = positions[trackID] else { return }
         tracks[position].playCount += 1
@@ -240,17 +216,15 @@ public final class LibraryContent {
         tail = Task {
             await previous?.value
             do {
-                // Demo data doesn't exist on any server.
                 try await send(library, AppProfile.demoTrackCount == nil ? client : nil)
-                // The mirror now has the same state; a later reload no longer needs the overlay.
                 overlays[key] = nil
             } catch {
                 Self.log.error("Edit failed: \(String(describing: error), privacy: .public)")
                 overlays[key] = nil
-                // The mirror contains exactly what the server accepted; changes still pending stay visible.
                 await reload()
                 editError = failure + " " + error.localizedDescription
             }
         }
     }
 }
+

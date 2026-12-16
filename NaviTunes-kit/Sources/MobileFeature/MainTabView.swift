@@ -5,11 +5,6 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// The app after sign-in: four tabs, with the current song floating above them.
-///
-/// The tab bar and the mini player sit above the content as Liquid Glass; when scrolling, the bar
-/// collapses and the mini player moves into it. On iPad in regular width the tabs become a sidebar,
-/// which also lists the library's views and the playlists; the tab bar never shows those.
 struct MainTabView: View {
     let session: AppModel.Session
 
@@ -22,7 +17,6 @@ struct MainTabView: View {
 
     private enum Tabs: Hashable {
         case library, playlists, settings, search
-        // Only in the sidebar.
         case albums, artists, songs, genres
         case playlist(String)
     }
@@ -47,7 +41,6 @@ struct MainTabView: View {
             NowPlayingScreen(session: session)
         }
         .smartPlaylistSheets(session: session)
-        // The playlists model only knows the playlists through this query.
         .onChange(of: summaries, initial: true) { _, new in
             session.playlists.all = new
         }
@@ -120,8 +113,6 @@ struct MainTabView: View {
     }
 }
 
-/// The navigation stack of a tab. Views in it jump to a destination through the `Navigator`,
-/// even from menus, where a `NavigationLink` can't be placed.
 @Observable
 final class Navigator {
     var path: [MobileRoute] = []
@@ -154,3 +145,4 @@ private struct TabStack<Root: View>: View {
     }
 }
 #endif
+

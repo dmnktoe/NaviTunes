@@ -4,11 +4,9 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Capacity bar like the one below the device summary in iTunes, here split by file format.
 struct CapacityBar: View {
     let formats: [FormatUsage]
 
-    /// The five largest formats individually, the rest as “Other”.
     private var segments: [Segment] {
         let colors: [Color] = [.blue, .purple, .orange, .green, .pink]
         var result = zip(formats.prefix(colors.count), colors).map { format, color in
@@ -51,7 +49,6 @@ struct CapacityBar: View {
                             .frame(width: max(2, (proxy.size.width - CGFloat(segments.count - 1)) * CGFloat(segment.size) / CGFloat(total)))
                     }
                 }
-                // Gloss on the upper half, like the original.
                 .overlay(alignment: .top) {
                     LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom)
                         .frame(height: proxy.size.height / 2)
@@ -92,3 +89,4 @@ struct CapacityBar: View {
     }
 }
 #endif
+

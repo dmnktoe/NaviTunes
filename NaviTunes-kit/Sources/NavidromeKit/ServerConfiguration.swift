@@ -1,18 +1,13 @@
 import Foundation
 
-/// Connection to a Navidrome server: address and credentials.
 public struct ServerConfiguration: Sendable {
     public enum Credentials: Sendable {
-        /// Classic Subsonic login. The password never leaves the device in clear text;
-        /// only `md5(password + salt)` is sent.
         case password(username: String, password: String)
-        /// OpenSubsonic extension `apiKeyAuthentication`.
         case apiKey(String)
     }
 
     public var baseURL: URL
     public var credentials: Credentials
-    /// Name the app reports to the server (parameter `c`).
     public var clientName: String
 
     public init(baseURL: URL, credentials: Credentials, clientName: String = "NaviTunes") {
@@ -29,10 +24,6 @@ public struct ServerConfiguration: Sendable {
         )
     }
 
-    /// Turns user input into a usable server address.
-    ///
-    /// Adds a missing scheme (`http` for local addresses, otherwise `https`) and removes
-    /// things people copy along from the browser's address bar (`/app/…`, `/rest`, `#/album`).
     public static func normalizedBaseURL(from input: String) -> URL? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
@@ -74,8 +65,9 @@ public struct ServerConfiguration: Sendable {
         switch (octets[0], octets[1]) {
         case (127, _), (10, _), (192, 168), (169, 254): return true
         case (172, 16...31): return true
-        case (100, 64...127): return true  // Tailscale / CGNAT
+        case (100, 64...127): return true
         default: return false
         }
     }
 }
+

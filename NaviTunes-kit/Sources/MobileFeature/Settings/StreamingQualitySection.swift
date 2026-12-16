@@ -2,7 +2,6 @@
 import NaviTunesCore
 import SwiftUI
 
-/// The streaming quality on Wi-Fi and on cellular. It applies from the next song that loads.
 struct StreamingQualitySection: View {
     @AppStorage(SettingsKey.streamingQuality, store: AppProfile.defaults) private var wifiQuality = 0
     @AppStorage(SettingsKey.streamingQualityCellular, store: AppProfile.defaults) private var cellularQuality = 0
@@ -25,3 +24,4 @@ struct StreamingQualitySection: View {
     }
 }
 #endif
+

@@ -183,7 +183,6 @@ struct SyncTests {
 
         #expect(summary.didSyncLibrary)
         #expect(summary.artists == .init(added: 1, updated: 0, removed: 0))
-        // "First" now has one track less, "Debut" is new.
         #expect(summary.albums == .init(added: 1, updated: 1, removed: 0))
         #expect(summary.tracks == .init(added: 2, updated: 1, removed: 1))
 
@@ -194,7 +193,6 @@ struct SyncTests {
         #expect(try harness.album("al1")?.songCount == 2)
         #expect(try harness.genres().map(\.name) == ["Chanson", "Indie", "Jazz", "Pop", "Rock"])
         #expect(try harness.state()?.trackCount == 11)
-        // The playlist never contained the deleted track and stays untouched.
         #expect(summary.playlists.isEmpty)
     }
 
@@ -286,7 +284,7 @@ struct SyncTests {
         try await harness.sync()
 
         harness.server.resetLog()
-        harness.server.update { $0.playlists[0].trackIDs = ["t1"] }  // modification date stays the same
+        harness.server.update { $0.playlists[0].trackIDs = ["t1"] }
         let summary = try await harness.sync()
         #expect(harness.server.count(of: "getPlaylist") == 1)
         #expect(summary.playlists.updated == 1)
@@ -427,7 +425,6 @@ struct StorageTests {
         #expect(!FileManager.default.fileExists(atPath: harness.location.supportDirectory.path))
         #expect(!FileManager.default.fileExists(atPath: harness.location.cachesDirectory.path))
 
-        // Afterwards a new mirror starts empty.
         let fresh = try Library(location: harness.location)
         #expect(try ModelContext(fresh.container).fetchCount(FetchDescriptor<LibraryTrack>()) == 0)
     }
@@ -504,3 +501,4 @@ struct SortKeyTests {
         #expect(SortKey.fold("  ÉTÉ ") == "ete")
     }
 }
+

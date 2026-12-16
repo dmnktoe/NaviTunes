@@ -7,7 +7,6 @@ struct StreamRequestTests {
     @Test("Without a limit the original plays as before")
     func original() {
         #expect(StreamRequest.plan(needsTranscoding: false, bitRate: 1000, limit: nil) == StreamRequest(format: .original))
-        // 0 is the stored value of “Original”.
         #expect(StreamRequest.plan(needsTranscoding: false, bitRate: 1000, limit: 0) == StreamRequest(format: .original))
     }
 
@@ -56,3 +55,4 @@ struct StreamRequestTests {
         #expect(original.parameters["maxBitRate"] == nil)
     }
 }
+

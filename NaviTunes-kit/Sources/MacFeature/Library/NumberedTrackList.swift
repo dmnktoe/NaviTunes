@@ -4,24 +4,17 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Moving and removing songs of a numbered list. Positions count in the whole list (`trackIDs`), from 0,
-/// so songs the library doesn't know right now keep their place.
 struct TrackOrderEditing {
-    /// Moves the songs at `positions` before the song at `destination` (`trackIDs.count` for the end).
     var move: (_ positions: [Int], _ destination: Int) -> Void
     var remove: (_ positions: [Int]) -> Void
 }
 
-/// A list of songs in an order of its own, numbered in that order: a playlist or a smart playlist.
-/// The same table as the song list; searching and sorting by a column keep the numbers.
 struct NumberedTrackList<Empty: View>: View {
     let trackIDs: [String]
     let session: AppModel.Session
     let search: String
     @Binding var sort: TrackSort?
-    /// `nil` for a list that can't be changed.
     let editing: TrackOrderEditing?
-    /// Shown when the list has no songs at all (not when a search finds none).
     let empty: Empty
 
     init(
@@ -40,11 +33,8 @@ struct NumberedTrackList<Empty: View>: View {
     @State private var selection = Set<String>()
     @Environment(\.undoManager) private var undoManager
 
-    /// A place in the list.
     struct Entry {
-        /// Unique in the list, even if the same song appears more than once.
         var key: String
-        /// Position in `trackIDs`.
         var index: Int
         var row: TrackRow
     }
@@ -54,7 +44,6 @@ struct NumberedTrackList<Empty: View>: View {
         var rows: [TrackRow] = []
         var keys: [String] = []
         var numbers: [Int] = []
-        /// Number of songs before searching.
         var total = 0
         var duration = 0
         var size = 0
@@ -63,7 +52,6 @@ struct NumberedTrackList<Empty: View>: View {
         var layout = 0
     }
 
-    /// Everything the shown rows depend on.
     private struct Inputs: Equatable {
         var trackIDs: [String]
         var revision: Int
@@ -126,7 +114,6 @@ struct NumberedTrackList<Empty: View>: View {
         var seen: [String: Int] = [:]
         var entries: [Entry] = []
         entries.reserveCapacity(inputs.trackIDs.count)
-        // Songs no longer in the library drop out; the numbers stay those of the list.
         for (index, id) in inputs.trackIDs.enumerated() {
             guard let row = content.row(for: id) else { continue }
             let occurrence = seen[id, default: 0]
@@ -141,7 +128,6 @@ struct NumberedTrackList<Empty: View>: View {
             entries = entries.filter { matching.contains($0.row.id) }
         }
         if let sort = inputs.sort {
-            // Equal songs keep the list's order among themselves.
             entries.sort {
                 let order = sort.compare($0.row, $1.row)
                 return order == .orderedSame ? $0.index < $1.index : order == .orderedAscending
@@ -168,7 +154,6 @@ struct NumberedTrackList<Empty: View>: View {
         selection.isEmpty ? [] : arranged.entries.filter { selection.contains($0.key) }
     }
 
-    /// A click on the stars in a selected row applies to the whole selection, otherwise only to this song.
     private func targets(clicked id: String) -> [String] {
         let selected = selectedEntries.map(\.row.id)
         return selected.count > 1 && selected.contains(id) ? Array(Set(selected)) : [id]
@@ -186,7 +171,6 @@ struct NumberedTrackList<Empty: View>: View {
         )
     }
 
-    /// “Play” from the menu: one selected song starts the list from there, several play only themselves.
     private func playSelection() {
         let selected = selectedEntries
         if selected.count == 1, let row = arranged.entries.firstIndex(where: { $0.key == selected[0].key }) {
@@ -196,7 +180,6 @@ struct NumberedTrackList<Empty: View>: View {
         }
     }
 
-    /// While nothing is playing, Play starts this list, at the selected song or from the top.
     private func registerStartList() {
         guard arranged.isReady else { return }
         let ids = arranged.rows.map(\.id)
@@ -211,7 +194,6 @@ struct NumberedTrackList<Empty: View>: View {
 
     // MARK: - Editing
 
-    /// Moves rows before the target row, as positions in the whole list.
     private func move(_ rows: IndexSet, to target: Int) {
         guard let editing else { return }
         let entries = arranged.entries
@@ -220,7 +202,6 @@ struct NumberedTrackList<Empty: View>: View {
         editing.move(moving, destination)
     }
 
-    /// Moves the selection one place up (−1) or down (+1): reordering without the mouse.
     private func moveSelection(by step: Int) {
         let rows = IndexSet(arranged.keys.indices.filter { selection.contains(arranged.keys[$0]) })
         guard let first = rows.first, let last = rows.last else { return }
@@ -255,3 +236,4 @@ struct NumberedTrackList<Empty: View>: View {
     }
 }
 #endif
+

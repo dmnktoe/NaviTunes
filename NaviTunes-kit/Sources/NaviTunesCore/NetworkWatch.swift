@@ -1,8 +1,6 @@
 import Network
 
 extension AppModel {
-    /// Syncs as soon as the network comes back. Without this the app only noticed a returning
-    /// connection with the next sync started for another reason (activation, menu, pull to refresh).
     func watchNetwork() {
         Task { [weak self] in
             var wasSatisfied = true
@@ -23,3 +21,4 @@ extension AppModel {
         return false
     }
 }
+

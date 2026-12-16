@@ -2,31 +2,15 @@ import Foundation
 import NavidromeKit
 import Synchronization
 
-/// Original files of tracks kept on the device, so they play without a connection.
-///
-/// The files live in Application Support next to the mirror (the system never purges it), one
-/// directory per server and user. A file is named after the track ID plus its extension and appears
-/// there only once it is complete: downloads are written to a hidden directory and moved into place
-/// at the end. That is why the index can be rebuilt from the directory after a restart; whatever was
-/// unfinished is simply missing.
-///
-/// Which tracks are downloaded is answered synchronously from an index in memory, cheap enough to ask
-/// for every row of a long list. Changes arrive through `updates()`.
 public actor DownloadStore {
-    /// What is known about a track.
     public enum State: Sendable, Hashable {
-        /// Not on the device (also after cancelling or removing).
         case notDownloaded
-        /// Waiting for a free slot.
         case queued
-        /// Fraction from 0 to 1; `nil` while the size is unknown.
         case downloading(Double?)
         case downloaded
-        /// The last attempt failed; the reason is a sentence for people.
         case failed(String)
     }
 
-    /// A change of a track's state.
     public struct Update: Sendable, Hashable {
         public var trackID: String
         public var state: State
@@ -37,12 +21,9 @@ public actor DownloadStore {
         }
     }
 
-    /// A track to download.
     public struct Request: Sendable, Hashable {
         public var trackID: String
-        /// File extension of the original, e.g. `flac`.
         public var suffix: String
-        /// Expected size in bytes, for the progress while the server sends no length; `0` if unknown.
         public var size: Int
 
         public init(trackID: String, suffix: String, size: Int = 0) {
@@ -61,7 +42,6 @@ public actor DownloadStore {
         var size: Int
     }
 
-    /// Everything that must be readable without waiting for the actor.
     private final class Shared: Sendable {
         let entries: Mutex<[String: Entry]>
         let observers = Mutex<[UUID: AsyncStream<Update>.Continuation]>([:])
@@ -76,7 +56,6 @@ public actor DownloadStore {
         }
     }
 
-    /// The last fraction reported for a download.
     private final class Reported: Sendable {
         let fraction = Mutex<Double>(0)
     }
@@ -86,7 +65,6 @@ public actor DownloadStore {
         var task: Task<Void, Never>
     }
 
-    /// Directory with the finished files.
     public nonisolated let directory: URL
     private nonisolated let incoming: URL
     private nonisolated let shared: Shared
@@ -98,10 +76,8 @@ public actor DownloadStore {
     private var failures: [String: String] = [:]
     private var nextToken = 0
 
-    /// - Parameter maxConcurrentDownloads: At most this many files load at the same time.
     public init(client: SubsonicClient, directory: URL, maxConcurrentDownloads: Int = 2) {
         let incoming = directory.appending(path: ".incoming")
-        // Unfinished downloads of an earlier run are worthless.
         try? FileManager.default.removeItem(at: incoming)
         self.client = client
         self.directory = directory
@@ -110,19 +86,16 @@ public actor DownloadStore {
         shared = Shared(entries: DownloadStore.scan(directory))
     }
 
-    /// Downloads in `Downloads` below the server's directory in Application Support.
     public init(client: SubsonicClient, location: LibraryLocation) {
         self.init(client: client, directory: Self.directory(for: location))
     }
 
-    /// Where the downloads of a server live. `Library.removeData(at:)` removes them as well.
     public static func directory(for location: LibraryLocation) -> URL {
         location.supportDirectory.appending(path: "Downloads")
     }
 
     // MARK: - Reading Without Waiting
 
-    /// IDs of the tracks whose file is complete on the device.
     public nonisolated var downloadedIDs: Set<String> {
         shared.entries.withLock { Set($0.keys) }
     }
@@ -131,18 +104,15 @@ public actor DownloadStore {
         shared.entries.withLock { $0[trackID] != nil }
     }
 
-    /// The local file of a downloaded track, otherwise `nil`.
     public nonisolated func localURL(for trackID: String) -> URL? {
         guard let name = shared.entries.withLock({ $0[trackID]?.fileName }) else { return nil }
         return directory.appending(path: name)
     }
 
-    /// Space used by the downloaded files, in bytes.
     public nonisolated var totalBytes: Int {
         shared.entries.withLock { entries in entries.values.reduce(0) { $0 + $1.size } }
     }
 
-    /// Every change from now on, until the stream is no longer iterated. Any number of observers.
     public nonisolated func updates() -> AsyncStream<Update> {
         let (stream, continuation) = AsyncStream<Update>.makeStream()
         let id = UUID()
@@ -153,7 +123,6 @@ public actor DownloadStore {
         return stream
     }
 
-    /// Tracks that are queued, loading or whose last attempt failed.
     public func transfers() -> [String: State] {
         var result: [String: State] = [:]
         for (id, reason) in failures { result[id] = .failed(reason) }
@@ -164,7 +133,6 @@ public actor DownloadStore {
 
     // MARK: - Changing
 
-    /// Queues tracks. Downloaded, queued and loading ones are skipped; failed ones are tried again.
     public func enqueue(_ requests: [Request]) {
         for request in requests {
             let id = request.trackID
@@ -176,7 +144,6 @@ public actor DownloadStore {
         startNext()
     }
 
-    /// Stops queued and running downloads of these tracks. Finished files stay.
     public func cancel(_ trackIDs: some Sequence<String>) {
         for id in trackIDs {
             let wasQueued = pending.contains { $0.trackID == id }
@@ -191,12 +158,10 @@ public actor DownloadStore {
         startNext()
     }
 
-    /// Stops everything that is queued or running. Finished files stay.
     public func cancelAll() {
         cancel(Array(Set(pending.map(\.trackID)).union(running.keys).union(failures.keys)))
     }
 
-    /// Deletes the files of these tracks and stops their downloads.
     public func remove(_ trackIDs: some Sequence<String>) {
         let ids = Array(trackIDs)
         cancel(ids)
@@ -207,7 +172,6 @@ public actor DownloadStore {
         }
     }
 
-    /// Deletes all files and stops all downloads.
     public func removeAll() {
         cancelAll()
         let removed = shared.entries.withLock { entries -> [String] in
@@ -219,8 +183,6 @@ public actor DownloadStore {
         for id in removed { shared.emit(Update(trackID: id, state: .notDownloaded)) }
     }
 
-    /// Removes the files and downloads of tracks that are no longer in the library.
-    /// - Returns: Number of tracks removed.
     @discardableResult
     public func prune(keeping trackIDs: Set<String>) -> Int {
         let known = downloadedIDs.union(pending.map(\.trackID)).union(running.keys).union(failures.keys)
@@ -248,7 +210,6 @@ public actor DownloadStore {
         let initial: Double? = request.size > 0 ? 0 : nil
         shared.emit(Update(trackID: id, state: .downloading(initial)))
 
-        // Only noticeable steps are reported, so a list showing the progress doesn't redraw for every piece.
         let reported = Reported()
         let fallbackSize = Int64(request.size)
         let result: Result<Void, any Error>
@@ -270,10 +231,8 @@ public actor DownloadStore {
             result = .failure(error)
         }
 
-        // From here on nothing suspends: `cancel` sees either a running download or a finished file.
         defer { startNext() }
         guard running[id]?.token == token else {
-            // Cancelled; `cancel` has already reported it.
             try? FileManager.default.removeItem(at: partial)
             return
         }
@@ -304,7 +263,6 @@ public actor DownloadStore {
         shared.emit(Update(trackID: id, state: .failed(reason)))
     }
 
-    /// Moves a finished download into place.
     private func install(_ partial: URL, for request: Request) throws -> Entry {
         let fileManager = FileManager.default
         try Self.prepare(directory)
@@ -318,7 +276,6 @@ public actor DownloadStore {
         return Entry(fileName: name, size: size)
     }
 
-    /// Creates the directory. On iPhone and iPad it is kept out of backups: the files can be downloaded again.
     private static func prepare(_ directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         #if os(iOS)
@@ -331,20 +288,16 @@ public actor DownloadStore {
 
     // MARK: - File Names
 
-    /// Characters allowed unchanged in a file name; everything else is percent-encoded, so the ID can
-    /// be read back from the name and never contains a dot or a slash.
     private static let nameCharacters = CharacterSet(
         charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
     )
 
-    /// `<id>.<extension>`, or just the ID if the extension is unknown.
     static func fileName(trackID: String, suffix: String) -> String {
         let base = trackID.addingPercentEncoding(withAllowedCharacters: nameCharacters) ?? trackID
         let suffix = suffix.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
         return suffix.isEmpty ? base : "\(base).\(suffix)"
     }
 
-    /// The track ID a file name belongs to.
     static func trackID(fileName: String) -> String? {
         let base = fileName.split(separator: ".", maxSplits: 1).first.map(String.init) ?? fileName
         guard !base.isEmpty else { return nil }
@@ -365,3 +318,4 @@ public actor DownloadStore {
         return entries
     }
 }
+

@@ -1,6 +1,3 @@
-# Runs the kit tests and builds both apps (macOS and iOS) on every push to main
-# and in every pull request. The jobs run side by side; if one fails, the others still
-# report their result.
 name: CI
 
 on:
@@ -15,14 +12,11 @@ concurrency:
 jobs:
   kit:
     name: Kit tests
-    # GitHub's image with Xcode 27 on macOS 27 (Apple silicon only).
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      # Builds every target of NaviTunes-kit for macOS (MobileFeature compiles to nothing there)
-      # and runs the package tests.
       - name: Tests
         run: scripts/test.sh
 
@@ -30,7 +24,6 @@ jobs:
     name: Player tests (audio device)
     runs-on: xcode-27
     timeout-minutes: 20
-    # The runners may have no usable audio output; this job reports, but never blocks.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +43,6 @@ jobs:
             scheme: NaviTunes-mac
             destination: platform=macOS
             options: ""
-          # For the simulator and without signing: there is no development team in CI.
           - name: iOS App
             scheme: NaviTunes
             destination: generic/platform=iOS Simulator

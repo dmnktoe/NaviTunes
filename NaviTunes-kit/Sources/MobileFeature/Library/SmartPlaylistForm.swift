@@ -4,7 +4,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// A smart playlist defined on this device, on the library home screen below the built-in smart lists.
 struct SmartPlaylistLink: View {
     let playlist: SmartPlaylistDefinition
     let session: AppModel.Session
@@ -28,7 +27,6 @@ struct SmartPlaylistLink: View {
 }
 
 extension View {
-    /// The editor sheet, the delete confirmation and the error of the smart playlists. Attached to the tab view.
     func smartPlaylistSheets(session: AppModel.Session) -> some View {
         modifier(SmartPlaylistSheets(session: session))
     }
@@ -74,7 +72,6 @@ private struct SmartPlaylistSheets: ViewModifier {
     }
 }
 
-/// Creating and editing a smart playlist: name, rules, limit and order in a form.
 struct SmartPlaylistForm: View {
     let isNew: Bool
     let save: (SmartPlaylistDefinition) -> Void
@@ -166,7 +163,6 @@ struct SmartPlaylistForm: View {
     }
 }
 
-/// One rule in the form: field and operator as menus, below them the value.
 private struct SmartPlaylistRuleEditor: View {
     @Binding var rule: SmartPlaylistRule
 
@@ -235,7 +231,6 @@ private struct SmartPlaylistRuleEditor: View {
         }
     }
 
-    /// The number the unit refers to: the upper bound of a range.
     private var shownNumber: Int {
         rule.comparison == .inRange ? rule.value.upperBound : rule.value.number
     }
@@ -248,3 +243,4 @@ private struct SmartPlaylistRuleEditor: View {
     }
 }
 #endif
+

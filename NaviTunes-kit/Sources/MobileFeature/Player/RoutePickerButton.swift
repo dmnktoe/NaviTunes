@@ -3,7 +3,6 @@ import AVKit
 import NaviTunesCore
 import SwiftUI
 
-/// The system button for choosing the output device (AirPlay, Bluetooth, headphones).
 struct RoutePickerButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
@@ -16,3 +15,4 @@ struct RoutePickerButton: UIViewRepresentable {
     func updateUIView(_ view: AVRoutePickerView, context: Context) {}
 }
 #endif
+

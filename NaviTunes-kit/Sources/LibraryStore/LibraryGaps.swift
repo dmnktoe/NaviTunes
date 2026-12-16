@@ -1,19 +1,13 @@
 import Foundation
 
-/// What is missing in the library: track numbers on albums, and genre, year or cover on tracks.
 public struct LibraryGaps: Sendable, Hashable {
-    /// A disc of an album whose track numbers have holes.
     public struct MissingTracks: Sendable, Hashable, Identifiable {
         public var albumID: String?
         public var album: String
         public var albumArtist: String
-        /// `0` when the files carry no disc number.
         public var disc: Int
-        /// The missing numbers, ascending.
         public var missing: [Int]
-        /// The highest track number on the disc.
         public var highest: Int
-        /// IDs of the tracks the disc has, in track order.
         public var trackIDs: [String]
 
         public var id: String { (albumID ?? "name:" + album + "\u{1F}" + albumArtist) + "#\(disc)" }
@@ -29,12 +23,10 @@ public struct LibraryGaps: Sendable, Hashable {
         }
     }
 
-    /// Tracks of one album that share a gap (no genre, no year or no cover).
     public struct AlbumTracks: Sendable, Hashable, Identifiable {
         public var albumID: String?
         public var album: String
         public var albumArtist: String
-        /// In disc and track order.
         public var tracks: [TrackRow]
 
         public var id: String { albumID ?? "name:" + album + "\u{1F}" + albumArtist }
@@ -63,7 +55,6 @@ public struct LibraryGaps: Sendable, Hashable {
         missingTracks.isEmpty && withoutGenre.isEmpty && withoutYear.isEmpty && withoutCover.isEmpty
     }
 
-    /// Examines all tracks. Albums appear sorted by album artist and name.
     public static func find(in tracks: [TrackRow]) -> LibraryGaps {
         let albums = Self.albums(tracks)
         var missing: [MissingTracks] = []
@@ -83,7 +74,6 @@ public struct LibraryGaps: Sendable, Hashable {
         return LibraryGaps(missingTracks: missing, withoutGenre: withoutGenre, withoutYear: withoutYear, withoutCover: withoutCover)
     }
 
-    /// Per disc: numbers present, and the highest number is larger than the number of distinct numbers.
     static func missingNumbers(in album: AlbumTracks) -> [MissingTracks] {
         var discs: [Int: [TrackRow]] = [:]
         for track in album.tracks { discs[track.discNumber, default: []].append(track) }
@@ -101,7 +91,6 @@ public struct LibraryGaps: Sendable, Hashable {
         return result
     }
 
-    /// Tracks grouped by album (the ID, or album and album artist for tracks without one).
     private static func albums(_ tracks: [TrackRow]) -> [AlbumTracks] {
         var groups: [String: [TrackRow]] = [:]
         for track in tracks {
@@ -127,3 +116,4 @@ extension LibraryGaps.AlbumTracks {
         Self(albumID: albumID, album: album, albumArtist: albumArtist, tracks: tracks)
     }
 }
+

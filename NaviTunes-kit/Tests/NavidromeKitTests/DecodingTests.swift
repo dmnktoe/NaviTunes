@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import NavidromeKit
 
-/// Decodes real responses from Navidrome 0.65, recorded from a Navidrome test server.
 @Suite("Decoding responses")
 struct DecodingTests {
     @Test func ping() async throws {
@@ -314,3 +313,4 @@ struct DateTests {
         #expect(SubsonicDate.parse(text) == nil)
     }
 }
+

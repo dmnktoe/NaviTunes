@@ -5,8 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// Searches the local library for artists, albums and songs. All words must match; case and
-/// accents don't matter.
 struct SearchScreen: View {
     let session: AppModel.Session
 
@@ -18,7 +16,6 @@ struct SearchScreen: View {
         var artists: [ColumnBrowser.Artist] = []
         var albums: [AlbumRow] = []
         var tracks: [TrackRow] = []
-        /// This many tracks match in total; at most `trackLimit` are shown.
         var trackTotal = 0
 
         var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty }
@@ -78,7 +75,6 @@ struct SearchScreen: View {
         .navigationTitle("Search")
         .searchable(text: $text, prompt: "Artists, Albums, Songs")
         .autocorrectionDisabled()
-        // Every keystroke cancels the previous search; the short pause saves the work for half-typed words.
         .task(id: Inputs(text: text, revision: session.content.revision)) {
             let query = text.trimmingCharacters(in: .whitespaces)
             guard !query.isEmpty else {
@@ -126,3 +122,4 @@ struct SearchScreen: View {
     }
 }
 #endif
+

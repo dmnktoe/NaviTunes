@@ -40,7 +40,6 @@ struct PositionAnchorTests {
         #expect(!anchor.needsUpdate(actual: 12.1, rate: 1, at: later, tolerance: 0.25))
         #expect(anchor.needsUpdate(actual: 12.4, rate: 1, at: later, tolerance: 0.25))
         #expect(anchor.needsUpdate(actual: 11.7, rate: 1, at: later, tolerance: 0.25))
-        // Paused at the same spot: the rate alone counts.
         #expect(anchor.needsUpdate(actual: 12, rate: 0, at: later, tolerance: 0.25))
     }
 
@@ -49,3 +48,4 @@ struct PositionAnchorTests {
         #expect(PositionAnchor.zero.position(at: Date()) == 0)
     }
 }
+

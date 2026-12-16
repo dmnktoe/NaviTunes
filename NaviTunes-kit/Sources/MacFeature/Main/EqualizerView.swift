@@ -5,7 +5,6 @@ import DesignSystem
 import NaviTunesCore
 import SwiftUI
 
-/// The Equalizer window: on/off, presets, preamp and ten bands, as in iTunes.
 struct EqualizerView: View {
     @Environment(AppModel.self) private var app
 
@@ -94,7 +93,6 @@ struct EqualizerView: View {
     }
 }
 
-/// A vertical slider. On the Mac, SwiftUI only has horizontal ones.
 private struct VerticalSlider: NSViewRepresentable {
     var value: Float
     var range: ClosedRange<Float>
@@ -124,14 +122,12 @@ private struct VerticalSlider: NSViewRepresentable {
         init(onChange: @escaping (Float) -> Void) { self.onChange = onChange }
 
         @objc func changed(_ sender: NSSlider) {
-            // Near the middle, the slider snaps to zero.
             let value = abs(sender.floatValue) < 0.4 ? 0 : sender.floatValue
             onChange(value)
         }
     }
 }
 
-/// “Window > Equalizer” (⌥⌘E).
 struct EqualizerCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
@@ -144,3 +140,4 @@ struct EqualizerCommands: Commands {
     }
 }
 #endif
+

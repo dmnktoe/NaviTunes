@@ -2,7 +2,6 @@ import Foundation
 import Security
 import Synchronization
 
-/// What a stored password belongs to: one user on one server.
 public struct CredentialKey: Sendable, Hashable {
     public var baseURL: URL
     public var username: String
@@ -15,20 +14,14 @@ public struct CredentialKey: Sendable, Hashable {
     var account: String { "\(username)@\(baseURL.absoluteString)" }
 }
 
-/// Keeps passwords. The app uses the keychain, tests an in-memory store.
 public protocol CredentialStore: Sendable {
-    /// The stored password, or `nil` if there is none.
     func password(for key: CredentialKey) throws -> String?
-    /// Stores the password, replacing an existing one.
     func setPassword(_ password: String, for key: CredentialKey) throws
-    /// Deletes the password. Not an error if there was none.
     func removePassword(for key: CredentialKey) throws
 }
 
 public enum CredentialStoreError: Error, Sendable, Hashable, LocalizedError {
-    /// Access was denied or the keychain is locked.
     case accessDenied
-    /// The item does not contain readable text.
     case invalidData
     case unexpected(status: Int32)
 
@@ -41,9 +34,7 @@ public enum CredentialStoreError: Error, Sendable, Hashable, LocalizedError {
     }
 }
 
-/// Passwords in the user’s login keychain, one item per server and user.
 public struct KeychainCredentialStore: CredentialStore {
-    /// The name under which the items appear in Keychain Access.
     public let service: String
 
     public init(service: String) {
@@ -79,8 +70,6 @@ public struct KeychainCredentialStore: CredentialStore {
     }
 
     public func setPassword(_ password: String, for key: CredentialKey) throws {
-        // Delete first, then add: updating would need access to the old item
-        // and would prompt after every new build of the app.
         try removePassword(for: key)
 
         var attributes = query(for: key)
@@ -103,7 +92,6 @@ public struct KeychainCredentialStore: CredentialStore {
     }
 }
 
-/// In-memory store for tests and previews.
 public final class InMemoryCredentialStore: CredentialStore {
     private let passwords = Mutex<[CredentialKey: String]>([:])
 
@@ -121,3 +109,4 @@ public final class InMemoryCredentialStore: CredentialStore {
         passwords.withLock { $0[key] = nil }
     }
 }
+

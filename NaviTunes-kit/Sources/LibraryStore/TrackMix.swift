@@ -1,17 +1,9 @@
 import Foundation
 
-/// The track list for “Play Similar Songs”: the chosen track first, then what goes with it.
-///
-/// Navidrome only knows similar songs when an external agent (such as Last.fm) is configured. Without one
-/// the mix comes from the library itself: the same genre from around the same time.
 public enum TrackMix {
-    /// Most tracks in a mix, the chosen one included.
     public static let limit = 50
-    /// Years before and after the chosen track that still count as “around the same time”.
     public static let yearWindow = 5
 
-    /// The server's suggestions that exist in the library, after the chosen track, without duplicates.
-    /// Empty if no suggestion is usable.
     public static func fromSuggestions(seedID: String, suggestionIDs: [String], knownIDs: Set<String>) -> [String] {
         var seen: Set<String> = [seedID]
         var result = [seedID]
@@ -22,9 +14,6 @@ public enum TrackMix {
         return result.count > 1 ? result : []
     }
 
-    /// A mix from the library: tracks that share the chosen track's genre and come from within
-    /// `yearWindow` years of it, shuffled. Without a known year the genre alone decides; a track without a
-    /// genre has no mix. Empty if nothing matches.
     public static func local(
         seed: TrackRow,
         in tracks: [TrackRow],
@@ -43,9 +32,9 @@ public enum TrackMix {
         return [seed.id] + candidates.prefix(limit - 1).map(\.id)
     }
 
-    /// `local(seed:in:using:)` with the system's random numbers.
     public static func local(seed: TrackRow, in tracks: [TrackRow]) -> [String] {
         var generator = SystemRandomNumberGenerator()
         return local(seed: seed, in: tracks, using: &generator)
     }
 }
+

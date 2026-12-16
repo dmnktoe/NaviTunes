@@ -27,7 +27,6 @@ struct StartGateTests {
         let start5 = gate.allowsStart(queued: 1.5, ahead: 0.5, isComplete: false)
         #expect(start5)
         #expect(!gate.isRebuffering)
-        // Running again: only running dry once more makes it wait.
         let start6 = gate.allowsStart(queued: 0.1, ahead: 0, isComplete: false)
         #expect(start6)
     }
@@ -46,7 +45,6 @@ struct StartGateTests {
 
 @Suite("Buffer")
 struct BufferTests {
-    /// What `Mixdown.bufferedAhead()` said at three points.
     struct Readings: Sendable {
         var partial: (seconds: TimeInterval, isComplete: Bool)
         var whole: (seconds: TimeInterval, isComplete: Bool)
@@ -63,7 +61,6 @@ struct BufferTests {
             deck.start()
             let deadline = Date().addingTimeInterval(5)
             while deck.status().bufferedFrames == 0, Date() < deadline { Thread.sleep(forTimeInterval: 0.002) }
-            // Whatever the first half holds is decoded by now.
             Thread.sleep(forTimeInterval: 0.2)
             let mixdown = Mixdown(format: streamFormat(44_100))
             mixdown.reset(main: deck)
@@ -78,10 +75,7 @@ struct BufferTests {
             return Readings(partial: partial, whole: whole, afterRendering: afterRendering, empty: mixdown.bufferedAhead())
         }
         #expect(!readings.partial.isComplete)
-        // How much of the first half decodes depends on how far Core Audio's FLAC parser reads ahead
-        // (on the CI Mac: nothing until more arrives), so only the upper bound is certain.
         #expect(readings.partial.seconds < 2.9)
-        // The test file lasts three seconds.
         #expect(readings.whole.isComplete)
         #expect(abs(readings.whole.seconds - 3) < 0.001)
         #expect(readings.afterRendering.isComplete)
@@ -104,15 +98,12 @@ struct DeckTests {
     func seekWakesWaitingDeck() async throws {
         let data = try Fixture.data("tone.wav")
         let outcome = try await onThread {
-            // The first quarter and the second half are here; the second quarter never arrives.
             let source = TrickleSource(data: data, initiallyAvailable: data.count / 4, tailAvailable: data.count / 2)
             let deck = Deck(token: 1, source: source, fileExtension: "wav", wake: {})
             deck.start()
             let started = Date().addingTimeInterval(5)
             while deck.status().bufferedFrames == 0, Date() < started { Thread.sleep(forTimeInterval: 0.002) }
-            // By now the deck waits for the second quarter.
             Thread.sleep(forTimeInterval: 0.2)
-            // 1.6 of 2 seconds lies in the second half.
             deck.seek(to: 1.6)
             let deadline = Date().addingTimeInterval(5)
             while !deck.status().reachedEnd, deck.status().failure == nil, Date() < deadline {
@@ -126,7 +117,6 @@ struct DeckTests {
             )
         }
         #expect(outcome.reachedEnd)
-        // The last 0.4 seconds, sample for sample.
         #expect(outcome.bufferedFrames == 17_640)
         #expect(outcome.startPosition == 1.6)
         #expect(outcome.available == data.count / 4)
@@ -143,7 +133,6 @@ struct DeckTests {
             let deadline = Date().addingTimeInterval(5)
             while deck.status().bufferedFrames == 0, Date() < deadline { Thread.sleep(forTimeInterval: 0.002) }
             Thread.sleep(forTimeInterval: 0.2)
-            // As if a seek had just missed the read: the deck continues where it was.
             source.interrupt()
             Thread.sleep(forTimeInterval: 0.1)
             source.deliverAll()
@@ -158,3 +147,4 @@ struct DeckTests {
         #expect(samples == expected)
     }
 }
+

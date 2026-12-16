@@ -2,20 +2,15 @@
 import NaviTunesCore
 import SwiftUI
 
-/// What the status bar offers next to the text.
 enum StatusBarTools {
     case none
-    /// Song lists: view options.
     case tracks
-    /// Album list: view options and the artwork size slider.
     case albumList
-    /// Album grid: the artwork size slider.
     case albumGrid
 
     var hasOptions: Bool { self == .tracks || self == .albumList }
 }
 
-/// The line at the bottom of the window: number of songs, duration and size; tools for the view on the left and right.
 struct StatusBar: View {
     let text: String
     var tools = StatusBarTools.none
@@ -34,7 +29,6 @@ struct StatusBar: View {
                 .lineLimit(1)
                 .accessibilityLabel(text)
                 .frame(maxWidth: .infinity)
-                // The text stays centered and makes room for the tools.
                 .padding(.horizontal, tools == .none ? 16 : 168)
                 .padding(.vertical, 5)
                 .overlay(alignment: .leading) {
@@ -76,7 +70,6 @@ struct StatusBar: View {
     }
 }
 
-/// Slider for the artwork size, as in the bottom right corner of iTunes.
 private struct CoverSizeSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -114,3 +107,4 @@ private struct CoverSizeSlider: View {
     }
 }
 #endif
+

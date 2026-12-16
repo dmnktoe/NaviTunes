@@ -5,12 +5,10 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// “Up Next”: what comes after the current song. Double-clicking jumps there.
 struct QueueList: View {
     let playback: Playback
     let content: LibraryContent
 
-    /// The most songs the list shows; the queue can contain the whole library.
     private static let limit = 200
 
     var body: some View {
@@ -88,3 +86,4 @@ private struct QueueRow: View {
     }
 }
 #endif
+

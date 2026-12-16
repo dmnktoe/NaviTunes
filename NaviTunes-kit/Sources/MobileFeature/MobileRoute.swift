@@ -3,25 +3,21 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Where navigation can lead. Each tab has its own stack; all of them know the same destinations.
 enum MobileRoute: Hashable {
     case albums
     case artists
     case genres
     case tracks
     case album(String)
-    /// Key of the album artist (`AlbumRow.artistKey`) and their name for the page title.
     case artist(key: String, name: String)
     case genre(String)
     case smartList(SmartList)
     case playlist(String)
     case radio
-    /// A smart playlist defined on this device (`SmartPlaylistDefinition.id`).
     case smartPlaylist(String)
 }
 
 extension View {
-    /// Registers the app's destinations with a `NavigationStack`.
     func mobileDestinations(session: AppModel.Session, smartLists: SmartLists) -> some View {
         navigationDestination(for: MobileRoute.self) { route in
             switch route {
@@ -54,3 +50,4 @@ extension View {
     }
 }
 #endif
+

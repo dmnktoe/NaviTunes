@@ -6,8 +6,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The large Now Playing view: cover, song, progress, controls and the way to the queue.
-/// In a regular width (iPad) the cover stands beside the controls instead of above them.
 struct NowPlayingScreen: View {
     let session: AppModel.Session
 
@@ -18,7 +16,6 @@ struct NowPlayingScreen: View {
 
     private var playback: Playback { session.playback }
 
-    /// Width of the controls next to the cover.
     private static let controlsWidth = CoverMetric.heroMaximum + 2 * Spacing.xxl
 
     var body: some View {
@@ -37,7 +34,6 @@ struct NowPlayingScreen: View {
         .sheet(isPresented: $showsLyrics) {
             LyricsScreen(session: session)
         }
-        // The queue has ended: there is nothing left to show.
         .onChange(of: playback.track == nil) { _, isEmpty in
             if isEmpty { dismiss() }
         }
@@ -72,7 +68,6 @@ struct NowPlayingScreen: View {
         CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
             .clipShape(.rect(cornerRadius: Radius.artwork))
             .elevation(.artwork)
-            // When paused, the cover steps back a little.
             .scaleEffect(playback.isPlaying ? 1 : 0.86)
             .animation(Motion.standard, value: playback.isPlaying)
             .accessibilityHidden(true)
@@ -104,7 +99,6 @@ struct NowPlayingScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if let track = playback.track {
-                // The library row knows the current favorite and rating state.
                 let row = session.content.row(for: track.id) ?? track
                 Button(
                     row.isStarred ? "Remove from Favorites" : "Add to Favorites",
@@ -185,15 +179,12 @@ struct NowPlayingScreen: View {
     }
 }
 
-/// Progress and times. A separate view so that only it recomputes with the running time.
 private struct PlaybackScrubber: View {
     let playback: Playback
 
-    /// Slider position while a finger holds it; afterwards the playback position applies again.
     @State private var scrub: TimeInterval?
 
     var body: some View {
-        // Four times a second while playing; standing still otherwise.
         TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
             scrubber(at: playback.position(at: context.date))
         }
@@ -234,3 +225,4 @@ private struct PlaybackScrubber: View {
     }
 }
 #endif
+

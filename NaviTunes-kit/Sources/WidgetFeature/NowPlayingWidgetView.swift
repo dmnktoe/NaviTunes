@@ -4,7 +4,6 @@ import Tokens
 import UIKit
 import WidgetKit
 
-/// Small: cover and play state above the song. Medium: cover beside the song.
 struct NowPlayingWidgetView: View {
     let entry: NowPlayingEntry
 
@@ -94,3 +93,4 @@ struct NowPlayingWidgetView: View {
     }
 }
 #endif
+

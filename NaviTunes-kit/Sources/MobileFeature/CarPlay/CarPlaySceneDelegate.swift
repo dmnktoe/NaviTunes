@@ -8,21 +8,11 @@ import OSLog
 import SwiftData
 import UIKit
 
-/// NaviTunes in the car: three tabs with the playlists, the recently added albums and three smart lists.
-/// Choosing an entry plays it and shows the system's Now Playing screen.
-///
-/// CarPlay creates this delegate itself, from the scene manifest in Info.plist
-/// (`MobileFeature.CarPlaySceneDelegate`), so nothing can hand it the model. It reaches the process's one
-/// `AppModel` through `model`, which `MobileScene` sets when the app struct builds its scenes; that
-/// happens at launch, before any scene connects. The Mac app's `AppDelegate.model` works the same way.
 public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
-    /// The app's model. Weak: the app struct owns it.
     public static weak var model: AppModel?
 
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "CarPlay")
-    /// The smart lists that make sense without looking: no browsing, just play.
     private nonisolated static let smartLists: [SmartList] = [.favorites, .recentlyPlayed, .mostPlayed]
-    /// CarPlay shows only so many rows anyway; more would only cost time.
     private static let itemLimit = 100
 
     private var interfaceController: CPInterfaceController?
@@ -31,7 +21,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
     private var smartListsTemplate: CPListTemplate?
     private var reloadTask: Task<Void, Never>?
     private var coverTask: Task<Void, Never>?
-    /// Rows whose cover is still loading, with the cover's ID.
     private var pendingCovers: [(item: CPListItem, cover: String)] = []
 
     // MARK: - Scene
@@ -55,7 +44,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
             showSignedOut()
             return
         }
-        // The phone may be locked: then CarPlay is the only scene, and nothing else starts the model.
         Task { await model.start() }
         NowPlayingWidgetPublisher.shared.start(app: model)
         observe()
@@ -76,7 +64,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
 
     // MARK: - Contents
 
-    /// Fills the lists now and again whenever the library or the session changes.
     private func observe() {
         guard let model = Self.model, interfaceController != nil else { return }
         withObservationTracking {
@@ -87,8 +74,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
         }
     }
 
-    /// Reads what the lists show. What is read here directly (session, library contents) is observed;
-    /// the playlists are read from the mirror once per change, which follows every sync.
     private func reload(_ model: AppModel) {
         guard let session = model.session else {
             showSignedOut()
@@ -117,7 +102,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
     }
 
     private func playlistItems(_ session: AppModel.Session) -> [CPListItem] {
-        // Read from the mirror directly: the phone's views, which fill `PlaylistsModel`, may never have run.
         let descriptor = FetchDescriptor<LibraryPlaylist>(
             sortBy: [SortDescriptor(\LibraryPlaylist.sortName), SortDescriptor(\LibraryPlaylist.id)]
         )
@@ -154,7 +138,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
         }
     }
 
-    /// Without a session there is nothing to play; every tab says where to sign in.
     private func showSignedOut() {
         reloadTask?.cancel()
         coverTask?.cancel()
@@ -167,7 +150,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
 
     // MARK: - Playing
 
-    /// A row that plays something when chosen and then shows Now Playing.
     private func listItem(_ text: String, detail: String?, play: @escaping @MainActor () -> Void) -> CPListItem {
         let item = CPListItem(text: text, detailText: detail)
         item.handler = { [weak self] _, completion in
@@ -200,7 +182,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
         Formats.count(count, one: String(localized: "song"), many: String(localized: "songs"))
     }
 
-    /// Covers arrive one after another, so the first rows get theirs first.
     private func loadCovers(_ covers: CoverArtCache) async {
         let pending = pendingCovers
         for entry in pending {
@@ -210,7 +191,6 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
         }
     }
 
-    /// The newest albums, newest first.
     @concurrent
     private nonisolated static func recentAlbums(_ albums: [AlbumRow], limit: Int) async -> [AlbumRow] {
         Array(
@@ -230,3 +210,4 @@ public final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationScene
     }
 }
 #endif
+

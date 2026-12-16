@@ -2,16 +2,9 @@ import Tokens
 import LibraryStore
 import SwiftUI
 
-/// One row of a song list: cover or track number in front, then title and artist, the duration at the end.
-///
-/// The view knows nothing about playback or downloads; the caller tells it whether the song is currently
-/// playing and whether its file is on the device.
 public struct TrackLabel: View {
-    /// What comes before the title.
     public enum Leading: Sendable {
-        /// The album cover (mixed lists).
         case artwork
-        /// The track number (within an album); `0` means unknown.
         case number(Int)
     }
 
@@ -87,7 +80,6 @@ public struct TrackLabel: View {
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
 
-    /// Within an album the artist is enough; in mixed lists the album is added.
     private var subtitle: String {
         switch leading {
         case .number: track.artist
@@ -95,3 +87,4 @@ public struct TrackLabel: View {
         }
     }
 }
+

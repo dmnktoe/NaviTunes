@@ -3,12 +3,9 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// The songs of a smart playlist, in the playlist's order: the built-in smart lists and the ones defined
-/// on this device.
 struct SmartListView: View {
     enum Source {
         case builtIn(SmartList, SmartLists)
-        /// `SmartPlaylistDefinition.id`
         case defined(String, SmartPlaylists)
     }
 
@@ -52,3 +49,4 @@ struct SmartListView: View {
     }
 }
 #endif
+

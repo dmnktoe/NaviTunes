@@ -2,16 +2,12 @@
 import NaviTunesCore
 import SwiftUI
 
-/// What a server menu has asked for: the sheet to add a server, or the question before removing one.
-/// The view that shows the menu keeps it; `serverManagement(_:)` presents both.
 @Observable
 final class ServerManagement {
     var isAdding = false
     var removing: Account?
 }
 
-/// Switching, adding and removing servers: in the context menu of the sidebar's server item, on the
-/// server page and in Settings.
 struct ServerMenuItems: View {
     let management: ServerManagement
 
@@ -42,7 +38,6 @@ struct ServerMenuItems: View {
     }
 }
 
-/// A list of the servers for Settings: the open one has a checkmark, the others can be opened.
 struct ServerListSection: View {
     let management: ServerManagement
 
@@ -93,7 +88,6 @@ private struct ServerListRow: View {
     }
 }
 
-/// Presents what the server menus ask for: the sheet to add a server and the question before removing one.
 private struct ServerManagementPresenter: ViewModifier {
     let management: ServerManagement
 
@@ -129,9 +123,9 @@ private struct ServerManagementPresenter: ViewModifier {
 }
 
 extension View {
-    /// Presents the sheet and the question the server menus ask for.
     func serverManagement(_ management: ServerManagement) -> some View {
         modifier(ServerManagementPresenter(management: management))
     }
 }
 #endif
+

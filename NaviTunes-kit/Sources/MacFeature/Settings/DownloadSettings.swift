@@ -3,7 +3,6 @@ import DesignSystem
 import NaviTunesCore
 import SwiftUI
 
-/// Downloaded songs in the storage settings: the space they take and removing all of them.
 struct DownloadStorageSection: View {
     @Environment(AppModel.self) private var app
     @State private var isConfirmingRemoval = false
@@ -43,3 +42,4 @@ struct DownloadStorageSection: View {
     }
 }
 #endif
+

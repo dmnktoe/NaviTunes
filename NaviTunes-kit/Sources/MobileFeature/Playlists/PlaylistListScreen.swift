@@ -4,7 +4,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// All playlists on the server. Your own can be created, renamed and deleted.
 struct PlaylistListScreen: View {
     let session: AppModel.Session
 
@@ -63,7 +62,6 @@ struct PlaylistListScreen: View {
                 )
             }
         }
-        // A new playlist asks to be named as soon as the server has created it.
         .onChange(of: playlists.renaming) { _, id in
             guard let id else { return }
             playlists.renaming = nil
@@ -102,3 +100,4 @@ struct PlaylistListScreen: View {
     }
 }
 #endif
+

@@ -3,11 +3,6 @@ import Foundation
 import NaviTunesCore
 import OSLog
 
-/// Logs when the user interface hangs (debug builds only, with `NAVITUNES_HITCH_LOG=1` or demo data).
-///
-/// A background thread sends a trivial task to the main thread every 50 ms and measures how long it
-/// has to wait there. When testing large libraries, this shows whether sorting, searching or
-/// scrolling blocks the user interface.
 enum HitchMonitor {
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Hitches")
 
@@ -37,3 +32,4 @@ enum HitchMonitor {
     }
 }
 #endif
+

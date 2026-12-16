@@ -1,8 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// Parameter list of a request. The order is kept and keys may repeat
-/// (for example `songId` when creating a playlist).
 struct Query: Sendable {
     private(set) var items: [URLQueryItem] = []
 
@@ -29,8 +27,6 @@ struct Query: Sendable {
         for value in values { add(name, value) }
     }
 
-    /// Encoding for `application/x-www-form-urlencoded` and for query strings.
-    /// Deliberately strict: `+`, `&`, `=` and `;` are encoded as well.
     static func formEncoded(_ items: [URLQueryItem]) -> String {
         items
             .map { "\(escape($0.name))=\(escape($0.value ?? ""))" }
@@ -47,7 +43,6 @@ struct Query: Sendable {
 }
 
 enum Authentication {
-    /// Subsonic token: `md5(password + salt)` as a hex string.
     static func token(password: String, salt: String) -> String {
         Insecure.MD5.hash(data: Data((password + salt).utf8))
             .map { String(format: "%02x", $0) }
@@ -58,3 +53,4 @@ enum Authentication {
         (0..<6).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
     }
 }
+

@@ -5,8 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The album and artist pages opened on top of the sidebar selection; the last one is shown.
-/// Choosing something else in the sidebar, searching or revealing a song in the list closes them all.
 @Observable
 final class LibraryPageStack {
     private(set) var path: [LibraryPage] = []
@@ -14,7 +12,6 @@ final class LibraryPageStack {
     var current: LibraryPage? { path.last }
 
     func open(_ page: LibraryPage) {
-        // A double-click arrives as two clicks: the same page only once.
         guard path.last != page else { return }
         path.append(page)
     }
@@ -32,8 +29,6 @@ final class LibraryPageStack {
     var openAction: OpenLibraryPageAction { OpenLibraryPageAction(stack: self) }
 }
 
-/// Opens an album or artist page in the main window. Views get it from the environment, menus as a
-/// focused value; without it they fall back to showing the album or artist in the song list.
 nonisolated struct OpenLibraryPageAction: Sendable, Equatable {
     fileprivate let stack: LibraryPageStack
 
@@ -59,11 +54,9 @@ extension EnvironmentValues {
 }
 
 extension FocusedValues {
-    /// For the Song menu, which lives outside the window's environment.
     @Entry var openLibraryPage: OpenLibraryPageAction?
 }
 
-/// The detail area of the main window: the open page with a way back, or else what the sidebar selects.
 struct LibraryPageHost<Content: View>: View {
     let pages: LibraryPageStack
     let session: AppModel.Session
@@ -93,7 +86,6 @@ struct LibraryPageHost<Content: View>: View {
         .onChange(of: session.playlists.selection) {
             pages.reset()
         }
-        // “Go to Current Song” and the artwork show the song in the list, which lies under the pages.
         .onChange(of: session.playlists.reveal) { _, wanted in
             if wanted != nil { pages.reset() }
         }
@@ -103,7 +95,6 @@ struct LibraryPageHost<Content: View>: View {
     }
 }
 
-/// The page for a `LibraryPage`.
 private struct LibraryPageView: View {
     let page: LibraryPage
     let session: AppModel.Session
@@ -121,7 +112,6 @@ private struct LibraryPageView: View {
     }
 }
 
-/// Above a page: the way back to where it was opened from.
 private struct PageBackBar: View {
     let pages: LibraryPageStack
 
@@ -145,7 +135,6 @@ private struct PageBackBar: View {
     }
 }
 
-/// Play and Shuffle on the pages, as on the iPhone: Play turns shuffle off, Shuffle turns it on.
 enum PagePlayback {
     static func play(_ trackIDs: [String], with playback: Playback) {
         guard !trackIDs.isEmpty else { return }
@@ -160,7 +149,6 @@ enum PagePlayback {
     }
 }
 
-/// An album tile that opens the album's page; its context menu plays the album.
 struct AlbumTileButton: View {
     let album: AlbumRow
     let session: AppModel.Session
@@ -187,13 +175,10 @@ struct AlbumTileButton: View {
     }
 }
 
-/// The context menu of songs on the pages: the same actions as in the song list.
 struct PageTrackMenu: View {
-    /// The songs the menu applies to, in page order.
     let rows: [TrackRow]
     let session: AppModel.Session
     let pages: LibraryPageStack
-    /// Plays the songs the way the page does for a double-click.
     let play: () -> Void
 
     @Environment(\.undoManager) private var undoManager
@@ -256,3 +241,4 @@ struct PageTrackMenu: View {
     }
 }
 #endif
+

@@ -1,13 +1,6 @@
 import Foundation
 
 extension SubsonicClient {
-    /// Downloads the unmodified original file of a song (`download` endpoint) to `destination`,
-    /// replacing whatever is there.
-    ///
-    /// Over a `URLSession` the file is written in pieces as it arrives, so even large lossless files
-    /// never sit in memory as a whole. Other transports (tests) deliver the body in one piece.
-    /// - Parameter progress: After every piece: bytes received so far and the expected total, if the
-    ///   server sent a length. Called from any thread.
     public func downloadSong(
         id: String,
         to destination: URL,
@@ -41,7 +34,6 @@ extension SubsonicClient {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
 
-        // Navidrome reports errors with status 200 and a JSON body instead of the file.
         if Self.isSubsonicResponse(http) || !(200..<300).contains(http.statusCode) {
             var body = Data()
             for try await byte in bytes {
@@ -79,7 +71,6 @@ extension SubsonicClient {
         }
         try Task.checkCancellation()
         if let expected, received < expected {
-            // The connection ended early without an error: the file is incomplete.
             throw NavidromeError.transport(.networkConnectionLost)
         }
         progress(received, expected)
@@ -90,7 +81,6 @@ extension SubsonicClient {
         return contentType.contains("json") || contentType.hasPrefix("text/xml")
     }
 
-    /// Throws the error a response carries: a Subsonic error in the body or an HTTP status outside 2xx.
     private static func check(_ response: HTTPURLResponse, body: Data) throws {
         if isSubsonicResponse(response) {
             if let envelope = try? JSONDecoder.subsonic(payloadKey: nil).decode(ResponseEnvelope<NoPayload>.self, from: body),
@@ -106,3 +96,4 @@ extension SubsonicClient {
         }
     }
 }
+

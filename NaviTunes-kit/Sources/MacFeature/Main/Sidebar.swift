@@ -4,8 +4,6 @@ import NaviTunesCore
 import SwiftData
 import SwiftUI
 
-/// Sidebar as in iTunes: library, server (where the devices used to be), playlists, and below them
-/// the cover of the current song.
 struct Sidebar: View {
     let session: AppModel.Session
     let smartLists: SmartLists
@@ -13,7 +11,6 @@ struct Sidebar: View {
     @Environment(AppModel.self) private var app
     @Query(sort: [SortDescriptor(\LibraryPlaylist.sortName), SortDescriptor(\LibraryPlaylist.id)])
     private var playlists: [LibraryPlaylist]
-    /// Playlist for which the app is currently asking whether to delete it.
     @State private var deleting: PlaylistsModel.Summary?
     @State private var servers = ServerManagement()
     @Environment(\.undoManager) private var undoManager
@@ -55,14 +52,12 @@ struct Sidebar: View {
             }
 
             Section {
-                // The smart playlists first, as in iTunes.
                 ForEach(SmartList.allCases) { list in
                     Label(list.title, systemImage: list.systemImage)
                         .badge(smartLists.count(list))
                         .tag(SidebarItem.smart(list))
                         .contextMenu { smartMenu(list) }
                 }
-                // Then the ones defined on this device.
                 ForEach(session.smartPlaylists.definitions) { playlist in
                     SmartPlaylistSidebarRow(playlist: playlist, session: session)
                         .badge(session.smartPlaylists.count(playlist.id))
@@ -78,7 +73,6 @@ struct Sidebar: View {
                     Text("Playlists")
                     Spacer()
                     HeaderAddButton { model.create() }
-                        // Aligned above the count column of the rows below.
                         .padding(.trailing, 14)
                         .accessibilityLabel("New Playlist")
                         .help("New Playlist")
@@ -99,7 +93,6 @@ struct Sidebar: View {
         .serverManagement(servers)
         .onChange(of: summaries, initial: true) { _, new in
             model.all = new
-            // The selected playlist was deleted, here or on the server.
             if case .playlist(let id) = model.selection, !new.contains(where: { $0.id == id }) {
                 model.selection = .music
             }
@@ -160,8 +153,6 @@ struct Sidebar: View {
     }
 }
 
-/// The plus in a section header, as in the Mail sidebar: a plain symbol in the color of the header
-/// that becomes stronger under the pointer.
 private struct HeaderAddButton: View {
     let action: () -> Void
     @State private var isHovered = false
@@ -180,7 +171,6 @@ private struct HeaderAddButton: View {
     }
 }
 
-/// A playlist in the sidebar: rename in place, drop songs onto it, context menu.
 private struct PlaylistRow: View {
     let playlist: PlaylistsModel.Summary
     let session: AppModel.Session
@@ -203,7 +193,6 @@ private struct PlaylistRow: View {
                     .onSubmit { commit() }
                     .onExitCommand { model.renaming = nil }
                     .onChange(of: nameFocused) { _, focused in
-                        // Clicking elsewhere commits the name, as in the Finder.
                         if !focused, isRenaming { commit() }
                     }
             } else {
@@ -211,7 +200,6 @@ private struct PlaylistRow: View {
                     .lineLimit(1)
             }
         } icon: {
-            // Smart playlists are managed by the server; in iTunes they had a gear icon.
             Image(systemName: playlist.isReadOnly ? "gearshape" : "music.note.list")
         }
         .listRowBackground(
@@ -249,20 +237,15 @@ private struct PlaylistRow: View {
         model.renaming = nil
     }
 
-    /// Only songs that still exist in the library.
     private func known(_ ids: [String]) -> [String] {
         session.content.rows(for: ids).map(\.id)
     }
 }
 
-/// At the bottom of the sidebar: the cover of the current song, like the artwork pane in iTunes.
-/// A click shows the album in the library. The bar above it expands and collapses the pane;
-/// it slides out of and back into the bottom edge of the window like a drawer.
 private struct SidebarArtwork: View {
     let session: AppModel.Session
 
     @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
-    /// Width of the sidebar: the expanded (square) cover is this tall.
     @State private var width: CGFloat = 266
 
     var body: some View {
@@ -287,19 +270,15 @@ private struct SidebarArtwork: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                // Opaque like a bar: the list scrolls underneath and must not show through.
                 .background(.bar)
                 .allowsWindowActivationEvents(true)
                 .help(artworkToggleTitle)
                 .accessibilityLabel(artworkToggleTitle)
 
-                // The cover always stays and hangs from the bar at the top; only the visible height changes.
-                // That way it slides up and down with the bar instead of fading in and out.
                 Button {
                     session.playlists.reveal = BrowserSelection(albumID: track.albumID)
                     session.playlists.selection = .music
                 } label: {
-                    // Flush across the full width, without border or shadow.
                     NowPlayingCover(id: track.coverArt, covers: session.covers)
                         .frame(width: width, height: width)
                 }
@@ -314,8 +293,6 @@ private struct SidebarArtwork: View {
             }
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            // Bound to the value instead of the click: the setting reports its change only after
-            // the click, so `withAnimation` around the click would have no effect.
             .animation(.smooth(duration: 0.38), value: isExpanded)
             .transition(.opacity)
         }
@@ -326,8 +303,6 @@ private struct SidebarArtwork: View {
     }
 }
 
-/// The large cover of the current song. When the song changes, the new cover fades smoothly over the old
-/// one and settles from a slight magnification and blur.
 struct NowPlayingCover: View {
     let id: String?
     let covers: CoverArtCache
@@ -335,7 +310,6 @@ struct NowPlayingCover: View {
     private struct Shown: Equatable {
         let id: String
         let image: CGImage
-        /// Counts up so that the new cover always lies above the old one.
         let order: Int
     }
 
@@ -358,8 +332,6 @@ struct NowPlayingCover: View {
                     .aspectRatio(1, contentMode: .fill)
                     .id(shown.id)
                     .zIndex(Double(shown.order))
-                    // The old cover stays opaque until the new one is fully there. Otherwise the
-                    // placeholder would show through in the middle of the change.
                     .transition(.asymmetric(
                         insertion: CoverArrival.transition,
                         removal: .opacity.animation(.linear(duration: 0.01).delay(Self.blend))
@@ -373,7 +345,6 @@ struct NowPlayingCover: View {
                 return
             }
             guard shown?.id != id else { return }
-            // Load first, then cross-fade: this way no placeholder flashes between two covers.
             let image: CGImage?
             if let cached = covers.cachedImage(id: id, size: .large) {
                 image = cached
@@ -389,7 +360,6 @@ struct NowPlayingCover: View {
     }
 }
 
-/// How a new cover appears: from a slight magnification and blur.
 struct CoverArrival: ViewModifier {
     let progress: Double
 
@@ -405,7 +375,6 @@ struct CoverArrival: ViewModifier {
     }
 }
 
-/// Sidebar icons a touch smaller than the system default, so the names come first.
 private struct SidebarLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         Label {
@@ -416,3 +385,4 @@ private struct SidebarLabelStyle: LabelStyle {
     }
 }
 #endif
+

@@ -5,29 +5,22 @@ import NaviTunesCore
 import SwiftData
 import SwiftUI
 
-/// All albums as a grid of covers.
 struct AlbumGridView: View {
     let content: LibraryContent
     let covers: CoverArtCache
     let playback: Playback
     let filter: TrackFilter
-    /// “Show Songs”: open the album in the song list.
     let onReveal: (BrowserSelection) -> Void
 
-    /// A click opens the album's page; without pages the album opens in the song list.
     @Environment(\.openLibraryPage) private var openPage
 
-    /// Side length of the covers; the slider in the status bar sets it.
     @AppStorage(SettingsKey.albumGridCoverSize) private var coverSize = CoverSizes.gridStandard
 
-    /// Width of the grid; the number of columns follows from it.
     @State private var width: CGFloat = 0
 
     private static let spacing: CGFloat = 20
     private static let margin: CGFloat = 24
 
-    /// How many covers of the requested size fit side by side. The columns always fill the whole width,
-    /// so the slider picks steps, and between two steps the covers glide to their new place.
     private var columnCount: Int {
         max(1, Int((width - Self.margin * 2 + Self.spacing) / (coverSize + Self.spacing)))
     }
@@ -47,7 +40,6 @@ struct AlbumGridView: View {
                         ForEach(albums) { album in
                             let isCurrent = playback.track?.albumID == album.id
                             AlbumCell(album: album, covers: covers, isCurrent: isCurrent, isPlaying: isCurrent && playback.isPlaying) {
-                                // For the current album the button pauses and resumes, like the playback controls.
                                 if isCurrent {
                                     playback.togglePlayPause()
                                 } else {
@@ -70,8 +62,6 @@ struct AlbumGridView: View {
                         }
                     }
                     .padding(Self.margin)
-                    // Only the slider moves the covers smoothly; on first layout and while resizing the window
-                    // they are in place at once.
                     .animation(.snappy(duration: 0.34), value: coverSize)
                     .opacity(width > 0 ? 1 : 0)
                 }
@@ -109,14 +99,12 @@ extension AlbumRow {
 private struct AlbumCell: View {
     let album: AlbumRow
     let covers: CoverArtCache
-    /// The current song is from this album.
     let isCurrent: Bool
     let isPlaying: Bool
     let onPlay: () -> Void
 
     @State private var isHovered = false
 
-    /// Dark-tinted glass: the white symbol stays legible on light covers too.
     private static let coverGlass = Glass.clear.tint(.black.opacity(0.55))
 
     private var buttonTitle: String {
@@ -128,7 +116,6 @@ private struct AlbumCell: View {
             CoverView(id: album.coverArt, size: .grid, covers: covers)
                 .clipShape(.rect(cornerRadius: 6, style: .continuous))
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-                // While the album plays, it carries a small glass badge with a speaker at the bottom left.
                 .overlay(alignment: .bottomLeading) {
                     if isCurrent {
                         Image(systemName: "speaker.wave.2.fill")
@@ -142,7 +129,6 @@ private struct AlbumCell: View {
                             .accessibilityLabel(isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"))
                     }
                 }
-                // Under the pointer a glass button appears that plays the album.
                 .overlay(alignment: .bottomTrailing) {
                     if isHovered {
                         Button(action: onPlay) {
@@ -182,10 +168,8 @@ private struct AlbumCell: View {
     }
 }
 
-/// What Music shows when there is nothing to show: a search without results, the server gone, still loading or really empty.
 struct LibraryEmptyState: View {
     let search: String
-    /// A search or a selection in the column browser narrows the view.
     let isFiltered: Bool
 
     @Environment(AppModel.self) private var app
@@ -220,3 +204,4 @@ struct LibraryEmptyState: View {
     }
 }
 #endif
+

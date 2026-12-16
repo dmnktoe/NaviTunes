@@ -1,20 +1,12 @@
 import Foundation
 
-/// Talks to the Subsonic / OpenSubsonic API of a Navidrome server.
-///
-/// The client holds no state besides its configuration and can be used from any number
-/// of tasks at the same time.
 public final class SubsonicClient: Sendable {
-    /// Subsonic API version the client speaks.
     public static let apiVersion = "1.16.1"
 
     public let configuration: ServerConfiguration
     let transport: any HTTPTransport
-    /// One salt per client: this keeps cover and stream URLs stable within a session
-    /// (important for caches) without revealing the password.
     private let salt: String
 
-    /// Dedicated session without an HTTP cache: API responses should always be fresh.
     public static let defaultSession: URLSession = {
         let configuration = URLSessionConfiguration.default
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -58,7 +50,6 @@ public final class SubsonicClient: Sendable {
         configuration.baseURL.appending(path: "rest/\(endpoint).view")
     }
 
-    /// Complete URL including authentication, for example for streams and covers.
     func url(_ endpoint: String, _ query: Query = Query()) -> URL {
         let base = endpointURL(endpoint)
         guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return base }
@@ -70,8 +61,6 @@ public final class SubsonicClient: Sendable {
 
     enum Method { case get, post }
 
-    /// Performs a request and returns the data under `payloadKey` (or `nil` if the server
-    /// omits the key, which Navidrome does for empty results).
     func request<Payload: Decodable>(
         _ endpoint: String,
         _ query: Query = Query(),
@@ -84,7 +73,6 @@ public final class SubsonicClient: Sendable {
         case .get:
             request = URLRequest(url: url(endpoint, query))
         case .post:
-            // OpenSubsonic `formPost`: parameters in the body so long song lists do not hit the URL length limit.
             request = URLRequest(url: endpointURL(endpoint))
             request.httpMethod = "POST"
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -101,8 +89,6 @@ public final class SubsonicClient: Sendable {
             throw NavidromeError.transport(error.code)
         }
 
-        // Navidrome reports errors with status 200 in the JSON. Other status codes usually come from a proxy
-        // in front of it; if a Subsonic response is included anyway, it is more informative.
         let body: ResponseBody<Payload>
         do {
             body = try JSONDecoder.subsonic(payloadKey: payloadKey)
@@ -124,7 +110,6 @@ public final class SubsonicClient: Sendable {
         return (body.payload, body.info)
     }
 
-    /// Request whose data must be present.
     func require<Payload: Decodable>(
         _ endpoint: String,
         _ query: Query = Query(),
@@ -137,8 +122,8 @@ public final class SubsonicClient: Sendable {
         return payload
     }
 
-    /// Request without response data.
     func perform(_ endpoint: String, _ query: Query = Query(), method: Method = .get) async throws {
         _ = try await request(endpoint, query, payloadKey: nil, method: method, as: NoPayload.self)
     }
 }
+

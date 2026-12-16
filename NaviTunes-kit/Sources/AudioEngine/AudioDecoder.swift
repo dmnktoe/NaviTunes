@@ -3,7 +3,6 @@ import AudioToolbox
 import Foundation
 
 public enum AudioDecoderError: Error, Sendable, Equatable, LocalizedError {
-    /// Core Audio can't read the file.
     case unsupportedFormat(OSStatus)
     case decoding(OSStatus)
     case source(AudioSourceError)
@@ -17,7 +16,6 @@ public enum AudioDecoderError: Error, Sendable, Equatable, LocalizedError {
     }
 }
 
-/// Which formats the decoder reads itself and which the server has to transcode.
 public enum AudioFormats {
     private static let typeHints: [String: AudioFileTypeID] = [
         "mp3": kAudioFileMP3Type,
@@ -29,8 +27,6 @@ public enum AudioFormats {
         "caf": kAudioFileCAFType,
     ]
 
-    /// File extensions Core Audio can read on this system. macOS knows that best itself: newer versions
-    /// also read Ogg with Opus, for example.
     public static let playableExtensions: Set<String> = {
         var known = Set(typeHints.keys)
         var size: UInt32 = 0
@@ -43,8 +39,6 @@ public enum AudioFormats {
         return known
     }()
 
-    /// `true` if files with this extension can probably be played without transcoding. Only opening the
-    /// file shows whether it really works: a container can hold an unknown codec.
     public static func isPlayable(fileExtension: String) -> Bool {
         playableExtensions.contains(fileExtension.lowercased())
     }
@@ -54,22 +48,13 @@ public enum AudioFormats {
     }
 }
 
-/// Reads an audio file from an `AudioByteSource` and delivers it as PCM.
-///
-/// Underneath are Core Audio's `AudioFile` and `ExtAudioFile`; they read from the source through callbacks
-/// instead of from disk. That is why every format macOS knows (MP3, AAC, ALAC, FLAC, WAV, AIFF) works,
-/// including sample-accurate seeking, even while the file is still loading.
-///
-/// Not thread-safe: each decoder belongs to a single thread.
 final class AudioDecoder {
-    /// Format of the delivered buffers: Float32, non-interleaved channels, sample rate of the file.
     let format: AVAudioFormat
 
     private let box: SourceBox
     private var fileID: AudioFileID?
     private var file: ExtAudioFileRef?
 
-    /// Holds the source for the callbacks and remembers why a read failed.
     private final class SourceBox {
         let source: any AudioByteSource
         var error: AudioSourceError?
@@ -79,7 +64,6 @@ final class AudioDecoder {
         }
     }
 
-    /// Opens the file. Waits for the start of the data while doing so.
     init(source: any AudioByteSource, fileExtension: String) throws {
         box = SourceBox(source)
         let client = Unmanaged.passUnretained(box).toOpaque()
@@ -128,7 +112,6 @@ final class AudioDecoder {
         var description = AudioStreamBasicDescription()
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         status = ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileDataFormat, &size, &description)
-        // Multichannel audio is read as stereo for now.
         let channels = AVAudioChannelCount(min(max(description.mChannelsPerFrame, 1), 2))
         guard status == noErr, description.mSampleRate > 0,
               let format = AVAudioFormat(standardFormatWithSampleRate: description.mSampleRate, channels: channels) else {
@@ -143,8 +126,6 @@ final class AudioDecoder {
             UInt32(MemoryLayout<AudioStreamBasicDescription>.size), format.streamDescription
         )
         guard status == noErr else {
-            // From here on all properties are set: throwing runs `deinit`, which releases both files.
-            // Closing them here by hand as well would release them twice.
             throw box.error.map(AudioDecoderError.source) ?? .unsupportedFormat(status)
         }
     }
@@ -154,14 +135,12 @@ final class AudioDecoder {
         if let fileID { AudioFileClose(fileID) }
     }
 
-    /// Reads the next frames. `nil` at the end of the file.
     func read(frames: AVAudioFrameCount) throws -> AVAudioPCMBuffer? {
         guard let file, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else {
             throw AudioDecoderError.decoding(kAudioFileUnspecifiedError)
         }
         buffer.frameLength = frames
         var count = frames
-        // A read interrupted earlier (see `AudioByteSource.interrupt()`) must not fail the next one.
         box.error = nil
         let status = ExtAudioFileRead(file, &count, buffer.mutableAudioBufferList)
         if let error = box.error { throw AudioDecoderError.source(error) }
@@ -170,7 +149,6 @@ final class AudioDecoder {
         return count == 0 ? nil : buffer
     }
 
-    /// Sets the read position to a frame (in the sample rate of `format`).
     func seek(toFrame frame: Int64) throws {
         guard let file else { return }
         box.error = nil
@@ -179,7 +157,6 @@ final class AudioDecoder {
         guard status == noErr else { throw AudioDecoderError.decoding(status) }
     }
 
-    /// Length in frames. For some formats (MP3 without a length header) Core Audio reads the whole file for this.
     func lengthInFrames() -> Int64? {
         guard let file else { return nil }
         var length: Int64 = 0
@@ -188,3 +165,4 @@ final class AudioDecoder {
         return status == noErr && length > 0 ? length : nil
     }
 }
+

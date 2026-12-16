@@ -1,11 +1,8 @@
 import Foundation
 
-/// Which tracks the list shows: the selection in the column browser plus the search text.
 public struct TrackFilter: Sendable, Hashable {
-    /// Search text. With several words, all must occur, in any order and in any field.
     public var search: String
     public var genre: String?
-    /// Key of the album artist (`TrackRow.albumArtistKey`).
     public var artistKey: String?
     public var albumID: String?
 
@@ -20,7 +17,6 @@ public struct TrackFilter: Sendable, Hashable {
         genre == nil && artistKey == nil && albumID == nil && Self.words(in: search).isEmpty
     }
 
-    /// The matching rows, in the order of `rows`.
     public func apply(to rows: [TrackRow]) -> [TrackRow] {
         let words = Self.words(in: search)
         let genreNeedle = genre.map(GenreList.needle)
@@ -36,7 +32,6 @@ public struct TrackFilter: Sendable, Hashable {
         }
     }
 
-    /// Like `apply`, for albums. Genre and artist count; the search text searches album name and artist.
     public func apply(to albums: [AlbumRow]) -> [AlbumRow] {
         let words = Self.words(in: search)
         if words.isEmpty, genre == nil, artistKey == nil, albumID == nil {
@@ -51,16 +46,13 @@ public struct TrackFilter: Sendable, Hashable {
         }
     }
 
-    /// Search words in the same form as `searchText`: lowercase, without accents.
     static func words(in search: String) -> [String] {
         SortKey.fold(search).split(whereSeparator: \.isWhitespace).map(String.init)
     }
 }
 
-/// The browser's three columns: genre, artist, album. Each column depends on the selection to its left.
 public struct ColumnBrowser: Sendable {
     public struct Artist: Sendable, Identifiable, Hashable {
-        /// Key for `TrackFilter.artistKey`.
         public let id: String
         public let name: String
         public let sortName: String
@@ -77,7 +69,6 @@ public struct ColumnBrowser: Sendable {
             .map(\.1)
     }
 
-    /// Album artists with at least one album in the genre (all of them if `genre` is missing).
     public func artists(genre: String?) -> [Artist] {
         var seen = Set<String>()
         var result: [Artist] = []
@@ -89,10 +80,10 @@ public struct ColumnBrowser: Sendable {
         return result.sorted { ($0.sortName, $0.id) < ($1.sortName, $1.id) }
     }
 
-    /// Albums, alphabetically, limited to genre and artist.
     public func albums(genre: String?, artistKey: String?) -> [AlbumRow] {
         albums.filter { album in
             (genre == nil || album.genres.contains(genre!)) && (artistKey == nil || album.artistKey == artistKey)
         }
     }
 }
+

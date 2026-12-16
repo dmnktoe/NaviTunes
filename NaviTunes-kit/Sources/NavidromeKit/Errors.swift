@@ -1,20 +1,13 @@
 import Foundation
 
-/// Everything that can go wrong with a request to the server.
 public enum NavidromeError: Error, Sendable, Hashable {
-    /// The server answered but reported a Subsonic error.
     case api(SubsonicAPIError)
-    /// HTTP status outside 2xx (for example a reverse proxy error).
     case http(statusCode: Int)
-    /// No connection, timeout, TLS problem and so on.
     case transport(URLError.Code)
-    /// The response was not valid Subsonic JSON.
     case decoding(endpoint: String, description: String)
-    /// The response was fine but did not contain the expected data.
     case missingPayload(endpoint: String)
 }
 
-/// Error from the `error` field of a Subsonic response.
 public struct SubsonicAPIError: Error, Sendable, Hashable, Decodable {
     public enum Kind: Sendable, Hashable {
         case generic
@@ -68,13 +61,11 @@ public struct SubsonicAPIError: Error, Sendable, Hashable, Decodable {
 }
 
 extension NavidromeError {
-    /// `true` if the user name, password or API key was rejected.
     public var isAuthenticationFailure: Bool {
         guard case .api(let error) = self else { return false }
         return error.kind == .wrongCredentials || error.kind == .invalidAPIKey
     }
 
-    /// `true` if the server cannot be reached right now (as opposed to a bad request).
     public var isConnectivityProblem: Bool {
         switch self {
         case .transport: true
@@ -119,3 +110,4 @@ extension NavidromeError: LocalizedError {
         }
     }
 }
+

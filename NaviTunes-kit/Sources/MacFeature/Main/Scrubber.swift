@@ -4,14 +4,9 @@ import DesignSystem
 import NaviTunesCore
 import SwiftUI
 
-/// The scrubber in the LCD: shows how much of the song has played and loaded; clicking or dragging seeks.
-/// The played part carries the app color; the handle is a white bead that grows under the pointer.
-///
-/// An AppKit view because the toolbar belongs to the window title, where dragging would otherwise move the window.
 struct Scrubber: NSViewRepresentable {
     let position: TimeInterval
     let duration: TimeInterval
-    /// Loaded fraction, `nil` if unknown.
     let downloaded: Double?
     let ink: NSColor
     let onSeek: (TimeInterval) -> Void
@@ -47,26 +42,21 @@ final class ScrubberControl: NSView {
     }
     var onSeek: ((TimeInterval) -> Void)?
 
-    /// Position under the pointer while dragging, as a fraction.
     private var dragged: Double?
     private var isHovered = false
 
-    // Four layers: groove, loaded part, played part with gradient, and the bead as the handle.
     private let track = CALayer()
     private let buffer = CALayer()
     private let fill = CAGradientLayer()
     private let knob = CALayer()
 
-    /// The bead is small while nobody touches it and grows under the pointer.
     private static let knob: CGFloat = 12
     private static let restingKnob: CGFloat = 8
     private static let accent = NSColor(named: "AccentColor") ?? .controlAccentColor
 
     private enum Motion {
         case instant
-        /// The handle glides to the new position.
         case glide
-        /// Under the pointer: groove and bead grow.
         case grow
     }
 
@@ -91,7 +81,6 @@ final class ScrubberControl: NSView {
     }
 
     override var mouseDownCanMoveWindow: Bool { false }
-    // The colors follow the appearance.
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         colorize()
@@ -110,7 +99,6 @@ final class ScrubberControl: NSView {
             let accent = Self.accent
             track.backgroundColor = ink.withAlphaComponent(0.14).cgColor
             buffer.backgroundColor = ink.withAlphaComponent(0.14).cgColor
-            // The played part gets lighter toward the handle.
             fill.colors = [
                 accent.cgColor,
                 (accent.blended(withFraction: 0.35, of: .white) ?? accent).cgColor,
@@ -127,7 +115,6 @@ final class ScrubberControl: NSView {
         place(.instant)
     }
 
-    /// Puts the groove, the played part and the bead in place.
     private func place(_ motion: Motion) {
         let active = isHovered || dragged != nil
         let inset = Self.knob / 2
@@ -197,7 +184,6 @@ final class ScrubberControl: NSView {
 
     override func mouseUp(with event: NSEvent) {
         guard let dragged else { return }
-        // Until the player reports the new position, the handle stays where it was released.
         position = dragged * duration
         self.dragged = nil
         place(.grow)
@@ -224,3 +210,4 @@ final class ScrubberControl: NSView {
     }
 }
 #endif
+

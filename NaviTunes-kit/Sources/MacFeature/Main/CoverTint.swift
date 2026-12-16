@@ -5,16 +5,11 @@ import NaviTunesCore
 import Observation
 import SwiftUI
 
-/// The colors of a cover, for the glow outline, the orbs and the tint of the now-playing display.
 nonisolated struct CoverPalette: Equatable, Sendable {
-    /// Three to four vivid colors, the most prominent first.
     var colors: [Color]
-    /// Average color of the cover, for tinting the glass.
     var base: Color
-    /// `false` for the neutral palette (no song, gray cover).
     var isColorful: Bool
 
-    /// Silvery, like the iTunes window chrome.
     static let neutral = CoverPalette(
         colors: [Color(white: 0.92), Color(white: 0.7), Color(white: 0.85), Color(white: 0.6)],
         base: Color(white: 0.5), isColorful: false
@@ -22,10 +17,6 @@ nonisolated struct CoverPalette: Equatable, Sendable {
 
     var accent: Color { colors.first ?? .accentColor }
 
-    /// Reads the colors from the image scaled down to 24 × 24 points.
-    ///
-    /// The pixels go into twelve buckets by hue, weighted by saturation and brightness; the strongest
-    /// buckets provide the colors. Gray and very dark pixels only count toward the average color.
     nonisolated static func make(from image: CGImage) -> CoverPalette {
         let side = 24
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -66,7 +57,6 @@ nonisolated struct CoverPalette: Equatable, Sendable {
         var colors = strong.map { bucket in
             glowing(bucket.r / bucket.weight, bucket.g / bucket.weight, bucket.b / bucket.weight)
         }
-        // Few colors: add neighboring shades so the outline still flows.
         let first = colors[0]
         while colors.count < 3 {
             colors.append(colors.count == 1 ? first.mix(with: .white, by: 0.35) : first.mix(with: base, by: 0.4))
@@ -74,7 +64,6 @@ nonisolated struct CoverPalette: Equatable, Sendable {
         return CoverPalette(colors: colors, base: base, isColorful: true)
     }
 
-    /// Raises a color to a brightness at which it reads as light.
     private nonisolated static func glowing(_ r: Double, _ g: Double, _ b: Double) -> Color {
         let (hue, saturation, brightness) = hsb(r, g, b)
         return Color(hue: hue, saturation: min(1, saturation * 1.1), brightness: max(0.75, brightness))
@@ -95,7 +84,6 @@ nonisolated struct CoverPalette: Equatable, Sendable {
     }
 }
 
-/// The palette of the current song. When the song changes, the now-playing display fades smoothly to the new colors.
 @Observable
 final class CoverTint {
     private(set) var palette = CoverPalette.neutral
@@ -136,14 +124,10 @@ final class CoverTint {
 
 // MARK: - Glow outline
 
-/// An outline of flowing light in the colors of the cover, in the style of the Apple Intelligence edge:
-/// an angular gradient whose color stops travel like waves, drawn three times (sharp, soft, glow).
 struct GlowOutline<S: InsettableShape>: View {
     let shape: S
     let palette: CoverPalette
-    /// Only moves while music is playing.
     let isAnimated: Bool
-    /// 0 … 1: strength of the outer glow.
     var intensity: Double = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -159,11 +143,9 @@ struct GlowOutline<S: InsettableShape>: View {
                 angle: .degrees((time * 10).truncatingRemainder(dividingBy: 360))
             )
             ZStack {
-                // A faint shimmer just outside …
                 shape.stroke(gradient, lineWidth: 1.5)
                     .blur(radius: 5)
                     .opacity(0.22 * intensity)
-                // … and a colored hairline as the edge: half a point, one pixel on screen.
                 shape.strokeBorder(gradient, lineWidth: 0.5)
                     .opacity(0.6)
             }
@@ -172,7 +154,6 @@ struct GlowOutline<S: InsettableShape>: View {
         .accessibilityHidden(true)
     }
 
-    /// Each color appears twice (so the circle closes seamlessly); their stops oscillate out of phase.
     static func stops(_ colors: [Color], time: Double) -> [Gradient.Stop] {
         let ring = colors + colors + [colors[0]]
         let step = 1 / Double(ring.count - 1)
@@ -185,7 +166,6 @@ struct GlowOutline<S: InsettableShape>: View {
 
 // MARK: - Orbs
 
-/// Soft balls of color that drift slowly through the LCD like light in liquid.
 struct LiquidOrbs: View {
     let palette: CoverPalette
     let isAnimated: Bool
@@ -216,3 +196,4 @@ struct LiquidOrbs: View {
     }
 }
 #endif
+

@@ -2,10 +2,6 @@
 import NaviTunesCore
 import SwiftUI
 
-/// First-time setup: server address and credentials. The password goes into the keychain.
-///
-/// With `onDone` it adds another server instead (in a sheet): the open one stays in the list, and
-/// `onDone` runs after connecting.
 struct SignInView: View {
     var onDone: (() -> Void)? = nil
 
@@ -106,7 +102,6 @@ struct SignInView: View {
         if isAdding {
             focus = .address
         } else if let account = app.pendingAccount {
-            // Account known, password missing (e.g. after restoring the device).
             address = account.baseURL.absoluteString
             username = account.username
             focus = .password
@@ -130,7 +125,6 @@ struct SignInView: View {
                     try await app.signIn(address: address, username: username, password: password)
                 }
             } catch is CancellationError {
-                // Cancelled: not an error.
             } catch {
                 self.error = error.localizedDescription
             }
@@ -139,3 +133,4 @@ struct SignInView: View {
     }
 }
 #endif
+

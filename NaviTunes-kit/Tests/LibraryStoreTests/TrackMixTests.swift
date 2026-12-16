@@ -4,7 +4,6 @@ import Testing
 
 @Suite("Track mix")
 struct TrackMixTests {
-    /// Repeatable random numbers (SplitMix64), so a shuffled mix is the same in every run.
     private struct SeededGenerator: RandomNumberGenerator {
         var state: UInt64
 
@@ -100,3 +99,4 @@ struct TrackMixTests {
         #expect(Array(a.dropFirst()) != (0..<(TrackMix.limit - 1)).map { "t\($0)" }, "Shuffled, not in library order")
     }
 }
+

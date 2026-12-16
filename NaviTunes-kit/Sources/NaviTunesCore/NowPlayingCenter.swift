@@ -7,10 +7,6 @@ import LibraryStore
 import MediaPlayer
 import OSLog
 
-/// Connection to the system: media keys, Control Center and Now Playing.
-///
-/// The system (macOS and iOS alike) calls the key commands on an arbitrary thread. That's why the callbacks are created
-/// in functions not bound to the main thread and only forward the command from there.
 public final class NowPlayingCenter {
     public enum Command: Sendable {
         case play, pause, toggle, next, previous
@@ -66,8 +62,6 @@ public final class NowPlayingCenter {
         ]
     }
 
-    /// Tells the system what is playing. Call on track change, start, pause and seek; in between the
-    /// system advances the position by itself.
     public func update(track: TrackRow?, status: Playback.Status, position: TimeInterval) {
         let center = MPNowPlayingInfoCenter.default()
         guard let track else {
@@ -112,14 +106,12 @@ public final class NowPlayingCenter {
         }
     }
 
-    /// macOS has no audio session and needs the state explicitly; iOS derives it by itself.
     private static func report(_ state: MPNowPlayingPlaybackState) {
         #if os(macOS)
         MPNowPlayingInfoCenter.default().playbackState = state
         #endif
     }
 
-    /// The system also requests the artwork on an arbitrary thread.
     private nonisolated static func makeArtwork(_ image: CGImage) -> MPMediaItemArtwork {
         let size = CGSize(width: image.width, height: image.height)
         #if os(macOS)
@@ -131,8 +123,6 @@ public final class NowPlayingCenter {
 }
 
 extension NowPlayingCenter {
-    /// Shows an internet radio station instead of a track: a live stream, without duration or position.
-    /// `RadioPlayer` calls this; `Playback` leaves Now Playing alone while the radio is active.
     public static func showStation(name: String, streamTitle: String?, isPlaying: Bool) {
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: name,
@@ -145,3 +135,4 @@ extension NowPlayingCenter {
         report(isPlaying ? .playing : .paused)
     }
 }
+

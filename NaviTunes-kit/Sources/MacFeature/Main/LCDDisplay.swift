@@ -5,24 +5,17 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// The display in the middle of the toolbar: the iTunes LCD as a pane of Liquid Glass.
-///
-/// The glass takes on the colors of the current cover: slightly tinted, with drifting balls of color behind
-/// it and an outline of flowing light. While a song plays, it shows the song with time and scrubber;
-/// otherwise the library sync, a notice, or a music note when idle.
 struct LCDDisplay: View {
     let width: CGFloat
     let session: AppModel.Session
     let tint: CoverTint
 
     @Environment(AppModel.self) private var app
-    /// If the song takes more than a moment to load, the display shows it. Short loads (seeking) stay quiet.
     @State private var showsLoading = false
 
     static let minimumWidth: CGFloat = 180
 
     var body: some View {
-        // A capsule like the search field, view switcher and volume next to it.
         let shape = Capsule()
         let palette = tint.palette
         let isPlaying = session.playback.isPlaying && session.playback.track != nil
@@ -39,7 +32,6 @@ struct LCDDisplay: View {
                 GlowOutline(shape: shape, palette: palette, isAnimated: isPlaying, intensity: isPlaying ? 1 : 0.5)
                     .opacity(palette.isColorful ? 1 : 0)
             }
-            // Room for the glow so the toolbar does not clip it.
             .padding(.vertical, 4)
             .task(id: session.playback.status == .loading) {
                 guard session.playback.status == .loading else {
@@ -109,7 +101,6 @@ struct LCDDisplay: View {
     }
 }
 
-/// The current song: cover, title, artist and album, with time and scrubber below.
 private struct NowPlaying: View {
     let track: TrackRow
     let playback: Playback
@@ -124,9 +115,7 @@ private struct NowPlaying: View {
         HStack(spacing: 6) {
             CoverView(id: track.coverArt, size: .thumbnail, covers: session.covers)
                 .frame(width: LCD.cover, height: LCD.cover)
-                // Round and with equal distance to the edge: concentric with the end of the capsule.
                 .clipShape(.circle)
-                // While loading: the cover recedes and an arc of light circles around it.
                 .opacity(isLoading ? 0.55 : 1)
                 .overlay {
                     if isLoading {
@@ -143,7 +132,6 @@ private struct NowPlaying: View {
                 Text(subtitle)
                     .font(.system(size: 10.5))
                     .opacity(0.8)
-                // Only the time row follows the running position, four times a second while playing.
                 TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
                     timeRow(at: playback.position(at: context.date))
                 }
@@ -151,7 +139,6 @@ private struct NowPlaying: View {
                 .monospacedDigit()
             }
             .lineLimit(1)
-            // Space to the glass edge above and below so the title does not stick to the edge.
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity)
 
@@ -160,7 +147,6 @@ private struct NowPlaying: View {
             }
         }
         .padding(.leading, LCD.inset)
-        // On the right, the rounding reaches further into the text: more spacing.
         .padding(.trailing, width >= 300 ? LCD.inset + 4 : LCD.height / 2)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(isLoading ? String(localized: "Loading") : String(localized: "Now Playing"))
@@ -227,7 +213,6 @@ private struct NowPlaying: View {
     }
 }
 
-/// Small toggle in the LCD.
 private struct LCDToggle: View {
     let systemImage: String
     let isOn: Bool
@@ -251,13 +236,11 @@ private struct LCDToggle: View {
 }
 
 private enum LCD {
-    /// As tall as the search field and the view switcher.
     static let height: CGFloat = 44
     static let inset: CGFloat = 4
     static var cover: CGFloat { height - 2 * inset }
 }
 
-/// Narrow bar in the LCD. Without a known fraction, a stripe moves back and forth.
 private struct LCDProgressBar: View {
     let fraction: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -294,7 +277,6 @@ private struct LCDProgressBar: View {
 }
 
 extension SyncProgress {
-    /// Short text for the LCD and the server summary.
     var label: String {
         switch phase {
         case .checking: String(localized: "Checking for changes…")
@@ -310,7 +292,6 @@ extension SyncProgress {
     }
 }
 
-/// An arc of light circling the round cover while the song loads.
 private struct LoadingRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -331,3 +312,4 @@ private struct LoadingRing: View {
     }
 }
 #endif
+

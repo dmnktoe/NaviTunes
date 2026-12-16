@@ -90,7 +90,6 @@ struct SmartPlaylistTests {
         #expect(matching([rule(.rating, .equals, number: 4)], in: tracks) == ["four"])
         #expect(matching([rule(.playCount, .lessThan, number: 1)], in: tracks) == ["one"])
         #expect(matching([rule(.year, .inRange, number: 1960, upperBound: 1970)], in: tracks) == ["four", "five"])
-        // Bounds the wrong way round still mean the same range.
         #expect(matching([rule(.year, .inRange, number: 1965, upperBound: 1959)], in: tracks) == ["one", "four"])
         #expect(matching([rule(.duration, .greaterThan, number: 299)], in: tracks) == ["one", "five"])
         #expect(matching([rule(.bitRate, .lessThan, number: 320)], in: tracks) == ["five"])
@@ -136,7 +135,6 @@ struct SmartPlaylistTests {
     @Test("An operator that does not fit the field matches nothing")
     func unfittingOperator() {
         var mismatched = rule(.title, .contains, text: "a")
-        // Only a damaged or hand-edited file can produce this; decoding does not check the pair.
         let data = try? JSONEncoder().encode(mismatched)
         let text = data.flatMap { String(data: $0, encoding: .utf8) }?.replacingOccurrences(of: "\"contains\"", with: "\"isTrue\"")
         if let text, let decoded = try? JSONDecoder().decode(SmartPlaylistRule.self, from: Data(text.utf8)) {
@@ -325,3 +323,4 @@ struct SmartPlaylistTests {
         #expect(BuiltInSmartListRules.topRated(in: tracks) == ["five", "a4", "b4"])
     }
 }
+

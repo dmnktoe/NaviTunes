@@ -1,9 +1,4 @@
-/// The queue: which songs play in which order.
-///
-/// Pure logic without audio. The list always has two orders: the source order (`list`, as the songs were
-/// added) and the playback order (`order`). Without shuffle both are the same.
 public struct PlayQueue: Sendable, Equatable {
-    /// A slot in the queue. The same song may appear more than once, hence its own identifier.
     public struct Entry: Sendable, Hashable, Identifiable {
         public let id: Int
         public let trackID: String
@@ -11,26 +6,19 @@ public struct PlayQueue: Sendable, Equatable {
 
     public enum RepeatMode: String, Sendable, CaseIterable, Codable {
         case off
-        /// After the last song the queue starts over.
         case all
-        /// The current song repeats until you skip.
         case one
     }
 
     private var list: [Entry] = []
-    /// Playback order.
     public private(set) var order: [Entry] = [] {
         didSet {
             nextRound = nil
             previousRound = nil
         }
     }
-    /// The already drawn order of the next round (only with "Repeat All" and shuffle).
     private var nextRound: [Entry]?
-    /// The order of the round that ended last, so that Previous at the start of a round goes back to the song
-    /// that really played before (with shuffle, each round has its own order). Forgotten when the queue changes.
     private var previousRound: [Entry]?
-    /// Index of the current song in `order`.
     public private(set) var currentIndex: Int?
     public var repeatMode: RepeatMode = .off
     public private(set) var isShuffled = false
@@ -45,7 +33,6 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex.map { order[$0] }
     }
 
-    /// What comes after the current song (without repeating from the start).
     public var upcoming: ArraySlice<Entry> {
         guard let currentIndex else { return order[...] }
         return order[(currentIndex + 1)...]
@@ -53,8 +40,6 @@ public struct PlayQueue: Sendable, Equatable {
 
     // MARK: - Filling
 
-    /// Replaces the queue.
-    /// - Parameter index: this song plays first; `nil` starts at the beginning (with shuffle, with any song).
     public mutating func replace(with trackIDs: [String], startAt index: Int? = nil) {
         var generator = SystemRandomNumberGenerator()
         replace(with: trackIDs, startAt: index, using: &generator)
@@ -79,7 +64,6 @@ public struct PlayQueue: Sendable, Equatable {
         }
     }
 
-    /// Inserts songs right after the current one. Returns the new slots.
     @discardableResult
     public mutating func insertNext(_ trackIDs: [String]) -> [Entry] {
         let entries = makeEntries(trackIDs)
@@ -95,7 +79,6 @@ public struct PlayQueue: Sendable, Equatable {
         return entries
     }
 
-    /// Appends songs at the end.
     @discardableResult
     public mutating func append(_ trackIDs: [String]) -> [Entry] {
         let entries = makeEntries(trackIDs)
@@ -104,7 +87,6 @@ public struct PlayQueue: Sendable, Equatable {
         return entries
     }
 
-    /// Removes slots. The current song stays, even if it is included.
     public mutating func remove(_ ids: Set<Int>) {
         let current = current
         let doomed = ids.subtracting(current.map { [$0.id] } ?? [])
@@ -114,7 +96,6 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex = current.flatMap { order.firstIndex(of: $0) }
     }
 
-    /// Removes everything that would come after the current song.
     public mutating func removeUpcoming() {
         remove(Set(upcoming.map(\.id)))
     }
@@ -125,20 +106,12 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex = nil
     }
 
-    /// The order the songs were added in (the same as `order` without shuffle).
     public var sourceOrder: [Entry] { list }
 
-    /// Puts back a saved queue (after a restart).
-    /// - Parameters:
-    ///   - trackIDs: the playback order.
-    ///   - sourceTrackIDs: the order the songs were added in, only when shuffled. If it doesn't hold
-    ///     the same songs as `trackIDs`, the playback order counts as the source order.
-    ///   - index: the current song in `trackIDs`; `nil` or out of range starts at the beginning.
     public mutating func restore(order trackIDs: [String], source sourceTrackIDs: [String]?, currentIndex index: Int?, shuffled: Bool) {
         let entries = makeEntries(trackIDs)
         var source = entries
         if shuffled, let sourceTrackIDs, sourceTrackIDs.count == entries.count {
-            // The same song may appear more than once: each source slot takes the next unused entry.
             var unused = Dictionary(grouping: entries) { $0.trackID }
             var matched: [Entry] = []
             for trackID in sourceTrackIDs {
@@ -167,8 +140,6 @@ public struct PlayQueue: Sendable, Equatable {
         setShuffled(shuffled, using: &generator)
     }
 
-    /// Toggles shuffle. The current song keeps playing: turning it on puts everything else after it in
-    /// random order, turning it off continues in the source order.
     public mutating func setShuffled(_ shuffled: Bool, using generator: inout some RandomNumberGenerator) {
         guard shuffled != isShuffled else { return }
         isShuffled = shuffled
@@ -196,7 +167,6 @@ public struct PlayQueue: Sendable, Equatable {
 
     // MARK: - Advancing
 
-    /// Starts at the beginning if nothing is playing yet.
     @discardableResult
     public mutating func start() -> Entry? {
         if currentIndex == nil, !order.isEmpty { currentIndex = 0 }
@@ -209,10 +179,6 @@ public struct PlayQueue: Sendable, Equatable {
         return advance(manually: manually, using: &generator)
     }
 
-    /// Advances to the next song.
-    /// - Parameter manually: `true` for the Next button, `false` at the end of a song. "Repeat One" only
-    ///   applies at the end of a song; whoever skips wants to move on.
-    /// - Returns: what is playing now; `nil` at the end of the queue.
     @discardableResult
     public mutating func advance(manually: Bool, using generator: inout some RandomNumberGenerator) -> Entry? {
         guard let index = currentIndex else { return nil }
@@ -237,9 +203,6 @@ public struct PlayQueue: Sendable, Equatable {
         return peekNext(using: &generator)
     }
 
-    /// What would come next by itself at the end of the current song, without advancing.
-    /// If a new shuffled round begins after it, that round's order is drawn here already, so that
-    /// `advance` later returns exactly this song.
     public mutating func peekNext(using generator: inout some RandomNumberGenerator) -> Entry? {
         guard let index = currentIndex else { return nil }
         if repeatMode == .one { return order[index] }
@@ -252,7 +215,6 @@ public struct PlayQueue: Sendable, Equatable {
         if let nextRound { return nextRound }
         var round = order
         if isShuffled, round.count > 1, let last = order.last {
-            // New round, new order; just not the same song again right away.
             round.shuffle(using: &generator)
             if round[0] == last {
                 round.swapAt(0, Int.random(in: 1..<round.count, using: &generator))
@@ -262,7 +224,6 @@ public struct PlayQueue: Sendable, Equatable {
         return round
     }
 
-    /// Goes back to the previous song. At the start it stays on the first one, unless the queue repeats.
     @discardableResult
     public mutating func goBack() -> Entry? {
         guard let index = currentIndex else { return nil }
@@ -270,7 +231,6 @@ public struct PlayQueue: Sendable, Equatable {
             currentIndex = index - 1
         } else if repeatMode == .all {
             if let previousRound, !previousRound.isEmpty {
-                // Back into the round before; going forward again returns to the round we came from.
                 let round = order
                 order = previousRound
                 nextRound = round
@@ -280,7 +240,6 @@ public struct PlayQueue: Sendable, Equatable {
         return current
     }
 
-    /// Jumps to a slot of the queue.
     @discardableResult
     public mutating func jump(to id: Int) -> Entry? {
         guard let index = order.firstIndex(where: { $0.id == id }) else { return nil }
@@ -288,9 +247,9 @@ public struct PlayQueue: Sendable, Equatable {
         return current
     }
 
-    /// `true` if Next would still find something to play.
     public var hasNext: Bool {
         guard let currentIndex else { return false }
         return currentIndex + 1 < order.count || repeatMode == .all
     }
 }
+

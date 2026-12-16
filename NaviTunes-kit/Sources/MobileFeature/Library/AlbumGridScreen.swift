@@ -5,12 +5,9 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// Albums as a grid: all of them, those of an artist or those of a genre.
 struct AlbumGridScreen: View {
-    /// Which albums the grid shows.
     nonisolated enum Scope: Hashable, Sendable {
         case all
-        /// Key of the album artist (`AlbumRow.artistKey`).
         case artist(String)
         case genre(String)
     }
@@ -105,7 +102,6 @@ struct AlbumGridScreen: View {
         }
     }
 
-    /// All tracks of the artist or genre, album by album.
     private func scopeTrackIDs() -> [String] {
         let filter: TrackFilter
         switch scope {
@@ -116,7 +112,6 @@ struct AlbumGridScreen: View {
         return filter.apply(to: session.content.tracks).sorted(using: TrackSort(.album)).map(\.id)
     }
 
-    /// `albums` arrives sorted by artist, year and name (the order of `LibraryContent`).
     @concurrent
     private nonisolated static func arrange(_ albums: [AlbumRow], scope: Scope, order: Order) async -> [AlbumRow] {
         let shown: [AlbumRow]
@@ -138,3 +133,4 @@ struct AlbumGridScreen: View {
     }
 }
 #endif
+

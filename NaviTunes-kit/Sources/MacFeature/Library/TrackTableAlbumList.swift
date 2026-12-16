@@ -2,16 +2,12 @@
 import AppKit
 import LibraryStore
 
-// The album list: the song list with each album's cover to the left of its songs (`TrackTable.Artwork`).
-
-/// The songs of one album in the album list, in table rows including empty rows.
 struct AlbumGroup {
     var firstRow: Int
     var rowCount: Int
     var coverID: String?
 }
 
-/// Row of the album list: a line above an album's first song, and the selection starts only behind the cover.
 final class AlbumRowView: NSTableRowView {
     static let identifier = NSUserInterfaceItemIdentifier("albumRow")
 
@@ -21,16 +17,13 @@ final class AlbumRowView: NSTableRowView {
     var isStriped = false {
         didSet { if isStriped != oldValue { needsDisplay = true } }
     }
-    /// Thin line below the row.
     var showsLine = false {
         didSet { if showsLine != oldValue { needsDisplay = true } }
     }
-    /// Right edge of the artwork column.
     var artworkEdge: CGFloat = 0 {
         didSet { if artworkEdge != oldValue { needsDisplay = true } }
     }
 
-    /// Stripes and selection start behind the cover and end before the edge, as in the song list.
     private var contentRect: NSRect {
         let leading = max(artworkEdge, 10)
         return NSRect(x: leading, y: 0, width: max(0, bounds.width - leading - 10), height: bounds.height)
@@ -67,7 +60,6 @@ final class AlbumRowView: NSTableRowView {
         let rect = contentRect
         (isEmphasized ? NSColor.selectedContentBackgroundColor : NSColor.unemphasizedSelectedContentBackgroundColor).setFill()
         NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
-        // Contiguous selection: no rounded corners inside, as in the song list.
         let half = rect.height / 2
         let upper = NSRect(x: rect.minX, y: isFlipped ? rect.minY : rect.midY, width: rect.width, height: half)
         let lower = NSRect(x: rect.minX, y: isFlipped ? rect.midY : rect.minY, width: rect.width, height: half)
@@ -76,12 +68,10 @@ final class AlbumRowView: NSTableRowView {
     }
 }
 
-/// The covers of the album list. They float above the first column, one beside the rows of each visible album.
 final class ArtworkOverlay {
     private weak var table: NSTableView?
     private let covers: CoverArtCache
     private var groups: [AlbumGroup] = []
-    /// Visible covers, by the index of their album.
     private var shown: [Int: ArtworkView] = [:]
     private var spare: [ArtworkView] = []
 
@@ -97,7 +87,6 @@ final class ArtworkOverlay {
         layout()
     }
 
-    /// Puts the covers of the visible albums in place and clears away the rest.
     func layout() {
         guard let table else { return }
         var needed = Set<Int>()
@@ -130,7 +119,6 @@ final class ArtworkOverlay {
         }
     }
 
-    /// The album this table row belongs to.
     private func groupIndex(containing row: Int) -> Int {
         var low = 0
         var high = groups.count - 1
@@ -168,7 +156,6 @@ private final class ArtworkView: NSView {
         layer?.masksToBounds = true
         layer?.contentsGravity = .resizeAspectFill
         layer?.borderWidth = 0.5
-        // Above the table rows.
         layer?.zPosition = 1
         setAccessibilityElement(false)
     }
@@ -185,7 +172,6 @@ private final class ArtworkView: NSView {
         layer?.borderColor = NSColor.separatorColor.cgColor
     }
 
-    /// Clicks go to the row underneath.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func show(_ id: String?, covers: CoverArtCache) {
@@ -212,3 +198,4 @@ private final class ArtworkView: NSView {
     }
 }
 #endif
+

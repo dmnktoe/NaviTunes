@@ -1,12 +1,6 @@
 import Foundation
 import SwiftData
 
-// The UI does not work with the database objects but with plain values: the whole library is
-// read once in the background into `TrackRow` and `AlbumRow` lists. Sorting, filtering and
-// searching then run in memory and are instant even with 50,000 tracks. (Loading all tracks
-// as database objects, by contrast, takes over a second and several hundred MB.)
-
-/// A row of the track list.
 public struct TrackRow: Sendable, Identifiable, Hashable {
     public let id: String
 
@@ -22,20 +16,15 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var albumArtistID: String?
 
     public var genre: String
-    /// All genres, enclosed in separators (see `LibraryTrack.genresJoined`).
     public var genresJoined: String
     public var year: Int
     public var trackNumber: Int
     public var discNumber: Int
-    /// Seconds
     public var duration: Int
-    /// Bytes
     public var size: Int
     public var suffix: String
-    /// kbit/s
     public var bitRate: Int
 
-    /// 0 to 5 stars
     public var rating: Int
     public var isStarred: Bool
     public var playCount: Int
@@ -45,16 +34,13 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var coverArt: String?
     public var isCompilation: Bool
     public var searchText: String
-    /// Location of the file below the server's music folder, as Navidrome reports it.
     public var path: String?
 
-    /// ReplayGain: gain in decibels and peak level (1 = full scale), if the file provides them.
     public var trackGain: Double?
     public var albumGain: Double?
     public var trackPeak: Double?
     public var albumPeak: Double?
 
-    /// Key of the album artist for the column browser: the ID, or the name as a fallback.
     public var albumArtistKey: String { ArtistKey.make(id: albumArtistID, sortName: albumArtistSort) }
 
     public init(_ track: LibraryTrack) {
@@ -95,7 +81,6 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
 }
 
 extension TrackRow {
-    /// Row built from individual values, for demo data and tests. Sort keys and search text are built as during a sync.
     public init(
         id: String, title: String, artist: String, album: String, albumID: String?,
         albumArtist: String, albumArtistID: String?, genre: String = "", year: Int = 0,
@@ -142,7 +127,6 @@ extension TrackRow {
 }
 
 extension AlbumRow {
-    /// Album built from individual values, for demo data and tests.
     public init(
         id: String, name: String, artist: String, artistID: String?, coverArt: String? = nil,
         songCount: Int = 0, duration: Int = 0, year: Int = 0, genres: [String] = []
@@ -165,7 +149,6 @@ extension AlbumRow {
     }
 }
 
-/// An album for the grid and the column browser.
 public struct AlbumRow: Sendable, Identifiable, Hashable {
     public let id: String
 
@@ -176,7 +159,6 @@ public struct AlbumRow: Sendable, Identifiable, Hashable {
     public var artistID: String?
     public var coverArt: String?
     public var songCount: Int
-    /// Seconds
     public var duration: Int
     public var year: Int
     public var genres: [String]
@@ -212,14 +194,6 @@ enum ArtistKey {
     }
 }
 
-/// Reads the library into plain values in the background.
-///
-/// Reading happens in batches to keep memory use small. Paging goes by ID (unique and indexed)
-/// instead of by offset: that way every batch costs the same, and if the sync writes in the
-/// meantime, no row appears twice. The sort order must be bytewise, like the comparison
-/// `id > last`; the usual locale-aware order ("t10" after "t9") would skip rows.
-///
-/// Large tables are split into several ID ranges that are read concurrently.
 struct LibraryReader: Sendable {
     let container: ModelContainer
     let batchSize: Int
@@ -271,7 +245,6 @@ struct LibraryReader: Sendable {
         }
     }
 
-    /// Upper bounds of the ID ranges; the last range is open-ended (`nil`).
     private func boundaries(
         count: (ModelContext) throws -> Int,
         idAt: (ModelContext, Int) throws -> String?
@@ -329,13 +302,12 @@ struct LibraryReader: Sendable {
 }
 
 extension Library {
-    /// All tracks as plain values, in no particular order. Runs in the background.
     public func trackRows() async throws -> [TrackRow] {
         try await reader.trackRows()
     }
 
-    /// All albums as plain values, in no particular order. Runs in the background.
     public func albumRows() async throws -> [AlbumRow] {
         try await reader.albumRows()
     }
 }
+

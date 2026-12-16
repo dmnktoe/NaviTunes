@@ -2,11 +2,8 @@ import Foundation
 
 // MARK: - Server
 
-/// Information that comes with every response.
 public struct ServerInfo: Sendable, Hashable, Decodable {
-    /// Supported Subsonic API version, for example `1.16.1`.
     public let apiVersion: String
-    /// `navidrome` for a Navidrome server.
     public let type: String?
     public let serverVersion: String?
     public let isOpenSubsonic: Bool
@@ -46,10 +43,8 @@ public struct MusicFolder: Sendable, Hashable, Identifiable, Decodable {
 
 public struct ScanStatus: Sendable, Hashable, Decodable {
     public let isScanning: Bool
-    /// Number of songs scanned so far.
     public let count: Int
     public let folderCount: Int?
-    /// Time of the last completed scan. If it changes, the library has changed.
     public let lastScan: Date?
 
     public init(from decoder: any Decoder) throws {
@@ -69,10 +64,8 @@ public struct Playlist: Sendable, Hashable, Identifiable, Decodable {
     public let comment: String?
     public let owner: String?
     public let isPublic: Bool
-    /// Navidrome: `true` for smart playlists and other users' playlists.
     public let isReadOnly: Bool
     public let songCount: Int
-    /// Total duration in seconds.
     public let duration: Int
     public let created: Date?
     public let changed: Date?
@@ -106,15 +99,11 @@ public struct PlaylistDetail: Sendable, Hashable, Decodable {
 
 // MARK: - Play queue
 
-/// Play queue stored on the server, to continue listening on another device.
 public struct PlayQueue: Sendable, Hashable, Decodable {
     public let songs: [Song]
-    /// ID of the current song.
     public let currentSongID: String?
-    /// Position in the current song in milliseconds.
     public let positionMilliseconds: Int
     public let changed: Date?
-    /// Name of the app that last saved the queue.
     public let changedBy: String?
 
     public init(from decoder: any Decoder) throws {
@@ -131,14 +120,12 @@ public struct PlayQueue: Sendable, Hashable, Decodable {
 
 public struct StructuredLyrics: Sendable, Hashable, Decodable {
     public struct Line: Sendable, Hashable, Decodable {
-        /// Start time in milliseconds, only for synced lyrics.
         public let start: Int?
         public let value: String
     }
 
     public let language: String
     public let isSynced: Bool
-    /// Offset in milliseconds to apply to all lines.
     public let offset: Int
     public let displayArtist: String?
     public let displayTitle: String?
@@ -171,3 +158,4 @@ public struct InternetRadioStation: Sendable, Hashable, Identifiable, Decodable 
         homePageURL = try c.string("homePageUrl").flatMap(URL.init(string:))
     }
 }
+

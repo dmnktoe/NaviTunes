@@ -4,8 +4,6 @@ import NaviTunesCore
 import SwiftData
 import SwiftUI
 
-/// The songs of a playlist, with reordering by dragging and removing where the playlist allows it.
-/// Remembers a sort order per playlist.
 struct PlaylistView: View {
     let playlistID: String
     let session: AppModel.Session
@@ -25,7 +23,6 @@ struct PlaylistView: View {
 
     private var model: PlaylistsModel { session.playlists }
 
-    /// The current contents: a change just made takes precedence over the state of the mirror.
     private var trackIDs: [String] {
         model.pendingTracks[playlistID] ?? playlists.first?.trackIDs ?? []
     }
@@ -49,8 +46,6 @@ struct PlaylistView: View {
 
     // MARK: - Editing
 
-    /// The work is done on the server's whole playlist, so that songs this library does not know right
-    /// now stay in it.
     private func move(_ positions: [Int], before destination: Int) {
         model.setTracks(
             PlaylistOrder.moving(positions, before: destination, in: trackIDs), for: playlistID, undoManager: undoManager
@@ -77,3 +72,4 @@ struct PlaylistView: View {
     }
 }
 #endif
+

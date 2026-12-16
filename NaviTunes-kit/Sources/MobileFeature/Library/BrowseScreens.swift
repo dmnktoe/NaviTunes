@@ -3,7 +3,6 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// All album artists, alphabetically.
 struct ArtistListScreen: View {
     let session: AppModel.Session
 
@@ -35,7 +34,6 @@ struct ArtistListScreen: View {
     }
 }
 
-/// All genres, alphabetically. A genre leads to its albums.
 struct GenreListScreen: View {
     let session: AppModel.Session
 
@@ -56,3 +54,4 @@ struct GenreListScreen: View {
     }
 }
 #endif
+

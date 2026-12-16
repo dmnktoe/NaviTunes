@@ -4,7 +4,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// A smart playlist defined on this device, in the sidebar below the built-in smart lists.
 struct SmartPlaylistSidebarRow: View {
     let playlist: SmartPlaylistDefinition
     let session: AppModel.Session
@@ -36,7 +35,6 @@ struct SmartPlaylistSidebarRow: View {
 }
 
 extension View {
-    /// The editor sheet, the delete confirmation and the error of the smart playlists. Attached to the sidebar.
     func smartPlaylistEditing(session: AppModel.Session) -> some View {
         modifier(SmartPlaylistEditing(session: session))
     }
@@ -76,7 +74,6 @@ private struct SmartPlaylistEditing: ViewModifier {
                 Text(model.error ?? "")
             }
             .onChange(of: model.definitions.map { $0.id }, initial: true) { _, ids in
-                // The selected list was deleted, or the remembered selection is gone.
                 if case .smartPlaylist(let id) = session.playlists.selection, !ids.contains(id) {
                     session.playlists.selection = .music
                 }
@@ -91,7 +88,6 @@ private struct SmartPlaylistEditing: ViewModifier {
     }
 }
 
-/// The sheet for creating and editing a smart playlist: name, rules, limit and order.
 struct SmartPlaylistEditor: View {
     let isNew: Bool
     let save: (SmartPlaylistDefinition) -> Void
@@ -220,7 +216,6 @@ struct SmartPlaylistEditor: View {
     }
 }
 
-/// One rule: field, operator, a value control that fits the field, and buttons to add and remove rules.
 private struct SmartPlaylistRuleRow: View {
     @Binding var rule: SmartPlaylistRule
     let add: () -> Void
@@ -266,7 +261,6 @@ private struct SmartPlaylistRuleRow: View {
     }
 }
 
-/// The value of a rule: text, one or two numbers, a number of days, a date, or nothing for true/false.
 private struct SmartPlaylistValueField: View {
     @Binding var rule: SmartPlaylistRule
 
@@ -316,7 +310,6 @@ private struct SmartPlaylistValueField: View {
         }
     }
 
-    /// The number the unit refers to: the upper bound of a range.
     private var shownNumber: Int {
         rule.comparison == .inRange ? rule.value.upperBound : rule.value.number
     }
@@ -329,3 +322,4 @@ private struct SmartPlaylistValueField: View {
     }
 }
 #endif
+

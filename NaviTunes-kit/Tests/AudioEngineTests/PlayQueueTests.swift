@@ -1,7 +1,6 @@
 import Testing
 @testable import AudioEngine
 
-/// Randomness with a fixed outcome, so that the tests check the same thing every time.
 struct FixedRandom: RandomNumberGenerator {
     var state: UInt64
 
@@ -33,7 +32,6 @@ struct PlayQueueTests {
         #expect(queue.hasNext == false)
         #expect(queue.advance(manually: false) == nil)
         #expect(queue.current == nil)
-        // The songs stay; only none is playing anymore.
         #expect(queue.count == 5)
     }
 
@@ -95,7 +93,6 @@ struct PlayQueueTests {
         #expect(tracks(queue).sorted() == ids)
         #expect(tracks(queue) != ["d", "a", "b", "c", "e"], "with this seed the order must be shuffled")
 
-        // Turning it off: continue in the source order, from the current song.
         queue.advance(manually: true, using: &random)
         let playing = queue.current
         queue.setShuffled(false, using: &random)
@@ -146,7 +143,6 @@ struct PlayQueueTests {
         #expect(queue.goBack() == last)
         #expect(queue.order == finishedRound)
         #expect(queue.currentIndex == ids.count - 1)
-        // Forward again: the same new round, not a fresh draw.
         #expect(queue.advance(manually: false, using: &random) == first)
         #expect(queue.order == newRound)
     }
@@ -267,11 +263,9 @@ struct PlayQueueTests {
             let before = queue.order
 
             let peeked = queue.peekNext(using: &generator)
-            // Only looked: the same song is still playing in the same order.
             #expect(queue.current == last)
             #expect(queue.order == before)
             #expect(peeked != nil && peeked != last)
-            // Looking several times changes nothing further.
             #expect(queue.peekNext(using: &generator) == peeked)
             #expect(queue.advance(manually: false, using: &generator) == peeked)
             #expect(Set(queue.order) == Set(before))
@@ -291,10 +285,10 @@ struct PlayQueueTests {
         queue.insertNext(["x"])
         #expect(queue.peekNext(using: &generator)?.trackID == "x")
         #expect(queue.advance(manually: false, using: &generator)?.trackID == "x")
-        // Then the new round begins, with all six songs.
         let next = queue.peekNext(using: &generator)
         #expect(queue.advance(manually: false, using: &generator) == next)
         #expect(queue.count == 6)
         #expect(Set(queue.order.map(\.trackID)) == ["a", "b", "c", "d", "e", "x"])
     }
 }
+

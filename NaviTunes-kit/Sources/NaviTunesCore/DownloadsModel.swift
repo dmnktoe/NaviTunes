@@ -8,37 +8,23 @@ import Observation
 import OSLog
 import SwiftData
 
-/// Songs kept on the device, as the views see them: which are downloaded, which are on their way,
-/// how much space they take, and which albums and playlists are kept offline.
-///
-/// An album or playlist kept offline downloads its songs right away, and after every sync the songs
-/// added to it since. Those automatic downloads wait for Wi-Fi on iPhone and iPad unless the setting
-/// allows cellular; whatever a person starts by hand always starts at once.
 @Observable
 public final class DownloadsModel {
-    /// A download that hasn't finished.
     public enum Transfer: Equatable {
         case queued
-        /// Fraction from 0 to 1; `nil` while the size is unknown.
         case downloading(Double?)
     }
 
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Downloads")
 
-    /// Songs whose file is on the device.
     public private(set) var downloadedIDs: Set<String> = []
-    /// Songs queued or loading.
     public private(set) var transfers: [String: Transfer] = [:]
-    /// Songs whose last download failed, with the reason.
     public private(set) var failures: [String: String] = [:]
-    /// Space the downloaded files take, in bytes.
     public private(set) var totalBytes = 0
     public private(set) var keptAlbumIDs: Set<String> = []
     public private(set) var keptPlaylistIDs: Set<String> = []
-    /// Automatic downloads are waiting for Wi-Fi.
     public private(set) var isWaitingForWiFi = false
 
-    /// The files themselves. Playback asks it for the local file of a song.
     public let store: DownloadStore
     private let library: Library
     private let content: LibraryContent
@@ -46,7 +32,6 @@ public final class DownloadsModel {
     private let commands: AsyncStream<@Sendable (DownloadStore) async -> Void>.Continuation
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var waitingTask: Task<Void, Never>?
-    /// Automatic downloads held back until the network allows them.
     @ObservationIgnored private var waiting: [DownloadStore.Request] = []
 
     public init(library: Library, client: SubsonicClient, content: LibraryContent, defaults: UserDefaults = AppProfile.defaults) {
@@ -54,11 +39,9 @@ public final class DownloadsModel {
         self.library = library
         self.content = content
         self.defaults = defaults
-        // Commands reach the store one after another, in the order they were given.
         let (stream, continuation) = AsyncStream<@Sendable (DownloadStore) async -> Void>.makeStream()
         commands = continuation
 
-        // Subscribe before reading the index, so no change falls in between.
         let updates = store.updates()
         downloadedIDs = store.downloadedIDs
         totalBytes = store.totalBytes
@@ -73,8 +56,6 @@ public final class DownloadsModel {
         })
     }
 
-    /// Stops all downloads. Afterwards nothing is written to the download directory any more, so it
-    /// can be deleted.
     public func shutdown() async {
         waitingTask?.cancel()
         waitingTask = nil
@@ -85,7 +66,6 @@ public final class DownloadsModel {
         await store.cancelAll()
     }
 
-    /// Forgets which albums and playlists a server keeps offline (when its local data is deleted).
     public static func removeSettings(for location: LibraryLocation, defaults: UserDefaults = AppProfile.defaults) {
         defaults.removeObject(forKey: keptKey(location.serverID))
     }
@@ -96,27 +76,22 @@ public final class DownloadsModel {
         downloadedIDs.contains(trackID)
     }
 
-    /// The local file of a downloaded song, otherwise `nil`.
     public func localFile(for trackID: String) -> URL? {
         store.localURL(for: trackID)
     }
 
-    /// Downloads songs right away, whatever the network.
     public func download(trackIDs: [String]) {
         let requests = requests(for: trackIDs)
         guard !requests.isEmpty else { return }
         send { await $0.enqueue(requests) }
     }
 
-    /// Stops downloads that haven't finished.
     public func cancel(trackIDs: [String]) {
         let ids = trackIDs
         waiting.removeAll { ids.contains($0.trackID) }
         send { await $0.cancel(ids) }
     }
 
-    /// Deletes the songs' files. An album or playlist kept offline that contains one of them is no
-    /// longer kept; otherwise the next sync would download the song again.
     public func remove(trackIDs: [String]) {
         let ids = Set(trackIDs)
         guard !ids.isEmpty else { return }
@@ -133,7 +108,6 @@ public final class DownloadsModel {
         send { await $0.remove(ids) }
     }
 
-    /// Deletes all downloaded files; no album or playlist is kept offline any more.
     public func removeAll() {
         keptAlbumIDs = []
         keptPlaylistIDs = []
@@ -145,7 +119,6 @@ public final class DownloadsModel {
         send { await $0.removeAll() }
     }
 
-    /// Share of the songs on the device, from 0 to 1; running downloads count with their progress.
     public func progress(of trackIDs: [String]) -> Double {
         guard !trackIDs.isEmpty else { return 0 }
         var done = 0.0
@@ -159,7 +132,6 @@ public final class DownloadsModel {
         return done / Double(trackIDs.count)
     }
 
-    /// At least one of the songs is queued or loading.
     public func isTransferring(_ trackIDs: [String]) -> Bool {
         trackIDs.contains { transfers[$0] != nil }
     }
@@ -174,8 +146,6 @@ public final class DownloadsModel {
         keptPlaylistIDs.contains(playlistID)
     }
 
-    /// Keeps an album offline (downloads its songs right away) or no longer (deletes them, unless
-    /// another album or playlist kept offline still contains them).
     public func setKept(_ kept: Bool, album albumID: String) {
         if kept { keptAlbumIDs.insert(albumID) } else { keptAlbumIDs.remove(albumID) }
         saveKept()
@@ -183,7 +153,6 @@ public final class DownloadsModel {
         if kept { download(trackIDs: ids) } else { release(ids) }
     }
 
-    /// Like `setKept(_:album:)` for a playlist.
     public func setKept(_ kept: Bool, playlist playlistID: String) {
         if kept { keptPlaylistIDs.insert(playlistID) } else { keptPlaylistIDs.remove(playlistID) }
         saveKept()
@@ -191,10 +160,7 @@ public final class DownloadsModel {
         if kept { download(trackIDs: ids) } else { release(ids) }
     }
 
-    /// After a sync: deletes songs that left the library, forgets albums and playlists that are gone and
-    /// downloads what was added to the ones kept offline.
     public func libraryDidSync() {
-        // An empty or made-up library must never delete real downloads.
         guard content.isLoaded, !content.tracks.isEmpty, AppProfile.demoTrackCount == nil else { return }
         let all = Set(content.tracks.map(\.id))
         send { await $0.prune(keeping: all) }
@@ -216,7 +182,6 @@ public final class DownloadsModel {
         startWaiting()
     }
 
-    /// The cellular setting changed: held-back downloads may start now, or have to wait.
     public func networkSettingChanged() {
         startWaiting()
     }
@@ -231,7 +196,6 @@ public final class DownloadsModel {
         content.rows(for: trackIDs).map { DownloadStore.Request($0) }
     }
 
-    /// Deletes songs no album or playlist kept offline needs any more.
     private func release(_ trackIDs: [String]) {
         let needed = wantedTrackIDs(playlists: playlistTrackIDs())
         let ids = Set(trackIDs).subtracting(needed)
@@ -240,7 +204,6 @@ public final class DownloadsModel {
         send { await $0.remove(ids) }
     }
 
-    /// All songs of the albums and playlists kept offline.
     private func wantedTrackIDs(playlists: [String: [String]]) -> Set<String> {
         var ids = Set<String>()
         if !keptAlbumIDs.isEmpty {
@@ -254,7 +217,6 @@ public final class DownloadsModel {
         return ids
     }
 
-    /// The songs of every playlist, as the last sync left them in the mirror.
     private func playlistTrackIDs() -> [String: [String]] {
         let context = ModelContext(library.container)
         let playlists = (try? context.fetch(FetchDescriptor<LibraryPlaylist>())) ?? []
@@ -284,7 +246,6 @@ public final class DownloadsModel {
         }
     }
 
-    /// Cellular, Personal Hotspot or Low Data Mode: there the app doesn't download in bulk without being asked.
     private nonisolated static func isOnMeteredNetwork() async -> Bool {
         #if os(iOS)
         for await path in NWPathMonitor() {
@@ -294,7 +255,6 @@ public final class DownloadsModel {
         return false
     }
 
-    /// Returns once the device is on a network without data limits (or the task is cancelled and the network changes).
     private nonisolated static func waitForUnmeteredNetwork() async {
         #if os(iOS)
         for await path in NWPathMonitor() {
@@ -311,7 +271,6 @@ public final class DownloadsModel {
             transfers[id] = .queued
             clearFailure(id)
         case .downloading(let fraction):
-            // A late progress report after cancelling must not bring the download back.
             guard transfers[id] != nil else { return }
             transfers[id] = .downloading(fraction)
         case .downloaded:
@@ -332,7 +291,6 @@ public final class DownloadsModel {
         }
     }
 
-    // Writing `nil` over `nil` would still notify every view that reads the dictionary.
     private func clearTransfer(_ id: String) {
         if transfers[id] != nil { transfers[id] = nil }
     }
@@ -362,3 +320,4 @@ public final class DownloadsModel {
         }
     }
 }
+

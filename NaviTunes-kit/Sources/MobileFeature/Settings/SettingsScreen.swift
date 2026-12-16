@@ -5,7 +5,6 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Settings: server and sync, playback, storage.
 struct SettingsScreen: View {
     let session: AppModel.Session
 
@@ -263,3 +262,4 @@ struct SettingsScreen: View {
     }
 }
 #endif
+

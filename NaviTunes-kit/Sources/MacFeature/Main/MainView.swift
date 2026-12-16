@@ -4,7 +4,6 @@ import NaviTunesCore
 import SwiftData
 import SwiftUI
 
-/// What the window shows, depending on the state of the app.
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
@@ -22,7 +21,6 @@ struct RootView: View {
                 if let session = app.session {
                     MainView(session: session)
                         .modelContainer(session.library.container)
-                        // Different server, different library: rebuild the view including its queries.
                         .id(session.library.location.serverID)
                 }
             }
@@ -32,13 +30,11 @@ struct RootView: View {
             let isFirstStart = AppDelegate.model == nil
             AppDelegate.model = app
             await app.start()
-            // If the MiniPlayer was open at quit, it comes back with the main window.
             if isFirstStart, AppProfile.defaults.bool(forKey: SettingsKey.miniPlayerOpen) {
                 openWindow(id: "mini")
             }
         }
         .background(WindowVisibility { isOpen, _ in WindowState.shared.mainIsOpen = isOpen })
-        // Undo steps edit the server they were made on; after switching they would reach the wrong one.
         .onChange(of: app.session?.account) { undoManager?.removeAllActions() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if syncOnActivate { app.refreshIfStale() }
@@ -47,11 +43,9 @@ struct RootView: View {
 }
 
 extension FocusedValues {
-    /// Puts the cursor into the search field of the window.
     @Entry var focusSearch: (() -> Void)?
 }
 
-/// “Find” (⌘F) in the Edit menu.
 struct SearchCommands: Commands {
     @FocusedValue(\.focusSearch) private var focusSearch
 
@@ -65,16 +59,13 @@ struct SearchCommands: Commands {
     }
 }
 
-/// The main window: sidebar on the left, content on the right, above them the toolbar with the controls and the LCD.
 struct MainView: View {
     let session: AppModel.Session
 
     @State private var search = ""
-    /// Colors of the current cover for the now-playing display.
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
     @State private var detailWidth: CGFloat = 900
-    /// Album and artist pages opened on top of the sidebar selection.
     @State private var pages = LibraryPageStack()
     @FocusState private var searchFocused: Bool
 
@@ -89,9 +80,7 @@ struct MainView: View {
                 .toolbar(removing: .title)
         }
         .searchable(text: $search, placement: .toolbar, prompt: "Search")
-        // The search field gets a fixed width; the LCD fills the rest of the bar.
         .background(ToolbarSearchWidth(width: PlayerToolbar.Layout.searchWidth, token: session.playlists.selection))
-        // Opening and closing a page changes the toolbar items too.
         .background(ToolbarSearchWidth(width: PlayerToolbar.Layout.searchWidth, token: pages.current))
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
@@ -106,11 +95,7 @@ struct MainView: View {
         .animation(.easeInOut(duration: 0.35), value: session.playback.track?.coverArt)
     }
 
-    /// The toolbar does not shrink its items itself but moves them into the overflow menu. So the window
-    /// decides how wide the LCD may be and leaves out the volume slider when space is short.
     private var toolbarLayout: PlayerToolbar.Layout {
-        // Always reserve the space for the view switcher of the songs view, so the LCD keeps
-        // its width when switching between views.
         PlayerToolbar.Layout(available: detailWidth - MusicViewMode.pickerWidth)
     }
 
@@ -148,26 +133,17 @@ struct MainView: View {
     }
 }
 
-/// Controls, volume and LCD: the head of the iTunes window in Liquid Glass.
-///
-/// The items draw their own glass (instead of the shared glass surface of the toolbar), so that the
-/// control buttons are separate and round as in iTunes, and the play button is larger.
 struct PlayerToolbar: ToolbarContent {
     struct Layout: Equatable {
         var lcdWidth: CGFloat
         var showsVolume: Bool
 
-        /// - Parameter available: Width of the toolbar above the content, minus other items of the view.
-        /// Fixed width of the search field on the right.
         static let searchWidth: CGFloat = 200
-        /// Control buttons including the left margin (142) and volume slider (134).
         static let controlsWidth: CGFloat = 142
         static let volumeWidth: CGFloat = 134
-        /// Search field and the spacing between the items to the right of the LCD.
         static let trailingWidth: CGFloat = searchWidth + 50
 
         init(available: CGFloat) {
-            // The LCD fills everything between the controls and the view switcher, as in iTunes.
             let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
             showsVolume = withVolume >= LCDDisplay.minimumWidth + 120
             lcdWidth = max(LCDDisplay.minimumWidth, showsVolume ? withVolume : withVolume + Self.volumeWidth)
@@ -179,14 +155,11 @@ struct PlayerToolbar: ToolbarContent {
     let tint: CoverTint
 
     var body: some ToolbarContent {
-        // Each control as its own toolbar item: otherwise they all take the label of the first
-        // one for VoiceOver.
         let playback = session.playback
         ToolbarItem(placement: .navigation) {
             RoundGlassButton(String(localized: "Previous"), systemImage: "backward.fill", diameter: 30) { playback.previous() }
                 .disabled(playback.track == nil)
                 .help("Go to the beginning of the song; at the beginning, go to the previous song")
-                // Aligned with the left edge of the covers below (the grid has a 24 pt margin).
                 .padding(.leading, 24)
         }
         .sharedBackgroundVisibility(.hidden)
@@ -223,7 +196,6 @@ struct PlayerToolbar: ToolbarContent {
     }
 }
 
-/// Round glass button that responds to pointer and click; the play button is larger, as in iTunes.
 private struct RoundGlassButton: View {
     let title: String
     let systemImage: String
@@ -256,13 +228,11 @@ private struct RoundGlassButton: View {
         .buttonStyle(.plain)
         .foregroundStyle(isEnabled ? .primary : .tertiary)
         .glassEffect(.regular.interactive(isEnabled), in: .circle)
-        // When the window is in the background, the first click already counts, not only the second.
         .allowsWindowActivationEvents(true)
         .accessibilityLabel(Text(title))
     }
 }
 
-/// Volume in a glass capsule, with the iTunes speakers on the left and right.
 private struct VolumeSlider: View {
     let playback: Playback
 
@@ -289,11 +259,8 @@ private struct VolumeSlider: View {
     }
 }
 
-/// Gives the toolbar search field a fixed width. SwiftUI offers nothing for this; the field is an
-/// `NSSearchToolbarItem`, whose preferred width can be set.
 private struct ToolbarSearchWidth<Token: Equatable>: NSViewRepresentable {
     let width: CGFloat
-    /// When the view changes, SwiftUI rebuilds the toolbar: apply again then.
     let token: Token
 
     func makeNSView(context: Context) -> Probe { Probe(width: width) }
@@ -318,7 +285,6 @@ private struct ToolbarSearchWidth<Token: Equatable>: NSViewRepresentable {
             applySoon()
         }
 
-        /// The toolbar items only exist after the view has been built.
         func applySoon() {
             apply()
             DispatchQueue.main.async { [weak self] in self?.apply() }
@@ -333,3 +299,4 @@ private struct ToolbarSearchWidth<Token: Equatable>: NSViewRepresentable {
     }
 }
 #endif
+

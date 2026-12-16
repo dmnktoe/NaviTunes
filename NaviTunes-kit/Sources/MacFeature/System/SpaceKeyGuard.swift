@@ -3,12 +3,6 @@ import AppKit
 import NaviTunesCore
 import OSLog
 
-/// Makes keys in text fields do what people expect there.
-///
-/// In the Controls menu, the Space bar is the shortcut for Play/Pause, ⌘← and ⌘→ change the song,
-/// ⌘↑ and ⌘↓ change the volume. So that the menu never takes these keys away from a text field (search,
-/// server address), they go straight to the field being edited: the Space bar types a space,
-/// ⌘ with an arrow moves the cursor.
 enum SpaceKeyGuard {
     private static var monitor: Any?
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "Playback")
@@ -39,3 +33,4 @@ enum SpaceKeyGuard {
     }
 }
 #endif
+

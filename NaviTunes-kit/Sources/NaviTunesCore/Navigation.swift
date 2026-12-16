@@ -1,9 +1,5 @@
 import Foundation
 
-// Navigation selections and destinations as plain values: both apps (macOS and iOS) remember them
-// and pass them between model and views.
-
-/// What can be selected in the sidebar.
 public enum SidebarItem: Hashable {
     case music
     case artists
@@ -13,12 +9,10 @@ public enum SidebarItem: Hashable {
     case radio
     case smart(SmartList)
     case playlist(String)
-    /// A smart playlist defined on this device (`SmartPlaylistDefinition.id`).
     case smartPlaylist(String)
 }
 
 extension SidebarItem {
-    /// The selection as text, so the app can remember it until the next launch.
     public var storageKey: String {
         switch self {
         case .music: "music"
@@ -55,7 +49,6 @@ extension SidebarItem {
     }
 }
 
-/// What is selected in the column browser. `nil` means “All”.
 public struct BrowserSelection: Hashable {
     public var genre: String?
     public var artistKey: String?
@@ -70,9 +63,8 @@ public struct BrowserSelection: Hashable {
     public var isEmpty: Bool { genre == nil && artistKey == nil && albumID == nil }
 }
 
-/// A page about one album or one artist, opened on top of the sidebar selection.
 public nonisolated enum LibraryPage: Hashable, Sendable {
     case album(String)
-    /// Key of the album artist (`AlbumRow.artistKey`, `TrackRow.albumArtistKey`).
     case artist(String)
 }
+

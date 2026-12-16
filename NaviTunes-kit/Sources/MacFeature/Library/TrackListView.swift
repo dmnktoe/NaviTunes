@@ -5,15 +5,12 @@ import NaviTunesCore
 import OSLog
 import SwiftUI
 
-/// The song list: computes filter and sort order in the background and shows the result in the table.
 struct TrackListView: View {
     let content: LibraryContent
     let playback: Playback
     let playlists: PlaylistsModel
     let filter: TrackFilter
-    /// “Show Album” and “Show Artist” from the context menu.
     let onReveal: (BrowserSelection) -> Void
-    /// Set for the album list: an album's cover stands to the left of its songs.
     var covers: CoverArtCache?
 
     @Environment(AppModel.self) private var app
@@ -25,11 +22,9 @@ struct TrackListView: View {
     @State private var selection = Set<TrackRow.ID>()
     @State private var selectionTotals: (count: Int, duration: Int, size: Int)?
 
-    // The sort order lives in the settings so that the View menu sees and changes the same one.
     @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
     @AppStorage(SettingsKey.trackSortAscending) private var sortAscending = true
 
-    /// Everything the shown rows depend on.
     private struct Query: Hashable {
         var revision: Int
         var filter: TrackFilter
@@ -40,11 +35,8 @@ struct TrackListView: View {
         var rows: [TrackRow] = []
         var duration = 0
         var size = 0
-        /// `false` until the first computation.
         var isReady = false
-        /// Increments with every change to `rows`.
         var generation = 0
-        /// Increments when the filter or sort order changed.
         var layout = 0
         var filter = TrackFilter()
         var sort = TrackSort(.albumArtist)
@@ -79,7 +71,6 @@ struct TrackListView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status, tools: covers == nil ? .tracks : .albumList)
         }
-        // Sorting and filtering run in the background; an outdated result is discarded.
         .task(id: Query(revision: content.revision, filter: filter, sort: sort)) {
             guard content.isLoaded else { return }
             let clock = ContinuousClock()
@@ -119,7 +110,6 @@ struct TrackListView: View {
         )
     }
 
-    /// “Play” from the menu: one selected song starts the list from there, several play only themselves.
     private func playSelection() {
         let ids = orderedSelection(selection)
         if ids.count == 1, let row = arranged.rows.firstIndex(where: { $0.id == ids[0] }) {
@@ -129,7 +119,6 @@ struct TrackListView: View {
         }
     }
 
-    /// While nothing is playing, Play starts this list, at the selected song or from the top.
     private func registerStartList() {
         guard arranged.isReady else { return }
         let rows = arranged.rows
@@ -153,12 +142,10 @@ struct TrackListView: View {
 
     // MARK: - Rating
 
-    /// The selection in list order (a set has none).
     private func orderedSelection(_ ids: Set<TrackRow.ID>) -> [String] {
         ids.count <= 1 ? Array(ids) : arranged.rows.lazy.map(\.id).filter(ids.contains)
     }
 
-    /// A click on the stars in a selected row applies to the whole selection, otherwise only to this row.
     private func targets(clicked id: String) -> [String] {
         selection.contains(id) && selection.count > 1 ? orderedSelection(selection) : [id]
     }
@@ -175,7 +162,6 @@ struct TrackListView: View {
         content.setStarred(starred, for: ids, undoManager: undoManager)
     }
 
-    /// Shows the change at once; the recomputed list follows a moment later.
     private func patch(_ ids: [String], _ change: (inout TrackRow) -> Void) {
         let ids = Set(ids)
         for index in arranged.rows.indices where ids.contains(arranged.rows[index].id) {
@@ -212,3 +198,4 @@ struct TrackListView: View {
     }
 }
 #endif
+

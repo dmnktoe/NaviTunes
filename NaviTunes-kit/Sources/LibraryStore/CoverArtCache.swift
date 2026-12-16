@@ -4,18 +4,12 @@ import Foundation
 import ImageIO
 import NavidromeKit
 
-/// Sizes in which covers are requested. A few fixed steps keep the cache small.
 public enum CoverSize: Sendable, Hashable, CaseIterable {
-    /// For list rows.
     case thumbnail
-    /// For the album grid.
     case grid
-    /// For "Now Playing" and detail views.
     case large
-    /// Unchanged, as stored on the server.
     case original
 
-    /// Edge length in pixels (already accounting for Retina), `nil` for the original.
     public var pixels: Int? {
         switch self {
         case .thumbnail: 96
@@ -30,26 +24,19 @@ public enum CoverSize: Sendable, Hashable, CaseIterable {
     }
 }
 
-/// Loads covers from the server and keeps them on disk and (decoded) in memory.
-///
-/// Navidrome appends a checksum to cover IDs; when a cover changes, its ID changes.
-/// That is why entries never expire on their own; `prune` removes ones not used for a long time.
 public actor CoverArtCache {
     private let client: SubsonicClient
     private let directory: URL
     private var inFlight: [String: Task<Data, any Error>] = [:]
 
-    // NSCache is thread-safe according to its documentation.
     private nonisolated(unsafe) let decoded = NSCache<NSString, CGImage>()
 
-    /// Upper limit for decoded images in memory. Memory is scarcer on iPhone and iPad.
     #if os(iOS)
     public static let defaultMemoryLimit = 64 * 1024 * 1024
     #else
     public static let defaultMemoryLimit = 256 * 1024 * 1024
     #endif
 
-    /// - Parameter memoryLimit: Upper limit for decoded images in memory, in bytes.
     public init(client: SubsonicClient, directory: URL, memoryLimit: Int = CoverArtCache.defaultMemoryLimit) {
         self.client = client
         self.directory = directory
@@ -62,14 +49,11 @@ public actor CoverArtCache {
 
     // MARK: - Loading
 
-    /// Image data of a cover: from disk, otherwise from the server. Concurrent requests for
-    /// the same cover trigger only one fetch.
     public func data(id: String, size: CoverSize) async throws -> Data {
         let key = Self.key(id: id, size: size)
         let file = directory.appending(path: key)
 
         if let data = try? Data(contentsOf: file), !data.isEmpty {
-            // Remember the access time, so `prune` first removes what nobody has looked at for a long time.
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
             return data
         }
@@ -89,7 +73,6 @@ public actor CoverArtCache {
         return data
     }
 
-    /// Decoded image, ready to draw. Decoding does not run on the main thread.
     public nonisolated func image(id: String, size: CoverSize) async throws -> CGImage {
         let key = Self.key(id: id, size: size) as NSString
         if let image = decoded.object(forKey: key) {
@@ -103,25 +86,12 @@ public actor CoverArtCache {
         return image
     }
 
-    /// Already decoded image, without waiting. For a cell's first draw.
     public nonisolated func cachedImage(id: String, size: CoverSize) -> CGImage? {
         decoded.object(forKey: Self.key(id: id, size: size) as NSString)
     }
 
     // MARK: - Prefetching
 
-    /// Downloads missing covers to disk without decoding them, so grids and lists do not have to
-    /// load while scrolling and the images are available without a connection.
-    ///
-    /// Stops when the task is cancelled, when five fetches in a row fail (the server is then
-    /// probably unreachable), or when the cache reaches `byteLimit`.
-    ///
-    /// - Parameters:
-    ///   - ids: Cover IDs; duplicates count once.
-    ///   - byteLimit: Upper limit for the whole cache on disk in bytes, `nil` for unlimited.
-    ///   - concurrency: At most this many fetches run at the same time.
-    ///   - progress: After every fetch: how many of the covers are done (present, downloaded or
-    ///     failed) and how many there are in total. Called from any thread.
     public nonisolated func prefetch(
         ids: [String],
         size: CoverSize,
@@ -180,7 +150,6 @@ public actor CoverArtCache {
         return summary
     }
 
-    /// The covers from `ids` that are not on disk yet.
     private func missing(_ ids: [String], size: CoverSize) -> [String] {
         ids.filter { id in
             !FileManager.default.fileExists(atPath: directory.appending(path: Self.key(id: id, size: size)).path)
@@ -195,13 +164,10 @@ public actor CoverArtCache {
 
     // MARK: - Cleanup
 
-    /// Disk space used, in bytes.
     public func diskUsage() -> Int {
         files().reduce(0) { $0 + $1.size }
     }
 
-    /// Deletes the least recently used covers until at most `limit` bytes are used.
-    /// - Returns: Number of deleted files.
     @discardableResult
     public func prune(toBytes limit: Int) -> Int {
         var entries = files().sorted { $0.lastUsed < $1.lastUsed }
@@ -217,7 +183,6 @@ public actor CoverArtCache {
         return removed
     }
 
-    /// Clears disk and memory.
     public func removeAll() {
         try? FileManager.default.removeItem(at: directory)
         decoded.removeAllObjects()
@@ -240,27 +205,20 @@ public actor CoverArtCache {
         }
     }
 
-    /// File name: cover IDs contain characters such as `:`, so a checksum is used instead of the ID itself.
     static func key(id: String, size: CoverSize) -> String {
         let digest = SHA256.hash(data: Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         return "\(digest)-\(size.name)"
     }
 }
 
-/// What `CoverArtCache.prefetch` did.
 public struct CoverPrefetchSummary: Sendable, Hashable {
-    /// How many distinct covers were requested.
     public var requested: Int
-    /// How many of them were already on disk.
     public var alreadyCached: Int
     public var downloaded = 0
     public var failed = 0
-    /// The cache's upper limit was reached; the rest is still missing.
     public var stoppedAtLimit = false
-    /// Cancelled, or the server was unreachable; the rest is still missing.
     public var wasInterrupted = false
 
-    /// All requested covers are now on disk.
     public var isComplete: Bool { alreadyCached + downloaded == requested }
 
     public init(requested: Int, alreadyCached: Int) {
@@ -270,6 +228,6 @@ public struct CoverPrefetchSummary: Sendable, Hashable {
 }
 
 public enum CoverArtError: Error, Sendable, Hashable {
-    /// The server returned data that is not a readable image.
     case undecodable(id: String)
 }
+

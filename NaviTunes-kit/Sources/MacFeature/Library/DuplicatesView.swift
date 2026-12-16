@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The Duplicates window (Library menu).
 struct DuplicatesWindow: View {
     @Environment(AppModel.self) private var app
 
@@ -21,7 +20,6 @@ struct DuplicatesWindow: View {
     }
 }
 
-/// Songs that are probably the same recording, grouped, with what helps decide which copy to keep.
 struct DuplicatesView: View {
     let session: AppModel.Session
 
@@ -111,14 +109,12 @@ struct DuplicatesView: View {
         return count == 1 ? String(localized: "1 group") : String(localized: "\(count) groups")
     }
 
-    /// The IDs in the order of the list.
     private func ordered(_ ids: Set<String>) -> [String] {
         guard !ids.isEmpty else { return [] }
         return groups.flatMap { $0.tracks.map(\.id) }.filter { ids.contains($0) }
     }
 }
 
-/// A copy: title and album, then format, bit rate, size and length, then the path on the server.
 private struct DuplicateRow: View {
     let track: TrackRow
 
@@ -157,3 +153,4 @@ private struct DuplicateRow: View {
     }
 }
 #endif
+

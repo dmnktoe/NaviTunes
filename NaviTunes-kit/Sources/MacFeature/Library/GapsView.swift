@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The Gaps window (Library menu).
 struct GapsWindow: View {
     @Environment(AppModel.self) private var app
 
@@ -21,8 +20,6 @@ struct GapsWindow: View {
     }
 }
 
-/// What is missing in the library, one kind at a time: holes in the track numbers of albums, and
-/// songs without genre, year or cover. Each line stands for an album.
 struct GapsView: View {
     let session: AppModel.Session
 
@@ -114,7 +111,6 @@ struct GapsView: View {
         }
     }
 
-    /// One line per album (missing numbers: per disc).
     private func items(in gaps: LibraryGaps) -> [GapItem] {
         switch kind {
         case .missingTracks:
@@ -167,7 +163,6 @@ struct GapsView: View {
         return items(in: gaps)
     }
 
-    /// The songs of the selected lines, in list order.
     private func trackIDs(_ ids: Set<String>) -> [String] {
         guard !ids.isEmpty else { return [] }
         return currentItems().filter { ids.contains($0.id) }.flatMap(\.trackIDs)
@@ -213,3 +208,4 @@ private struct GapRow: View {
     }
 }
 #endif
+

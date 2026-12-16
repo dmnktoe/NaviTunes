@@ -3,7 +3,6 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// How Music shows the library.
 enum MusicViewMode: String, CaseIterable, Identifiable {
     case list
     case albumList
@@ -30,12 +29,9 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Width of the switch in the toolbar including spacing; the LCD takes it into account.
     static let pickerWidth: CGFloat = ViewModeSwitch.width + 20
 }
 
-/// The view switch in the toolbar: four equally wide symbols in a capsule, without dividers;
-/// the selection is a pill that glides to the chosen symbol.
 struct ViewModeSwitch: View {
     @Binding var mode: MusicViewMode
 
@@ -76,15 +72,12 @@ struct ViewModeSwitch: View {
             }
         }
         .padding(.horizontal, Self.inset)
-        // The setting reports its change late, so the animation is tied to the value itself.
         .animation(.snappy(duration: 0.28), value: mode)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("View")
     }
 }
 
-/// Music: the library as a song list, as an album list with covers (both with column browser), as an album grid
-/// or as Cover Flow.
 struct MusicView: View {
     let session: AppModel.Session
     @Binding var search: String
@@ -94,7 +87,6 @@ struct MusicView: View {
     @AppStorage(SettingsKey.columnBrowserHeight) private var browserHeight = BrowserHeight.standard
     @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
     @State private var browserSelection = BrowserSelection()
-    /// Album Cover Flow should bring to the middle.
     @State private var flowTarget: String?
 
     private var content: LibraryContent { session.content }
@@ -109,7 +101,6 @@ struct MusicView: View {
             case .albumList:
                 list(artwork: true)
             case .grid:
-                // The grid has no column browser; only the search applies there.
                 AlbumGridView(
                     content: content, covers: session.covers, playback: session.playback,
                     filter: TrackFilter(search: search), onReveal: reveal
@@ -123,13 +114,11 @@ struct MusicView: View {
                 ViewModeSwitch(mode: $mode)
             }
         }
-        // The album list needs a sort order that keeps an album's songs together.
         .onChange(of: mode, initial: true) {
             if mode == .albumList, !TrackTable.Artwork.groupingFields.contains(sortField) {
                 sortField = .albumArtist
             }
         }
-        // “Show Album” from a playlist.
         .onChange(of: session.playlists.reveal, initial: true) { _, wanted in
             guard let wanted else { return }
             session.playlists.reveal = nil
@@ -151,11 +140,9 @@ struct MusicView: View {
             content: content, playback: session.playback, playlists: session.playlists, filter: filter, onReveal: reveal,
             covers: artwork ? session.covers : nil
         )
-        // Song list and album list are two tables with their own columns.
         .id(artwork)
         if showBrowser {
             GeometryReader { geometry in
-                // The song list always keeps some room.
                 let limit = max(BrowserHeight.minimum, geometry.size.height - 150)
                 VStack(spacing: 0) {
                     ColumnBrowserView(browser: content.browser, selection: $browserSelection)
@@ -169,14 +156,11 @@ struct MusicView: View {
         }
     }
 
-    /// Without a visible browser its selection does not apply; otherwise songs would be missing without any visible reason.
     private var filter: TrackFilter {
         let selection = showBrowser ? browserSelection : BrowserSelection()
         return TrackFilter(search: search, genre: selection.genre, artistKey: selection.artistKey, albumID: selection.albumID)
     }
 
-    /// Shows an album or an artist in the song list, with the column browser.
-    /// In Cover Flow the stage moves to the album instead.
     private func reveal(_ selection: BrowserSelection) {
         search = ""
         if mode == .coverFlow, let albumID = selection.albumID {
@@ -194,7 +178,6 @@ private enum BrowserHeight {
     static let standard = 170.0
 }
 
-/// The divider between column browser and song list; dragging changes the browser's height.
 struct SplitHandle: View {
     @Binding var height: Double
     let range: ClosedRange<Double>
@@ -222,7 +205,6 @@ struct SplitHandle: View {
     }
 }
 
-/// Commands in the View menu: the Music view and the column browser.
 struct MusicViewCommands: Commands {
     @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.grid
     @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
@@ -242,7 +224,6 @@ struct MusicViewCommands: Commands {
 
             Button(showBrowser ? String(localized: "Hide Column Browser") : String(localized: "Show Column Browser")) {
                 showBrowser.toggle()
-                // The browser belongs to the song list and the album list.
                 if showBrowser, mode == .grid || mode == .coverFlow { mode = .list }
             }
             .keyboardShortcut("b")
@@ -272,3 +253,4 @@ struct MusicViewCommands: Commands {
     }
 }
 #endif
+

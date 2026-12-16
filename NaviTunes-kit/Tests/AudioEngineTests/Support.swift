@@ -12,23 +12,16 @@ enum Fixture {
     }
 }
 
-/// A source whose bytes arrive bit by bit, as with a download.
-/// Also remembers which positions were read.
 final class TrickleSource: AudioByteSource, @unchecked Sendable {
     private let data: Data
     private let announcesSize: Bool
     private let condition = NSCondition()
     private var available: Int
-    /// From this position on the bytes have arrived as well (as after a range request for the end of the file).
     private let tailStart: Int
     private var isCancelled = false
     private var isInterruptPending = false
     private(set) var requests: [Range<Int64>] = []
 
-    /// - Parameters:
-    ///   - initiallyAvailable: this many bytes are available at once; the rest comes with `deliver`.
-    ///   - tailAvailable: this many bytes at the end of the file are available at once as well.
-    ///   - announcesSize: `false` imitates a server that doesn't state the total size.
     init(data: Data, initiallyAvailable: Int = 0, tailAvailable: Int = 0, announcesSize: Bool = true) {
         self.data = data
         self.announcesSize = announcesSize
@@ -59,7 +52,6 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
         deliver(data.count)
     }
 
-    /// Delivers the rest in portions on a dedicated thread.
     func deliverGradually(chunk: Int, every interval: TimeInterval) {
         Thread.detachNewThread { [self] in
             while availableBytes < data.count {
@@ -104,7 +96,6 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
         condition.unlock()
     }
 
-    /// Same rules as `ProgressiveDownload`: a waiting read throws, or else the next one that has to wait.
     func interrupt() {
         condition.lock()
         isInterruptPending = true
@@ -117,7 +108,6 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
     }
 }
 
-/// Everything a decoder delivers, as a sequence of samples of the first channel.
 func decodeAll(_ decoder: AudioDecoder, chunk: AVAudioFrameCount = 4096) throws -> [Float] {
     var samples: [Float] = []
     while let buffer = try decoder.read(frames: chunk) {
@@ -132,7 +122,6 @@ func rms(_ samples: some Collection<Float>) -> Float {
     return (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
 }
 
-/// Runs blocking work on a dedicated thread so that tests don't tie up the Swift pool.
 func onThread<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
     try await withCheckedThrowingContinuation { continuation in
         Thread.detachNewThread {
@@ -141,7 +130,6 @@ func onThread<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async thr
     }
 }
 
-/// Waits until `condition` holds, for at most `timeout`. Returns whether it held.
 func eventually(within timeout: Duration = .seconds(5), _ condition: @Sendable () async -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
@@ -151,28 +139,19 @@ func eventually(within timeout: Duration = .seconds(5), _ condition: @Sendable (
     return await condition()
 }
 
-/// A made-up server: answers requests to `stub.test` from memory, slowly if asked, with or without range
-/// requests, and remembers what was requested.
 final class StubServer: URLProtocol, @unchecked Sendable {
     struct Route: Sendable {
         var data = Data()
         var status = 200
         var contentType = "audio/flac"
-        /// `false`: the server doesn't state the size (as when transcoding).
         var announcesLength = true
         var supportsRanges = true
         var chunk = 4_096
-        /// Pause between two portions.
         var delay: TimeInterval = 0
-        /// Pause between two portions of answers to range requests; `nil`: `delay`.
         var rangeDelay: TimeInterval?
-        /// The connection ends after this many bytes of the answer, although more was announced.
         var truncatedAt: Int?
-        /// How it ends at `truncatedAt`: `nil` quietly, as if everything had been sent; otherwise with this error.
         var failure: URLError.Code?
-        /// Only this many requests (the first ones) break off at `truncatedAt`; later ones are answered in full.
         var brokenRequests = Int.max
-        /// Requests with these numbers (counting from 0) fail at once, as without a network.
         var offline: Range<Int> = 0..<0
     }
 
@@ -187,19 +166,16 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         return configuration
     }
 
-    /// Creates an address at which `route` answers.
     static func serve(_ route: Route) -> URL {
         let path = "/" + UUID().uuidString
         lock.withLock { routes[path] = route }
         return URL(string: "https://stub.test" + path)!
     }
 
-    /// The `Range` headers of all requests to this address, in the order they arrived.
     static func ranges(for url: URL) -> [String?] {
         lock.withLock { rangeLog[url.path] ?? [] }
     }
 
-    /// How many bytes of answers all requests to this address have delivered together.
     static func delivered(for url: URL) -> Int {
         lock.withLock { deliveredLog[url.path] ?? 0 }
     }
@@ -265,3 +241,4 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         stopLock.withLock { isStopped = true }
     }
 }
+

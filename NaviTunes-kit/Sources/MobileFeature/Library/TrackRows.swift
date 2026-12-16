@@ -4,18 +4,14 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// A row of a song list that knows whether its song is currently playing.
 struct TrackRowView: View {
     let track: TrackRow
     let session: AppModel.Session
-    /// Within an album the track number replaces the cover.
     var number: Int?
 
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        // Only this row reads the current track: on a change the visible rows recompute,
-        // not the whole list.
         TrackLabel(
             track: track, covers: session.covers,
             leading: number.map { .number($0) } ?? .artwork,
@@ -27,22 +23,18 @@ struct TrackRowView: View {
 
     private var isDownloaded: Bool { session.downloads.isDownloaded(track.id) }
 
-    /// Without the server only downloaded songs can play.
     private var isUnavailable: Bool {
         guard case .offline = app.connection else { return false }
         return !isDownloaded
     }
 }
 
-/// The rows of a song list, to be embedded in a `List`. Tapping plays the list from that position.
 struct TrackRows: View {
     let rows: [TrackRow]
     let session: AppModel.Session
-    /// Show track numbers instead of covers (within an album).
     var numbered = false
 
     var body: some View {
-        // By position rather than by ID: a playlist may contain the same track more than once.
         ForEach(rows.indices, id: \.self) { index in
             let track = rows[index]
             Button {
@@ -57,7 +49,6 @@ struct TrackRows: View {
 }
 
 extension View {
-    /// Swipe actions and context menu of a song.
     func trackActions(_ track: TrackRow, session: AppModel.Session) -> some View {
         self
             .swipeActions(edge: .leading) {
@@ -82,7 +73,6 @@ extension View {
     }
 }
 
-/// What can be done with a song: queue it, rate it, add it to a playlist, go to its album.
 struct TrackMenu: View {
     let track: TrackRow
     let session: AppModel.Session
@@ -153,16 +143,15 @@ struct TrackMenu: View {
 }
 
 extension Playback {
-    /// Plays the tracks in order from the beginning.
     func playInOrder(_ trackIDs: [String]) {
         setShuffled(false)
         play(trackIDs: trackIDs, startAt: 0)
     }
 
-    /// Plays the tracks in random order.
     func playShuffled(_ trackIDs: [String]) {
         setShuffled(true)
         play(trackIDs: trackIDs)
     }
 }
 #endif
+

@@ -7,8 +7,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// The player in the menu bar: the current song, the controls, the volume and what comes next.
-/// `MacScenes` shows it as a `MenuBarExtra` in the window style, if the setting allows it.
 struct MenuBarPlayerView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
@@ -28,7 +26,6 @@ struct MenuBarPlayerView: View {
             Divider()
             Button("Open NaviTunes") {
                 openWindow(id: "main")
-                // The menu bar panel belongs to no window: the app has to come to the front itself.
                 NSApp.activate()
             }
             .buttonStyle(.borderless)
@@ -38,11 +35,9 @@ struct MenuBarPlayerView: View {
     }
 }
 
-/// Song, controls, volume and the next songs of a signed-in session.
 private struct MenuBarNowPlaying: View {
     let session: AppModel.Session
 
-    /// How many songs of the queue the panel lists.
     private static let upcomingLimit = 3
 
     private var playback: Playback { session.playback }
@@ -131,7 +126,6 @@ private struct MenuBarNowPlaying: View {
     }
 }
 
-/// A song of the queue. Clicking it plays it right away.
 private struct UpcomingRow: View {
     let entry: PlayQueue.Entry
     let session: AppModel.Session
@@ -164,3 +158,4 @@ private struct UpcomingRow: View {
     }
 }
 #endif
+

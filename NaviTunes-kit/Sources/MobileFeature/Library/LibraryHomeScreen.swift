@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// Entry point to the library: what's new, the four views of the collection and the smart lists.
 struct LibraryHomeScreen: View {
     let session: AppModel.Session
     let smartLists: SmartLists
@@ -112,7 +111,6 @@ struct LibraryHomeScreen: View {
         }
     }
 
-    /// Sync, connection and errors: only visible when there is something to say.
     @ViewBuilder
     private var statusRows: some View {
         if let progress = app.syncProgress {
@@ -160,7 +158,6 @@ struct LibraryHomeScreen: View {
         }
     }
 
-    /// The twenty newest albums.
     @concurrent
     private nonisolated static func recentAlbums(_ albums: [AlbumRow]) async -> [AlbumRow] {
         Array(
@@ -171,3 +168,4 @@ struct LibraryHomeScreen: View {
     }
 }
 #endif
+

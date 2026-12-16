@@ -1,6 +1,5 @@
 import Foundation
 
-/// What the track list can be sorted by (one column per case).
 public enum TrackSortField: String, Sendable, Codable, CaseIterable {
     case title
     case artist
@@ -20,11 +19,6 @@ public enum TrackSortField: String, Sendable, Codable, CaseIterable {
     case size
 }
 
-/// Sorts the track list by iTunes rules: the chosen column decides; on a tie, albums stay
-/// together and in track order.
-///
-/// "Descending" reverses only the chosen column. Within an album the tracks stay in ascending
-/// order, so an album can still be listened to from start to finish.
 public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
     public var field: TrackSortField
     public var order: SortOrder
@@ -63,7 +57,6 @@ public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
         }
     }
 
-    /// Order on a tie, always ascending.
     private func tieBreak(_ a: TrackRow, _ b: TrackRow) -> ComparisonResult {
         var keys: [ComparisonResult] {
             switch field {
@@ -72,7 +65,6 @@ public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
             case .albumArtist:
                 []
             default:
-                // Tied on track title: the artist first. Otherwise: artist, then that artist's albums.
                 [Self.compare(a.artistSort, b.artistSort)]
             }
         }
@@ -82,7 +74,6 @@ public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
         return Self.albumOrder(a, b)
     }
 
-    /// Album, then disc and track number within it; finally the ID, so the order is always unambiguous.
     static func albumOrder(_ a: TrackRow, _ b: TrackRow) -> ComparisonResult {
         var result = compare(a.albumSort, b.albumSort)
         if result != .orderedSame { return result }
@@ -111,3 +102,4 @@ extension ComparisonResult {
         }
     }
 }
+

@@ -4,7 +4,6 @@ import LibraryStore
 import NaviTunesCore
 import SwiftUI
 
-/// Row height of the song lists.
 enum RowDensity: String, CaseIterable, Identifiable {
     case compact
     case standard
@@ -20,7 +19,6 @@ enum RowDensity: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Space above and below the text, combined.
     var padding: CGFloat {
         switch self {
         case .compact: 4
@@ -30,7 +28,6 @@ enum RowDensity: String, CaseIterable, Identifiable {
     }
 }
 
-/// Text size of the song lists.
 enum RowTextSize: String, CaseIterable, Identifiable {
     case small
     case standard
@@ -55,7 +52,6 @@ enum RowTextSize: String, CaseIterable, Identifiable {
     }
 }
 
-/// Cover side lengths that can be set in the status bar.
 enum CoverSizes {
     static let grid = 90.0...220.0
     static let gridStandard = 150.0
@@ -63,13 +59,11 @@ enum CoverSizes {
     static let listStandard = 102.0
 }
 
-/// Appearance of the song lists, as the table needs it.
 struct TrackListAppearance: Equatable {
     var rowHeight: CGFloat = 24
     var fontSize: CGFloat = 13
     var stripes = true
     var lines = false
-    /// Cover side length in the album list.
     var coverSize: CGFloat = CoverSizes.listStandard
 
     init() {}
@@ -83,17 +77,13 @@ struct TrackListAppearance: Equatable {
     }
 }
 
-/// Connects the View Options window to the song list currently on screen.
 @Observable
 final class ViewOptionsPresenter {
     static let shared = ViewOptionsPresenter()
 
     var isShown = false
-    /// A view with a song list is on screen; only then is there anything to set.
     var hasHost = false
-    /// Increments when a column was shown or hidden.
     var columnsRevision = 0
-    /// The visible song list; the table remembers its columns itself.
     @ObservationIgnored weak var table: NSTableView?
 
     func toggle() {
@@ -105,7 +95,6 @@ final class ViewOptionsPresenter {
     }
 }
 
-/// View Options as in iTunes (⌘J): rows and columns of the song lists.
 struct ViewOptionsView: View {
     @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
     @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
@@ -201,3 +190,4 @@ struct ViewOptionsView: View {
     }
 }
 #endif
+

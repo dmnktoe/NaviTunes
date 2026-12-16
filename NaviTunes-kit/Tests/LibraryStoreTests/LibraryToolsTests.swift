@@ -42,7 +42,6 @@ struct M3UTests {
 
     @Test("Latin-1 files are read too")
     func parseLatin1() {
-        // "Été.mp3" in Windows Latin-1.
         let data = Data([0xC9, 0x74, 0xE9, 0x2E, 0x6D, 0x70, 0x33, 0x0A])
         #expect(M3U.parse(data).map(\.location) == ["Été.mp3"])
     }
@@ -244,7 +243,6 @@ struct LibraryGapsTests {
             track("2", "B", albumID: "x", number: 0),
             track("3", "C", albumID: "y", number: 1),
             track("4", "D", albumID: "y", number: 2),
-            // A duplicate number doesn't hide a hole.
             track("5", "E", albumID: "z", number: 1),
             track("6", "F", albumID: "z", number: 1),
             track("7", "G", albumID: "z", number: 3),
@@ -271,3 +269,4 @@ struct LibraryGapsTests {
         #expect(LibraryGaps.find(in: [track("5", "E")]).isEmpty)
     }
 }
+

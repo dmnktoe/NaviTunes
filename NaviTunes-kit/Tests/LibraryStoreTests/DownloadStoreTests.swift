@@ -4,8 +4,6 @@ import Synchronization
 import Testing
 @testable import LibraryStore
 
-/// The simulated server plus the `download` endpoint: answers with generated file contents and can
-/// hold downloads back or let them fail. Everything else goes to `FakeNavidrome`.
 final class DownloadServer: HTTPTransport {
     private struct State: Sendable {
         var isHeld = false
@@ -22,7 +20,6 @@ final class DownloadServer: HTTPTransport {
         self.base = base
     }
 
-    /// Contents of a track's file: depends on the ID, so mix-ups show.
     static func contents(of id: String) -> Data {
         Data((0..<1000).map { UInt8(truncatingIfNeeded: $0 &+ id.utf8.count &* 7) })
     }
@@ -83,7 +80,6 @@ struct DownloadStoreTests {
         DownloadStore.Request(trackID: id, suffix: suffix, size: 1000)
     }
 
-    /// Waits up to five seconds for a condition.
     private func eventually(_ condition: () async -> Bool) async -> Bool {
         for _ in 0..<500 {
             if await condition() { return true }
@@ -175,7 +171,6 @@ struct DownloadStoreTests {
         await setup.store.enqueue([Self.request("t1"), Self.request("t2")])
         #expect(await eventually { setup.store.downloadedIDs.count == 2 })
 
-        // An unfinished download from the earlier run.
         let incoming = setup.store.directory.appending(path: ".incoming")
         try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
         try Data([1, 2, 3]).write(to: incoming.appending(path: "partial"))
@@ -286,3 +281,4 @@ struct DownloadStoreTests {
         #expect(DownloadStore.trackID(fileName: "t1") == "t1")
     }
 }
+

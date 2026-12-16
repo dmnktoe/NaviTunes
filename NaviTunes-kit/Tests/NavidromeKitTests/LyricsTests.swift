@@ -109,3 +109,4 @@ struct LyricsTests {
         #expect(Lyrics.best(of: [shorter, longer], preferredLanguages: ["fr"]) == longer)
     }
 }
+

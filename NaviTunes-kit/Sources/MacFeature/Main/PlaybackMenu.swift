@@ -3,8 +3,6 @@ import AudioEngine
 import NaviTunesCore
 import SwiftUI
 
-/// The Controls menu: play, change songs, skip, volume, shuffle and repeat.
-/// The shortcuts are the ones from iTunes.
 struct PlaybackCommands: Commands {
     let app: AppModel
 
@@ -35,15 +33,12 @@ struct PlaybackCommands: Commands {
 struct PlaybackMenuItems: View {
     let playback: Playback?
 
-    /// Step when skipping with the keyboard, in seconds.
     private static let seekStep: TimeInterval = 10
-    /// Volume step: a tenth of the slider.
     private static let volumeStep = 0.1
 
     var body: some View {
         let hasTrack = playback?.track != nil
 
-        // The Space bar works everywhere except in text fields; there it types a space.
         Button(playback?.isPlaying == true ? String(localized: "Pause") : String(localized: "Play")) { playback?.togglePlayPause() }
             .keyboardShortcut(.space, modifiers: [])
             .disabled(playback == nil)
@@ -96,15 +91,14 @@ struct PlaybackMenuItems: View {
 
     private func seek(by seconds: TimeInterval) {
         guard let playback, playback.track != nil else { return }
-        // Stop one second before the end so the song finishes normally.
         let target = min(max(playback.position(at: Date()) + seconds, 0), max(playback.duration - 1, 0))
         playback.seek(to: target)
     }
 
     private func changeVolume(by amount: Double) {
         guard let playback else { return }
-        // Round to whole tenths so that ten steps go exactly from silent to loud.
         playback.setVolume(((playback.volume + amount) * 10).rounded() / 10)
     }
 }
 #endif
+

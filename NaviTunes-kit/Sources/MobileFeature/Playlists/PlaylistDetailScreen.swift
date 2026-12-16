@@ -5,7 +5,6 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// A playlist in its order. Your own playlists can be reordered and trimmed.
 struct PlaylistDetailScreen: View {
     let session: AppModel.Session
     let playlistID: String
@@ -13,8 +12,6 @@ struct PlaylistDetailScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [Entry] = []
 
-    /// A track at its position in the playlist. The position counts across all entries of the playlist,
-    /// including those whose track the library doesn't know (anymore) and that are therefore hidden.
     private struct Entry: Identifiable {
         let position: Int
         let row: TrackRow
@@ -81,13 +78,11 @@ struct PlaylistDetailScreen: View {
                 )
             }
         }
-        // Deleted on another device: back to the overview.
         .onChange(of: summary == nil) { _, isGone in
             if isGone { dismiss() }
         }
     }
 
-    /// The rows of the playlist. By position rather than by ID: the same track may appear more than once.
     private var rows: some DynamicViewContent {
         ForEach(entries) { entry in
             Button {
@@ -153,3 +148,4 @@ struct PlaylistDetailScreen: View {
     }
 }
 #endif
+

@@ -32,3 +32,4 @@ struct FormatsTests {
         #expect(Formats.summary(tracks: 1, seconds: 0, bytes: 0).hasPrefix("1 song, "))
     }
 }
+

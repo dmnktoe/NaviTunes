@@ -6,14 +6,8 @@ import OSLog
 extension AppModel.Session {
     private static let mixLog = Logger(subsystem: AppProfile.bundleID, category: "Playback")
 
-    /// “Play Similar Songs”: plays a mix that starts with `track`.
-    ///
-    /// Asks the server for similar songs first and keeps those in the library. Navidrome only knows any
-    /// with an external agent such as Last.fm; without one the mix comes from the library (same genre,
-    /// around the same year). If neither has anything, playback stays as it is and a notice says so.
     public func playSimilar(to track: TrackRow) async {
         var suggestions: [String] = []
-        // Demo tracks don't exist on any server.
         if AppProfile.demoTrackCount == nil {
             do {
                 suggestions = try await client.similarSongs(id: track.id, count: TrackMix.limit).map(\.id)
@@ -42,3 +36,4 @@ extension AppModel.Session {
         TrackMix.local(seed: seed, in: tracks)
     }
 }
+
