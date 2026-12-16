@@ -1,0 +1,135 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "artist": {
+      "id": "0sws2AITGhyydK1xokU4sx",
+      "name": "Die Sinuswellen",
+      "albumCount": 3,
+      "starred": "2026-12-11T02:51:34.587092+01:00",
+      "musicBrainzId": "",
+      "sortName": "die sinuswellen",
+      "roles": [
+        "maincredit",
+        "albumartist",
+        "artist"
+      ],
+      "album": [
+        {
+          "id": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "name": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "coverArt": "al-5bXQz1qvCOAt0dEcPGQ5u2_caee73334200bb85",
+          "songCount": 5,
+          "duration": 40,
+          "playCount": 1,
+          "created": "2026-12-11T02:50:53.644442+01:00",
+          "starred": "2026-12-11T02:51:34.586941+01:00",
+          "year": 2009,
+          "genre": "Electronic",
+          "played": "2026-12-11T02:51:34.588603+01:00",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "erste schwingung",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "4ERBi8p6NVPxDcYfIq6hKn",
+          "name": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "coverArt": "al-4ERBi8p6NVPxDcYfIq6hKn_0dd77c896112e663",
+          "songCount": 4,
+          "duration": 30,
+          "created": "2026-12-11T02:50:53.638428+01:00",
+          "year": 2011,
+          "genre": "Electronic",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "zweite schwingung",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "2McZgYBLhLYcBAQDcp5ZW9",
+          "name": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "coverArt": "al-2McZgYBLhLYcBAQDcp5ZW9_b5bf079dcc4847dc",
+          "songCount": 4,
+          "duration": 40,
+          "created": "2026-12-11T02:50:53.634561+01:00",
+          "year": 2013,
+          "genre": "Electronic",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "ohne pause",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "explicitStatus": "",
+          "version": ""
+        }
+      ]
+    }
+  }
+}

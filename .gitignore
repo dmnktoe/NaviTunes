@@ -1,0 +1,23 @@
+# Xcode
+*.xcodeproj
+!*.xcodeproj/project.xcworkspace/xcshareddata/
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcresult
+
+# macOS
+.DS_Store
+
+# Lokaler Testserver: Musik, Datenbank und Zugangsdaten werden generiert
+DevServer/music/
+DevServer/data/
+DevServer/dev.env
+DevServer/navidrome.log
+build-check/
+
+# Icon-Entwürfe (Arbeitsmaterial)
+docs/icon-entwuerfe*.png
+docs/icon-varianten.png

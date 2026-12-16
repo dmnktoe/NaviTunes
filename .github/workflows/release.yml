@@ -1,0 +1,128 @@
+# Baut ein Release, sobald ein Tag wie v1.2.0 gepusht wird:
+# App bauen → als DMG (zum Laden) und ZIP (für Sparkle) packen → ZIP mit dem EdDSA-Schlüssel
+# unterschreiben → appcast.xml erzeugen → alles an ein GitHub-Release hängen.
+#
+# Einmal einzurichten (Einstellungen des Repos → Secrets and variables → Actions):
+#   Secret   SPARKLE_PRIVATE_KEY  privater EdDSA-Schlüssel (aus `generate_keys -x`)
+#   Variable SPARKLE_PUBLIC_KEY   der zugehörige öffentliche Schlüssel
+#
+# Später für Developer ID und Notarisierung (optional; ohne sie wird ad hoc signiert):
+#   Secrets  DEVELOPER_ID_P12 (base64), DEVELOPER_ID_P12_PASSWORD, DEVELOPER_ID_NAME,
+#            NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD (app-spezifisches Passwort)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+      DEVELOPER_ID_NAME: ${{ secrets.DEVELOPER_ID_NAME }}
+      # Sparkle liest den Feed immer vom neuesten Release.
+      FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
+      DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version und Schlüssel prüfen
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::Das Tag muss wie v1.2.0 aussehen, nicht $GITHUB_REF_NAME."; exit 1
+          fi
+          if [ -z "$SPARKLE_PRIVATE_KEY" ] || [ -z "$SPARKLE_PUBLIC_KEY" ]; then
+            echo "::error::SPARKLE_PRIVATE_KEY (Secret) und SPARKLE_PUBLIC_KEY (Variable) müssen gesetzt sein."; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Tests der Pakete
+        run: |
+          for package in NavidromeKit LibraryStore AudioEngine; do
+            swift test --package-path "Packages/$package"
+          done
+
+      - name: Projekt erzeugen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Developer-ID-Zertifikat einrichten
+        if: env.DEVELOPER_ID_NAME != ''
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: App bauen
+        run: |
+          signing=(CODE_SIGN_IDENTITY=-)
+          if [ -n "$DEVELOPER_ID_NAME" ]; then
+            signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$DEVELOPER_ID_NAME" ENABLE_HARDENED_RUNTIME=YES "OTHER_CODE_SIGN_FLAGS=--timestamp")
+          fi
+          xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Release \
+            -derivedDataPath build -destination 'generic/platform=macOS' \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            SPARKLE_FEED_URL="$FEED_URL" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \
+            "${signing[@]}" build
+
+      - name: Packen
+        run: |
+          app="build/Build/Products/Release/NaviTunes.app"
+          mkdir -p dist/updates dist/dmg
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/updates/NaviTunes-$VERSION.zip"
+          ditto "$app" dist/dmg/NaviTunes.app
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
+
+      - name: Notarisieren
+        if: env.DEVELOPER_ID_NAME != ''
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          app="build/Build/Products/Release/NaviTunes.app"
+          xcrun notarytool submit "dist/updates/NaviTunes-$VERSION.zip" --wait \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
+          xcrun stapler staple "$app"
+          # Mit dem angehefteten Ticket neu packen.
+          rm "dist/updates/NaviTunes-$VERSION.zip" "dist/NaviTunes-$VERSION.dmg"
+          rm -rf dist/dmg/NaviTunes.app
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/updates/NaviTunes-$VERSION.zip"
+          ditto "$app" dist/dmg/NaviTunes.app
+          hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
+
+      - name: Update unterschreiben und Appcast erzeugen
+        run: |
+          tools="build/SourcePackages/artifacts/sparkle/Sparkle/bin"
+          # Der Schlüssel kommt über die Standardeingabe und landet nie in einer Datei oder im Protokoll.
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$tools/generate_appcast" --ed-key-file - \
+            --download-url-prefix "$DOWNLOAD_PREFIX" \
+            --link "https://github.com/$GITHUB_REPOSITORY" \
+            -o dist/updates/appcast.xml dist/updates
+          grep -q 'sparkle:edSignature' dist/updates/appcast.xml
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "NaviTunes $VERSION" --generate-notes \
+            "dist/NaviTunes-$VERSION.dmg" "dist/updates/NaviTunes-$VERSION.zip" dist/updates/appcast.xml

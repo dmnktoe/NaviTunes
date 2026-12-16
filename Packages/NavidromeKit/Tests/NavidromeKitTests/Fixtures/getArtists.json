@@ -1,0 +1,100 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "artists": {
+      "index": [
+        {
+          "name": "A",
+          "artist": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "sortName": "anna log",
+              "roles": [
+                "albumartist",
+                "artist",
+                "maincredit"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "artist": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen",
+              "albumCount": 3,
+              "starred": "2026-12-11T02:51:34.587092+01:00",
+              "musicBrainzId": "",
+              "sortName": "die sinuswellen",
+              "roles": [
+                "albumartist",
+                "artist",
+                "maincredit"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "K",
+          "artist": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "sortName": "kollektiv rauschen",
+              "roles": [
+                "maincredit",
+                "albumartist",
+                "artist"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "U",
+          "artist": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "sortName": "unicode arger",
+              "roles": [
+                "artist",
+                "maincredit",
+                "albumartist"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "V",
+          "artist": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "sortName": "various artists",
+              "roles": [
+                "albumartist",
+                "maincredit"
+              ]
+            }
+          ]
+        }
+      ],
+      "lastModified": 1796953853000,
+      "ignoredArticles": "The El La Los Las Le Les Os As O A"
+    }
+  }
+}

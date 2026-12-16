@@ -1,0 +1,190 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "randomSongs": {
+      "song": [
+        {
+          "id": "4ewmZCRYt276URiKXlfl4G",
+          "parent": "3rdgCDfDBIvqpukPjccloD",
+          "isDir": false,
+          "title": "Chromdioxid",
+          "album": "Bandsalat",
+          "artist": "Anna Log",
+          "track": 4,
+          "year": 1998,
+          "genre": "Rock",
+          "coverArt": "dc-3rdgCDfDBIvqpukPjccloD:1",
+          "size": 145837,
+          "contentType": "audio/mp4",
+          "suffix": "m4a",
+          "duration": 6,
+          "bitRate": 190,
+          "path": "Anna Log/Bandsalat/01-04 - Chromdioxid.m4a",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.648995+01:00",
+          "albumId": "3rdgCDfDBIvqpukPjccloD",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "chromdioxid",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayAlbumArtist": "Anna Log",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3EirdNoDvOfxolCR0I6EST",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Pausenzeichen",
+          "album": "Testbild Hits",
+          "artist": "Kollektiv Rauschen",
+          "track": 3,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 145686,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 6,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-03 - Pausenzeichen.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652346+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "pausenzeichen",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "12A4VImQm5W5C1SIsjuK13",
+          "parent": "2McZgYBLhLYcBAQDcp5ZW9",
+          "isDir": false,
+          "title": "Teil 1",
+          "album": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2013,
+          "genre": "Electronic",
+          "coverArt": "dc-2McZgYBLhLYcBAQDcp5ZW9:1",
+          "size": 132529,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 99,
+          "path": "Die Sinuswellen/Ohne Pause/01-01 - Teil 1.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.63605+01:00",
+          "albumId": "2McZgYBLhLYcBAQDcp5ZW9",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "teil 1",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        }
+      ]
+    }
+  }
+}

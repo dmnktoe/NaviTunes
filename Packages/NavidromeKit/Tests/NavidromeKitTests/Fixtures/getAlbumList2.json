@@ -1,0 +1,284 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "albumList2": {
+      "album": [
+        {
+          "id": "3rdgCDfDBIvqpukPjccloD",
+          "name": "Bandsalat",
+          "artist": "Anna Log",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "coverArt": "al-3rdgCDfDBIvqpukPjccloD_3fd2a6425fb06d9d",
+          "songCount": 5,
+          "duration": 38,
+          "created": "2026-12-11T02:50:53.647462+01:00",
+          "year": 1998,
+          "genre": "Rock",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "bandsalat",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {
+            "year": 1998
+          },
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "name": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "coverArt": "al-5bXQz1qvCOAt0dEcPGQ5u2_caee73334200bb85",
+          "songCount": 5,
+          "duration": 40,
+          "playCount": 1,
+          "created": "2026-12-11T02:50:53.644442+01:00",
+          "starred": "2026-12-11T02:51:34.586941+01:00",
+          "year": 2009,
+          "genre": "Electronic",
+          "played": "2026-12-11T02:51:34.588603+01:00",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "erste schwingung",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "5LGEYO5dywW8cizDXWKc1a",
+          "name": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "coverArt": "al-5LGEYO5dywW8cizDXWKc1a_9b087d9222ccc8b3",
+          "songCount": 4,
+          "duration": 30,
+          "created": "2026-12-11T02:50:53.653821+01:00",
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "grosse & masse +1",
+          "discTitles": [
+            {
+              "disc": 1,
+              "title": "",
+              "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:1"
+            },
+            {
+              "disc": 2,
+              "title": "",
+              "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:2"
+            }
+          ],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "2McZgYBLhLYcBAQDcp5ZW9",
+          "name": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "coverArt": "al-2McZgYBLhLYcBAQDcp5ZW9_b5bf079dcc4847dc",
+          "songCount": 4,
+          "duration": 40,
+          "created": "2026-12-11T02:50:53.634561+01:00",
+          "year": 2013,
+          "genre": "Electronic",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "ohne pause",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "3kbeGNm2iw5QNP18dc8UY3",
+          "name": "Testbild Hits",
+          "artist": "Various Artists",
+          "artistId": "63sqASlAfjbGMuLP4JhnZU",
+          "coverArt": "al-3kbeGNm2iw5QNP18dc8UY3_ae518c0007788bee",
+          "songCount": 4,
+          "duration": 30,
+          "created": "2026-12-11T02:50:53.650904+01:00",
+          "year": 2015,
+          "genre": "Pop",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": true,
+          "sortName": "testbild hits",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayArtist": "Various Artists",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "4LZvJhklInL8yyAe5RZf7Y",
+          "name": "Weißes Album",
+          "artist": "Kollektiv Rauschen",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "coverArt": "al-4LZvJhklInL8yyAe5RZf7Y_19c273fcb800f741",
+          "songCount": 4,
+          "duration": 34,
+          "created": "2026-12-11T02:50:53.641346+01:00",
+          "year": 2020,
+          "genre": "Ambient",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Ambient"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "weisses album",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "explicitStatus": "",
+          "version": ""
+        },
+        {
+          "id": "4ERBi8p6NVPxDcYfIq6hKn",
+          "name": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "coverArt": "al-4ERBi8p6NVPxDcYfIq6hKn_0dd77c896112e663",
+          "songCount": 4,
+          "duration": 30,
+          "created": "2026-12-11T02:50:53.638428+01:00",
+          "year": 2011,
+          "genre": "Electronic",
+          "userRating": 0,
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "zweite schwingung",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "explicitStatus": "",
+          "version": ""
+        }
+      ]
+    }
+  }
+}

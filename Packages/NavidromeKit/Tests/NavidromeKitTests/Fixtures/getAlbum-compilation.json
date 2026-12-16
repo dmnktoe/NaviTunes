@@ -1,0 +1,283 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "album": {
+      "id": "3kbeGNm2iw5QNP18dc8UY3",
+      "name": "Testbild Hits",
+      "artist": "Various Artists",
+      "artistId": "63sqASlAfjbGMuLP4JhnZU",
+      "coverArt": "al-3kbeGNm2iw5QNP18dc8UY3_ae518c0007788bee",
+      "songCount": 4,
+      "duration": 30,
+      "created": "2026-12-11T02:50:53.650904+01:00",
+      "year": 2015,
+      "genre": "Pop",
+      "userRating": 0,
+      "genres": [
+        {
+          "name": "Pop"
+        }
+      ],
+      "musicBrainzId": "",
+      "isCompilation": true,
+      "sortName": "testbild hits",
+      "discTitles": [],
+      "originalReleaseDate": {},
+      "releaseDate": {},
+      "releaseTypes": [],
+      "recordLabels": [],
+      "moods": [],
+      "artists": [
+        {
+          "id": "63sqASlAfjbGMuLP4JhnZU",
+          "name": "Various Artists"
+        }
+      ],
+      "displayArtist": "Various Artists",
+      "explicitStatus": "",
+      "version": "",
+      "song": [
+        {
+          "id": "1afQkSoq96pRqA9Y5CLwTK",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Farbbalken",
+          "album": "Testbild Hits",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 169504,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 7,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-01 - Farbbalken.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.651665+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "farbbalken",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4rd0jLJocaW8B3tKFHYMyu",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Sendeschluss",
+          "album": "Testbild Hits",
+          "artist": "Anna Log",
+          "track": 2,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 193950,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 8,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-02 - Sendeschluss.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652026+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "sendeschluss",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3EirdNoDvOfxolCR0I6EST",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Pausenzeichen",
+          "album": "Testbild Hits",
+          "artist": "Kollektiv Rauschen",
+          "track": 3,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 145686,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 6,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-03 - Pausenzeichen.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652346+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "pausenzeichen",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "02XpqZ4a5ehTau869EMo7C",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Störung",
+          "album": "Testbild Hits",
+          "artist": "Frau Frequenz",
+          "track": 4,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 217783,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 9,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-04 - Störung.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652664+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "6nEBg2mUupxtlAeCgTbZ2m",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "storung",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "6nEBg2mUupxtlAeCgTbZ2m",
+              "name": "Frau Frequenz"
+            }
+          ],
+          "displayArtist": "Frau Frequenz",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        }
+      ]
+    }
+  }
+}
