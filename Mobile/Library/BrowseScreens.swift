@@ -1,7 +1,7 @@
 import LibraryStore
 import SwiftUI
 
-/// Alle Albuminterpreten, alphabetisch.
+/// All album artists, alphabetically.
 struct ArtistListScreen: View {
     let session: AppModel.Session
 
@@ -11,18 +11,18 @@ struct ArtistListScreen: View {
     var body: some View {
         List(artists) { artist in
             NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
-                Text(artist.name.isEmpty ? "Unbekannter Interpret" : artist.name)
+                Text(artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name)
             }
         }
         .listStyle(.plain)
-        .navigationTitle("Interpreten")
+        .navigationTitle("Artists")
         .task(id: session.content.revision) {
             artists = await Self.load(session.content.browser)
             isReady = true
         }
         .overlay {
             if isReady, artists.isEmpty {
-                ContentUnavailableView("Keine Interpreten", systemImage: "music.mic")
+                ContentUnavailableView("No Artists", systemImage: "music.mic")
             }
         }
     }
@@ -33,7 +33,7 @@ struct ArtistListScreen: View {
     }
 }
 
-/// Alle Genres, alphabetisch. Ein Genre führt zu seinen Alben.
+/// All genres, alphabetically. A genre leads to its albums.
 struct GenreListScreen: View {
     let session: AppModel.Session
 
@@ -48,7 +48,7 @@ struct GenreListScreen: View {
         .navigationTitle("Genres")
         .overlay {
             if session.content.isLoaded, genres.isEmpty {
-                ContentUnavailableView("Keine Genres", systemImage: "guitars")
+                ContentUnavailableView("No Genres", systemImage: "guitars")
             }
         }
     }

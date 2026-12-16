@@ -1,10 +1,10 @@
 import Foundation
 
-/// Trennt Einstellungen und Schlüsselbund-Einträge der Entwicklung von den echten.
+/// Keeps development settings and keychain entries apart from the real ones.
 ///
-/// Debug-Builds, die mit `NAVITUNES_PROFILE=dev` gestartet werden, benutzen eigene Einstellungen und
-/// einen eigenen Schlüsselbund-Namen. So berührt ein Testlauf gegen den Testserver nie das Konto,
-/// das im normalen Betrieb eingerichtet ist.
+/// Debug builds launched with `NAVITUNES_PROFILE=dev` use their own settings and their own keychain
+/// service name. That way a test run against the test server never touches the account that is set
+/// up for normal use.
 enum AppProfile {
     static let bundleID = "local.navitunes.NaviTunes"
 
@@ -20,7 +20,7 @@ enum AppProfile {
 
     static let keychainService = name.map { "\(bundleID).\($0)" } ?? bundleID
 
-    /// Zugangsdaten zum Vorbelegen der Server-Einrichtung (nur Debug-Builds, aus `DevServer/dev.env`).
+    /// Credentials that prefill the server setup (debug builds only, from `DevServer/dev.env`).
     static let prefill: (address: String, username: String, password: String)? = {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
@@ -33,9 +33,9 @@ enum AppProfile {
         return nil
     }()
 
-    /// Dateiendungen, die die App zum Testen für abspielbar hält, obwohl macOS sie nicht lesen kann (nur
-    /// Debug-Builds, etwa `NAVITUNES_ASSUME_PLAYABLE=wv`). Damit lässt sich prüfen, dass die Wiedergabe
-    /// nach dem gescheiterten Versuch auf die Umwandlung durch den Server ausweicht.
+    /// File extensions the app treats as playable for testing even though macOS can't read them (debug
+    /// builds only, e.g. `NAVITUNES_ASSUME_PLAYABLE=wv`). This checks that playback falls back to
+    /// server-side transcoding after the failed attempt.
     static let assumedPlayable: Set<String> = {
         #if DEBUG
         let list = ProcessInfo.processInfo.environment["NAVITUNES_ASSUME_PLAYABLE"] ?? ""
@@ -45,8 +45,8 @@ enum AppProfile {
         #endif
     }()
 
-    /// Schreibt jede Sekunde Stelle und Pegel der Wiedergabe ins Protokoll (nur Debug-Builds,
-    /// `NAVITUNES_AUDIO_LOG=1`). Damit lässt sich auch stumm prüfen, dass wirklich Ton fließt.
+    /// Logs the playback position and level every second (debug builds only, `NAVITUNES_AUDIO_LOG=1`).
+    /// This checks that audio is really flowing, even with the sound muted.
     static let logsAudio: Bool = {
         #if DEBUG
         ProcessInfo.processInfo.environment["NAVITUNES_AUDIO_LOG"] == "1"
@@ -55,8 +55,8 @@ enum AppProfile {
         #endif
     }()
 
-    /// Zeigt statt der echten Mediathek so viele erzeugte Titel (nur Debug-Builds, `NAVITUNES_DEMO_TRACKS=50000`).
-    /// Damit lässt sich prüfen, wie flüssig die Ansichten bei großen Mediatheken bleiben.
+    /// Shows this many generated tracks instead of the real library (debug builds only, `NAVITUNES_DEMO_TRACKS=50000`).
+    /// This checks how smoothly the views perform with large libraries.
     static let demoTrackCount: Int? = {
         #if DEBUG
         ProcessInfo.processInfo.environment["NAVITUNES_DEMO_TRACKS"].flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil }
@@ -66,41 +66,41 @@ enum AppProfile {
     }()
 }
 
-/// Schlüssel der Einstellungen.
+/// Settings keys.
 enum SettingsKey {
     static let account = "account"
-    /// Beim Wechsel zurück zur App nach Änderungen sehen.
+    /// Check for changes when switching back to the app.
     static let syncOnActivate = "syncOnActivate"
-    /// Obergrenze des Cover-Caches in MB, `0` bedeutet unbegrenzt.
+    /// Cover cache limit in MB; `0` means unlimited.
     static let coverCacheLimit = "coverCacheLimitMB"
 
     static let defaultCoverCacheLimit = 1000
-    /// Nach jedem Abgleich die Cover aller Alben laden, statt erst beim Anzeigen.
+    /// Download the covers of all albums after every sync instead of when they are first shown.
     static let prefetchCovers = "prefetchAlbumCovers"
 
-    /// Ansicht von „Musik“: `MusicViewMode.rawValue`.
+    /// View mode of “Music”: `MusicViewMode.rawValue`.
     static let musicViewMode = "musicViewMode"
-    /// Spaltenbrowser über der Titelliste eingeblendet.
+    /// Column browser shown above the track list.
     static let showColumnBrowser = "showColumnBrowser"
-    /// Höhe des Spaltenbrowsers in Punkt.
+    /// Height of the column browser in points.
     static let columnBrowserHeight = "columnBrowserHeight"
-    /// Sortierung der Titelliste: Spalte (`TrackSortField.rawValue`) und Richtung.
+    /// Sort order of the track list: column (`TrackSortField.rawValue`) and direction.
     static let trackSortField = "trackSortField"
     static let trackSortAscending = "trackSortAscending"
-    /// Sortierung je Wiedergabeliste: ID → Spalte, mit „-“ davor absteigend. Ohne Eintrag gilt die Reihenfolge der Liste.
+    /// Sort order per playlist: ID → column, descending with a leading “-”. Without an entry the playlist's own order applies.
     static let playlistSort = "playlistSort"
-    /// Darstellungsoptionen der Titellisten: `RowDensity.rawValue`, `RowTextSize.rawValue`, Streifen, Trennlinien.
+    /// Display options of the track lists: `RowDensity.rawValue`, `RowTextSize.rawValue`, stripes, separator lines.
     static let trackRowDensity = "trackRowDensity"
     static let trackTextSize = "trackTextSize"
     static let trackRowStripes = "trackRowStripes"
     static let trackRowLines = "trackRowLines"
-    /// Kantenlänge der Cover in Punkt: im Albumraster und in der Albumliste.
+    /// Cover edge length in points: in the album grid and in the album list.
     static let albumGridCoverSize = "albumGridCoverSize"
     static let albumListCoverSize = "albumListCoverSize"
 
-    /// Lautstärke von 0 bis 1 (Stellung des Reglers).
+    /// Volume from 0 to 1 (slider position).
     static let volume = "volume"
-    /// Auf iOS regelt das System die Lautstärke; der eigene Regler der App steht dort voll auf.
+    /// On iOS the system controls the volume; the app's own slider stays at full volume there.
     #if os(iOS)
     static let defaultVolume = 1.0
     #else
@@ -109,26 +109,26 @@ enum SettingsKey {
     static let shuffle = "shuffle"
     /// `PlayQueue.RepeatMode.rawValue`.
     static let repeatMode = "repeatMode"
-    /// Das LCD zeigt rechts die Restzeit statt der Gesamtdauer.
+    /// The LCD shows the remaining time on the right instead of the total duration.
     static let lcdShowsRemaining = "lcdShowsRemaining"
 
-    /// Titel überblenden, und wie viele Sekunden lang (1 bis 12).
+    /// Crossfade between tracks, and for how many seconds (1 to 12).
     static let crossfade = "crossfade"
     static let crossfadeSeconds = "crossfadeSeconds"
     static let defaultCrossfadeSeconds = 6.0
-    /// Lautstärkeanpassung: `VolumeAdjustment.Mode.rawValue`.
+    /// Volume adjustment: `VolumeAdjustment.Mode.rawValue`.
     static let volumeAdjustment = "volumeAdjustment"
-    /// Der Equalizer als JSON (`Equalizer`).
+    /// The equalizer as JSON (`Equalizer`).
     static let equalizer = "equalizer"
 
-    /// Cover Flow: Höhe der Bühne und das Album, das zuletzt in der Mitte stand.
+    /// Cover Flow: height of the stage and the album that was last in the center.
     static let coverFlowHeight = "coverFlowHeight"
     static let coverFlowAlbum = "coverFlowAlbum"
 
-    /// Zuletzt gewählter Eintrag der Seitenleiste (`SidebarItem.storageKey`).
+    /// Last selected sidebar item (`SidebarItem.storageKey`).
     static let sidebarSelection = "sidebarSelection"
-    /// Der Mini-Player war beim Beenden offen und kommt beim nächsten Start wieder.
+    /// The mini player was open at quit and comes back at the next launch.
     static let miniPlayerOpen = "miniPlayerOpen"
-    /// Der Mini-Player bleibt über allen anderen Fenstern.
+    /// The mini player stays above all other windows.
     static let miniPlayerFloats = "miniPlayerFloats"
 }

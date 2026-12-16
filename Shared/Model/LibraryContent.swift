@@ -4,29 +4,29 @@ import NavidromeKit
 import Observation
 import OSLog
 
-/// Die Mediathek im Arbeitsspeicher, wie die Ansichten sie zeigen.
+/// The library in memory, as the views show it.
 ///
-/// Titel und Alben werden einmal im Hintergrund aus dem Spiegel gelesen und nach jedem Abgleich mit
-/// Änderungen neu geladen. Sortieren, Filtern und Suchen arbeiten danach auf diesen Listen und sind
-/// auch bei großen Mediatheken sofort da.
+/// Tracks and albums are read from the mirror once in the background and reloaded after every sync
+/// that brought changes. Sorting, filtering and searching then work on these lists and are instant
+/// even for large libraries.
 @Observable
 final class LibraryContent {
-    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Mediathek")
+    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Library")
 
-    /// Alle Titel, in keiner bestimmten Reihenfolge.
+    /// All tracks, in no particular order.
     private(set) var tracks: [TrackRow] = []
-    /// Alle Alben, sortiert nach Interpret, Jahr und Name (die Reihenfolge des Rasters).
+    /// All albums, sorted by artist, year and name (the order of the grid).
     private(set) var albums: [AlbumRow] = []
     private(set) var browser = ColumnBrowser(albums: [])
-    /// `false`, bis die Mediathek zum ersten Mal gelesen ist.
+    /// `false` until the library has been read for the first time.
     private(set) var isLoaded = false
-    /// Zählt bei jeder Änderung an `tracks` hoch; Ansichten rechnen dann neu.
+    /// Increments with every change to `tracks`; views then recompute.
     private(set) var revision = 0
     private(set) var totalDuration = 0
     private(set) var totalSize = 0
-    /// Meldung, wenn eine Bewertung oder ein Favorit nicht gespeichert werden konnte.
+    /// Message when a rating or favorite could not be saved.
     var editError: String?
-    /// Meldung, wenn der Spiegel nicht gelesen werden konnte. Der nächste Abgleich versucht es erneut.
+    /// Message when the mirror could not be read. The next sync tries again.
     private(set) var loadError: String?
 
     private let library: Library
@@ -34,15 +34,15 @@ final class LibraryContent {
     private var positions: [String: Int] = [:]
     private var generation = 0
 
-    /// Änderungen, die der Server noch nicht bestätigt hat. Sie gelten auch nach einem Neuladen weiter,
-    /// bis sie durch sind, damit die Anzeige nicht kurz auf den alten Stand zurückspringt.
+    /// Changes the server hasn't confirmed yet. They keep applying after a reload until they're through,
+    /// so the display doesn't briefly jump back to the old state.
     private struct Overlay {
         var ids: [String]
         var apply: (inout TrackRow) -> Void
     }
     @ObservationIgnored private var overlays: [Int: Overlay] = [:]
     @ObservationIgnored private var overlaySerial = 0
-    /// Änderungen gehen der Reihe nach zum Server, in der Reihenfolge, in der sie gemacht wurden.
+    /// Changes go to the server one after another, in the order they were made.
     @ObservationIgnored private var tail: Task<Void, Never>?
 
     init(library: Library, client: SubsonicClient) {
@@ -50,9 +50,9 @@ final class LibraryContent {
         self.client = client
     }
 
-    // MARK: - Laden
+    // MARK: - Loading
 
-    /// Liest die Mediathek neu aus dem Spiegel. Überholt ein späterer Aufruf diesen, gewinnt der spätere.
+    /// Rereads the library from the mirror. If a later call overtakes this one, the later one wins.
     func reload() async {
         generation += 1
         let current = generation
@@ -86,13 +86,13 @@ final class LibraryContent {
             revision += 1
             let elapsed = clock.now - started
             let milliseconds = Int(elapsed.components.seconds) * 1000 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
-            Self.log.info("Mediathek gelesen: \(loaded.tracks.count) Titel, \(loaded.albums.count) Alben in \(milliseconds) ms")
+            Self.log.info("Library read: \(loaded.tracks.count) tracks, \(loaded.albums.count) albums in \(milliseconds) ms")
         } catch is CancellationError {
-            // Abgemeldet: nichts zu tun.
+            // Signed out: nothing to do.
         } catch {
-            Self.log.error("Mediathek lesen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+            Self.log.error("Reading the library failed: \(String(describing: error), privacy: .public)")
             guard current == generation else { return }
-            loadError = "Die Mediathek auf diesem Gerät ließ sich nicht lesen. " + error.localizedDescription
+            loadError = String(localized: "The library on this device couldn’t be read. \(error.localizedDescription)")
         }
     }
 
@@ -125,12 +125,12 @@ final class LibraryContent {
         )
     }
 
-    /// Erzeugte Mediathek zum Prüfen großer Mengen: 10 Titel je Album, 10 Alben je Interpret.
+    /// Generated library for testing large amounts: 10 tracks per album, 10 albums per artist.
     @concurrent
     private nonisolated static func demo(trackCount: Int) async -> Loaded {
-        let genres = ["Rock", "Pop", "Jazz", "Electronic", "Klassik", "Hip-Hop", "Metal", "Folk", "Soul", "Ambient"]
-        let words = ["Abend", "Blau", "Chrom", "Dunst", "Echo", "Fern", "Glas", "Hafen", "Insel", "Jagd", "Kreis", "Licht",
-                     "Mond", "Nebel", "Ozean", "Pfad", "Quelle", "Regen", "Stern", "Tal", "Ufer", "Wind", "Zeit"]
+        let genres = ["Rock", "Pop", "Jazz", "Electronic", "Classical", "Hip-Hop", "Metal", "Folk", "Soul", "Ambient"]
+        let words = ["Amber", "Blue", "Chrome", "Dusk", "Echo", "Far", "Glass", "Harbor", "Island", "Jade", "Kite", "Light",
+                     "Moon", "Mist", "Ocean", "Path", "Quarry", "Rain", "Star", "Tide", "Union", "Wind", "Zenith"]
         var tracks: [TrackRow] = []
         var albums: [AlbumRow] = []
         tracks.reserveCapacity(trackCount)
@@ -166,35 +166,35 @@ final class LibraryContent {
         return await prepare(tracks: tracks, albums: albums)
     }
 
-    // MARK: - Nachschlagen
+    // MARK: - Lookup
 
     func row(for id: String) -> TrackRow? {
         positions[id].map { tracks[$0] }
     }
 
-    /// Die Zeilen zu den IDs, in der Reihenfolge von `ids`; Unbekanntes fehlt.
+    /// The rows for the IDs, in the order of `ids`; unknown IDs are left out.
     func rows(for ids: some Sequence<String>) -> [TrackRow] {
         ids.compactMap { id in positions[id].map { tracks[$0] } }
     }
 
-    // MARK: - Ändern
+    // MARK: - Editing
 
-    /// Bewertet Titel mit 0 bis 5 Sternen. Die Anzeige ändert sich sofort; lehnt der Server ab, gilt wieder der alte Stand.
+    /// Rates tracks with 0 to 5 stars. The display changes immediately; if the server refuses, the old state applies again.
     func setRating(_ rating: Int, for ids: [String]) {
         let rating = min(max(rating, 0), 5)
-        change(ids, { $0.rating = rating }, failure: "Die Bewertung konnte nicht gespeichert werden.") { library, client in
+        change(ids, { $0.rating = rating }, failure: String(localized: "The rating couldn’t be saved.")) { library, client in
             try await library.setRating(rating, trackIDs: ids, using: client)
         }
     }
 
-    /// Markiert Titel als Favoriten oder entfernt die Markierung.
+    /// Marks tracks as favorites or removes the mark.
     func setStarred(_ starred: Bool, for ids: [String]) {
-        change(ids, { $0.isStarred = starred }, failure: "Der Favorit konnte nicht gespeichert werden.") { library, client in
+        change(ids, { $0.isStarred = starred }, failure: String(localized: "The favorite couldn’t be saved.")) { library, client in
             try await library.setStarred(starred, trackIDs: ids, using: client)
         }
     }
 
-    /// Zählt eine Wiedergabe in der Anzeige mit. Server und Spiegel hat `Playback` da schon versorgt.
+    /// Counts a play in the display. `Playback` has already informed the server and the mirror.
     func recordPlay(trackID: String, at date: Date) {
         guard let position = positions[trackID] else { return }
         tracks[position].playCount += 1
@@ -221,14 +221,14 @@ final class LibraryContent {
         tail = Task {
             await previous?.value
             do {
-                // Vorführdaten gibt es auf keinem Server.
+                // Demo data doesn't exist on any server.
                 try await send(library, AppProfile.demoTrackCount == nil ? client : nil)
-                // Der Spiegel hat jetzt denselben Stand; ein späteres Neuladen braucht die Ebene nicht mehr.
+                // The mirror now has the same state; a later reload no longer needs the overlay.
                 overlays[key] = nil
             } catch {
-                Self.log.error("Ändern fehlgeschlagen: \(String(describing: error), privacy: .public)")
+                Self.log.error("Edit failed: \(String(describing: error), privacy: .public)")
                 overlays[key] = nil
-                // Der Spiegel enthält genau das, was der Server angenommen hat; noch offene Änderungen bleiben sichtbar.
+                // The mirror contains exactly what the server accepted; changes still pending stay visible.
                 await reload()
                 editError = failure + " " + error.localizedDescription
             }

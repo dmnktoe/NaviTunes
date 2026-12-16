@@ -2,8 +2,8 @@ import AudioEngine
 import OSLog
 import SwiftUI
 
-/// NaviTunes für iPhone und iPad. Konto, Mediathek und Wiedergabe sind dieselben wie in der Mac-App
-/// (`Shared/Model`); neu sind hier nur die Ansichten und der Umgang mit der Audiositzung von iOS.
+/// NaviTunes for iPhone and iPad. Account, library and playback are the same as in the Mac app
+/// (`Shared/Model`); only the views and the handling of the iOS audio session are new here.
 @main
 struct NaviTunesMobileApp: App {
     @State private var app = AppModel()
@@ -13,8 +13,8 @@ struct NaviTunesMobileApp: App {
         do {
             try PlaybackSession.configure()
         } catch {
-            Logger(subsystem: AppProfile.bundleID, category: "Wiedergabe")
-                .error("Audiositzung nicht einstellbar: \(String(describing: error), privacy: .public)")
+            Logger(subsystem: AppProfile.bundleID, category: "Playback")
+                .error("Audio session couldn't be configured: \(String(describing: error), privacy: .public)")
         }
     }
 

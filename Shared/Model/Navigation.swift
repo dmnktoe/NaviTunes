@@ -1,9 +1,9 @@
 import Foundation
 
-// Auswahl und Ziele der Navigation als einfache Werte: Beide Apps (macOS und iOS) merken sie sich
-// und reichen sie zwischen Modell und Ansichten herum.
+// Navigation selections and destinations as plain values: both apps (macOS and iOS) remember them
+// and pass them between model and views.
 
-/// Was in der Seitenleiste ausgewählt sein kann.
+/// What can be selected in the sidebar.
 enum SidebarItem: Hashable {
     case music
     case artists
@@ -15,7 +15,7 @@ enum SidebarItem: Hashable {
 }
 
 extension SidebarItem {
-    /// Die Auswahl als Text, damit die App sie sich bis zum nächsten Start merken kann.
+    /// The selection as text, so the app can remember it until the next launch.
     var storageKey: String {
         switch self {
         case .music: "music"
@@ -47,7 +47,7 @@ extension SidebarItem {
     }
 }
 
-/// Was im Spaltenbrowser ausgewählt ist. `nil` bedeutet „Alle“.
+/// What is selected in the column browser. `nil` means “All”.
 struct BrowserSelection: Hashable {
     var genre: String?
     var artistKey: String?

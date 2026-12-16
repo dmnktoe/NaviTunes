@@ -3,12 +3,12 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Eine Titelliste: die ganze Mediathek oder eine intelligente Liste.
+/// A song list: the whole library or a smart list.
 struct TrackListScreen: View {
     enum Source {
-        /// Alle Titel, sortierbar.
+        /// All tracks, sortable.
         case library
-        /// Eine intelligente Liste in ihrer eigenen Reihenfolge.
+        /// A smart list in its own order.
         case smartList(SmartList, SmartLists)
     }
 
@@ -19,11 +19,11 @@ struct TrackListScreen: View {
 
         var title: String {
             switch self {
-            case .title: "Titel"
-            case .artist: "Interpret"
-            case .album: "Album"
-            case .dateAdded: "Zuletzt hinzugefügt"
-            case .playCount: "Meistgespielt"
+            case .title: String(localized: "Title")
+            case .artist: String(localized: "Artist")
+            case .album: String(localized: "Album")
+            case .dateAdded: String(localized: "Recently Added")
+            case .playCount: String(localized: "Most Played")
             }
         }
 
@@ -49,7 +49,7 @@ struct TrackListScreen: View {
     private struct Inputs: Equatable {
         var revision: Int
         var order: String
-        /// Inhalt der intelligenten Liste; leer für die Mediathek.
+        /// Contents of the smart list; empty for the library.
         var trackIDs: [String]
     }
 
@@ -79,7 +79,7 @@ struct TrackListScreen: View {
                 TrackRows(rows: rows, session: session)
             } footer: {
                 if !rows.isEmpty {
-                    Text(Formats.count(rows.count, one: "Titel", many: "Titel"))
+                    Text(Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")))
                         .frame(maxWidth: .infinity)
                         .padding(.top, Spacing.s)
                 }
@@ -90,8 +90,8 @@ struct TrackListScreen: View {
         .toolbar {
             if isLibrary {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Sortieren", systemImage: "arrow.up.arrow.down") {
-                        Picker("Sortieren nach", selection: $storedOrder) {
+                    Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                        Picker("Sort By", selection: $storedOrder) {
                             ForEach(Order.allCases) { order in
                                 Text(order.title).tag(order.rawValue)
                             }
@@ -117,7 +117,7 @@ struct TrackListScreen: View {
         case .library:
             let order = Order(rawValue: storedOrder) ?? .title
             let sorted = await Self.sorted(session.content.tracks, by: order.sort)
-            // Inzwischen wurde anders sortiert oder neu geladen; die neuere Rechnung läuft schon.
+            // Sorted differently or reloaded in the meantime; the newer computation is already running.
             guard !Task.isCancelled else { return }
             rows = sorted
         case .smartList:
@@ -130,7 +130,7 @@ struct TrackListScreen: View {
     private var emptyState: some View {
         switch source {
         case .library:
-            ContentUnavailableView("Keine Titel", systemImage: "music.note")
+            ContentUnavailableView("No Songs", systemImage: "music.note")
         case .smartList(let list, _):
             ContentUnavailableView(list.title, systemImage: list.systemImage, description: Text(list.emptyDescription))
         }

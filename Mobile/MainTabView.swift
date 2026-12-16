@@ -3,10 +3,10 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// Die App nach der Anmeldung: vier Reiter, darüber schwebend der laufende Titel.
+/// The app after sign-in: four tabs, with the current song floating above them.
 ///
-/// Die Reiterleiste und der Mini-Player liegen als Liquid Glass über dem Inhalt; beim Blättern zieht
-/// sich die Leiste zusammen und der Mini-Player rückt in sie hinein.
+/// The tab bar and the mini player sit above the content as Liquid Glass; when scrolling, the bar
+/// collapses and the mini player moves into it.
 struct MainTabView: View {
     let session: AppModel.Session
 
@@ -32,17 +32,17 @@ struct MainTabView: View {
         let playlistsModel = session.playlists
 
         TabView(selection: $tab) {
-            Tab("Mediathek", systemImage: "square.stack.fill", value: Tabs.library) {
+            Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
                 TabStack(session: session, smartLists: smartLists) {
                     LibraryHomeScreen(session: session, smartLists: smartLists)
                 }
             }
-            Tab("Wiedergabelisten", systemImage: "music.note.list", value: Tabs.playlists) {
+            Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
                 TabStack(session: session, smartLists: smartLists) {
                     PlaylistListScreen(session: session)
                 }
             }
-            Tab("Einstellungen", systemImage: "gearshape", value: Tabs.settings) {
+            Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
                 NavigationStack {
                     SettingsScreen(session: session)
                 }
@@ -60,7 +60,7 @@ struct MainTabView: View {
         .sheet(isPresented: $showsNowPlaying) {
             NowPlayingScreen(session: session)
         }
-        // Das Modell der Wiedergabelisten kennt die Listen nur über diese Abfrage.
+        // The playlists model only knows the playlists through this query.
         .onChange(of: summaries, initial: true) { _, new in
             session.playlists.all = new
         }
@@ -68,7 +68,7 @@ struct MainTabView: View {
             await smartLists.update(from: session.content)
         }
         .alert(
-            "Nicht gespeichert",
+            "Not Saved",
             isPresented: Binding(get: { content.editError != nil }, set: { if !$0 { content.editError = nil } })
         ) {
             Button("OK") { content.editError = nil }
@@ -76,7 +76,7 @@ struct MainTabView: View {
             Text(content.editError ?? "")
         }
         .alert(
-            "Wiedergabeliste",
+            "Playlist",
             isPresented: Binding(get: { playlistsModel.error != nil }, set: { if !$0 { playlistsModel.error = nil } })
         ) {
             Button("OK") { playlistsModel.error = nil }
@@ -86,8 +86,8 @@ struct MainTabView: View {
     }
 }
 
-/// Der Navigationsstapel eines Reiters. Ansichten darin springen über den `Navigator` zu einem Ziel,
-/// auch aus Menüs heraus, in denen kein `NavigationLink` stehen kann.
+/// The navigation stack of a tab. Views in it jump to a destination through the `Navigator`,
+/// even from menus, where a `NavigationLink` can't be placed.
 @Observable
 final class Navigator {
     var path: [MobileRoute] = []

@@ -1,7 +1,7 @@
 import LibraryStore
 import Observation
 
-/// Listen, die sich aus der Mediathek selbst füllen, wie die intelligenten Wiedergabelisten von iTunes.
+/// Lists that fill themselves from the library, like the smart playlists of iTunes.
 enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
     case favorites
     case recentlyAdded
@@ -13,11 +13,11 @@ enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .favorites: "Favoriten"
-        case .recentlyAdded: "Zuletzt hinzugefügt"
-        case .recentlyPlayed: "Zuletzt gespielt"
-        case .mostPlayed: "Meistgespielt"
-        case .topRated: "Top-Bewertungen"
+        case .favorites: String(localized: "Favorites")
+        case .recentlyAdded: String(localized: "Recently Added")
+        case .recentlyPlayed: String(localized: "Recently Played")
+        case .mostPlayed: String(localized: "Most Played")
+        case .topRated: String(localized: "Top Rated")
         }
     }
 
@@ -31,24 +31,24 @@ enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Was die Liste zeigt, wenn sie leer ist.
+    /// What the list shows when it is empty.
     var emptyDescription: String {
         switch self {
-        case .favorites: "Markiere Titel mit dem Herz, dann erscheinen sie hier."
-        case .recentlyAdded: "Neue Titel auf dem Server erscheinen hier nach dem nächsten Abgleich."
-        case .recentlyPlayed: "Titel, die du hörst, erscheinen hier."
-        case .mostPlayed: "Sobald du Titel gehört hast, stehen hier die 25 meistgespielten."
-        case .topRated: "Titel mit vier oder fünf Sternen erscheinen hier."
+        case .favorites: String(localized: "Mark songs with the heart and they appear here.")
+        case .recentlyAdded: String(localized: "New songs on the server appear here after the next sync.")
+        case .recentlyPlayed: String(localized: "Songs you listen to appear here.")
+        case .mostPlayed: String(localized: "Once you have listened to songs, your 25 most played appear here.")
+        case .topRated: String(localized: "Songs rated four or five stars appear here.")
         }
     }
 
-    /// Die Titel der Liste in ihrer Reihenfolge.
+    /// The list's tracks in their order.
     nonisolated func trackIDs(in tracks: [TrackRow]) -> [String] {
         switch self {
         case .favorites:
             return tracks.filter(\.isStarred).sorted(using: TrackSort(.albumArtist)).map(\.id)
         case .recentlyAdded:
-            // Was zuletzt kam, oben; innerhalb eines Albums in Albumreihenfolge.
+            // Newest first; within an album in album order.
             return tracks.filter { $0.dateAdded != nil }
                 .sorted { a, b in
                     if a.dateAdded != b.dateAdded { return a.dateAdded! > b.dateAdded! }
@@ -73,7 +73,7 @@ enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
     private nonisolated static let recentLimit = 200
 }
 
-/// Der Inhalt aller intelligenten Listen, neu gerechnet, wenn sich die Mediathek ändert.
+/// The contents of all smart lists, recomputed when the library changes.
 @Observable
 final class SmartLists {
     private(set) var trackIDs: [SmartList: [String]] = [:]
@@ -85,7 +85,7 @@ final class SmartLists {
         guard content.isLoaded, content.revision != revision else { return }
         let revision = content.revision
         let result = await Self.compute(content.tracks)
-        // Inzwischen kam eine neuere Fassung; deren Rechnung läuft schon.
+        // A newer version arrived in the meantime; its computation is already running.
         guard revision == content.revision else { return }
         self.revision = revision
         trackIDs = result

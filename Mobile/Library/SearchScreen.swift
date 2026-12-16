@@ -3,8 +3,8 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Durchsucht die lokale Mediathek nach Interpreten, Alben und Titeln. Mehrere Wörter müssen alle
-/// vorkommen; Groß- und Kleinschreibung und Akzente spielen keine Rolle.
+/// Searches the local library for artists, albums and songs. All words must match; case and
+/// accents don't matter.
 struct SearchScreen: View {
     let session: AppModel.Session
 
@@ -16,7 +16,7 @@ struct SearchScreen: View {
         var artists: [ColumnBrowser.Artist] = []
         var albums: [AlbumRow] = []
         var tracks: [TrackRow] = []
-        /// So viele Titel passen insgesamt; gezeigt werden höchstens `trackLimit`.
+        /// This many tracks match in total; at most `trackLimit` are shown.
         var trackTotal = 0
 
         var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty }
@@ -32,7 +32,7 @@ struct SearchScreen: View {
     var body: some View {
         List {
             if !found.artists.isEmpty {
-                Section("Interpreten") {
+                Section("Artists") {
                     ForEach(found.artists) { artist in
                         NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
                             Label(artist.name, systemImage: "music.mic")
@@ -41,7 +41,7 @@ struct SearchScreen: View {
                 }
             }
             if !found.albums.isEmpty {
-                Section("Alben") {
+                Section("Albums") {
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: Spacing.l) {
                             ForEach(found.albums) { album in
@@ -64,19 +64,19 @@ struct SearchScreen: View {
                 Section {
                     TrackRows(rows: found.tracks, session: session)
                 } header: {
-                    Text("Titel")
+                    Text("Songs")
                 } footer: {
                     if found.trackTotal > found.tracks.count {
-                        Text("und \((found.trackTotal - found.tracks.count).formatted()) weitere")
+                        Text("and \((found.trackTotal - found.tracks.count).formatted()) more")
                     }
                 }
             }
         }
         .listStyle(.plain)
-        .navigationTitle("Suchen")
-        .searchable(text: $text, prompt: "Interpreten, Alben, Titel")
+        .navigationTitle("Search")
+        .searchable(text: $text, prompt: "Artists, Albums, Songs")
         .autocorrectionDisabled()
-        // Jede Eingabe bricht die vorige Suche ab; die kurze Pause spart die Rechnung für halbe Wörter.
+        // Every keystroke cancels the previous search; the short pause saves the work for half-typed words.
         .task(id: Inputs(text: text, revision: session.content.revision)) {
             let query = text.trimmingCharacters(in: .whitespaces)
             guard !query.isEmpty else {
@@ -94,8 +94,8 @@ struct SearchScreen: View {
         .overlay {
             if text.trimmingCharacters(in: .whitespaces).isEmpty {
                 ContentUnavailableView(
-                    "Mediathek durchsuchen", systemImage: "magnifyingglass",
-                    description: Text("Finde Interpreten, Alben und Titel – auch ohne Verbindung zum Server.")
+                    "Search Your Library", systemImage: "magnifyingglass",
+                    description: Text("Find artists, albums and songs, even without a connection to the server.")
                 )
             } else if found.query == text.trimmingCharacters(in: .whitespaces), found.isEmpty {
                 ContentUnavailableView.search(text: text)

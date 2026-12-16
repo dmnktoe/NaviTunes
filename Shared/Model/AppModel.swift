@@ -7,30 +7,30 @@ import Network
 import Observation
 import OSLog
 
-/// Das eingerichtete Konto. Das Passwort liegt getrennt davon im Schlüsselbund.
+/// The configured account. The password is kept separately in the keychain.
 struct Account: Codable, Hashable {
     var baseURL: URL
     var username: String
 
-    /// Kurzer Name für Seitenleiste und Titel, z. B. `musik.example.com`.
+    /// Short name for the sidebar and titles, e.g. `music.example.com`.
     var displayName: String { baseURL.host() ?? baseURL.absoluteString }
 
     var credentialKey: CredentialKey { CredentialKey(baseURL: baseURL, username: username) }
 }
 
-/// Zustand der ganzen App: Konto, Verbindung zum Server und Abgleich der Mediathek.
+/// State of the whole app: account, connection to the server and library sync.
 @Observable
 final class AppModel {
-    /// Alles, was zu einem angemeldeten Server gehört.
+    /// Everything that belongs to a signed-in server.
     struct Session {
         let account: Account
         let client: SubsonicClient
         let library: Library
         let covers: CoverArtCache
-        /// Die Mediathek, wie die Ansichten sie zeigen.
+        /// The library as the views show it.
         let content: LibraryContent
         let playback: Playback
-        /// Wiedergabelisten bearbeiten, Auswahl in der Seitenleiste.
+        /// Playlist editing and the sidebar selection.
         let playlists: PlaylistsModel
     }
 
@@ -41,12 +41,12 @@ final class AppModel {
     }
 
     enum Connection: Equatable {
-        /// Noch kein Kontakt in dieser Sitzung.
+        /// No contact yet in this session.
         case unknown
         case online
-        /// Der Server antwortet nicht; die lokale Mediathek bleibt benutzbar.
+        /// The server doesn't respond; the local library stays usable.
         case offline(String)
-        /// Der Server lehnt das gespeicherte Passwort ab.
+        /// The server rejects the saved password.
         case unauthorized
     }
 
@@ -56,8 +56,8 @@ final class AppModel {
 
         var errorDescription: String? {
             switch self {
-            case .invalidAddress: "Das ist keine gültige Server-Adresse."
-            case .missingFields: "Bitte Server, Benutzer und Passwort angeben."
+            case .invalidAddress: String(localized: "This isn’t a valid server address.")
+            case .missingFields: String(localized: "Enter a server, username and password.")
             }
         }
     }
@@ -68,30 +68,30 @@ final class AppModel {
     private(set) var session: Session?
     private(set) var connection: Connection = .unknown
 
-    /// Fortschritt des laufenden Abgleichs, sonst `nil`.
+    /// Progress of the running sync, otherwise `nil`.
     private(set) var syncProgress: SyncProgress?
-    /// Fehler des letzten Abgleichs, der kein Verbindungs- oder Anmeldeproblem war.
+    /// Error of the last sync that was not a connection or sign-in problem.
     private(set) var syncError: String?
-    /// Zeitpunkt des letzten Abgleichsversuchs in dieser Sitzung.
+    /// Time of the last sync attempt in this session.
     private(set) var lastRefresh: Date?
-    /// Hinweis, wenn das Passwort nicht gesichert werden konnte.
+    /// Notice when the password could not be saved.
     private(set) var credentialWarning: String?
-    /// Fehler beim Öffnen der lokalen Mediathek.
+    /// Error opening the local library.
     private(set) var launchError: String?
-    /// Konto, dessen Passwort fehlt: füllt die Server-Einrichtung vor.
+    /// Account whose password is missing: prefills the server setup.
     private(set) var pendingAccount: Account?
 
     var isSynchronizing: Bool { syncProgress != nil }
 
-    /// Stand beim Laden der Albumcover im Voraus.
+    /// Progress of preloading the album covers.
     nonisolated struct CoverPrefetch: Equatable, Sendable {
         var done: Int
         var total: Int
     }
 
-    /// Fortschritt, solange Albumcover im Voraus geladen werden, sonst `nil`.
+    /// Progress while album covers are being preloaded, otherwise `nil`.
     private(set) var coverPrefetch: CoverPrefetch?
-    /// Hinweis, wenn der letzte Lauf nicht alle Cover holen konnte.
+    /// Notice when the last run could not fetch all covers.
     private(set) var coverPrefetchNote: String?
 
     private let credentials: any CredentialStore
@@ -99,7 +99,7 @@ final class AppModel {
     private var didStart = false
     private var refreshTask: Task<Void, Never>?
     private var coverPrefetchTask: Task<Void, Never>?
-    /// Stand der Mediathek (`LibraryContent.revision`), für den schon alle Cover da sind.
+    /// Library state (`LibraryContent.revision`) for which all covers are already present.
     private var prefetchedRevision: Int?
 
     init(
@@ -117,7 +117,7 @@ final class AppModel {
 
     // MARK: - Start
 
-    /// Stellt beim Start die letzte Sitzung wieder her.
+    /// Restores the last session at launch.
     func start() async {
         guard !didStart else { return }
         didStart = true
@@ -126,7 +126,7 @@ final class AppModel {
         SpaceKeyGuard.install()
         #endif
         if let profile = AppProfile.name {
-            Self.log.info("Profil: \(profile, privacy: .public)")
+            Self.log.info("Profile: \(profile, privacy: .public)")
         }
 
         guard let account = storedAccount else {
@@ -137,7 +137,7 @@ final class AppModel {
         do {
             password = try credentials.password(for: account.credentialKey)
         } catch {
-            Self.log.error("Schlüsselbund nicht lesbar: \(String(describing: error), privacy: .public)")
+            Self.log.error("Keychain not readable: \(String(describing: error), privacy: .public)")
             password = nil
         }
         guard let password else {
@@ -176,14 +176,14 @@ final class AppModel {
         let covers = CoverArtCache(client: client, location: library.location)
         let content = LibraryContent(library: library, client: client)
         let playback = Playback(client: client, library: library, content: content, covers: covers)
-        // Neu angemeldet: Was vom alten Server lief, endet.
+        // Signed in again: whatever was playing from the old server stops.
         session?.playback.shutdown()
         stopCoverPrefetch()
         session = Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
             playlists: PlaylistsModel(library: library, client: client)
         )
-        // Sofort zeigen, was der Spiegel schon hat; der Abgleich läuft daneben.
+        // Show what the mirror already has right away; the sync runs alongside.
         Task { await content.reload() }
         connection = .unknown
         syncError = nil
@@ -193,9 +193,9 @@ final class AppModel {
         pruneCoverCache()
     }
 
-    // MARK: - An- und Abmelden
+    // MARK: - Signing In and Out
 
-    /// Prüft die Zugangsdaten am Server, sichert sie und öffnet die Mediathek.
+    /// Checks the credentials against the server, saves them and opens the library.
     func signIn(address: String, username: String, password: String) async throws {
         let username = username.trimmingCharacters(in: .whitespaces)
         guard !username.isEmpty, !password.isEmpty else { throw SignInError.missingFields }
@@ -207,7 +207,7 @@ final class AppModel {
         )
         let info = try await client.ping()
         Self.log.info(
-            "Angemeldet: \(info.type ?? "?", privacy: .public) \(info.serverVersion ?? "?", privacy: .public), http=\(baseURL.scheme == "http")"
+            "Signed in: \(info.type ?? "?", privacy: .public) \(info.serverVersion ?? "?", privacy: .public), http=\(baseURL.scheme == "http")"
         )
 
         await stopRefresh()
@@ -218,7 +218,7 @@ final class AppModel {
         refresh()
     }
 
-    /// Meldet sich mit einem neuen Passwort am selben Server an (nach `unauthorized`).
+    /// Signs in to the same server with a new password (after `unauthorized`).
     func updatePassword(_ password: String) async throws {
         guard let account = session?.account else { return }
         try await signIn(address: account.baseURL.absoluteString, username: account.username, password: password)
@@ -229,12 +229,12 @@ final class AppModel {
             try credentials.setPassword(password, for: account.credentialKey)
             credentialWarning = nil
         } catch {
-            credentialWarning = "Das Passwort konnte nicht im Schlüsselbund gesichert werden. Beim nächsten Start musst du es erneut eingeben."
-            Self.log.error("Schlüsselbund nicht beschreibbar: \(String(describing: error), privacy: .public)")
+            credentialWarning = String(localized: "The password couldn’t be saved in the keychain. You’ll need to enter it again next time you open the app.")
+            Self.log.error("Keychain not writable: \(String(describing: error), privacy: .public)")
         }
     }
 
-    /// Vergisst Konto und Passwort. Mit `deletingData` verschwinden auch Mediathek und Cover von der Platte.
+    /// Forgets account and password. With `deletingData` the library and covers are also removed from disk.
     func signOut(deletingData: Bool) async {
         guard let session else { return }
         session.playback.shutdown()
@@ -251,12 +251,12 @@ final class AppModel {
         if deletingData {
             Library.removeData(at: location)
         }
-        Self.log.info("Abgemeldet, lokale Daten gelöscht=\(deletingData)")
+        Self.log.info("Signed out, local data deleted=\(deletingData)")
     }
 
-    // MARK: - Abgleich
+    // MARK: - Sync
 
-    /// Gleicht die lokale Mediathek mit dem Server ab. Läuft schon ein Abgleich, passiert nichts.
+    /// Syncs the local library with the server. If a sync is already running, nothing happens.
     func refresh(mode: SyncMode = .automatic) {
         guard session != nil, refreshTask == nil else { return }
         refreshTask = Task {
@@ -265,13 +265,13 @@ final class AppModel {
         }
     }
 
-    /// Wie `refresh`, wartet aber, bis der Abgleich fertig ist (etwa für „Ziehen zum Aktualisieren“).
+    /// Like `refresh`, but waits until the sync is done (e.g. for pull to refresh).
     func refreshAndWait(mode: SyncMode = .automatic) async {
         refresh(mode: mode)
         await refreshTask?.value
     }
 
-    /// Wie `refresh`, aber nur, wenn der letzte Versuch länger als `interval` her ist.
+    /// Like `refresh`, but only if the last attempt was more than `interval` ago.
     func refreshIfStale(olderThan interval: TimeInterval = 300) {
         if let lastRefresh, Date().timeIntervalSince(lastRefresh) < interval { return }
         refresh()
@@ -295,7 +295,7 @@ final class AppModel {
         do {
             let summary = try await session.library.synchronize(using: session.client, mode: mode) { [weak self] progress in
                 Task { @MainActor in
-                    // Nur solange der Abgleich läuft; verspätete Meldungen würden die Anzeige sonst wieder einschalten.
+                    // Only while the sync runs; late updates would otherwise turn the display back on.
                     if self?.syncProgress != nil { self?.syncProgress = progress }
                 }
             }
@@ -307,30 +307,30 @@ final class AppModel {
             prefetchCovers()
             let seconds = Double(summary.duration.components.seconds) + Double(summary.duration.components.attoseconds) / 1e18
             Self.log.info(
-                "Abgleich fertig in \(seconds, format: .fixed(precision: 2)) s: Mediathek geladen=\(summary.didSyncLibrary), Titel +\(summary.tracks.added) ~\(summary.tracks.updated) -\(summary.tracks.removed), Alben +\(summary.albums.added) ~\(summary.albums.updated) -\(summary.albums.removed), Wiedergabelisten +\(summary.playlists.added) ~\(summary.playlists.updated) -\(summary.playlists.removed), Favoriten ~\(summary.favoritesChanged)"
+                "Sync finished in \(seconds, format: .fixed(precision: 2)) s: library loaded=\(summary.didSyncLibrary), tracks +\(summary.tracks.added) ~\(summary.tracks.updated) -\(summary.tracks.removed), albums +\(summary.albums.added) ~\(summary.albums.updated) -\(summary.albums.removed), playlists +\(summary.playlists.added) ~\(summary.playlists.updated) -\(summary.playlists.removed), favorites ~\(summary.favoritesChanged)"
             )
         } catch is CancellationError {
-            // Abgemeldet oder neu angemeldet: kein Fehler.
+            // Signed out or signed in again: not an error.
         } catch let error as NavidromeError where error.isAuthenticationFailure {
             connection = .unauthorized
-            Self.log.error("Abgleich: Anmeldung abgelehnt")
+            Self.log.error("Sync: sign-in rejected")
         } catch let error as NavidromeError where error.isConnectivityProblem {
             connection = .offline(error.localizedDescription)
-            Self.log.error("Abgleich: Server nicht erreichbar (\(String(describing: error), privacy: .public))")
+            Self.log.error("Sync: server unreachable (\(String(describing: error), privacy: .public))")
         } catch {
             syncError = error.localizedDescription
-            Self.log.error("Abgleich fehlgeschlagen: \(String(describing: error), privacy: .public)")
+            Self.log.error("Sync failed: \(String(describing: error), privacy: .public)")
         }
     }
 
-    // MARK: - Cover im Voraus
+    // MARK: - Cover Preloading
 
-    /// Lädt die Cover aller Alben in der Größe des Albumrasters auf die Platte, damit Raster, Albumliste
-    /// und Cover Flow nicht erst beim Blättern laden und die Bilder auch ohne Verbindung da sind.
+    /// Downloads the covers of all albums at album grid size to disk, so the grid, album list and
+    /// Cover Flow don't load while scrolling and the images are there even without a connection.
     ///
-    /// Läuft nach jedem Abgleich von selbst, wenn die Einstellung an ist; auf iPhone und iPad dann nur
-    /// im WLAN. Was schon da ist, wird übersprungen; an der Obergrenze des Caches ist Schluss.
-    /// - Parameter manual: vom Menschen angestoßen: läuft unabhängig von Einstellung und Netz.
+    /// Runs by itself after every sync when the setting is on; on iPhone and iPad only on Wi-Fi.
+    /// Whatever is already there is skipped; it stops at the cache limit.
+    /// - Parameter manual: started by a person: runs regardless of the setting and the network.
     func prefetchCovers(manual: Bool = false) {
         guard let session, coverPrefetchTask == nil else { return }
         guard manual || defaults.bool(forKey: SettingsKey.prefetchCovers) else { return }
@@ -345,17 +345,17 @@ final class AppModel {
 
         coverPrefetchTask = Task {
             defer {
-                // Abgebrochen hat `stopCoverPrefetch` schon aufgeräumt; inzwischen kann ein neuer Lauf begonnen haben.
+                // When cancelled, `stopCoverPrefetch` has already cleaned up; a new run may have started meanwhile.
                 if !Task.isCancelled {
                     coverPrefetch = nil
                     coverPrefetchTask = nil
                 }
             }
             if !manual, await Self.isOnMeteredNetwork() {
-                Self.log.info("Cover im Voraus: übersprungen, kein WLAN")
+                Self.log.info("Cover preloading: skipped, not on Wi-Fi")
                 return
             }
-            // Der Fortschritt kommt von beliebigen Threads; angezeigt wird immer nur der neueste Stand.
+            // Progress arrives on arbitrary threads; only the latest state is shown.
             let (updates, continuation) = AsyncStream.makeStream(
                 of: CoverPrefetch.self, bufferingPolicy: .bufferingNewest(1)
             )
@@ -371,15 +371,17 @@ final class AppModel {
 
             if summary.isComplete { prefetchedRevision = revision }
             if summary.stoppedAtLimit {
-                coverPrefetchNote = "Die Obergrenze für Cover ist erreicht; es sind nicht alle Albumcover geladen."
+                coverPrefetchNote = String(localized: "The cover limit has been reached; not all album covers are downloaded.")
+            } else if summary.failed == 1 {
+                coverPrefetchNote = String(localized: "1 album cover couldn’t be downloaded.")
             } else if summary.failed > 0 {
-                coverPrefetchNote = "\(summary.failed.formatted()) Albumcover konnten nicht geladen werden."
+                coverPrefetchNote = String(localized: "\(summary.failed.formatted()) album covers couldn’t be downloaded.")
             } else {
                 coverPrefetchNote = nil
             }
             if summary.downloaded > 0 || summary.failed > 0 {
                 Self.log.info(
-                    "Cover im Voraus: \(summary.downloaded) geladen, \(summary.alreadyCached) vorhanden, \(summary.failed) gescheitert, Obergrenze erreicht=\(summary.stoppedAtLimit)"
+                    "Cover preloading: \(summary.downloaded) downloaded, \(summary.alreadyCached) cached, \(summary.failed) failed, limit reached=\(summary.stoppedAtLimit)"
                 )
             }
         }
@@ -393,7 +395,7 @@ final class AppModel {
         prefetchedRevision = nil
     }
 
-    /// Mobilfunk, persönlicher Hotspot oder Datensparmodus: dort lädt die App nichts ungefragt in Mengen.
+    /// Cellular, Personal Hotspot or Low Data Mode: there the app doesn't download in bulk without being asked.
     private nonisolated static func isOnMeteredNetwork() async -> Bool {
         #if os(iOS)
         for await path in NWPathMonitor() {
@@ -403,16 +405,16 @@ final class AppModel {
         return false
     }
 
-    // MARK: - Cover-Cache
+    // MARK: - Cover Cache
 
-    /// Räumt den Cover-Cache auf die eingestellte Obergrenze zusammen.
+    /// Trims the cover cache down to the configured limit.
     func pruneCoverCache() {
         guard let covers = session?.covers else { return }
         let limit = defaults.integer(forKey: SettingsKey.coverCacheLimit)
         guard limit > 0 else { return }
         Task {
             let removed = await covers.prune(toBytes: limit * 1_000_000)
-            if removed > 0 { Self.log.info("Cover-Cache: \(removed) Dateien entfernt") }
+            if removed > 0 { Self.log.info("Cover cache: \(removed) files removed") }
         }
     }
 }
