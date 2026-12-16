@@ -25,6 +25,8 @@ extension FocusedValues {
 /// Play, rating, favorite and “show” for the selected songs. Without a selection the items are disabled.
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
+    /// “Show Album” and “Show Artist” open the pages; without it they show the songs in the list.
+    var openPage: OpenLibraryPageAction? = nil
 
     var body: some View {
         let rows = context.map { $0.content.rows(for: $0.ids) } ?? []
@@ -76,12 +78,20 @@ struct TrackMenuItems: View {
         Divider()
 
         Button("Show Album") {
-            if let single { context?.reveal(BrowserSelection(artistKey: single.albumArtistKey, albumID: single.albumID)) }
+            if let single, let albumID = single.albumID, let openPage {
+                openPage(.album(albumID))
+            } else if let single {
+                context?.reveal(BrowserSelection(artistKey: single.albumArtistKey, albumID: single.albumID))
+            }
         }
         .disabled(single?.albumID == nil)
 
         Button("Show Artist") {
-            if let single { context?.reveal(BrowserSelection(artistKey: single.albumArtistKey)) }
+            if let single, let openPage {
+                openPage(.artist(single.albumArtistKey))
+            } else if let single {
+                context?.reveal(BrowserSelection(artistKey: single.albumArtistKey))
+            }
         }
         .disabled(single == nil)
 
@@ -112,10 +122,11 @@ struct PlaylistCommands: Commands {
 /// The Song menu in the menu bar.
 struct TrackCommands: Commands {
     @FocusedValue(\.trackMenu) private var context
+    @FocusedValue(\.openLibraryPage) private var openPage
 
     var body: some Commands {
         CommandMenu("Song") {
-            TrackMenuItems(context: context)
+            TrackMenuItems(context: context, openPage: openPage)
         }
     }
 }

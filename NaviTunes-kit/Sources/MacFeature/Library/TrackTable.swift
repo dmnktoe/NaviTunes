@@ -247,6 +247,7 @@ struct TrackTable: NSViewRepresentable {
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.openPage = context.environment.openLibraryPage
         context.coordinator.update(self)
     }
 
@@ -264,6 +265,8 @@ struct TrackTable: NSViewRepresentable {
         private var isUpdating = false
         weak var table: TrackTableView?
         weak var headerMenu: NSMenu?
+        /// “Show Album” and “Show Artist” open the pages; without it they show the songs in the list.
+        var openPage: OpenLibraryPageAction?
 
         /// Album list: per table row the index of the song in `rows`, `-1` for an empty row. `nil` without groups.
         private var display: [Int]?
@@ -727,6 +730,7 @@ struct TrackTable: NSViewRepresentable {
             let ids = targets.map(\.id)
             let content = parent.content
             let reveal = parent.onReveal
+            let openPage = self.openPage
             let actions = parent.actions
             let playlists = parent.playlists
             let targetRows = IndexSet(targetIndexes)
@@ -773,12 +777,20 @@ struct TrackTable: NSViewRepresentable {
             if targets.count == 1, let row = targets.first {
                 menu.addItem(.separator())
                 let album = ActionMenuItem(String(localized: "Show Album")) {
-                    reveal(BrowserSelection(artistKey: row.albumArtistKey, albumID: row.albumID))
+                    if let openPage, let albumID = row.albumID {
+                        openPage(.album(albumID))
+                    } else {
+                        reveal(BrowserSelection(artistKey: row.albumArtistKey, albumID: row.albumID))
+                    }
                 }
                 album.isEnabled = row.albumID != nil
                 menu.addItem(album)
                 menu.addItem(ActionMenuItem(String(localized: "Show Artist")) {
-                    reveal(BrowserSelection(artistKey: row.albumArtistKey))
+                    if let openPage {
+                        openPage(.artist(row.albumArtistKey))
+                    } else {
+                        reveal(BrowserSelection(artistKey: row.albumArtistKey))
+                    }
                 })
             }
 

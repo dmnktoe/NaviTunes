@@ -30,6 +30,7 @@ struct CategoryView: View {
 
     /// `nil` is “All”.
     @State private var picked: String?
+    @Environment(\.openLibraryPage) private var openPage
 
     private var content: LibraryContent { session.content }
 
@@ -69,6 +70,14 @@ struct CategoryView: View {
                     }
                 }
                 .listStyle(.inset)
+                // Double-click or Return on an artist opens the artist's page; a click filters the songs.
+                .contextMenu(forSelectionType: String.self) { ids in
+                    if let key = artistKey(ids) {
+                        Button("Show Artist") { openArtist(key) }
+                    }
+                } primaryAction: { ids in
+                    if let key = artistKey(ids) { openArtist(key) }
+                }
             }
             .frame(width: 220)
             Divider()
@@ -84,6 +93,20 @@ struct CategoryView: View {
         switch kind {
         case .artists: TrackFilter(search: search, artistKey: picked)
         case .genres: TrackFilter(search: search, genre: picked)
+        }
+    }
+
+    /// The artist a menu or double-click in the list applies to; none for genres and for “All”.
+    private func artistKey(_ ids: Set<String>) -> String? {
+        guard kind == .artists, ids.count == 1, let id = ids.first, id != Self.all else { return nil }
+        return id
+    }
+
+    private func openArtist(_ key: String) {
+        if let openPage {
+            openPage(.artist(key))
+        } else {
+            reveal(BrowserSelection(artistKey: key))
         }
     }
 

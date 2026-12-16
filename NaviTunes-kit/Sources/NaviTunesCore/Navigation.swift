@@ -61,3 +61,10 @@ public struct BrowserSelection: Hashable {
 
     public var isEmpty: Bool { genre == nil && artistKey == nil && albumID == nil }
 }
+
+/// A page about one album or one artist, opened on top of the sidebar selection.
+public nonisolated enum LibraryPage: Hashable, Sendable {
+    case album(String)
+    /// Key of the album artist (`AlbumRow.artistKey`, `TrackRow.albumArtistKey`).
+    case artist(String)
+}
