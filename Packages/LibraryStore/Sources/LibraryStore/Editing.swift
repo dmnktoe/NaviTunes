@@ -49,6 +49,14 @@ extension Library {
     }
 }
 
+/// Was die App an einem Titel zuletzt selbst geändert hat, mit dem Zählerstand der Änderung.
+struct TrackEdit {
+    var rating: Int?
+    var ratingAt = 0
+    var isStarred: Bool?
+    var starredAt = 0
+}
+
 extension LibrarySynchronizer {
     func writePlay(trackID: String, at date: Date) throws {
         try update([trackID]) { track in
@@ -59,12 +67,41 @@ extension LibrarySynchronizer {
 
     func writeRating(_ rating: Int, trackIDs: [String]) throws {
         try update(trackIDs) { $0.rating = rating }
+        trackEditCount += 1
+        for id in trackIDs {
+            trackEdits[id, default: TrackEdit()].rating = rating
+            trackEdits[id, default: TrackEdit()].ratingAt = trackEditCount
+        }
     }
 
     func writeStarred(_ date: Date?, trackIDs: [String]) throws {
         try update(trackIDs) { track in
             // Ein vorhandenes Datum bleibt, damit „Favorit seit“ stimmt.
             if date == nil || track.starred == nil { track.starred = date }
+        }
+        trackEditCount += 1
+        for id in trackIDs {
+            trackEdits[id, default: TrackEdit()].isStarred = date != nil
+            trackEdits[id, default: TrackEdit()].starredAt = trackEditCount
+        }
+    }
+
+    /// Schreibt Bewertungen und Favoriten noch einmal, die nach dem Zählerstand `start` geändert wurden,
+    /// und vergisst alle älteren: Die kennt der Server schon.
+    func reapplyTrackEdits(since start: Int) throws {
+        trackEdits = trackEdits.filter { max($0.value.ratingAt, $0.value.starredAt) > start }
+        let recent = trackEdits
+        guard !recent.isEmpty else { return }
+        try update(Array(recent.keys)) { track in
+            guard let edit = recent[track.id] else { return }
+            if edit.ratingAt > start, let rating = edit.rating, track.rating != rating { track.rating = rating }
+            if edit.starredAt > start, let isStarred = edit.isStarred {
+                if !isStarred {
+                    if track.starred != nil { track.starred = nil }
+                } else if track.starred == nil {
+                    track.starred = Date()
+                }
+            }
         }
     }
 

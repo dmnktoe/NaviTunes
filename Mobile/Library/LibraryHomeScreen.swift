@@ -81,7 +81,12 @@ struct LibraryHomeScreen: View {
             recent = await Self.recentAlbums(content.albums)
         }
         .overlay {
-            if !content.isLoaded {
+            if !content.isLoaded, let error = content.loadError {
+                ContentUnavailableView(
+                    "Mediathek nicht lesbar", systemImage: "externaldrive.badge.exclamationmark",
+                    description: Text(error + " Zieh nach unten, um es erneut zu versuchen.")
+                )
+            } else if !content.isLoaded {
                 ProgressView("Mediathek wird geladen …")
             } else if content.tracks.isEmpty, !app.isSynchronizing {
                 ContentUnavailableView(

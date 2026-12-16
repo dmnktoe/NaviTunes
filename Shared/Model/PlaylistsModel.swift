@@ -42,7 +42,9 @@ final class PlaylistsModel {
     /// Liste, deren Name gerade in der Seitenleiste bearbeitet wird.
     var renaming: String?
     /// Alle Listen, sortiert wie in der Seitenleiste. Die Seitenleiste hält das aktuell.
-    var all: [Summary] = []
+    var all: [Summary] = [] {
+        didSet { dropConfirmed() }
+    }
     /// Meldung, wenn der Server eine Änderung abgelehnt hat.
     var error: String?
     /// Album oder Interpret, den „Musik“ als Nächstes zeigen soll.
@@ -110,20 +112,26 @@ final class PlaylistsModel {
     func add(_ trackIDs: [String], to id: String) {
         guard !trackIDs.isEmpty else { return }
         show(tracks(of: id) + trackIDs, for: id)
+        var result: [String]?
         enqueue(failure: "Die Titel konnten nicht hinzugefügt werden.", refreshing: id) { [self] in
-            try await library.addToPlaylist(id: id, trackIDs: trackIDs, using: client)
+            result = try await library.addToPlaylist(id: id, trackIDs: trackIDs, using: client)
             Self.log.info("\(trackIDs.count) Titel hinzugefügt")
-        } finally: { [self] in confirm(id) }
+        } finally: { [self] in confirm(id, result: result) }
     }
 
     /// Ersetzt den Inhalt einer Liste: nach dem Umsortieren und nach dem Entfernen.
+    ///
+    /// Die Änderung bezieht sich auf den Inhalt, der gerade zu sehen ist. Hat ein anderes Gerät die Liste
+    /// inzwischen geändert, wird sie auf dessen Stand übertragen, statt ihn zu überschreiben.
     func setTracks(_ trackIDs: [String], for id: String) {
-        guard trackIDs != tracks(of: id) else { return }
+        let base = tracks(of: id)
+        guard trackIDs != base else { return }
         show(trackIDs, for: id)
+        var result: [String]?
         enqueue(failure: "Die Wiedergabeliste konnte nicht geändert werden.", refreshing: id) { [self] in
-            try await library.setPlaylistTracks(id: id, trackIDs: trackIDs, using: client)
+            result = try await library.setPlaylistTracks(id: id, trackIDs: trackIDs, basedOn: base, using: client)
             Self.log.info("Inhalt ersetzt: \(trackIDs.count) Titel")
-        } finally: { [self] in confirm(id) }
+        } finally: { [self] in confirm(id, result: result) }
     }
 
     // MARK: - Ablauf
@@ -133,15 +141,28 @@ final class PlaylistsModel {
         pendingCount[id, default: 0] += 1
     }
 
-    /// Eine Änderung ist durch. Folgt keine weitere, gilt ab jetzt wieder der Spiegel.
-    private func confirm(_ id: String) {
+    /// Eine Änderung ist durch.
+    /// - Parameter result: der Inhalt, den der Server danach hat; `nil`, wenn sie scheiterte.
+    private func confirm(_ id: String, result: [String]?) {
         let left = (pendingCount[id] ?? 1) - 1
         pendingCount[id] = left > 0 ? left : nil
         guard left <= 0 else { return }
-        // Der Spiegel meldet seinen neuen Stand einen Augenblick später; so lange bleibt die Anzeige stehen.
-        Task { [self] in
-            try? await Task.sleep(for: .milliseconds(400))
-            if pendingCount[id] == nil { pendingTracks[id] = nil }
+        guard let result else {
+            // Gescheitert: Der Spiegel hat den Stand des Servers schon geholt.
+            pendingTracks[id] = nil
+            return
+        }
+        // Der Spiegel meldet seinen neuen Stand erst einen Augenblick später (über `all`). Bis dahin zeigt
+        // die Liste, was der Server bestätigt hat; `dropConfirmed` räumt auf, sobald beide übereinstimmen.
+        pendingTracks[id] = result
+        dropConfirmed()
+    }
+
+    /// Vergisst bestätigte Inhalte, sobald der Spiegel sie ebenfalls zeigt (oder die Liste weg ist).
+    private func dropConfirmed() {
+        for (id, shown) in pendingTracks where pendingCount[id] == nil {
+            let mirrored = all.first { $0.id == id }?.trackIDs
+            if mirrored == nil || mirrored == shown { pendingTracks[id] = nil }
         }
     }
 

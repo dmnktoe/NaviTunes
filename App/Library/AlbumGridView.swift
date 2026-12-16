@@ -181,6 +181,8 @@ struct LibraryEmptyState: View {
             ContentUnavailableView.search(text: search)
         } else if isFiltered {
             ContentUnavailableView("Keine Titel", systemImage: "music.note", description: Text("Zu dieser Auswahl gibt es keine Titel."))
+        } else if app.session?.content.isLoaded == false, let error = app.session?.content.loadError {
+            ContentUnavailableView("Mediathek nicht lesbar", systemImage: "externaldrive.badge.exclamationmark", description: Text(error))
         } else if app.session?.content.isLoaded == false {
             ProgressView("Mediathek wird geladen …")
         } else if case .offline(let reason) = app.connection {

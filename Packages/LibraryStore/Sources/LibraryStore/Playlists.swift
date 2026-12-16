@@ -25,10 +25,12 @@ extension Library {
     }
 
     /// Hängt Titel ans Ende der Liste. Derselbe Titel darf mehrfach vorkommen.
-    public func addToPlaylist(id: String, trackIDs: [String], using client: SubsonicClient) async throws {
-        guard !trackIDs.isEmpty else { return }
+    /// - Returns: der Inhalt der Liste danach; `nil`, wenn nichts hinzuzufügen war.
+    @discardableResult
+    public func addToPlaylist(id: String, trackIDs: [String], using client: SubsonicClient) async throws -> [String]? {
+        guard !trackIDs.isEmpty else { return nil }
         try await client.updatePlaylist(id: id, addingSongIDs: trackIDs)
-        try await refreshPlaylist(id: id, using: client)
+        return try await refreshPlaylist(id: id, using: client)
     }
 
     /// Entfernt die Titel an diesen Stellen der Liste (gezählt ab 0).
@@ -39,14 +41,37 @@ extension Library {
     }
 
     /// Ersetzt den Inhalt der Liste, etwa nach dem Umsortieren.
-    public func setPlaylistTracks(id: String, trackIDs: [String], using client: SubsonicClient) async throws {
-        let detail = try await client.replacePlaylistSongs(id: id, songIDs: trackIDs)
+    ///
+    /// Mit `base` wird die Änderung auf den Stand übertragen, den der Server gerade hat: Was dort
+    /// inzwischen von einem anderen Gerät dazukam oder wegfiel, bleibt so (`PlaylistOrder.rebasing`).
+    /// - Parameter base: der Inhalt, von dem die Änderung ausging; `nil` ersetzt ohne nachzusehen.
+    /// - Returns: der Inhalt der Liste danach.
+    @discardableResult
+    public func setPlaylistTracks(
+        id: String, trackIDs: [String], basedOn base: [String]? = nil, using client: SubsonicClient
+    ) async throws -> [String] {
+        var target = trackIDs
+        if let base {
+            let fresh = try await client.playlist(id: id)
+            let current = fresh.songs.map(\.id)
+            target = PlaylistOrder.rebasing(trackIDs, from: base, onto: current)
+            if target == current {
+                try await synchronizer.storePlaylist(fresh)
+                return current
+            }
+        }
+        let detail = try await client.replacePlaylistSongs(id: id, songIDs: target)
         try await synchronizer.storePlaylist(detail)
+        return detail.songs.map(\.id)
     }
 
     /// Holt den Stand einer Liste vom Server in den Spiegel.
-    public func refreshPlaylist(id: String, using client: SubsonicClient) async throws {
-        try await synchronizer.storePlaylist(try await client.playlist(id: id))
+    /// - Returns: der Inhalt der Liste.
+    @discardableResult
+    public func refreshPlaylist(id: String, using client: SubsonicClient) async throws -> [String] {
+        let detail = try await client.playlist(id: id)
+        try await synchronizer.storePlaylist(detail)
+        return detail.songs.map(\.id)
     }
 }
 
@@ -94,5 +119,44 @@ public enum PlaylistOrder {
     public static func removing(_ indexes: some Sequence<Int>, from ids: [String]) -> [String] {
         let removing = Set(indexes)
         return ids.enumerated().filter { !removing.contains($0.offset) }.map(\.element)
+    }
+
+    /// Überträgt eine Änderung (`base` → `desired`) auf den Stand `fresh`, den die Liste inzwischen hat.
+    ///
+    /// Die gewünschte Reihenfolge gilt. Was in `fresh` gegenüber `base` fehlt, wurde anderswo entfernt
+    /// und bleibt weg; was dort neu ist, wurde anderswo hinzugefügt und kommt ans Ende. Derselbe Titel
+    /// darf mehrfach vorkommen: Gezählt wird je Vorkommen.
+    public static func rebasing(_ desired: [String], from base: [String], onto fresh: [String]) -> [String] {
+        guard fresh != base else { return desired }
+        var inBase: [String: Int] = [:]
+        for id in base { inBase[id, default: 0] += 1 }
+        var inFresh: [String: Int] = [:]
+        for id in fresh { inFresh[id, default: 0] += 1 }
+
+        // Anderswo entfernt: von hinten aus dem Gewünschten nehmen.
+        var removed: [String: Int] = [:]
+        for (id, count) in inBase where count > (inFresh[id] ?? 0) {
+            removed[id] = count - (inFresh[id] ?? 0)
+        }
+        var result: [String] = []
+        for id in desired.reversed() {
+            if let left = removed[id], left > 0 {
+                removed[id] = left - 1
+            } else {
+                result.append(id)
+            }
+        }
+        result.reverse()
+
+        // Anderswo hinzugekommen: alles über die Vorkommen in `base` hinaus, in der Reihenfolge des Servers.
+        var known = inBase
+        for id in fresh {
+            if let left = known[id], left > 0 {
+                known[id] = left - 1
+            } else {
+                result.append(id)
+            }
+        }
+        return result
     }
 }

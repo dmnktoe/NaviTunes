@@ -46,6 +46,11 @@ public struct LibraryLocation: Sendable, Hashable {
     }
 
     var versionDirectory: URL { supportDirectory.appending(path: "v\(Self.schemaVersion)") }
+
+    /// `true` für die Ordner, in denen ein Spiegel liegt: `v1`, `v2` …
+    static func isMirrorDirectory(_ name: String) -> Bool {
+        name.count > 1 && name.hasPrefix("v") && name.dropFirst().allSatisfy(\.isASCII) && name.dropFirst().allSatisfy(\.isNumber)
+    }
     public var storeURL: URL { versionDirectory.appending(path: "library.store") }
     public var coversDirectory: URL { cachesDirectory.appending(path: "Covers") }
 
@@ -84,9 +89,11 @@ public final class Library: Sendable {
         self.location = location
         let fileManager = FileManager.default
 
-        // Spiegel älterer Schema-Versionen sind wertlos: weg damit.
+        // Spiegel älterer Schema-Versionen sind wertlos: weg damit. Alles andere in diesem Ordner
+        // (Downloads, eigene Listen, aufgestaute Meldungen) gehört nicht zum Spiegel und bleibt.
         if let entries = try? fileManager.contentsOfDirectory(at: location.supportDirectory, includingPropertiesForKeys: nil) {
-            for entry in entries where entry.lastPathComponent != location.versionDirectory.lastPathComponent {
+            let current = location.versionDirectory.lastPathComponent
+            for entry in entries where LibraryLocation.isMirrorDirectory(entry.lastPathComponent) && entry.lastPathComponent != current {
                 try? fileManager.removeItem(at: entry)
             }
         }

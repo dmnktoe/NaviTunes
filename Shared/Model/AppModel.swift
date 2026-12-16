@@ -300,6 +300,7 @@ final class AppModel {
                 }
             }
             connection = .online
+            session.playback.flushPendingScrobbles()
             if summary.hasChanges || !session.content.isLoaded {
                 await session.content.reload()
             }

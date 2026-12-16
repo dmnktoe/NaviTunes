@@ -26,11 +26,24 @@ final class LibraryContent {
     private(set) var totalSize = 0
     /// Meldung, wenn eine Bewertung oder ein Favorit nicht gespeichert werden konnte.
     var editError: String?
+    /// Meldung, wenn der Spiegel nicht gelesen werden konnte. Der nächste Abgleich versucht es erneut.
+    private(set) var loadError: String?
 
     private let library: Library
     private let client: SubsonicClient
     private var positions: [String: Int] = [:]
     private var generation = 0
+
+    /// Änderungen, die der Server noch nicht bestätigt hat. Sie gelten auch nach einem Neuladen weiter,
+    /// bis sie durch sind, damit die Anzeige nicht kurz auf den alten Stand zurückspringt.
+    private struct Overlay {
+        var ids: [String]
+        var apply: (inout TrackRow) -> Void
+    }
+    @ObservationIgnored private var overlays: [Int: Overlay] = [:]
+    @ObservationIgnored private var overlaySerial = 0
+    /// Änderungen gehen der Reihe nach zum Server, in der Reihenfolge, in der sie gemacht wurden.
+    @ObservationIgnored private var tail: Task<Void, Never>?
 
     init(library: Library, client: SubsonicClient) {
         self.library = library
@@ -55,13 +68,21 @@ final class LibraryContent {
                 loaded = await Self.prepare(tracks: try tracks, albums: try albums)
             }
             guard current == generation else { return }
-            tracks = loaded.tracks
+            var tracks = loaded.tracks
+            for key in overlays.keys.sorted() {
+                guard let overlay = overlays[key] else { continue }
+                for id in overlay.ids {
+                    if let position = loaded.positions[id] { overlay.apply(&tracks[position]) }
+                }
+            }
+            self.tracks = tracks
             albums = loaded.albums
             browser = loaded.browser
             positions = loaded.positions
             totalDuration = loaded.totalDuration
             totalSize = loaded.totalSize
             isLoaded = true
+            loadError = nil
             revision += 1
             let elapsed = clock.now - started
             let milliseconds = Int(elapsed.components.seconds) * 1000 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
@@ -70,6 +91,8 @@ final class LibraryContent {
             // Abgemeldet: nichts zu tun.
         } catch {
             Self.log.error("Mediathek lesen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+            guard current == generation else { return }
+            loadError = "Die Mediathek auf diesem Gerät ließ sich nicht lesen. " + error.localizedDescription
         }
     }
 
@@ -181,7 +204,7 @@ final class LibraryContent {
 
     private func change(
         _ ids: [String],
-        _ apply: (inout TrackRow) -> Void,
+        _ apply: @escaping (inout TrackRow) -> Void,
         failure: String,
         send: @escaping (Library, SubsonicClient?) async throws -> Void
     ) {
@@ -190,17 +213,22 @@ final class LibraryContent {
             if let position = positions[id] { apply(&tracks[position]) }
         }
         revision += 1
+        overlaySerial += 1
+        let key = overlaySerial
+        overlays[key] = Overlay(ids: ids, apply: apply)
 
-        let startedAt = generation
-        Task {
+        let (library, client, previous) = (library, client, tail)
+        tail = Task {
+            await previous?.value
             do {
                 // Vorführdaten gibt es auf keinem Server.
                 try await send(library, AppProfile.demoTrackCount == nil ? client : nil)
-                // Wurde währenddessen neu geladen, kann dort noch der alte Stand stehen.
-                if generation != startedAt { await reload() }
+                // Der Spiegel hat jetzt denselben Stand; ein späteres Neuladen braucht die Ebene nicht mehr.
+                overlays[key] = nil
             } catch {
                 Self.log.error("Ändern fehlgeschlagen: \(String(describing: error), privacy: .public)")
-                // Der Spiegel enthält genau das, was der Server angenommen hat.
+                overlays[key] = nil
+                // Der Spiegel enthält genau das, was der Server angenommen hat; noch offene Änderungen bleiben sichtbar.
                 await reload()
                 editError = failure + " " + error.localizedDescription
             }

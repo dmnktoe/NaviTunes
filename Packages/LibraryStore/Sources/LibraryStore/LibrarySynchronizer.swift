@@ -13,6 +13,10 @@ actor LibrarySynchronizer {
     /// Wann welche Wiedergabeliste zuletzt von der App selbst geändert wurde (Zählerstand).
     private var playlistEdits: [String: Int] = [:]
     private var playlistEditCount = 0
+    /// Bewertungen und Favoriten, die die App selbst geschrieben hat. Ein Abgleich, der seine Daten
+    /// davor geholt hat, darf sie nicht mit dem älteren Stand überschreiben.
+    var trackEdits: [String: TrackEdit] = [:]
+    var trackEditCount = 0
 
     init(container: ModelContainer, pageSize: Int) {
         self.container = container
@@ -25,6 +29,7 @@ actor LibrarySynchronizer {
         let clock = ContinuousClock()
         let started = clock.now
         var summary = SyncSummary()
+        let trackEditsAtStart = trackEditCount
 
         progress?(SyncProgress(phase: .checking))
         let server = try await client.ping()
@@ -56,6 +61,9 @@ actor LibrarySynchronizer {
             progress?(SyncProgress(phase: .favorites))
             summary.favoritesChanged = try applyFavorites(try await client.starred())
         }
+
+        // Was die App währenddessen selbst bewertet oder markiert hat, ist neuer als alles eben Geladene.
+        try reapplyTrackEdits(since: trackEditsAtStart)
 
         let now = Date()
         try updateState { state in

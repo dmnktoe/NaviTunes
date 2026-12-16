@@ -85,6 +85,10 @@ final class Playback {
     @ObservationIgnored private var epoch = 0
     @ObservationIgnored private var isTranscoded = false
     @ObservationIgnored private var consecutiveFailures = 0
+    /// Nach mehreren Fehlern hintereinander angehalten: Der Player hat nichts geladen, „Wiedergabe“ lädt neu.
+    @ObservationIgnored private var needsReload = false
+    /// Gehörte Titel, die der Server noch nicht kennt.
+    private let scrobbles: ScrobbleBacklog
     @ObservationIgnored private var noticeSerial = 0
 
     // Melden an Navidrome
@@ -99,6 +103,7 @@ final class Playback {
         self.library = library
         self.content = content
         self.defaults = defaults
+        scrobbles = ScrobbleBacklog(location: library.location)
         // Befehle gehen der Reihe nach an den Player, in der Reihenfolge, in der sie gegeben wurden.
         let (stream, continuation) = AsyncStream<@Sendable (AudioPlayer) async -> Void>.makeStream()
         commands = continuation
@@ -187,13 +192,21 @@ final class Playback {
     }
 
     func resume() {
-        guard track != nil, status == .paused else {
+        guard let track, status == .paused else {
             if status == .stopped { startFromVisibleList() }
             return
         }
         status = .loading
         lastTick = nil
-        send { await $0.resume() }
+        if needsReload {
+            // Nach dem Aufgeben hat der Player nichts mehr: an derselben Stelle neu laden.
+            needsReload = false
+            consecutiveFailures = 0
+            token = newToken()
+            load(track, at: position, playing: true)
+        } else {
+            send { await $0.resume() }
+        }
         publish()
     }
 
@@ -217,6 +230,11 @@ final class Playback {
         guard track != nil else { return }
         let target = min(max(seconds, 0), max(duration, 0))
         position = target
+        // Nichts geladen: Die Stelle gilt beim nächsten Start.
+        if needsReload {
+            publish()
+            return
+        }
         if status == .playing { status = .loading }
         lastTick = nil
         send { await $0.seek(to: target) }
@@ -364,6 +382,7 @@ final class Playback {
             isTranscoded = Self.needsTranscoding(row)
         }
         track = row
+        needsReload = false
         position = 0
         downloaded = nil
         status = playing ? .loading : .paused
@@ -421,9 +440,25 @@ final class Playback {
         announced = [:]
         unpreloadable = nil
         track = nil
+        needsReload = false
         position = 0
         downloaded = nil
         status = .stopped
+        send { await $0.stop() }
+        publish()
+    }
+
+    /// Hält nach Fehlern an, ohne etwas zu vergessen: Warteschlange, Titel und Stelle bleiben, und
+    /// „Wiedergabe“ versucht es dort noch einmal (etwa wenn die Verbindung wieder da ist).
+    private func giveUp() {
+        token = newToken()
+        preloaded = nil
+        announced = [:]
+        unpreloadable = nil
+        needsReload = true
+        downloaded = nil
+        status = track == nil ? .stopped : .paused
+        lastTick = nil
         send { await $0.stop() }
         publish()
     }
@@ -553,11 +588,15 @@ final class Playback {
     }
 
     /// Nach einem Fehler geht es mit dem nächsten Titel weiter. Scheitern mehrere nacheinander (etwa ohne
-    /// Verbindung), endet die Wiedergabe, statt die ganze Warteschlange durchzuprobieren.
+    /// Verbindung) oder kommt nichts mehr, hält die Wiedergabe an, statt die ganze Warteschlange
+    /// durchzuprobieren. Die Warteschlange bleibt dabei erhalten.
     private func skipAfterFailure(playing: Bool) {
         consecutiveFailures += 1
         if consecutiveFailures >= 3 || !queue.hasNext {
-            stop()
+            if consecutiveFailures >= 3 {
+                show(notice: "Wiedergabe angehalten: Mehrere Titel ließen sich nacheinander nicht abspielen.")
+            }
+            giveUp()
         } else {
             start(queue.advance(manually: true), playing: playing)
         }
@@ -644,24 +683,34 @@ final class Playback {
     }
 
     /// Ein Titel gilt als gehört nach der Hälfte seiner Dauer, spätestens nach vier Minuten.
+    ///
+    /// Gezählt wird sofort auf dem Gerät. Gemeldet wird über `ScrobbleBacklog`: Ohne Verbindung bleibt die
+    /// Wiedergabe liegen und geht später mit ihrer ursprünglichen Uhrzeit hinaus.
     private func submitIfListened(_ row: TrackRow) {
         guard !didSubmit else { return }
         let threshold = row.duration > 0 ? min(Double(row.duration) / 2, 240) : 240
         guard listened >= .seconds(threshold) else { return }
         didSubmit = true
-        let (client, library, content, startedAt) = (client, library, content, startedAt)
+        let (client, library, content, scrobbles, startedAt) = (client, library, content, scrobbles, startedAt)
+        content.recordPlay(trackID: row.id, at: startedAt)
         Task {
             do {
-                if AppProfile.demoTrackCount == nil {
-                    try await client.scrobble(songID: row.id, at: startedAt, submission: true)
-                }
                 try await library.recordPlay(trackID: row.id, at: startedAt)
-                content.recordPlay(trackID: row.id, at: startedAt)
-                Self.log.info("Wiedergabe gemeldet: „\(row.title, privacy: .public)“")
             } catch {
-                Self.log.error("Wiedergabe nicht gemeldet: \(String(describing: error), privacy: .public)")
+                Self.log.error("Wiedergabe nicht gezählt: \(String(describing: error), privacy: .public)")
             }
+            // Vorführdaten gibt es auf keinem Server.
+            guard AppProfile.demoTrackCount == nil else { return }
+            let sent = await scrobbles.submit(trackID: row.id, playedAt: startedAt, using: client)
+            if !sent { Self.log.info("Wiedergabe vorgemerkt, der Server ist gerade nicht erreichbar") }
         }
+    }
+
+    /// Meldet Wiedergaben, die ohne Verbindung liegen geblieben sind (nach einem gelungenen Abgleich).
+    func flushPendingScrobbles() {
+        guard AppProfile.demoTrackCount == nil else { return }
+        let (client, scrobbles) = (client, scrobbles)
+        Task { await scrobbles.flush(using: client) }
     }
 
     // MARK: - Medientasten und Kontrollzentrum
