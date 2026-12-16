@@ -117,7 +117,7 @@ private struct NowPlaying: View {
     let width: CGFloat
     let isLoading: Bool
 
-    @AppStorage(SettingsKey.lcdShowsRemaining, store: AppProfile.defaults) private var showsRemaining = true
+    @AppStorage(SettingsKey.lcdShowsRemaining) private var showsRemaining = true
     @State private var showsQueue = false
 
     var body: some View {

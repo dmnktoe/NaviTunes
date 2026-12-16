@@ -25,8 +25,8 @@ struct TrackListView: View {
     @State private var selectionTotals: (count: Int, duration: Int, size: Int)?
 
     // The sort order lives in the settings so that the View menu sees and changes the same one.
-    @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
-    @AppStorage(SettingsKey.trackSortAscending, store: AppProfile.defaults) private var sortAscending = true
+    @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
+    @AppStorage(SettingsKey.trackSortAscending) private var sortAscending = true
 
     /// Everything the shown rows depend on.
     private struct Query: Hashable {

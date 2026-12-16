@@ -18,7 +18,7 @@ struct AlbumGridView: View {
     @Environment(\.openLibraryPage) private var openPage
 
     /// Side length of the covers; the slider in the status bar sets it.
-    @AppStorage(SettingsKey.albumGridCoverSize, store: AppProfile.defaults) private var coverSize = CoverSizes.gridStandard
+    @AppStorage(SettingsKey.albumGridCoverSize) private var coverSize = CoverSizes.gridStandard
 
     /// Width of the grid; the number of columns follows from it.
     @State private var width: CGFloat = 0

@@ -8,6 +8,7 @@ public struct MacScenes: Scene {
     let app: AppModel
 
     @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.miniPlayerFloats, store: AppProfile.defaults) private var miniPlayerFloats = true
 
     public init(app: AppModel) {
         self.app = app
@@ -21,6 +22,7 @@ public struct MacScenes: Scene {
                 // The app color, even when a fixed accent color is chosen in System Settings.
                 .tint(Color("AccentColor"))
         }
+        .defaultAppStorage(AppProfile.defaults)
         .defaultSize(width: 1120, height: 720)
         .commands {
             PlaylistCommands(app: app)
@@ -40,6 +42,9 @@ public struct MacScenes: Scene {
                 .environment(app)
                 .tint(Color("AccentColor"))
         }
+        .defaultAppStorage(AppProfile.defaults)
+        // The MiniPlayer's pin button: above all other windows or not.
+        .windowLevel(miniPlayerFloats ? .floating : .normal)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .windowBackgroundDragBehavior(.enabled)
@@ -54,6 +59,7 @@ public struct MacScenes: Scene {
             EqualizerView()
                 .environment(app)
         }
+        .defaultAppStorage(AppProfile.defaults)
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
@@ -64,6 +70,7 @@ public struct MacScenes: Scene {
             TrackInfoWindow()
                 .environment(app)
         }
+        .defaultAppStorage(AppProfile.defaults)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
         .commandsRemoved()
@@ -72,6 +79,7 @@ public struct MacScenes: Scene {
             DuplicatesWindow()
                 .environment(app)
         }
+        .defaultAppStorage(AppProfile.defaults)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
         .commandsRemoved()
@@ -80,6 +88,7 @@ public struct MacScenes: Scene {
             GapsWindow()
                 .environment(app)
         }
+        .defaultAppStorage(AppProfile.defaults)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
         .commandsRemoved()
@@ -89,6 +98,7 @@ public struct MacScenes: Scene {
                 .environment(app)
                 .tint(Color("AccentColor"))
         }
+        .defaultAppStorage(AppProfile.defaults)
         .defaultSize(width: 360, height: 520)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
@@ -99,6 +109,7 @@ public struct MacScenes: Scene {
             SettingsView()
                 .environment(app)
         }
+        .defaultAppStorage(AppProfile.defaults)
 
         MenuBarExtra("NaviTunes", systemImage: "music.note", isInserted: $showsMenuBarPlayer) {
             MenuBarPlayerView()
@@ -106,6 +117,7 @@ public struct MacScenes: Scene {
                 .tint(Color("AccentColor"))
         }
         .menuBarExtraStyle(.window)
+        .defaultAppStorage(AppProfile.defaults)
     }
 }
 

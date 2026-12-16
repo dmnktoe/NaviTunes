@@ -66,7 +66,9 @@ targets:
           # Allows http:// only for local addresses (home server, test server).
           NSAllowsLocalNetworking: true
         # Music keeps playing when the app is in the background or the device is locked.
-        UIBackgroundModes: [audio]
+        # `fetch`: background app refresh syncs the library and sends the scrobble backlog.
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [local.navitunes.NaviTunes.refresh]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

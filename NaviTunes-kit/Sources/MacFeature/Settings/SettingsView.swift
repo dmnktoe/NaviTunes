@@ -28,8 +28,8 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
-    @AppStorage(SettingsKey.syncOnActivate, store: AppProfile.defaults) private var syncOnActivate = true
-    @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
+    @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
     @State private var updater = AppUpdater.shared
 
     private static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
@@ -67,10 +67,10 @@ private struct GeneralSettings: View {
 
 private struct PlaybackSettings: View {
     @Environment(AppModel.self) private var app
-    @AppStorage(SettingsKey.crossfade, store: AppProfile.defaults) private var crossfade = false
-    @AppStorage(SettingsKey.crossfadeSeconds, store: AppProfile.defaults)
+    @AppStorage(SettingsKey.crossfade) private var crossfade = false
+    @AppStorage(SettingsKey.crossfadeSeconds)
     private var crossfadeSeconds = SettingsKey.defaultCrossfadeSeconds
-    @AppStorage(SettingsKey.volumeAdjustment, store: AppProfile.defaults)
+    @AppStorage(SettingsKey.volumeAdjustment)
     private var volumeAdjustment = VolumeAdjustment.Mode.off.rawValue
 
     var body: some View {
@@ -162,10 +162,10 @@ private struct ServerSettings: View {
 
 private struct StorageSettings: View {
     @Environment(AppModel.self) private var app
-    @AppStorage(SettingsKey.coverCacheLimit, store: AppProfile.defaults)
+    @AppStorage(SettingsKey.coverCacheLimit)
     private var coverCacheLimit = SettingsKey.defaultCoverCacheLimit
 
-    @AppStorage(SettingsKey.prefetchCovers, store: AppProfile.defaults) private var prefetchCovers = true
+    @AppStorage(SettingsKey.prefetchCovers) private var prefetchCovers = true
 
     @State private var coverBytes: Int?
     @State private var databaseBytes: Int?

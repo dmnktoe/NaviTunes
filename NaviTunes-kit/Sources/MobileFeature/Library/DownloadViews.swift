@@ -174,7 +174,7 @@ struct DownloadsScreen: View {
 struct DownloadSettingsSection: View {
     let downloads: DownloadsModel
 
-    @AppStorage(SettingsKey.downloadOverCellular, store: AppProfile.defaults) private var overCellular = false
+    @AppStorage(SettingsKey.downloadOverCellular) private var overCellular = false
     @State private var isConfirmingRemoval = false
 
     var body: some View {

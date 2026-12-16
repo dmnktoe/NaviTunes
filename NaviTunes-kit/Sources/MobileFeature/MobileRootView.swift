@@ -6,7 +6,7 @@ import SwiftUI
 struct MobileRootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(SettingsKey.syncOnActivate, store: AppProfile.defaults) private var syncOnActivate = true
+    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
 
     var body: some View {
         Group {
@@ -27,6 +27,7 @@ struct MobileRootView: View {
         .task { await app.start() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, syncOnActivate { app.refreshIfStale() }
+            if phase == .background { BackgroundRefresh.schedule() }
         }
     }
 }
