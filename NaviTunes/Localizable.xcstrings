@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ Copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Kopie"
+          }
+        }
+      }
+    },
     "%@ Hertz" : {
       "localizations" : {
         "de" : {
@@ -187,6 +197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiedergabe"
+          }
+        }
+      }
+    },
+    "Add Rule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel hinzufügen"
           }
         }
       }
@@ -501,6 +521,16 @@
         }
       }
     },
+    "All Rules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Regeln"
+          }
+        }
+      }
+    },
     "Alternate row colors" : {
       "localizations" : {
         "de" : {
@@ -527,6 +557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "und %@ weitere"
+          }
+        }
+      }
+    },
+    "Any Rule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine der Regeln"
           }
         }
       }
@@ -717,6 +757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zurück (⌘[)"
+          }
+        }
+      }
+    },
+    "begins with" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beginnt mit"
           }
         }
       }
@@ -971,6 +1021,16 @@
         }
       }
     },
+    "contains" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enthält"
+          }
+        }
+      }
+    },
     "Controls" : {
       "localizations" : {
         "de" : {
@@ -1081,12 +1141,42 @@
         }
       }
     },
+    "Date" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum"
+          }
+        }
+      }
+    },
     "Date Added" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hinzugefügt"
+          }
+        }
+      }
+    },
+    "day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        }
+      }
+    },
+    "days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagen"
           }
         }
       }
@@ -1127,6 +1217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiedergabeliste „%@“ löschen?"
+          }
+        }
+      }
+    },
+    "Delete the smart playlist “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die intelligente Wiedergabeliste „%@“ löschen?"
           }
         }
       }
@@ -1201,6 +1301,16 @@
         }
       }
     },
+    "does not contain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enthält nicht"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "de" : {
@@ -1271,6 +1381,16 @@
         }
       }
     },
+    "Duplicate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplizieren"
+          }
+        }
+      }
+    },
     "Duplicates" : {
       "localizations" : {
         "de" : {
@@ -1297,6 +1417,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dauer %@"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Smart Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente Wiedergabeliste bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Smart Playlist…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente Wiedergabeliste bearbeiten …"
           }
         }
       }
@@ -1407,6 +1557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoriten"
+          }
+        }
+      }
+    },
+    "Field" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feld"
           }
         }
       }
@@ -1631,12 +1791,132 @@
         }
       }
     },
+    "is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist"
+          }
+        }
+      }
+    },
+    "is after" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist nach dem"
+          }
+        }
+      }
+    },
+    "is before" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist vor dem"
+          }
+        }
+      }
+    },
+    "is false" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist falsch"
+          }
+        }
+      }
+    },
+    "is greater than" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist größer als"
+          }
+        }
+      }
+    },
+    "is in the last" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "liegt in den letzten"
+          }
+        }
+      }
+    },
+    "is in the range" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "liegt zwischen"
+          }
+        }
+      }
+    },
+    "is less than" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist kleiner als"
+          }
+        }
+      }
+    },
+    "is not" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist nicht"
+          }
+        }
+      }
+    },
+    "is not in the last" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "liegt nicht in den letzten"
+          }
+        }
+      }
+    },
+    "is true" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist wahr"
+          }
+        }
+      }
+    },
     "Just now" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gerade eben"
+          }
+        }
+      }
+    },
+    "kbit/s" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kbit/s"
           }
         }
       }
@@ -1747,6 +2027,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mediathek nicht lesbar"
+          }
+        }
+      }
+    },
+    "Limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begrenzung"
+          }
+        }
+      }
+    },
+    "Limit Number of Songs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzahl der Titel begrenzen"
+          }
+        }
+      }
+    },
+    "Limit number of songs to" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzahl der Titel begrenzen auf"
           }
         }
       }
@@ -1897,6 +2207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Markiere Titel mit dem Herz, dann erscheinen sie hier."
+          }
+        }
+      }
+    },
+    "Match" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übereinstimmung"
           }
         }
       }
@@ -2067,6 +2387,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neue Wiedergabeliste aus Auswahl"
+          }
+        }
+      }
+    },
+    "New Smart Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue intelligente Wiedergabeliste"
+          }
+        }
+      }
+    },
+    "New Smart Playlist…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue intelligente Wiedergabeliste …"
           }
         }
       }
@@ -2281,6 +2621,16 @@
         }
       }
     },
+    "No songs match the rules of this smart playlist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Titel entsprechen den Regeln dieser intelligenten Wiedergabeliste."
+          }
+        }
+      }
+    },
     "No Songs Selected" : {
       "localizations" : {
         "de" : {
@@ -2411,6 +2761,16 @@
         }
       }
     },
+    "Number of Songs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzahl der Titel"
+          }
+        }
+      }
+    },
     "Off" : {
       "localizations" : {
         "de" : {
@@ -2487,6 +2847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffnet die Wiedergabe"
+          }
+        }
+      }
+    },
+    "Operator" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedingung"
           }
         }
       }
@@ -2831,6 +3201,16 @@
         }
       }
     },
+    "Random" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufällig"
+          }
+        }
+      }
+    },
     "Rate" : {
       "localizations" : {
         "de" : {
@@ -2931,6 +3311,16 @@
         }
       }
     },
+    "Remove Rule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel entfernen"
+          }
+        }
+      }
+    },
     "Rename" : {
       "localizations" : {
         "de" : {
@@ -3021,6 +3411,16 @@
         }
       }
     },
+    "Rules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln"
+          }
+        }
+      }
+    },
     "Same album only" : {
       "localizations" : {
         "de" : {
@@ -3057,6 +3457,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mediathek durchsuchen"
+          }
+        }
+      }
+    },
+    "second" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekunde"
+          }
+        }
+      }
+    },
+    "seconds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekunden"
           }
         }
       }
@@ -3451,12 +3871,32 @@
         }
       }
     },
+    "Smart Playlist Not Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente Wiedergabeliste nicht gesichert"
+          }
+        }
+      }
+    },
     "Smart Playlists" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intelligente Listen"
+          }
+        }
+      }
+    },
+    "Smart playlists are kept on this device only. The server and your other devices don’t see them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente Wiedergabelisten werden nur auf diesem Gerät gesichert. Der Server und deine anderen Geräte sehen sie nicht."
           }
         }
       }
@@ -3597,6 +4037,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Normal"
+          }
+        }
+      }
+    },
+    "star" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stern"
+          }
+        }
+      }
+    },
+    "stars" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sterne"
           }
         }
       }
@@ -4001,12 +4461,32 @@
         }
       }
     },
+    "The smart playlists couldn’t be saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die intelligenten Wiedergabelisten konnten auf diesem Gerät nicht gesichert werden."
+          }
+        }
+      }
+    },
     "The songs couldn’t be added." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Titel konnten nicht hinzugefügt werden."
+          }
+        }
+      }
+    },
+    "The songs stay in the library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Titel bleiben in der Mediathek."
           }
         }
       }
@@ -4097,6 +4577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel"
+          }
+        }
+      }
+    },
+    "to" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "und"
           }
         }
       }
@@ -4281,6 +4771,16 @@
         }
       }
     },
+    "Untitled Smart Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbenannte intelligente Wiedergabeliste"
+          }
+        }
+      }
+    },
     "Up Next" : {
       "localizations" : {
         "de" : {
@@ -4307,6 +4807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benutzer"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert"
           }
         }
       }
