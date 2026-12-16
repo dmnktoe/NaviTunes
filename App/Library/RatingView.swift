@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Fünf Sterne zum Anklicken, wie in der Titelliste von iTunes.
-/// Ein Klick auf Stern n bewertet mit n; ein Klick auf die aktuelle Bewertung entfernt sie.
+/// Five clickable stars, as in the iTunes song list.
+/// A click on star n rates n; a click on the current rating removes it.
 struct RatingView: View {
     let rating: Int
     let onChange: (Int) -> Void
@@ -23,8 +23,8 @@ struct RatingView: View {
         }
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Bewertung")
-        .accessibilityValue(rating == 0 ? "Keine" : "\(rating) von 5 Sternen")
+        .accessibilityLabel("Rating")
+        .accessibilityValue(rating == 0 ? String(localized: "None") : String(localized: "\(rating) of 5 stars"))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: onChange(min(rating + 1, 5))
@@ -32,7 +32,7 @@ struct RatingView: View {
             @unknown default: break
             }
         }
-        .help(rating == 0 ? "Bewerten" : "\(rating) von 5 Sternen")
+        .help(rating == 0 ? String(localized: "Rate") : String(localized: "\(rating) of 5 stars"))
     }
 
     @ViewBuilder
@@ -41,7 +41,7 @@ struct RatingView: View {
             Image(systemName: "star.fill")
                 .font(.system(size: 10))
         } else {
-            // Leere Plätze erscheinen erst unter dem Mauszeiger, sonst bliebe die Spalte unruhig.
+            // Empty slots only appear under the pointer; otherwise the column would look busy.
             Circle()
                 .frame(width: 3, height: 3)
                 .foregroundStyle(.tertiary)
@@ -50,7 +50,7 @@ struct RatingView: View {
     }
 }
 
-/// Herz zum Umschalten des Favoriten.
+/// Heart that toggles the favorite.
 struct FavoriteButton: View {
     let isStarred: Bool
     let onChange: (Bool) -> Void
@@ -70,8 +70,8 @@ struct FavoriteButton: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .accessibilityLabel("Favorit")
-        .accessibilityValue(isStarred ? "Ja" : "Nein")
-        .help(isStarred ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen")
+        .accessibilityLabel("Favorite")
+        .accessibilityValue(isStarred ? String(localized: "Yes") : String(localized: "No"))
+        .help(isStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"))
     }
 }

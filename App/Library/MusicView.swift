@@ -1,7 +1,7 @@
 import LibraryStore
 import SwiftUI
 
-/// Wie „Musik“ die Mediathek zeigt.
+/// How Music shows the library.
 enum MusicViewMode: String, CaseIterable, Identifiable {
     case list
     case albumList
@@ -12,10 +12,10 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .list: "Titelliste"
-        case .albumList: "Albumliste"
-        case .grid: "Albumraster"
-        case .coverFlow: "Cover Flow"
+        case .list: String(localized: "Song List")
+        case .albumList: String(localized: "Album List")
+        case .grid: String(localized: "Album Grid")
+        case .coverFlow: String(localized: "Cover Flow")
         }
     }
 
@@ -28,12 +28,12 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Breite des Umschalters in der Toolbar samt Abstand; das LCD rechnet damit.
+    /// Width of the switch in the toolbar including spacing; the LCD takes it into account.
     static let pickerWidth: CGFloat = ViewModeSwitch.width + 20
 }
 
-/// Der Umschalter der Ansichten in der Toolbar: vier gleich breite Symbole in einer Kapsel, ohne
-/// Trennstriche; die Auswahl ist ein Kissen, das zum gewählten Symbol gleitet.
+/// The view switch in the toolbar: four equally wide symbols in a capsule, without dividers;
+/// the selection is a pill that glides to the chosen symbol.
 struct ViewModeSwitch: View {
     @Binding var mode: MusicViewMode
 
@@ -74,15 +74,15 @@ struct ViewModeSwitch: View {
             }
         }
         .padding(.horizontal, Self.inset)
-        // Die Einstellung meldet ihren Wechsel verzögert; darum hängt die Bewegung am Wert selbst.
+        // The setting reports its change late, so the animation is tied to the value itself.
         .animation(.snappy(duration: 0.28), value: mode)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Darstellung")
+        .accessibilityLabel("View")
     }
 }
 
-/// „Musik“: die Mediathek als Titelliste, als Albumliste mit Covern (beide mit Spaltenbrowser), als Albumraster
-/// oder als Cover Flow.
+/// Music: the library as a song list, as an album list with covers (both with column browser), as an album grid
+/// or as Cover Flow.
 struct MusicView: View {
     let session: AppModel.Session
     @Binding var search: String
@@ -92,7 +92,7 @@ struct MusicView: View {
     @AppStorage(SettingsKey.columnBrowserHeight, store: AppProfile.defaults) private var browserHeight = BrowserHeight.standard
     @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
     @State private var browserSelection = BrowserSelection()
-    /// Album, das Cover Flow in die Mitte holen soll.
+    /// Album Cover Flow should bring to the middle.
     @State private var flowTarget: String?
 
     private var content: LibraryContent { session.content }
@@ -107,7 +107,7 @@ struct MusicView: View {
             case .albumList:
                 list(artwork: true)
             case .grid:
-                // Das Raster kennt keinen Spaltenbrowser; dort zählt nur die Suche.
+                // The grid has no column browser; only the search applies there.
                 AlbumGridView(
                     content: content, covers: session.covers, playback: session.playback,
                     filter: TrackFilter(search: search), onReveal: reveal
@@ -121,20 +121,20 @@ struct MusicView: View {
                 ViewModeSwitch(mode: $mode)
             }
         }
-        // Die Albumliste braucht eine Sortierung, bei der die Titel eines Albums beisammenstehen.
+        // The album list needs a sort order that keeps an album's songs together.
         .onChange(of: mode, initial: true) {
             if mode == .albumList, !TrackTable.Artwork.groupingFields.contains(sortField) {
                 sortField = .albumArtist
             }
         }
-        // „Album anzeigen“ aus einer Wiedergabeliste.
+        // “Show Album” from a playlist.
         .onChange(of: session.playlists.reveal, initial: true) { _, wanted in
             guard let wanted else { return }
             session.playlists.reveal = nil
             reveal(wanted)
         }
         .alert(
-            "Änderung nicht gespeichert",
+            "Change Not Saved",
             isPresented: Binding(get: { content.editError != nil }, set: { if !$0 { content.editError = nil } })
         ) {
             Button("OK") { content.editError = nil }
@@ -149,11 +149,11 @@ struct MusicView: View {
             content: content, playback: session.playback, playlists: session.playlists, filter: filter, onReveal: reveal,
             covers: artwork ? session.covers : nil
         )
-        // Titelliste und Albumliste sind zwei Tabellen mit eigenen Spalten.
+        // Song list and album list are two tables with their own columns.
         .id(artwork)
         if showBrowser {
             GeometryReader { geometry in
-                // Der Titelliste bleibt immer ein Rest.
+                // The song list always keeps some room.
                 let limit = max(BrowserHeight.minimum, geometry.size.height - 150)
                 VStack(spacing: 0) {
                     ColumnBrowserView(browser: content.browser, selection: $browserSelection)
@@ -167,14 +167,14 @@ struct MusicView: View {
         }
     }
 
-    /// Ohne sichtbaren Browser gilt dessen Auswahl nicht: Sonst fehlten Titel, ohne dass man sähe, warum.
+    /// Without a visible browser its selection does not apply; otherwise songs would be missing without any visible reason.
     private var filter: TrackFilter {
         let selection = showBrowser ? browserSelection : BrowserSelection()
         return TrackFilter(search: search, genre: selection.genre, artistKey: selection.artistKey, albumID: selection.albumID)
     }
 
-    /// Zeigt ein Album oder einen Interpreten in der Titelliste, mit Spaltenbrowser.
-    /// In Cover Flow fährt die Bühne stattdessen zum Album.
+    /// Shows an album or an artist in the song list, with the column browser.
+    /// In Cover Flow the stage moves to the album instead.
     private func reveal(_ selection: BrowserSelection) {
         search = ""
         if mode == .coverFlow, let albumID = selection.albumID {
@@ -192,7 +192,7 @@ private enum BrowserHeight {
     static let standard = 170.0
 }
 
-/// Die Trennlinie zwischen Spaltenbrowser und Titelliste; Ziehen ändert die Höhe des Browsers.
+/// The divider between column browser and song list; dragging changes the browser's height.
 struct SplitHandle: View {
     @Binding var height: Double
     let range: ClosedRange<Double>
@@ -220,7 +220,7 @@ struct SplitHandle: View {
     }
 }
 
-/// Befehle im Menü „Darstellung“: Ansicht von „Musik“ und Spaltenbrowser.
+/// Commands in the View menu: the Music view and the column browser.
 struct MusicViewCommands: Commands {
     @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.grid
     @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
@@ -229,27 +229,27 @@ struct MusicViewCommands: Commands {
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
-            Picker("Darstellung", selection: $mode) {
-                Text("Als Titelliste").tag(MusicViewMode.list).keyboardShortcut("3", modifiers: [.command, .option])
-                Text("Als Albumliste").tag(MusicViewMode.albumList).keyboardShortcut("4", modifiers: [.command, .option])
-                Text("Als Albumraster").tag(MusicViewMode.grid).keyboardShortcut("5", modifiers: [.command, .option])
-                Text("Als Cover Flow").tag(MusicViewMode.coverFlow).keyboardShortcut("6", modifiers: [.command, .option])
+            Picker("View", selection: $mode) {
+                Text("as Song List").tag(MusicViewMode.list).keyboardShortcut("3", modifiers: [.command, .option])
+                Text("as Album List").tag(MusicViewMode.albumList).keyboardShortcut("4", modifiers: [.command, .option])
+                Text("as Album Grid").tag(MusicViewMode.grid).keyboardShortcut("5", modifiers: [.command, .option])
+                Text("as Cover Flow").tag(MusicViewMode.coverFlow).keyboardShortcut("6", modifiers: [.command, .option])
             }
             .pickerStyle(.inline)
             .labelsHidden()
 
-            Button(showBrowser ? "Spaltenbrowser ausblenden" : "Spaltenbrowser einblenden") {
+            Button(showBrowser ? String(localized: "Hide Column Browser") : String(localized: "Show Column Browser")) {
                 showBrowser.toggle()
-                // Der Browser gehört zu Titel- und Albumliste.
+                // The browser belongs to the song list and the album list.
                 if showBrowser, mode == .grid || mode == .coverFlow { mode = .list }
             }
             .keyboardShortcut("b")
 
-            Button("Darstellungsoptionen …") { ViewOptionsPresenter.shared.toggle() }
+            Button("Show View Options") { ViewOptionsPresenter.shared.toggle() }
                 .keyboardShortcut("j")
 
-            Menu("Titelliste sortieren nach") {
-                Picker("Spalte", selection: $sortField) {
+            Menu("Sort By") {
+                Picker("Column", selection: $sortField) {
                     ForEach(TrackSortField.menuOrder, id: \.self) { field in
                         Text(field.title).tag(field)
                     }
@@ -257,9 +257,9 @@ struct MusicViewCommands: Commands {
                 .pickerStyle(.inline)
                 .labelsHidden()
                 Divider()
-                Picker("Richtung", selection: $sortAscending) {
-                    Text("Aufsteigend").tag(true)
-                    Text("Absteigend").tag(false)
+                Picker("Order", selection: $sortAscending) {
+                    Text("Ascending").tag(true)
+                    Text("Descending").tag(false)
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()

@@ -1,18 +1,18 @@
 import LibraryStore
 import SwiftUI
 
-/// Die in der Titelliste ausgewählten Titel, für das Kontextmenü und das Menü „Titel“.
+/// The songs selected in the song list, for the context menu and the Song menu.
 struct TrackMenuContext {
     var ids: Set<TrackRow.ID>
-    /// Die Auswahl in der Reihenfolge der Liste.
+    /// The selection in list order.
     var ordered: () -> [String]
     var content: LibraryContent
     var playlists: PlaylistsModel
     var reveal: (BrowserSelection) -> Void
     var playback: Playback
-    /// Spielt die Auswahl so, wie es die Liste bei „Wiedergeben“ tut.
+    /// Plays the selection the way the list does for “Play”.
     var play: () -> Void
-    /// Schiebt die Auswahl in einer Wiedergabeliste um einen Platz (−1 nach oben, +1 nach unten).
+    /// Moves the selection in a playlist by one place (−1 up, +1 down).
     var move: ((Int) -> Void)?
 }
 
@@ -20,7 +20,7 @@ extension FocusedValues {
     @Entry var trackMenu: TrackMenuContext?
 }
 
-/// Abspielen, Bewertung, Favorit und „anzeigen“ für die ausgewählten Titel. Ohne Auswahl sind die Einträge ausgegraut.
+/// Play, rating, favorite and “show” for the selected songs. Without a selection the items are disabled.
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
 
@@ -31,71 +31,71 @@ struct TrackMenuItems: View {
         let allStarred = !rows.isEmpty && rows.allSatisfy(\.isStarred)
         let single = rows.count == 1 ? rows.first : nil
 
-        Button("Wiedergeben") { context?.play() }
+        Button("Play") { context?.play() }
             .disabled(rows.isEmpty)
-        Button("Als Nächstes spielen") { context?.playback.playNext(context?.ordered() ?? []) }
+        Button("Play Next") { context?.playback.playNext(context?.ordered() ?? []) }
             .disabled(rows.isEmpty)
-        Button("Zur Warteschlange hinzufügen") { context?.playback.enqueue(context?.ordered() ?? []) }
+        Button("Add to Up Next") { context?.playback.enqueue(context?.ordered() ?? []) }
             .disabled(rows.isEmpty)
         let lists = context?.playlists.editable ?? []
-        Menu("Zur Wiedergabeliste hinzufügen") {
-            Button("Neue Wiedergabeliste") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
+        Menu("Add to Playlist") {
+            Button("New Playlist") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
             Divider()
             ForEach(lists) { list in
                 Button(list.name) { context?.playlists.add(context?.ordered() ?? [], to: list.id) }
             }
         }
         .disabled(rows.isEmpty)
-        // Umsortieren ohne Maus; mit der Maus genügt Ziehen.
-        Button("In der Liste nach oben") { context?.move?(-1) }
+        // Reordering without the mouse; with the mouse, dragging is enough.
+        Button("Move Up in Playlist") { context?.move?(-1) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
-        Button("In der Liste nach unten") { context?.move?(1) }
+        Button("Move Down in Playlist") { context?.move?(1) }
             .keyboardShortcut(.downArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
 
         Divider()
 
-        Menu("Bewertung") {
+        Menu("Rating") {
             ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
                 Toggle(
-                    value == 0 ? "Keine" : String(repeating: "★", count: value),
+                    value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
                     isOn: Binding(get: { commonRating == value }, set: { _ in context?.content.setRating(value, for: trackIDs) })
                 )
             }
         }
         .disabled(rows.isEmpty)
 
-        Button(allStarred ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen") {
+        Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
             context?.content.setStarred(!allStarred, for: trackIDs)
         }
         .disabled(rows.isEmpty)
 
         Divider()
 
-        Button("Album anzeigen") {
+        Button("Show Album") {
             if let single { context?.reveal(BrowserSelection(artistKey: single.albumArtistKey, albumID: single.albumID)) }
         }
         .disabled(single?.albumID == nil)
 
-        Button("Interpret anzeigen") {
+        Button("Show Artist") {
             if let single { context?.reveal(BrowserSelection(artistKey: single.albumArtistKey)) }
         }
         .disabled(single == nil)
     }
 }
 
-/// „Neue Wiedergabeliste“ im Menü „Ablage“. Ein zweites Hauptfenster gibt es nicht, also auch kein „Neues Fenster“.
+/// “New Playlist” in the File menu. There is no second main window, so there is no “New Window” either.
 struct PlaylistCommands: Commands {
     let app: AppModel
     @FocusedValue(\.trackMenu) private var context
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Neue Wiedergabeliste") { app.session?.playlists.create() }
+            Button("New Playlist") { app.session?.playlists.create() }
                 .keyboardShortcut("n")
                 .disabled(app.session == nil)
-            Button("Neue Wiedergabeliste aus Auswahl") {
+            Button("New Playlist from Selection") {
                 app.session?.playlists.create(trackIDs: context?.ordered() ?? [])
             }
             .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -104,41 +104,41 @@ struct PlaylistCommands: Commands {
     }
 }
 
-/// Das Menü „Titel“ in der Menüleiste.
+/// The Song menu in the menu bar.
 struct TrackCommands: Commands {
     @FocusedValue(\.trackMenu) private var context
 
     var body: some Commands {
-        CommandMenu("Titel") {
+        CommandMenu("Song") {
             TrackMenuItems(context: context)
         }
     }
 }
 
 extension TrackSortField {
-    /// Name der Spalte, im Tabellenkopf und im Menü „Sortieren nach“.
+    /// Name of the column, in the table header and in the Sort By menu.
     var title: String {
         switch self {
-        case .title: "Titel"
-        case .artist: "Interpret"
-        case .album: "Album"
-        case .albumArtist: "Albuminterpret"
-        case .genre: "Genre"
-        case .year: "Jahr"
-        case .trackNumber: "Titelnr."
-        case .duration: "Dauer"
-        case .rating: "Bewertung"
-        case .favorite: "Favorit"
-        case .playCount: "Wiedergaben"
-        case .dateAdded: "Hinzugefügt"
-        case .lastPlayed: "Zuletzt gespielt"
-        case .bitRate: "Bitrate"
-        case .format: "Format"
-        case .size: "Größe"
+        case .title: String(localized: "Title")
+        case .artist: String(localized: "Artist")
+        case .album: String(localized: "Album")
+        case .albumArtist: String(localized: "Album Artist")
+        case .genre: String(localized: "Genre")
+        case .year: String(localized: "Year")
+        case .trackNumber: String(localized: "Track #")
+        case .duration: String(localized: "Time")
+        case .rating: String(localized: "Rating")
+        case .favorite: String(localized: "Favorite")
+        case .playCount: String(localized: "Plays")
+        case .dateAdded: String(localized: "Date Added")
+        case .lastPlayed: String(localized: "Last Played")
+        case .bitRate: String(localized: "Bit Rate")
+        case .format: String(localized: "Format")
+        case .size: String(localized: "Size")
         }
     }
 
-    /// Reihenfolge im Menü: wie die Spalten der Titelliste.
+    /// Order in the menu: the same as the columns of the song list.
     static let menuOrder: [TrackSortField] = [
         .title, .duration, .artist, .album, .genre, .rating, .playCount,
         .favorite, .year, .trackNumber, .albumArtist, .dateAdded, .lastPlayed, .bitRate, .format, .size,

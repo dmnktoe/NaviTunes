@@ -2,7 +2,7 @@ import AppKit
 import LibraryStore
 import SwiftUI
 
-/// Zeilenhöhe der Titellisten.
+/// Row height of the song lists.
 enum RowDensity: String, CaseIterable, Identifiable {
     case compact
     case standard
@@ -12,13 +12,13 @@ enum RowDensity: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .compact: "Kompakt"
-        case .standard: "Normal"
-        case .roomy: "Luftig"
+        case .compact: String(localized: "Compact")
+        case .standard: String(localized: "Standard")
+        case .roomy: String(localized: "Roomy")
         }
     }
 
-    /// Luft über und unter der Schrift, zusammen.
+    /// Space above and below the text, combined.
     var padding: CGFloat {
         switch self {
         case .compact: 4
@@ -28,7 +28,7 @@ enum RowDensity: String, CaseIterable, Identifiable {
     }
 }
 
-/// Schriftgröße der Titellisten.
+/// Text size of the song lists.
 enum RowTextSize: String, CaseIterable, Identifiable {
     case small
     case standard
@@ -38,9 +38,9 @@ enum RowTextSize: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .small: "Klein"
-        case .standard: "Normal"
-        case .large: "Groß"
+        case .small: String(localized: "Small")
+        case .standard: String(localized: "Standard")
+        case .large: String(localized: "Large")
         }
     }
 
@@ -53,7 +53,7 @@ enum RowTextSize: String, CaseIterable, Identifiable {
     }
 }
 
-/// Kantenlängen der Cover, die sich in der Statusleiste einstellen lassen.
+/// Cover side lengths that can be set in the status bar.
 enum CoverSizes {
     static let grid = 90.0...220.0
     static let gridStandard = 150.0
@@ -61,13 +61,13 @@ enum CoverSizes {
     static let listStandard = 102.0
 }
 
-/// Aussehen der Titellisten, wie es die Tabelle braucht.
+/// Appearance of the song lists, as the table needs it.
 struct TrackListAppearance: Equatable {
     var rowHeight: CGFloat = 24
     var fontSize: CGFloat = 13
     var stripes = true
     var lines = false
-    /// Kantenlänge der Cover in der Albumliste.
+    /// Cover side length in the album list.
     var coverSize: CGFloat = CoverSizes.listStandard
 
     init() {}
@@ -81,17 +81,17 @@ struct TrackListAppearance: Equatable {
     }
 }
 
-/// Verbindet das Fenster „Darstellungsoptionen“ mit der Titelliste, die gerade zu sehen ist.
+/// Connects the View Options window to the song list currently on screen.
 @Observable
 final class ViewOptionsPresenter {
     static let shared = ViewOptionsPresenter()
 
     var isShown = false
-    /// Eine Ansicht mit Titelliste ist zu sehen; nur dann gibt es etwas einzustellen.
+    /// A view with a song list is on screen; only then is there anything to set.
     var hasHost = false
-    /// Zählt hoch, wenn eine Spalte ein- oder ausgeblendet wurde.
+    /// Increments when a column was shown or hidden.
     var columnsRevision = 0
-    /// Die sichtbare Titelliste; ihre Spalten merkt sich die Tabelle selbst.
+    /// The visible song list; the table remembers its columns itself.
     @ObservationIgnored weak var table: NSTableView?
 
     func toggle() {
@@ -103,7 +103,7 @@ final class ViewOptionsPresenter {
     }
 }
 
-/// „Darstellungsoptionen“ wie in iTunes (⌘J): Zeilen und Spalten der Titellisten.
+/// View Options as in iTunes (⌘J): rows and columns of the song lists.
 struct ViewOptionsView: View {
     @AppStorage(SettingsKey.trackRowDensity, store: AppProfile.defaults) private var density = RowDensity.standard
     @AppStorage(SettingsKey.trackTextSize, store: AppProfile.defaults) private var textSize = RowTextSize.standard
@@ -115,19 +115,19 @@ struct ViewOptionsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Darstellungsoptionen")
+            Text("View Options")
                 .font(.headline)
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
-                    Text("Zeilenhöhe")
-                    Picker("Zeilenhöhe", selection: $density) {
+                    Text("Row Height")
+                    Picker("Row Height", selection: $density) {
                         ForEach(RowDensity.allCases) { Text($0.title).tag($0) }
                     }
                 }
                 GridRow {
-                    Text("Schrift")
-                    Picker("Schrift", selection: $textSize) {
+                    Text("Text Size")
+                    Picker("Text Size", selection: $textSize) {
                         ForEach(RowTextSize.allCases) { Text($0.title).tag($0) }
                     }
                 }
@@ -136,13 +136,13 @@ struct ViewOptionsView: View {
             .labelsHidden()
 
             VStack(alignment: .leading, spacing: 6) {
-                Toggle("Zeilen abwechselnd hinterlegen", isOn: $stripes)
-                Toggle("Trennlinien zwischen den Zeilen", isOn: $lines)
+                Toggle("Alternate row colors", isOn: $stripes)
+                Toggle("Show lines between rows", isOn: $lines)
             }
 
             Divider()
 
-            Text("Spalten")
+            Text("Columns")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
             LazyVGrid(
@@ -157,11 +157,11 @@ struct ViewOptionsView: View {
             Divider()
 
             HStack {
-                Text("Reihenfolge: Spaltenkopf ziehen")
+                Text("To reorder, drag a column header.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Zurücksetzen") { reset() }
+                Button("Reset") { reset() }
             }
         }
         .toggleStyle(.checkbox)
