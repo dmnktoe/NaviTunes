@@ -7,33 +7,27 @@ import SwiftUI
 import Tokens
 
 /// The large Now Playing view: cover, song, progress, controls and the way to the queue.
+/// In a regular width (iPad) the cover stands beside the controls instead of above them.
 struct NowPlayingScreen: View {
     let session: AppModel.Session
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showsQueue = false
 
     private var playback: Playback { session.playback }
 
-    var body: some View {
-        VStack(spacing: Spacing.xl) {
-            CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
-                .clipShape(.rect(cornerRadius: Radius.artwork))
-                .elevation(.artwork)
-                // When paused, the cover steps back a little.
-                .scaleEffect(playback.isPlaying ? 1 : 0.86)
-                .animation(Motion.standard, value: playback.isPlaying)
-                .frame(maxWidth: CoverMetric.heroMaximum, maxHeight: .infinity)
-                .accessibilityHidden(true)
+    /// Width of the controls next to the cover.
+    private static let controlsWidth = CoverMetric.heroMaximum + 2 * Spacing.xxl
 
-            titleRow
-            PlaybackScrubber(playback: playback)
-            transport
-            bottomRow
+    var body: some View {
+        Group {
+            if sizeClass == .regular {
+                wideLayout
+            } else {
+                narrowLayout
+            }
         }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.top, Spacing.xxl)
-        .padding(.bottom, Spacing.l)
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showsQueue) {
             QueueScreen(session: session)
@@ -43,6 +37,49 @@ struct NowPlayingScreen: View {
         .onChange(of: playback.track == nil) { _, isEmpty in
             if isEmpty { dismiss() }
         }
+    }
+
+    private var narrowLayout: some View {
+        VStack(spacing: Spacing.xl) {
+            cover
+                .frame(maxWidth: CoverMetric.heroMaximum, maxHeight: .infinity)
+            controls
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.top, Spacing.xxl)
+        .padding(.bottom, Spacing.l)
+    }
+
+    private var wideLayout: some View {
+        HStack(spacing: Spacing.xxl) {
+            cover
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: Spacing.xl) {
+                Spacer(minLength: 0)
+                controls
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: Self.controlsWidth)
+        }
+        .padding(Spacing.xxl)
+    }
+
+    private var cover: some View {
+        CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
+            .clipShape(.rect(cornerRadius: Radius.artwork))
+            .elevation(.artwork)
+            // When paused, the cover steps back a little.
+            .scaleEffect(playback.isPlaying ? 1 : 0.86)
+            .animation(Motion.standard, value: playback.isPlaying)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        titleRow
+        PlaybackScrubber(playback: playback)
+        transport
+        bottomRow
     }
 
     private var titleRow: some View {

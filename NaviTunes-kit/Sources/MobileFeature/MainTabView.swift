@@ -8,7 +8,8 @@ import SwiftUI
 /// The app after sign-in: four tabs, with the current song floating above them.
 ///
 /// The tab bar and the mini player sit above the content as Liquid Glass; when scrolling, the bar
-/// collapses and the mini player moves into it.
+/// collapses and the mini player moves into it. On iPad in regular width the tabs become a sidebar,
+/// which also lists the library's views and the playlists; the tab bar never shows those.
 struct MainTabView: View {
     let session: AppModel.Session
 
@@ -21,6 +22,9 @@ struct MainTabView: View {
 
     private enum Tabs: Hashable {
         case library, playlists, settings, search
+        // Only in the sidebar.
+        case albums, artists, songs, genres
+        case playlist(String)
     }
 
     private var summaries: [PlaylistsModel.Summary] {
@@ -33,28 +37,8 @@ struct MainTabView: View {
         let content = session.content
         let playlistsModel = session.playlists
 
-        TabView(selection: $tab) {
-            Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
-                TabStack(session: session, smartLists: smartLists) {
-                    LibraryHomeScreen(session: session, smartLists: smartLists)
-                }
-            }
-            Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
-                TabStack(session: session, smartLists: smartLists) {
-                    PlaylistListScreen(session: session)
-                }
-            }
-            Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
-                NavigationStack {
-                    SettingsScreen(session: session)
-                }
-            }
-            Tab(value: Tabs.search, role: .search) {
-                TabStack(session: session, smartLists: smartLists) {
-                    SearchScreen(session: session)
-                }
-            }
-        }
+        tabs
+        .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
             MiniPlayerBar(session: session) { showsNowPlaying = true }
@@ -85,6 +69,52 @@ struct MainTabView: View {
         } message: {
             Text(playlistsModel.error ?? "")
         }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $tab) {
+            Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
+                stack { LibraryHomeScreen(session: session, smartLists: smartLists) }
+            }
+            Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
+                stack { PlaylistListScreen(session: session) }
+            }
+            Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
+                NavigationStack {
+                    SettingsScreen(session: session)
+                }
+            }
+            Tab(value: Tabs.search, role: .search) {
+                stack { SearchScreen(session: session) }
+            }
+            TabSection("Library") {
+                Tab("Albums", systemImage: "square.stack", value: Tabs.albums) {
+                    stack { AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all) }
+                }
+                Tab("Artists", systemImage: "music.mic", value: Tabs.artists) {
+                    stack { ArtistListScreen(session: session) }
+                }
+                Tab("Songs", systemImage: "music.note", value: Tabs.songs) {
+                    stack { TrackListScreen(session: session, title: String(localized: "Songs"), source: .library) }
+                }
+                Tab("Genres", systemImage: "guitars", value: Tabs.genres) {
+                    stack { GenreListScreen(session: session) }
+                }
+            }
+            .defaultVisibility(.hidden, for: .tabBar)
+            TabSection("Playlists") {
+                ForEach(session.playlists.all) { playlist in
+                    Tab(playlist.name, systemImage: "music.note.list", value: Tabs.playlist(playlist.id)) {
+                        stack { PlaylistDetailScreen(session: session, playlistID: playlist.id) }
+                    }
+                }
+            }
+            .defaultVisibility(.hidden, for: .tabBar)
+        }
+    }
+
+    private func stack<Root: View>(@ViewBuilder _ root: () -> Root) -> TabStack<Root> {
+        TabStack(session: session, smartLists: smartLists, root: root)
     }
 }
 
