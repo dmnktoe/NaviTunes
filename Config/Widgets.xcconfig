@@ -1,8 +1,6 @@
 #include "Shared.xcconfig"
 
-// The widget extension: embedded in the iOS app, so its identifier extends the app's.
 PRODUCT_NAME = NaviTunesWidgets
-PRODUCT_BUNDLE_IDENTIFIER = local.navitunes.NaviTunes.Widgets
+PRODUCT_BUNDLE_IDENTIFIER = dev.yl33ly.NaviTunes.Widgets
 
-// iPhone and iPad, like the app.
 TARGETED_DEVICE_FAMILY = 1,2

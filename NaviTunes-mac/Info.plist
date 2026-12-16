@@ -45,7 +45,7 @@
 			<key>UTTypeDescription</key>
 			<string>NaviTunes Song</string>
 			<key>UTTypeIdentifier</key>
-			<string>local.navitunes.track</string>
+			<string>dev.yl33ly.NaviTunes.track</string>
 		</dict>
 	</array>
 </dict>

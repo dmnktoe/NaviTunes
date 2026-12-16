@@ -101,7 +101,16 @@ xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Debug \
   -derivedDataPath build -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-To run on a real iPhone, pick your development team for the `NaviTunes` target in Xcode. The bundle identifier in `Config/Shared.xcconfig` (`local.navitunes.NaviTunes`) is a placeholder; change it before you distribute anything.
+To run on a real iPhone, pick your development team for the `NaviTunes` target in Xcode. The bundle identifier is `dev.yl33ly.NaviTunes` (`Config/Shared.xcconfig`), the widget's `dev.yl33ly.NaviTunes.Widgets` and the App Group `group.dev.yl33ly.NaviTunes`.
+
+CarPlay and the App Group shared with the widget need entitlements that only a signed build with a development team gets. Builds without signing (CI, simulator) leave them out; CarPlay and the widget's data then aren't available. Once your profile has both, add to `project.yml`:
+
+```yaml
+# target NaviTunes, settings → base
+CODE_SIGN_ENTITLEMENTS: NaviTunes/NaviTunes.entitlements
+# target NaviTunesWidgets, settings → base
+CODE_SIGN_ENTITLEMENTS: NaviTunes-widgets/NaviTunesWidgets.entitlements
+```
 
 Plain `http://` is allowed for addresses on the local network only. A server on the internet needs HTTPS.
 
@@ -224,9 +233,9 @@ More switches for the same call (debug builds only):
 | `NAVITUNES_AUDIO_LOG=1` | Logs state, position, level and download progress once a second, plus every preload, transition and report to the system |
 | `NAVITUNES_ASSUME_PLAYABLE=wv` | Tries files with this extension directly, to exercise the fallback to server-side transcoding |
 
-Read the log with `/usr/bin/log show --last 5m --info --predicate 'subsystem == "local.navitunes.NaviTunes"'`.
+Read the log with `/usr/bin/log show --last 5m --info --predicate 'subsystem == "dev.yl33ly.NaviTunes"'`.
 
-Code, comments and interface strings are in English. Translations live in String Catalogs: `NaviTunes/Localizable.xcstrings` for both apps (including `NaviTunesCore`, `MacFeature` and `MobileFeature`, which look their strings up in the app bundle), `NaviTunes/InfoPlist.xcstrings` for the permission texts, and one `Resources/Localizable.xcstrings` in each kit module that ships its own text (`NavidromeKit`, `AudioEngine`, `DesignSystem`). Add a language there; stored keys and identifiers are never translated.
+Code and interface strings are in English. Translations live in String Catalogs: `NaviTunes/Localizable.xcstrings` for both apps (including `NaviTunesCore`, `MacFeature` and `MobileFeature`, which look their strings up in the app bundle), `NaviTunes/InfoPlist.xcstrings` for the permission texts, and one `Resources/Localizable.xcstrings` in each kit module that ships its own text (`NavidromeKit`, `AudioEngine`, `DesignSystem`). Add a language there; stored keys and identifiers are never translated.
 
 ## Releases and updates
 
@@ -237,7 +246,7 @@ To set this up once:
 1. Create a key pair with `generate_keys --account NaviTunes` from the Sparkle package. It stores the private key in the keychain and prints the public one.
 2. Under "Secrets and variables → Actions" in the repository, add the secret `SPARKLE_PRIVATE_KEY` (from `generate_keys --account NaviTunes -x file`) and the variable `SPARKLE_PUBLIC_KEY`.
 
-Releases are ad-hoc signed and not notarised for now, so macOS asks you to allow the app under "Privacy & Security" on first launch. Once the secrets for Developer ID and notarisation are set (their names are at the top of `release.yml`), the same workflow signs and notarises.
+Releases are ad-hoc signed and not notarised for now, so macOS asks you to allow the app under "Privacy & Security" on first launch. Once the secrets `DEVELOPER_ID_P12` (base64), `DEVELOPER_ID_P12_PASSWORD`, `DEVELOPER_ID_NAME`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` and `NOTARY_PASSWORD` (an app-specific password) are set, the same workflow signs and notarises.
 
 There is no release pipeline for the iOS app yet.
 
@@ -256,7 +265,7 @@ There is no release pipeline for the iOS app yet.
 
 ## Not there yet
 
-Editing tags (the Subsonic API can't write them), background downloads on iOS, controls in the widget, notarised builds, and a release pipeline for the iOS app. CarPlay and the App Group need entitlements from a paid developer account; the project doesn't request them yet, so CarPlay and the widget's data only work once they are added in `project.yml`.
+Editing tags (the Subsonic API can't write them), background downloads on iOS, controls in the widget, notarised builds, and a release pipeline for the iOS app. CarPlay and the widget's data need the entitlements described under [Building](#building).
 
 ## License
 

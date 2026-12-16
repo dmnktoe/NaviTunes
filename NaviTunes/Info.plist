@@ -4,7 +4,7 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>local.navitunes.NaviTunes.refresh</string>
+		<string>dev.yl33ly.NaviTunes.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
@@ -84,7 +84,7 @@
 			<key>UTTypeDescription</key>
 			<string>NaviTunes Song</string>
 			<key>UTTypeIdentifier</key>
-			<string>local.navitunes.track</string>
+			<string>dev.yl33ly.NaviTunes.track</string>
 		</dict>
 	</array>
 </dict>

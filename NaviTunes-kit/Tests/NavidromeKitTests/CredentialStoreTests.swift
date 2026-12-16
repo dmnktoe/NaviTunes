@@ -19,7 +19,7 @@ struct CredentialStoreTests {
 
         try store.removePassword(for: key)
         #expect(try store.password(for: key) == nil)
-        try store.removePassword(for: key)  // deleting twice is not an error
+        try store.removePassword(for: key)
     }
 
     @Test("In-memory store")
@@ -27,20 +27,20 @@ struct CredentialStoreTests {
         try roundTrip(InMemoryCredentialStore())
     }
 
-    /// Writes a throwaway item under its own service name into the keychain and deletes it again.
     @Test("Keychain: store, replace, delete")
     func keychain() throws {
-        let store = KeychainCredentialStore(service: "local.navitunes.tests.\(UUID().uuidString)")
+        let store = KeychainCredentialStore(service: "dev.yl33ly.NaviTunes.tests.\(UUID().uuidString)")
         defer { try? store.removePassword(for: key) }
         try roundTrip(store)
     }
 
     @Test("Two services share no items")
     func separateServices() throws {
-        let first = KeychainCredentialStore(service: "local.navitunes.tests.\(UUID().uuidString)")
-        let second = KeychainCredentialStore(service: "local.navitunes.tests.\(UUID().uuidString)")
+        let first = KeychainCredentialStore(service: "dev.yl33ly.NaviTunes.tests.\(UUID().uuidString)")
+        let second = KeychainCredentialStore(service: "dev.yl33ly.NaviTunes.tests.\(UUID().uuidString)")
         defer { try? first.removePassword(for: key) }
         try first.setPassword("only here", for: key)
         #expect(try second.password(for: key) == nil)
     }
 }
+
