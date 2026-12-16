@@ -511,6 +511,16 @@
         }
       }
     },
+    "An administrator can add internet radio stations in Navidrome’s web interface." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internetradiosender können Administratoren in der Weboberfläche von Navidrome hinzufügen."
+          }
+        }
+      }
+    },
     "and %@ more" : {
       "localizations" : {
         "de" : {
@@ -1741,6 +1751,16 @@
         }
       }
     },
+    "Live" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        }
+      }
+    },
     "Load All Album Covers Now" : {
       "localizations" : {
         "de" : {
@@ -1847,6 +1867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lädt …"
+          }
+        }
+      }
+    },
+    "Lyrics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liedtext"
           }
         }
       }
@@ -2151,6 +2181,16 @@
         }
       }
     },
+    "No Lyrics Found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Liedtext gefunden"
+          }
+        }
+      }
+    },
     "No Music" : {
       "localizations" : {
         "de" : {
@@ -2181,6 +2221,16 @@
         }
       }
     },
+    "No Radio Stations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Radiosender"
+          }
+        }
+      }
+    },
     "No Rating" : {
       "localizations" : {
         "de" : {
@@ -2197,6 +2247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kein Server eingerichtet. Melde dich im Hauptfenster an."
+          }
+        }
+      }
+    },
+    "No similar songs found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine ähnlichen Titel gefunden."
           }
         }
       }
@@ -2411,6 +2471,16 @@
         }
       }
     },
+    "Open Homepage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homepage öffnen"
+          }
+        }
+      }
+    },
     "Opens Now Playing" : {
       "localizations" : {
         "de" : {
@@ -2541,6 +2611,16 @@
         }
       }
     },
+    "Play from Here" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab hier wiedergeben"
+          }
+        }
+      }
+    },
     "Play Last" : {
       "localizations" : {
         "de" : {
@@ -2567,6 +2647,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jetzt spielen"
+          }
+        }
+      }
+    },
+    "Play Similar Songs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche Titel spielen"
           }
         }
       }
@@ -2681,6 +2771,16 @@
         }
       }
     },
+    "Plays from this line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt ab dieser Zeile wieder"
+          }
+        }
+      }
+    },
     "Preamp" : {
       "localizations" : {
         "de" : {
@@ -2717,6 +2817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorheriger Titel"
+          }
+        }
+      }
+    },
+    "Radio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio"
           }
         }
       }
@@ -3077,6 +3187,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trennlinien zwischen den Zeilen"
+          }
+        }
+      }
+    },
+    "Show Lyrics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liedtext anzeigen"
           }
         }
       }
@@ -3481,6 +3601,26 @@
         }
       }
     },
+    "Stations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender"
+          }
+        }
+      }
+    },
+    "Stations Unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender nicht verfügbar"
+          }
+        }
+      }
+    },
     "Status" : {
       "localizations" : {
         "de" : {
@@ -3701,6 +3841,16 @@
         }
       }
     },
+    "The lyrics couldn’t be loaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Liedtext konnte nicht geladen werden."
+          }
+        }
+      }
+    },
     "The password couldn’t be saved in the keychain. You’ll need to enter it again next time you open the app." : {
       "localizations" : {
         "de" : {
@@ -3861,6 +4011,16 @@
         }
       }
     },
+    "The station can’t be played." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sender kann nicht wiedergegeben werden."
+          }
+        }
+      }
+    },
     "There are no songs for this selection." : {
       "localizations" : {
         "de" : {
@@ -3907,6 +4067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Liste verwaltet der Server."
+          }
+        }
+      }
+    },
+    "This station has no stream address." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Sender hat keine Streamadresse."
           }
         }
       }
@@ -4007,6 +4177,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel-Spitze"
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
           }
         }
       }
