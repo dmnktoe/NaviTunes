@@ -164,14 +164,22 @@ struct DownloadTests {
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, retryDelays: [0.01, 0.02, 0.04])
         // URLSession may still hold the last few bytes before the break when the error arrives, so
         // only what is certainly on disk is read back.
-        #expect(try await read(source, at: 0, count: 8_000) == data.prefix(8_000))
+        do {
+            #expect(try await read(source, at: 0, count: 8_000) == data.prefix(8_000))
+        } catch {
+            Issue.record("Reading the start failed: \(error); available \(source.availableFraction)")
+        }
         await #expect(throws: AudioSourceError.network(.notConnectedToInternet)) {
             _ = try await read(source, at: 10_000, count: 100)
         }
         let ranges = StubServer.ranges(for: url)
         #expect(ranges.count == 4)
         #expect(ranges.dropFirst().allSatisfy { $0?.hasPrefix("bytes=") == true })
-        #expect(try await read(source, at: 5_000, count: 1_000) == data[5_000..<6_000])
+        do {
+            #expect(try await read(source, at: 5_000, count: 1_000) == data[5_000..<6_000])
+        } catch {
+            Issue.record("Reading after giving up failed: \(error); available \(source.availableFraction)")
+        }
     }
 
     @Test("Once the main download reaches a section fetched ahead, nothing is loaded twice")
