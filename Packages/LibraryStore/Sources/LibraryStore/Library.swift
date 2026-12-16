@@ -4,19 +4,19 @@ import NavidromeKit
 import SwiftData
 import Synchronization
 
-/// Wo die Daten eines Servers auf der Platte liegen.
+/// Where a server's data lives on disk.
 ///
-/// Jeder Server (Adresse plus Benutzer) bekommt eigene Ordner, damit sich Mediatheken nie mischen.
+/// Each server (address plus user) gets its own directories, so libraries never mix.
 public struct LibraryLocation: Sendable, Hashable {
-    /// Wird erhöht, wenn sich das Datenmodell ändert. Der Spiegel ist nur ein Cache:
-    /// Bei einer neuen Version wird er verworfen und neu geladen, statt migriert.
+    /// Incremented when the data model changes. The mirror is only a cache:
+    /// on a new version it is discarded and reloaded instead of migrated.
     public static let schemaVersion = 2
 
-    /// Stabile Kennung aus Server-Adresse und Benutzer.
+    /// Stable identifier derived from server address and user.
     public let serverID: String
-    /// Ordner für die Datenbank (Application Support).
+    /// Directory for the database (Application Support).
     public let supportDirectory: URL
-    /// Ordner für wiederbeschaffbare Daten wie Cover (Caches).
+    /// Directory for recoverable data such as covers (Caches).
     public let cachesDirectory: URL
 
     public init(serverID: String, supportDirectory: URL, cachesDirectory: URL) {
@@ -25,7 +25,7 @@ public struct LibraryLocation: Sendable, Hashable {
         self.cachesDirectory = cachesDirectory
     }
 
-    /// Standardorte unter `~/Library/Application Support/NaviTunes` und `~/Library/Caches/NaviTunes`.
+    /// Default locations under `~/Library/Application Support/NaviTunes` and `~/Library/Caches/NaviTunes`.
     public init(configuration: ServerConfiguration) {
         let serverID = Self.serverID(for: configuration)
         self.init(
@@ -35,7 +35,7 @@ public struct LibraryLocation: Sendable, Hashable {
         )
     }
 
-    /// Alles unter einem frei gewählten Ordner, z. B. für Tests.
+    /// Everything under a directory of your choice, e.g. for tests.
     public init(configuration: ServerConfiguration, root: URL) {
         let serverID = Self.serverID(for: configuration)
         self.init(
@@ -47,7 +47,7 @@ public struct LibraryLocation: Sendable, Hashable {
 
     var versionDirectory: URL { supportDirectory.appending(path: "v\(Self.schemaVersion)") }
 
-    /// `true` für die Ordner, in denen ein Spiegel liegt: `v1`, `v2` …
+    /// `true` for the directories that hold a mirror: `v1`, `v2` …
     static func isMirrorDirectory(_ name: String) -> Bool {
         name.count > 1 && name.hasPrefix("v") && name.dropFirst().allSatisfy(\.isASCII) && name.dropFirst().allSatisfy(\.isNumber)
     }
@@ -68,9 +68,9 @@ public struct LibraryLocation: Sendable, Hashable {
     }
 }
 
-/// Der lokale Spiegel der Mediathek eines Servers.
+/// The local mirror of a server's library.
 ///
-/// Die Oberfläche liest über `container` (z. B. mit `@Query`), geschrieben wird nur durch `synchronize`.
+/// The UI reads through `container` (e.g. with `@Query`); only `synchronize` writes.
 public final class Library: Sendable {
     public let container: ModelContainer
     public let location: LibraryLocation
@@ -83,14 +83,14 @@ public final class Library: Sendable {
         [LibraryTrack.self, LibraryAlbum.self, LibraryArtist.self, LibraryGenre.self, LibraryPlaylist.self, LibraryState.self]
     }
 
-    /// Öffnet den Spiegel oder legt ihn an.
-    /// - Parameter pageSize: Einträge pro Anfrage beim Abgleich. Navidrome liefert höchstens 500.
+    /// Opens the mirror or creates it.
+    /// - Parameter pageSize: Entries per request during a sync. Navidrome returns at most 500.
     public init(location: LibraryLocation, pageSize: Int = 500) throws {
         self.location = location
         let fileManager = FileManager.default
 
-        // Spiegel älterer Schema-Versionen sind wertlos: weg damit. Alles andere in diesem Ordner
-        // (Downloads, eigene Listen, aufgestaute Meldungen) gehört nicht zum Spiegel und bleibt.
+        // Mirrors of older schema versions are worthless: remove them. Everything else in this directory
+        // (downloads, local playlists, queued scrobbles) is not part of the mirror and stays.
         if let entries = try? fileManager.contentsOfDirectory(at: location.supportDirectory, includingPropertiesForKeys: nil) {
             let current = location.versionDirectory.lastPathComponent
             for entry in entries where LibraryLocation.isMirrorDirectory(entry.lastPathComponent) && entry.lastPathComponent != current {
@@ -101,7 +101,7 @@ public final class Library: Sendable {
         do {
             container = try Self.openContainer(at: location)
         } catch {
-            // Beschädigte Datenbank: verwerfen und neu anlegen, der Server hat die Wahrheit.
+            // Damaged database: discard it and create a new one; the server holds the truth.
             try? fileManager.removeItem(at: location.versionDirectory)
             container = try Self.openContainer(at: location)
         }
@@ -120,10 +120,10 @@ public final class Library: Sendable {
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
-    /// Gleicht den Spiegel mit dem Server ab.
+    /// Syncs the mirror with the server.
     ///
-    /// Läuft bereits ein Abgleich, wird kein zweiter gestartet: Der Aufruf wartet auf den laufenden
-    /// und liefert dessen Ergebnis. Wird der wartende Task abgebrochen, bricht auch der Abgleich ab.
+    /// If a sync is already running, no second one starts: the call waits for the running one
+    /// and returns its result. If the waiting task is cancelled, the sync is cancelled too.
     @discardableResult
     public func synchronize(
         using client: SubsonicClient,
@@ -150,7 +150,7 @@ public final class Library: Sendable {
         }
     }
 
-    /// Größe der Datenbank auf der Platte in Bytes.
+    /// Size of the database on disk in bytes.
     public func databaseSize() -> Int {
         let keys: Set<URLResourceKey> = [.fileSizeKey]
         let files = (try? FileManager.default.contentsOfDirectory(
@@ -159,14 +159,14 @@ public final class Library: Sendable {
         return files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: keys).fileSize) ?? 0) }
     }
 
-    /// Löscht Datenbank und Cover eines Servers von der Platte.
-    /// Vorher sollte niemand mehr eine `Library` für diesen Ort benutzen.
+    /// Deletes a server's database and covers from disk.
+    /// Nobody should be using a `Library` for this location any more before calling this.
     public static func removeData(at location: LibraryLocation) {
         try? FileManager.default.removeItem(at: location.supportDirectory)
         try? FileManager.default.removeItem(at: location.cachesDirectory)
     }
 
-    /// `true`, solange ein Abgleich läuft.
+    /// `true` while a sync is running.
     public var isSynchronizing: Bool {
         running.withLock { $0 != nil }
     }

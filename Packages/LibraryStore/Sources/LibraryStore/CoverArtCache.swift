@@ -4,18 +4,18 @@ import Foundation
 import ImageIO
 import NavidromeKit
 
-/// Größen, in denen Cover angefordert werden. Wenige feste Stufen halten den Cache klein.
+/// Sizes in which covers are requested. A few fixed steps keep the cache small.
 public enum CoverSize: Sendable, Hashable, CaseIterable {
-    /// Für Listenzeilen.
+    /// For list rows.
     case thumbnail
-    /// Für das Albumraster.
+    /// For the album grid.
     case grid
-    /// Für „Now Playing“ und Detailansichten.
+    /// For "Now Playing" and detail views.
     case large
-    /// Unverändert, wie auf dem Server gespeichert.
+    /// Unchanged, as stored on the server.
     case original
 
-    /// Kantenlänge in Pixeln (schon für Retina gerechnet), `nil` für das Original.
+    /// Edge length in pixels (already accounting for Retina), `nil` for the original.
     public var pixels: Int? {
         switch self {
         case .thumbnail: 96
@@ -30,26 +30,26 @@ public enum CoverSize: Sendable, Hashable, CaseIterable {
     }
 }
 
-/// Lädt Cover vom Server und hält sie auf der Platte und (dekodiert) im Speicher vor.
+/// Loads covers from the server and keeps them on disk and (decoded) in memory.
 ///
-/// Navidrome hängt an Cover-IDs eine Prüfsumme an; ändert sich ein Cover, ändert sich die ID.
-/// Deshalb verfallen Einträge nie von selbst, `prune` räumt lange nicht benutzte weg.
+/// Navidrome appends a checksum to cover IDs; when a cover changes, its ID changes.
+/// That is why entries never expire on their own; `prune` removes ones not used for a long time.
 public actor CoverArtCache {
     private let client: SubsonicClient
     private let directory: URL
     private var inFlight: [String: Task<Data, any Error>] = [:]
 
-    // NSCache ist laut Dokumentation threadsicher.
+    // NSCache is thread-safe according to its documentation.
     private nonisolated(unsafe) let decoded = NSCache<NSString, CGImage>()
 
-    /// Obergrenze für dekodierte Bilder im Speicher. Auf iPhone und iPad ist Arbeitsspeicher knapper.
+    /// Upper limit for decoded images in memory. Memory is scarcer on iPhone and iPad.
     #if os(iOS)
     public static let defaultMemoryLimit = 64 * 1024 * 1024
     #else
     public static let defaultMemoryLimit = 256 * 1024 * 1024
     #endif
 
-    /// - Parameter memoryLimit: Obergrenze für dekodierte Bilder im Speicher, in Bytes.
+    /// - Parameter memoryLimit: Upper limit for decoded images in memory, in bytes.
     public init(client: SubsonicClient, directory: URL, memoryLimit: Int = CoverArtCache.defaultMemoryLimit) {
         self.client = client
         self.directory = directory
@@ -60,16 +60,16 @@ public actor CoverArtCache {
         self.init(client: client, directory: location.coversDirectory)
     }
 
-    // MARK: - Laden
+    // MARK: - Loading
 
-    /// Bilddaten eines Covers: von der Platte, sonst vom Server. Gleichzeitige Anfragen nach
-    /// demselben Cover lösen nur einen Abruf aus.
+    /// Image data of a cover: from disk, otherwise from the server. Concurrent requests for
+    /// the same cover trigger only one fetch.
     public func data(id: String, size: CoverSize) async throws -> Data {
         let key = Self.key(id: id, size: size)
         let file = directory.appending(path: key)
 
         if let data = try? Data(contentsOf: file), !data.isEmpty {
-            // Zugriffszeit merken, damit `prune` zuerst wegräumt, was lange niemand angesehen hat.
+            // Remember the access time, so `prune` first removes what nobody has looked at for a long time.
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
             return data
         }
@@ -89,7 +89,7 @@ public actor CoverArtCache {
         return data
     }
 
-    /// Dekodiertes Bild, fertig zum Zeichnen. Das Dekodieren läuft nicht auf dem Hauptthread.
+    /// Decoded image, ready to draw. Decoding does not run on the main thread.
     public nonisolated func image(id: String, size: CoverSize) async throws -> CGImage {
         let key = Self.key(id: id, size: size) as NSString
         if let image = decoded.object(forKey: key) {
@@ -103,25 +103,25 @@ public actor CoverArtCache {
         return image
     }
 
-    /// Bereits dekodiertes Bild, ohne zu warten. Für den ersten Zeichenvorgang einer Zelle.
+    /// Already decoded image, without waiting. For a cell's first draw.
     public nonisolated func cachedImage(id: String, size: CoverSize) -> CGImage? {
         decoded.object(forKey: Self.key(id: id, size: size) as NSString)
     }
 
-    // MARK: - Im Voraus laden
+    // MARK: - Prefetching
 
-    /// Lädt fehlende Cover auf die Platte, ohne sie zu dekodieren: damit Raster und Listen nicht erst beim
-    /// Blättern laden und die Bilder auch ohne Verbindung da sind.
+    /// Downloads missing covers to disk without decoding them, so grids and lists do not have to
+    /// load while scrolling and the images are available without a connection.
     ///
-    /// Bricht ab, wenn die Aufgabe abgebrochen wird, wenn fünf Abrufe in Folge scheitern (der Server ist
-    /// dann wohl nicht erreichbar) oder wenn der Cache `byteLimit` erreicht.
+    /// Stops when the task is cancelled, when five fetches in a row fail (the server is then
+    /// probably unreachable), or when the cache reaches `byteLimit`.
     ///
     /// - Parameters:
-    ///   - ids: Cover-IDs; doppelte zählen einmal.
-    ///   - byteLimit: Obergrenze für den ganzen Cache auf der Platte in Bytes, `nil` für unbegrenzt.
-    ///   - concurrency: So viele Abrufe laufen höchstens gleichzeitig.
-    ///   - progress: Nach jedem Abruf: wie viele der Cover erledigt sind (vorhanden, geladen oder
-    ///     gescheitert) und wie viele es insgesamt sind. Kommt von einem beliebigen Thread.
+    ///   - ids: Cover IDs; duplicates count once.
+    ///   - byteLimit: Upper limit for the whole cache on disk in bytes, `nil` for unlimited.
+    ///   - concurrency: At most this many fetches run at the same time.
+    ///   - progress: After every fetch: how many of the covers are done (present, downloaded or
+    ///     failed) and how many there are in total. Called from any thread.
     public nonisolated func prefetch(
         ids: [String],
         size: CoverSize,
@@ -180,7 +180,7 @@ public actor CoverArtCache {
         return summary
     }
 
-    /// Die Cover aus `ids`, die noch nicht auf der Platte liegen.
+    /// The covers from `ids` that are not on disk yet.
     private func missing(_ ids: [String], size: CoverSize) -> [String] {
         ids.filter { id in
             !FileManager.default.fileExists(atPath: directory.appending(path: Self.key(id: id, size: size)).path)
@@ -193,15 +193,15 @@ public actor CoverArtCache {
         return CGImageSourceCreateImageAtIndex(source, 0, options)
     }
 
-    // MARK: - Aufräumen
+    // MARK: - Cleanup
 
-    /// Belegter Plattenplatz in Bytes.
+    /// Disk space used, in bytes.
     public func diskUsage() -> Int {
         files().reduce(0) { $0 + $1.size }
     }
 
-    /// Löscht die am längsten nicht benutzten Cover, bis höchstens `limit` Bytes belegt sind.
-    /// - Returns: Anzahl gelöschter Dateien.
+    /// Deletes the least recently used covers until at most `limit` bytes are used.
+    /// - Returns: Number of deleted files.
     @discardableResult
     public func prune(toBytes limit: Int) -> Int {
         var entries = files().sorted { $0.lastUsed < $1.lastUsed }
@@ -217,7 +217,7 @@ public actor CoverArtCache {
         return removed
     }
 
-    /// Leert Platte und Speicher.
+    /// Clears disk and memory.
     public func removeAll() {
         try? FileManager.default.removeItem(at: directory)
         decoded.removeAllObjects()
@@ -240,27 +240,27 @@ public actor CoverArtCache {
         }
     }
 
-    /// Dateiname: Cover-IDs enthalten Zeichen wie `:`, deshalb eine Prüfsumme statt der ID selbst.
+    /// File name: cover IDs contain characters such as `:`, so a checksum is used instead of the ID itself.
     static func key(id: String, size: CoverSize) -> String {
         let digest = SHA256.hash(data: Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         return "\(digest)-\(size.name)"
     }
 }
 
-/// Was `CoverArtCache.prefetch` getan hat.
+/// What `CoverArtCache.prefetch` did.
 public struct CoverPrefetchSummary: Sendable, Hashable {
-    /// So viele verschiedene Cover waren gewünscht.
+    /// How many distinct covers were requested.
     public var requested: Int
-    /// Davon lagen schon auf der Platte.
+    /// How many of them were already on disk.
     public var alreadyCached: Int
     public var downloaded = 0
     public var failed = 0
-    /// Die Obergrenze des Caches war erreicht; der Rest fehlt noch.
+    /// The cache's upper limit was reached; the rest is still missing.
     public var stoppedAtLimit = false
-    /// Abgebrochen oder der Server war nicht erreichbar; der Rest fehlt noch.
+    /// Cancelled, or the server was unreachable; the rest is still missing.
     public var wasInterrupted = false
 
-    /// Alle gewünschten Cover liegen jetzt auf der Platte.
+    /// All requested covers are now on disk.
     public var isComplete: Bool { alreadyCached + downloaded == requested }
 
     public init(requested: Int, alreadyCached: Int) {
@@ -270,6 +270,6 @@ public struct CoverPrefetchSummary: Sendable, Hashable {
 }
 
 public enum CoverArtError: Error, Sendable, Hashable {
-    /// Der Server hat Daten geliefert, die kein lesbares Bild sind.
+    /// The server returned data that is not a readable image.
     case undecodable(id: String)
 }

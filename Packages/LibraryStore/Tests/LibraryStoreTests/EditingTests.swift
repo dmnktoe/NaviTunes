@@ -3,17 +3,17 @@ import NavidromeKit
 import Testing
 @testable import LibraryStore
 
-@Suite("Eigene Änderungen und aufgestaute Meldungen")
+@Suite("Own edits and queued scrobbles")
 struct EditingTests {
-    // MARK: - Bewertungen und Favoriten während eines Abgleichs
+    // MARK: - Ratings and favorites during a sync
 
-    @Test("Eine Bewertung während eines Abgleichs wird nicht vom älteren Stand überschrieben")
+    @Test("A rating made during a sync is not overwritten by the older state")
     func ratingDuringSync() async throws {
         let harness = try Harness()
         try await harness.sync()
         let library = harness.library
         harness.server.rescan()
-        // Die Titel sind schon unterwegs (mit Bewertung 0), da bewertet die App selbst.
+        // The tracks are already on their way (with rating 0) when the app rates one itself.
         harness.server.whileAnswering("search3") {
             try? await library.setRating(4, trackIDs: ["t1"], using: nil)
         }
@@ -21,7 +21,7 @@ struct EditingTests {
         #expect(try harness.track("t1")?.rating == 4)
     }
 
-    @Test("Ein Favorit während eines Abgleichs bleibt, eine entfernte Markierung bleibt entfernt")
+    @Test("A favorite set during a sync stays, a removed mark stays removed")
     func starDuringSync() async throws {
         let harness = try Harness()
         let when = Date(timeIntervalSince1970: 1_795_000_000)
@@ -37,21 +37,21 @@ struct EditingTests {
         #expect(try harness.track("t2")?.isStarred == false)
     }
 
-    @Test("Ältere eigene Änderungen gelten nicht mehr, wenn der Server inzwischen anders entschieden hat")
+    @Test("Older own edits no longer apply once the server has decided otherwise")
     func oldEditsAreForgotten() async throws {
         let harness = try Harness()
         try await harness.sync()
         try await harness.library.setRating(2, trackIDs: ["t1"], using: harness.client)
         try await harness.sync()
-        // Ein anderes Gerät bewertet neu.
+        // Another device rates the track again.
         harness.server.rescan { $0.tracks[0].rating = 5 }
         try await harness.sync()
         #expect(try harness.track("t1")?.rating == 5)
     }
 
-    // MARK: - Ordner neben dem Spiegel
+    // MARK: - Directory next to the mirror
 
-    @Test("Beim Öffnen verschwinden nur alte Spiegel, andere Dateien bleiben")
+    @Test("Opening removes only old mirrors, other files stay")
     func keepsForeignFiles() async throws {
         let harness = try Harness()
         let support = harness.location.supportDirectory
@@ -72,9 +72,9 @@ struct EditingTests {
         #expect(LibraryLocation.isMirrorDirectory(name) == expected)
     }
 
-    // MARK: - Aufgestaute Meldungen
+    // MARK: - Queued scrobbles
 
-    @Test("Ohne Verbindung bleibt eine Wiedergabe liegen und geht später mit hinaus")
+    @Test("Without a connection a play stays queued and goes out later")
     func backlogKeepsOfflinePlays() async throws {
         let harness = try Harness()
         let backlog = ScrobbleBacklog(location: harness.location)
@@ -85,7 +85,7 @@ struct EditingTests {
         #expect(await backlog.submit(trackID: "t1", playedAt: first, using: harness.client) == false)
         #expect(await backlog.pending.map(\.trackID) == ["t1"])
 
-        // Ein Neustart verliert nichts.
+        // A restart loses nothing.
         let reopened = ScrobbleBacklog(location: harness.location)
         #expect(await reopened.pending == [ScrobbleBacklog.Entry(trackID: "t1", playedAt: first)])
 
@@ -96,7 +96,7 @@ struct EditingTests {
         #expect(await ScrobbleBacklog(location: harness.location).pending.isEmpty)
     }
 
-    @Test("Mehr als die Obergrenze: die ältesten fallen weg")
+    @Test("More than the limit: the oldest are dropped")
     func backlogCapacity() async throws {
         let root = URL.temporaryDirectory.appending(path: "NaviTunesTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -119,13 +119,13 @@ struct EditingTests {
         #expect(pending.last?.trackID == last.trackID)
     }
 
-    // MARK: - Wiedergabelisten gegen den frischen Stand
+    // MARK: - Playlists against the fresh state
 
-    @Test("Umsortieren übernimmt, was ein anderes Gerät inzwischen geändert hat")
+    @Test("Reordering keeps what another device changed in the meantime")
     func reorderAgainstFreshState() async throws {
         let harness = try Harness()
         try await harness.sync()
-        // Die App kennt ["t3", "t1", "t9"]; ein anderes Gerät hängt t5 an und entfernt t1.
+        // The app knows ["t3", "t1", "t9"]; another device appends t5 and removes t1.
         harness.server.update { $0.playlists[0].trackIDs = ["t3", "t9", "t5"] }
         let result = try await harness.library.setPlaylistTracks(
             id: "p1", trackIDs: ["t9", "t1", "t3"], basedOn: ["t3", "t1", "t9"], using: harness.client
@@ -135,7 +135,7 @@ struct EditingTests {
         #expect(try await harness.client.playlist(id: "p1").songs.map(\.id) == ["t9", "t3", "t5"])
     }
 
-    @Test("Ist die Änderung schon auf dem Server, wird nichts ersetzt")
+    @Test("If the change is already on the server, nothing is replaced")
     func reorderAlreadyApplied() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -148,19 +148,19 @@ struct EditingTests {
         #expect(harness.server.count(of: "updatePlaylist") == 0)
     }
 
-    @Test("Übertragen einer Änderung auf einen neueren Stand")
+    @Test("Carrying a change over to a newer state")
     func rebasing() {
-        // Nichts geändert: das Gewünschte gilt.
+        // Nothing changed: the desired order applies.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["a", "b"]) == ["b", "a"])
-        // Anderswo hinzugefügt: kommt ans Ende.
+        // Added elsewhere: goes to the end.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["a", "b", "c"]) == ["b", "a", "c"])
-        // Anderswo entfernt: bleibt weg.
+        // Removed elsewhere: stays gone.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["b"]) == ["b"])
-        // Hier entfernt, anderswo unverändert: bleibt entfernt.
+        // Removed here, unchanged elsewhere: stays removed.
         #expect(PlaylistOrder.rebasing(["a"], from: ["a", "b"], onto: ["a", "b", "c"]) == ["a", "c"])
-        // Doppelte zählen je Vorkommen: anderswo wurde ein zweites „a“ angehängt.
+        // Duplicates count per occurrence: a second "a" was appended elsewhere.
         #expect(PlaylistOrder.rebasing(["b", "a"], from: ["a", "b"], onto: ["a", "b", "a"]) == ["b", "a", "a"])
-        // Anderswo eines von zwei „a“ entfernt.
+        // One of two "a" removed elsewhere.
         #expect(PlaylistOrder.rebasing(["a", "b", "a"], from: ["a", "a", "b"], onto: ["a", "b"]) == ["a", "b"])
     }
 }

@@ -5,8 +5,8 @@ import Synchronization
 import Testing
 @testable import LibraryStore
 
-// Läuft nur gegen den lokalen Testserver (DevServer/run.sh), wenn dessen Zugangsdaten in der
-// Umgebung stehen: `set -a; source DevServer/dev.env; set +a; swift test --filter LiveServerTests`
+// Runs only against the local test server (DevServer/run.sh) when its credentials are in the
+// environment: `set -a; source DevServer/dev.env; set +a; swift test --filter LiveServerTests`
 
 private enum LiveServer {
     static let environment = ProcessInfo.processInfo.environment
@@ -24,7 +24,7 @@ private enum LiveServer {
     static var isAvailable: Bool { configuration != nil }
 }
 
-/// Reicht Anfragen an den echten Server durch und zählt sie.
+/// Passes requests through to the real server and counts them.
 private final class CountingTransport: HTTPTransport {
     private let endpoints = Mutex<[String]>([])
 
@@ -67,11 +67,11 @@ private final class LiveHarness: Sendable {
     }
 }
 
-@Suite("Testserver", .serialized, .enabled(if: LiveServer.isAvailable))
+@Suite("Test server", .serialized, .enabled(if: LiveServer.isAvailable))
 struct LiveServerTests {
-    @Test("Erster Abgleich spiegelt die Test-Mediathek vollständig")
+    @Test("First sync mirrors the test library completely")
     func initialSync() async throws {
-        let harness = try LiveHarness(pageSize: 7)  // kleine Seiten, damit wirklich geblättert wird
+        let harness = try LiveHarness(pageSize: 7)  // small pages, so paging really happens
         let summary = try await harness.library.synchronize(using: harness.client)
 
         #expect(summary.didSyncLibrary)
@@ -89,10 +89,10 @@ struct LiveServerTests {
         #expect(artists.map(\.name).contains("Die Sinuswellen"))
         #expect(artists.map(\.name).contains("Ünïcödé Ärger"))
 
-        // Jeder Titel gehört zu einem gespiegelten Album und hat dessen Cover.
+        // Every track belongs to a mirrored album and has its cover.
         let albumsByID = Dictionary(uniqueKeysWithValues: albums.map { ($0.id, $0) })
         for track in tracks {
-            let album = try #require(track.albumID.flatMap { albumsByID[$0] }, "\(track.title) ohne Album")
+            let album = try #require(track.albumID.flatMap { albumsByID[$0] }, "\(track.title) without album")
             #expect(track.coverArt == album.coverArt)
             #expect(track.albumSortName == album.sortName)
             #expect(track.duration > 0)
@@ -104,30 +104,30 @@ struct LiveServerTests {
             #expect(album.songCount == tracks.count { $0.albumID == album.id }, "\(album.name)")
         }
 
-        // Formate der Test-Mediathek
+        // Formats of the test library
         #expect(Set(tracks.map(\.suffix)) == ["flac", "mp3", "m4a", "opus"])
 
-        // Mehrere Discs, Sonderzeichen, mehrere Genres
+        // Several discs, special characters, several genres
         let special = tracks.filter { $0.albumName == "Größe & Maße +1" }
         #expect(Set(special.map(\.discNumber)) == [1, 2])
         #expect(special.allSatisfy { $0.genres == ["Hip-Hop", "Rap"] })
         #expect(special.allSatisfy { $0.artistSortName == "unicode arger" })
 
-        // ReplayGain aus den FLAC-Tags
+        // ReplayGain from the FLAC tags
         let first = tracks.filter { $0.albumName == "Erste Schwingung" }
         #expect(first.count == 5)
         #expect(first.allSatisfy { $0.trackGain != nil && $0.albumGain != nil })
-        #expect(first.allSatisfy { $0.bitDepth == 24 && $0.samplingRate == 44100 })  // ffmpeg schreibt FLAC mit 24 Bit
+        #expect(first.allSatisfy { $0.bitDepth == 24 && $0.samplingRate == 44100 })  // ffmpeg writes FLAC at 24 bits
 
-        // Sampler
+        // Compilation
         let sampler = try #require(albums.first { $0.name == "Testbild Hits" })
         #expect(sampler.isCompilation)
         let samplerTracks = tracks.filter { $0.albumID == sampler.id }
         #expect(samplerTracks.allSatisfy { $0.isCompilation })
-        #expect(Set(samplerTracks.map(\.artistName)).count > 1, "Sampler hat verschiedene Titelinterpreten")
+        #expect(Set(samplerTracks.map(\.artistName)).count > 1, "Compilation has different track artists")
         #expect(Set(samplerTracks.map(\.albumArtistName)).count == 1)
 
-        // Summen
+        // Totals
         let state = try #require(try harness.fetch(FetchDescriptor<LibraryState>()).first)
         #expect(state.trackCount == 30)
         #expect(state.albumCount == 7)
@@ -143,7 +143,7 @@ struct LiveServerTests {
         #expect(genres.reduce(0) { $0 + $1.songCount } >= 30)
     }
 
-    @Test("Zweiter Abgleich überspringt die Mediathek, vollständiger Abgleich ändert nichts")
+    @Test("Second sync skips the library, full sync changes nothing")
     func resync() async throws {
         let harness = try LiveHarness()
         try await harness.library.synchronize(using: harness.client)
@@ -157,12 +157,12 @@ struct LiveServerTests {
 
         let full = try await harness.library.synchronize(using: harness.client, mode: .full)
         #expect(full.didSyncLibrary)
-        #expect(full.tracks == .init(), "Dieselben Daten dürfen keine Schreibzugriffe auslösen")
+        #expect(full.tracks == .init(), "The same data must not cause any writes")
         #expect(full.albums == .init())
         #expect(full.artists == .init())
     }
 
-    @Test("Wiedergabelisten: anlegen, ändern, löschen kommt ohne Scan an")
+    @Test("Playlists: create, change and delete arrive without a scan")
     func playlists() async throws {
         let harness = try LiveHarness()
         try await harness.library.synchronize(using: harness.client)
@@ -196,7 +196,7 @@ struct LiveServerTests {
         #expect(try !harness.fetch(FetchDescriptor<LibraryPlaylist>()).contains { $0.id == created.playlist.id })
     }
 
-    @Test("Favoriten kommen ohne Scan an und verschwinden wieder")
+    @Test("Favorites arrive without a scan and disappear again")
     func favorites() async throws {
         let harness = try LiveHarness()
         try await harness.library.synchronize(using: harness.client)
@@ -223,7 +223,7 @@ struct LiveServerTests {
         #expect(restored?.isStarred == false)
     }
 
-    @Test("Bewertung und Favorit über die Mediathek kommen beim Server an")
+    @Test("Rating and favorite set through the library reach the server")
     func ratingAndFavorite() async throws {
         let harness = try LiveHarness()
         try await harness.library.synchronize(using: harness.client)
@@ -237,7 +237,7 @@ struct LiveServerTests {
             let song = try await harness.client.song(id: id)
             #expect(song.userRating == 4)
             #expect(song.starred != nil)
-            // Der Spiegel stimmt schon: Der nächste Abgleich findet nichts zu ändern.
+            // The mirror is already correct: the next sync finds nothing to change.
             let summary = try await harness.library.synchronize(using: harness.client)
             #expect(summary.favoritesChanged == 0)
             let row = try await harness.library.trackRows().first { $0.id == id }
@@ -256,7 +256,7 @@ struct LiveServerTests {
         #expect(song.starred == nil)
     }
 
-    @Test("Cover: echte Bilder in jeder Größe, zweiter Zugriff ohne Netzwerk")
+    @Test("Covers: real images in every size, second access without network")
     func covers() async throws {
         let harness = try LiveHarness()
         try await harness.library.synchronize(using: harness.client)
@@ -264,7 +264,7 @@ struct LiveServerTests {
         let cache = CoverArtCache(client: harness.client, location: harness.location)
 
         for album in albums {
-            let id = try #require(album.coverArt, "\(album.name) ohne Cover")
+            let id = try #require(album.coverArt, "\(album.name) without cover")
             let image = try await cache.image(id: id, size: .grid)
             #expect(image.width > 0 && image.width <= 400, "\(album.name): \(image.width) px")
             #expect(image.width == image.height)
@@ -277,7 +277,7 @@ struct LiveServerTests {
         let original = try await cache.image(id: id, size: .original)
         #expect(original.width >= thumbnail.width)
 
-        // Nach „Neustart“: alles von der Platte.
+        // After a "restart": everything from disk.
         harness.transport.reset()
         let restarted = CoverArtCache(client: harness.client, location: harness.location)
         for album in albums {

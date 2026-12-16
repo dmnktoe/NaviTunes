@@ -1,8 +1,8 @@
 import Foundation
 import NavidromeKit
 
-/// Schreibt nur, was sich wirklich geändert hat. So bleibt ein Abgleich ohne Änderungen
-/// ohne Schreibzugriffe, und die Oberfläche wird nicht unnötig neu geladen.
+/// Writes only what has really changed. That way a sync without changes performs no writes,
+/// and the UI is not reloaded needlessly.
 struct Updater<Root: AnyObject> {
     let object: Root
     private(set) var changed = false
@@ -18,7 +18,7 @@ struct Updater<Root: AnyObject> {
     }
 }
 
-/// Was der Abgleich über ein Album wissen muss, um dessen Titel einzuordnen.
+/// What the sync needs to know about an album to place its tracks.
 struct AlbumLookup: Sendable {
     var sortName: String
     var coverArt: String?
@@ -27,10 +27,10 @@ struct AlbumLookup: Sendable {
     var artistID: String?
 }
 
-/// Nachschlagetabellen, die während eines Abgleichs entstehen.
+/// Lookup tables built during a sync.
 struct SyncLookups: Sendable {
     var articles: [String] = []
-    /// Interpreten-ID → Sortierschlüssel
+    /// Artist ID → sort key
     var artistSortNames: [String: String] = [:]
     var albums: [String: AlbumLookup] = [:]
 

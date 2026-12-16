@@ -2,12 +2,12 @@ import Foundation
 import NavidromeKit
 import SwiftData
 
-// Änderungen gehen zuerst an den Server. Erst wenn er sie angenommen hat, landen sie im lokalen
-// Spiegel: So zeigt der Spiegel nie etwas, das der Server nicht kennt.
+// Changes go to the server first. Only once it has accepted them do they land in the local
+// mirror, so the mirror never shows anything the server does not know.
 
 extension Library {
-    /// Bewertet Titel mit 0 bis 5 Sternen (0 entfernt die Bewertung).
-    /// - Parameter client: `nil` ändert nur den lokalen Spiegel (für Tests und Vorführdaten).
+    /// Rates tracks with 0 to 5 stars (0 removes the rating).
+    /// - Parameter client: `nil` changes only the local mirror (for tests and demo data).
     public func setRating(_ rating: Int, trackIDs: [String], using client: SubsonicClient?) async throws {
         let rating = min(max(rating, 0), 5)
         guard !trackIDs.isEmpty else { return }
@@ -19,7 +19,7 @@ extension Library {
                     done.append(id)
                 }
             } catch {
-                // Was der Server schon angenommen hat, gilt auch lokal.
+                // Whatever the server has already accepted applies locally too.
                 try? await synchronizer.writeRating(rating, trackIDs: done)
                 throw error
             }
@@ -27,7 +27,7 @@ extension Library {
         try await synchronizer.writeRating(rating, trackIDs: trackIDs)
     }
 
-    /// Markiert Titel als Favoriten oder entfernt die Markierung.
+    /// Marks tracks as favorites or removes the mark.
     public func setStarred(_ starred: Bool, trackIDs: [String], using client: SubsonicClient?) async throws {
         guard !trackIDs.isEmpty else { return }
         if let client {
@@ -42,14 +42,14 @@ extension Library {
 }
 
 extension Library {
-    /// Zählt eine Wiedergabe im lokalen Spiegel, so wie der Server sie nach dem Melden zählt.
-    /// Das Melden selbst (`SubsonicClient.scrobble`) geschieht davor und getrennt.
+    /// Counts a play in the local mirror, the way the server counts it after it was reported.
+    /// The report itself (`SubsonicClient.scrobble`) happens before and separately.
     public func recordPlay(trackID: String, at date: Date) async throws {
         try await synchronizer.writePlay(trackID: trackID, at: date)
     }
 }
 
-/// Was die App an einem Titel zuletzt selbst geändert hat, mit dem Zählerstand der Änderung.
+/// What the app itself last changed on a track, with the counter value of the change.
 struct TrackEdit {
     var rating: Int?
     var ratingAt = 0
@@ -76,7 +76,7 @@ extension LibrarySynchronizer {
 
     func writeStarred(_ date: Date?, trackIDs: [String]) throws {
         try update(trackIDs) { track in
-            // Ein vorhandenes Datum bleibt, damit „Favorit seit“ stimmt.
+            // An existing date stays, so that "favorite since" is correct.
             if date == nil || track.starred == nil { track.starred = date }
         }
         trackEditCount += 1
@@ -86,8 +86,8 @@ extension LibrarySynchronizer {
         }
     }
 
-    /// Schreibt Bewertungen und Favoriten noch einmal, die nach dem Zählerstand `start` geändert wurden,
-    /// und vergisst alle älteren: Die kennt der Server schon.
+    /// Writes again the ratings and favorites changed after counter value `start`,
+    /// and forgets all older ones: the server already knows them.
     func reapplyTrackEdits(since start: Int) throws {
         trackEdits = trackEdits.filter { max($0.value.ratingAt, $0.value.starredAt) > start }
         let recent = trackEdits

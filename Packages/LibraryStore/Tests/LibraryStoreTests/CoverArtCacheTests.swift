@@ -3,14 +3,14 @@ import NavidromeKit
 import Testing
 @testable import LibraryStore
 
-@Suite("Cover-Cache")
+@Suite("Cover cache")
 struct CoverArtCacheTests {
     private func makeCache() throws -> (CoverArtCache, FakeNavidrome, Harness) {
         let harness = try Harness()
         return (CoverArtCache(client: harness.client, location: harness.location), harness.server, harness)
     }
 
-    @Test("Zweiter Zugriff kommt von der Platte")
+    @Test("Second access comes from disk")
     func diskCache() async throws {
         let (cache, server, harness) = try makeCache()
 
@@ -20,14 +20,14 @@ struct CoverArtCacheTests {
         #expect(second == first)
         #expect(server.count(of: "getCoverArt") == 1)
 
-        // Auch ein neuer Cache (nach Neustart) findet die Datei.
+        // A new cache (after a restart) finds the file too.
         let restarted = CoverArtCache(client: harness.client, location: harness.location)
         _ = try await restarted.data(id: "al-1_abc", size: .grid)
         #expect(server.count(of: "getCoverArt") == 1)
         #expect(await restarted.diskUsage() == FakeNavidrome.coverData.count)
     }
 
-    @Test("Verschiedene Größen und IDs sind verschiedene Einträge")
+    @Test("Different sizes and IDs are different entries")
     func distinctEntries() async throws {
         let (cache, server, _) = try makeCache()
         _ = try await cache.data(id: "al-1_abc", size: .grid)
@@ -38,7 +38,7 @@ struct CoverArtCacheTests {
         #expect(await cache.diskUsage() == 4 * FakeNavidrome.coverData.count)
     }
 
-    @Test("Gleichzeitige Anfragen nach demselben Cover lösen einen Abruf aus")
+    @Test("Concurrent requests for the same cover trigger one fetch")
     func deduplicatesInFlight() async throws {
         let (cache, server, _) = try makeCache()
         server.setDelay(.milliseconds(30))
@@ -54,7 +54,7 @@ struct CoverArtCacheTests {
         #expect(server.count(of: "getCoverArt") == 1)
     }
 
-    @Test("Fehler werden nicht gespeichert, der nächste Versuch klappt")
+    @Test("Errors are not cached, the next attempt succeeds")
     func errorsAreNotCached() async throws {
         let (cache, server, _) = try makeCache()
         server.fail("getCoverArt", onCall: 1)
@@ -64,7 +64,7 @@ struct CoverArtCacheTests {
         #expect(try await cache.data(id: "al-1_abc", size: .grid) == FakeNavidrome.coverData)
     }
 
-    @Test("Dekodiertes Bild, beim zweiten Mal ohne Warten aus dem Speicher")
+    @Test("Decoded image, from memory without waiting the second time")
     func decodedImage() async throws {
         let (cache, server, _) = try makeCache()
         #expect(cache.cachedImage(id: "al-1_abc", size: .grid) == nil)
@@ -77,7 +77,7 @@ struct CoverArtCacheTests {
         #expect(server.count(of: "getCoverArt") == 1)
     }
 
-    @Test("Im Voraus laden holt nur, was fehlt, und doppelte IDs einmal")
+    @Test("Prefetching fetches only what is missing, and duplicate IDs once")
     func prefetch() async throws {
         let (cache, server, _) = try makeCache()
         _ = try await cache.data(id: "al-1", size: .grid)
@@ -95,13 +95,13 @@ struct CoverArtCacheTests {
         #expect(second.downloaded == 0)
         #expect(server.count(of: "getCoverArt") == 3)
 
-        // Eine andere Größe ist ein anderer Eintrag.
+        // A different size is a different entry.
         let thumbnails = await cache.prefetch(ids: ["al-1"], size: .thumbnail)
         #expect(thumbnails.downloaded == 1)
         #expect(server.count(of: "getCoverArt") == 4)
     }
 
-    @Test("Im Voraus laden hält an der Obergrenze des Caches an")
+    @Test("Prefetching stops at the cache's upper limit")
     func prefetchStopsAtLimit() async throws {
         let (cache, server, _) = try makeCache()
         let size = FakeNavidrome.coverData.count
@@ -113,14 +113,14 @@ struct CoverArtCacheTests {
         #expect(server.count(of: "getCoverArt") == 2)
         #expect(await cache.diskUsage() == 2 * size)
 
-        // Schon voll: kein einziger Abruf mehr.
+        // Already full: not a single fetch more.
         let again = await cache.prefetch(ids: ["a", "b", "c", "d"], size: .grid, byteLimit: 2 * size, concurrency: 1)
         #expect(again.downloaded == 0)
         #expect(again.stoppedAtLimit)
         #expect(server.count(of: "getCoverArt") == 2)
     }
 
-    @Test("Im Voraus laden zählt Fehlschläge und macht weiter")
+    @Test("Prefetching counts failures and carries on")
     func prefetchCountsFailures() async throws {
         let (cache, server, _) = try makeCache()
         server.fail("getCoverArt", onCall: 1)
@@ -131,40 +131,40 @@ struct CoverArtCacheTests {
         #expect(!summary.isComplete)
         #expect(!summary.wasInterrupted)
 
-        // Der nächste Lauf holt das fehlende nach.
+        // The next run fetches the missing one.
         let retry = await cache.prefetch(ids: ["a", "b", "c"], size: .grid, concurrency: 1)
         #expect(retry.downloaded == 1)
         #expect(retry.isComplete)
     }
 
-    @Test("Aufräumen löscht zuerst, was am längsten nicht benutzt wurde")
+    @Test("Pruning deletes the least recently used first")
     func prune() async throws {
         let (cache, server, harness) = try makeCache()
         let size = FakeNavidrome.coverData.count
-        for id in ["alt", "mittel", "neu"] {
+        for id in ["old", "middle", "new"] {
             _ = try await cache.data(id: id, size: .grid)
         }
-        // Zugriffszeiten von Hand setzen, damit die Reihenfolge eindeutig ist.
-        for (id, age) in [("alt", 3000.0), ("mittel", 2000.0), ("neu", 1000.0)] {
+        // Set access times by hand so the order is unambiguous.
+        for (id, age) in [("old", 3000.0), ("middle", 2000.0), ("new", 1000.0)] {
             let file = harness.location.coversDirectory.appending(path: CoverArtCache.key(id: id, size: .grid))
             try FileManager.default.setAttributes(
                 [.modificationDate: Date(timeIntervalSinceNow: -age)], ofItemAtPath: file.path
             )
         }
 
-        // Ein Zugriff auf „alt“ macht es zum jüngsten.
-        _ = try await cache.data(id: "alt", size: .grid)
+        // Accessing "old" makes it the most recent.
+        _ = try await cache.data(id: "old", size: .grid)
 
         #expect(await cache.prune(toBytes: 10 * size) == 0)
         #expect(await cache.prune(toBytes: 2 * size) == 1)
         #expect(await cache.diskUsage() == 2 * size)
 
         server.resetLog()
-        _ = try await cache.data(id: "alt", size: .grid)
-        _ = try await cache.data(id: "neu", size: .grid)
-        #expect(server.count(of: "getCoverArt") == 0, "„alt“ und „neu“ sind noch da")
-        _ = try await cache.data(id: "mittel", size: .grid)
-        #expect(server.count(of: "getCoverArt") == 1, "„mittel“ wurde weggeräumt")
+        _ = try await cache.data(id: "old", size: .grid)
+        _ = try await cache.data(id: "new", size: .grid)
+        #expect(server.count(of: "getCoverArt") == 0, "\"old\" and \"new\" are still there")
+        _ = try await cache.data(id: "middle", size: .grid)
+        #expect(server.count(of: "getCoverArt") == 1, "\"middle\" was removed")
 
         await cache.removeAll()
         #expect(await cache.diskUsage() == 0)

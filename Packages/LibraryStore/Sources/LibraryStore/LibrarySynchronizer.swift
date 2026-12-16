@@ -2,19 +2,19 @@ import Foundation
 import NavidromeKit
 import SwiftData
 
-/// Gleicht den lokalen Spiegel mit dem Server ab.
+/// Syncs the local mirror with the server.
 ///
-/// Der Ablauf wechselt zwischen Netzwerk (wartet) und Datenbank (kurze, in sich geschlossene
-/// Schreibschritte mit jeweils eigenem `ModelContext`). Dadurch bleibt der Speicherbedarf auch bei
-/// großen Mediatheken klein, und ein abgebrochener Abgleich hinterlässt nur vollständige Seiten.
+/// The process alternates between network (waiting) and database (short, self-contained write
+/// steps, each with its own `ModelContext`). This keeps memory use small even for large
+/// libraries, and a cancelled sync leaves only complete pages behind.
 actor LibrarySynchronizer {
     let container: ModelContainer
     private let pageSize: Int
-    /// Wann welche Wiedergabeliste zuletzt von der App selbst geändert wurde (Zählerstand).
+    /// When each playlist was last changed by the app itself (counter value).
     private var playlistEdits: [String: Int] = [:]
     private var playlistEditCount = 0
-    /// Bewertungen und Favoriten, die die App selbst geschrieben hat. Ein Abgleich, der seine Daten
-    /// davor geholt hat, darf sie nicht mit dem älteren Stand überschreiben.
+    /// Ratings and favorites the app wrote itself. A sync that fetched its data before
+    /// must not overwrite them with the older state.
     var trackEdits: [String: TrackEdit] = [:]
     var trackEditCount = 0
 
@@ -23,7 +23,7 @@ actor LibrarySynchronizer {
         self.pageSize = max(1, pageSize)
     }
 
-    // MARK: - Ablauf
+    // MARK: - Process
 
     func run(client: SubsonicClient, mode: SyncMode, progress: SyncProgressHandler?) async throws -> SyncSummary {
         let clock = ContinuousClock()
@@ -33,7 +33,7 @@ actor LibrarySynchronizer {
 
         progress?(SyncProgress(phase: .checking))
         let server = try await client.ping()
-        // Vor dem Laden gemerkt: Scannt der Server währenddessen erneut, fällt das beim nächsten Abgleich auf.
+        // Recorded before loading: if the server scans again in the meantime, the next sync notices.
         let scan = try await client.scanStatus()
         let known = try readState()
 
@@ -57,12 +57,12 @@ actor LibrarySynchronizer {
         summary.playlists = try await syncPlaylists(client: client, progress: progress)
 
         if !needsLibrary {
-            // Favoriten ändern sich ohne Scan; beim vollständigen Abgleich stecken sie schon in den Daten.
+            // Favorites change without a scan; in a full sync they are already part of the data.
             progress?(SyncProgress(phase: .favorites))
             summary.favoritesChanged = try applyFavorites(try await client.starred())
         }
 
-        // Was die App währenddessen selbst bewertet oder markiert hat, ist neuer als alles eben Geladene.
+        // Whatever the app rated or marked itself in the meantime is newer than anything just loaded.
         try reapplyTrackEdits(since: trackEditsAtStart)
 
         let now = Date()
@@ -93,7 +93,7 @@ actor LibrarySynchronizer {
         return summary
     }
 
-    // MARK: - Mediathek
+    // MARK: - Library
 
     private struct LibraryTotals {
         var artists = 0
@@ -101,7 +101,7 @@ actor LibrarySynchronizer {
         var tracks = 0
         var duration = 0
         var size = 0
-        /// Dateiendung → Anzahl und Bytes
+        /// File extension → count and bytes
         var formats: [String: (count: Int, size: Int)] = [:]
     }
 
@@ -121,7 +121,7 @@ actor LibrarySynchronizer {
         var result = LibraryResult()
         var lookups = SyncLookups()
 
-        // Interpreten: eine Anfrage.
+        // Artists: one request.
         progress?(SyncProgress(phase: .artists))
         let index = try await client.artists()
         let artists = index.artists
@@ -137,8 +137,8 @@ actor LibrarySynchronizer {
 
         try replaceGenres(try await client.genres())
 
-        // Alben: seitenweise bis zur ersten leeren Seite. (Eine kurze Seite ist kein sicheres Ende,
-        // weil der Server die Seitengröße begrenzen darf.)
+        // Albums: page by page until the first empty page. (A short page is not a reliable end,
+        // because the server may limit the page size.)
         var seenAlbums = Set<String>()
         var offset = 0
         while true {
@@ -155,7 +155,7 @@ actor LibrarySynchronizer {
         }
         result.totals.albums = seenAlbums.count
 
-        // Titel: Suche mit leerem Text liefert alle.
+        // Tracks: a search with empty text returns all of them.
         var seenTracks = Set<String>()
         offset = 0
         while true {
@@ -180,7 +180,7 @@ actor LibrarySynchronizer {
         }
         result.totals.tracks = seenTracks.count
 
-        // Erst jetzt, nachdem alles vollständig geladen ist, verschwindet, was es auf dem Server nicht mehr gibt.
+        // Only now, after everything has been loaded completely, does whatever no longer exists on the server disappear.
         progress?(SyncProgress(phase: .cleaningUp))
         result.tracks.removed = try removeStale(LibraryTrack.self, id: \.id, keeping: seenTracks)
         result.albums.removed = try removeStale(LibraryAlbum.self, id: \.id, keeping: seenAlbums)
@@ -189,7 +189,7 @@ actor LibrarySynchronizer {
     }
 
     private func upsertArtists(_ artists: [Artist], articles: [String]) throws -> SyncSummary.Changes {
-        // Der Pool gibt die Zwischenobjekte der Datenbank nach jeder Seite frei.
+        // The pool releases the database's intermediate objects after every page.
         return try autoreleasepool {
             let context = makeContext()
             let ids = artists.map(\.id)
@@ -217,7 +217,7 @@ actor LibrarySynchronizer {
 
     private func upsertAlbums(_ albums: [Album], lookups: SyncLookups) throws -> SyncSummary.Changes {
         guard !albums.isEmpty else { return SyncSummary.Changes() }
-        // Der Pool gibt die Zwischenobjekte der Datenbank nach jeder Seite frei.
+        // The pool releases the database's intermediate objects after every page.
         return try autoreleasepool {
             let context = makeContext()
             let ids = albums.map(\.id)
@@ -244,7 +244,7 @@ actor LibrarySynchronizer {
 
     private func upsertTracks(_ songs: [Song], lookups: SyncLookups) throws -> SyncSummary.Changes {
         guard !songs.isEmpty else { return SyncSummary.Changes() }
-        // Der Pool gibt die Zwischenobjekte der Datenbank nach jeder Seite frei.
+        // The pool releases the database's intermediate objects after every page.
         return try autoreleasepool {
             let context = makeContext()
             let ids = songs.map(\.id)
@@ -290,10 +290,10 @@ actor LibrarySynchronizer {
         try context.save()
     }
 
-    /// Löscht alle Datensätze, deren ID nicht in `seen` vorkommt. Liefert die Anzahl.
+    /// Deletes all records whose ID does not occur in `seen`. Returns the count.
     ///
-    /// Voraussetzung: Alle IDs aus `seen` sind bereits gespeichert. Dann genügt meist ein Zählvergleich;
-    /// nur wenn wirklich etwas übrig ist, wird die Tabelle seitenweise durchgesehen.
+    /// Precondition: all IDs from `seen` are already saved. Then comparing counts is usually enough;
+    /// only if something is really left over is the table scanned page by page.
     private func removeStale<Model: PersistentModel>(
         _ type: Model.Type,
         id: KeyPath<Model, String> & Sendable,
@@ -333,11 +333,11 @@ actor LibrarySynchronizer {
         return stale.count
     }
 
-    // MARK: - Wiedergabelisten
+    // MARK: - Playlists
 
     private func syncPlaylists(client: SubsonicClient, progress: SyncProgressHandler?) async throws -> SyncSummary.Changes {
         progress?(SyncProgress(phase: .playlists))
-        // Ändert die App währenddessen selbst eine Liste, ist deren Stand neuer als alles, was hier geladen wird.
+        // If the app itself changes a playlist in the meantime, its state is newer than anything loaded here.
         let editsAtStart = playlistEditCount
         let remote = try await client.playlists()
         let known = try playlistVersions()
@@ -346,7 +346,7 @@ actor LibrarySynchronizer {
         for (index, playlist) in remote.enumerated() {
             try Task.checkCancellation()
             let version = known[playlist.id]
-            // Intelligente Wiedergabelisten können sich ändern, ohne dass ihr Änderungsdatum es zeigt.
+            // Smart playlists can change without their modification date showing it.
             let isUnchanged = version != nil
                 && !playlist.isReadOnly
                 && playlist.changed != nil
@@ -361,7 +361,7 @@ actor LibrarySynchronizer {
             progress?(SyncProgress(phase: .playlists, completed: index + 1, total: remote.count))
         }
 
-        // Eine eben erst angelegte Liste fehlt in der vorhin geladenen Übersicht noch.
+        // A playlist that was just created is still missing from the overview loaded earlier.
         let editedMeanwhile = playlistEdits.filter { $0.value > editsAtStart }.keys
         changes.removed = try removeStale(
             LibraryPlaylist.self, id: \.id, keeping: Set(remote.map(\.id)).union(editedMeanwhile)
@@ -409,9 +409,9 @@ actor LibrarySynchronizer {
         return changes
     }
 
-    // MARK: - Favoriten
+    // MARK: - Favorites
 
-    /// Setzt und entfernt Favoriten-Markierungen anhand von `getStarred2`. Liefert die Zahl der Änderungen.
+    /// Sets and removes favorite marks based on `getStarred2`. Returns the number of changes.
     private func applyFavorites(_ starred: SearchResult) throws -> Int {
         let context = makeContext()
         var changed = 0
@@ -424,7 +424,7 @@ actor LibrarySynchronizer {
         )) {
             let value = tracks[row.id] ?? nil
             if row.starred != value {
-                // Nur ein anderes Datum (lokal gesetzt, vom Server genauer gemeldet) zählt nicht als Änderung.
+                // A different date alone (set locally, reported more precisely by the server) does not count as a change.
                 if (row.starred == nil) != (value == nil) { changed += 1 }
                 row.starred = value
                 dirty = true
@@ -438,7 +438,7 @@ actor LibrarySynchronizer {
         )) {
             let value = albums[row.id] ?? nil
             if row.starred != value {
-                // Nur ein anderes Datum (lokal gesetzt, vom Server genauer gemeldet) zählt nicht als Änderung.
+                // A different date alone (set locally, reported more precisely by the server) does not count as a change.
                 if (row.starred == nil) != (value == nil) { changed += 1 }
                 row.starred = value
                 dirty = true
@@ -452,7 +452,7 @@ actor LibrarySynchronizer {
         )) {
             let value = artists[row.id] ?? nil
             if row.starred != value {
-                // Nur ein anderes Datum (lokal gesetzt, vom Server genauer gemeldet) zählt nicht als Änderung.
+                // A different date alone (set locally, reported more precisely by the server) does not count as a change.
                 if (row.starred == nil) != (value == nil) { changed += 1 }
                 row.starred = value
                 dirty = true
@@ -465,7 +465,7 @@ actor LibrarySynchronizer {
         return changed
     }
 
-    // MARK: - Zustand
+    // MARK: - State
 
     private struct KnownState {
         var lastScan: Date?

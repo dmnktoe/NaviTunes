@@ -5,11 +5,11 @@ import Synchronization
 import Testing
 @testable import LibraryStore
 
-@Suite("Abgleich")
+@Suite("Sync")
 struct SyncTests {
-    // MARK: - Erster Abgleich
+    // MARK: - First sync
 
-    @Test("Erster Abgleich spiegelt die ganze Mediathek")
+    @Test("First sync mirrors the whole library")
     func initialSync() async throws {
         let harness = try Harness()
         let summary = try await harness.sync()
@@ -27,7 +27,7 @@ struct SyncTests {
         #expect(try harness.genres().map(\.name) == ["Chanson", "Indie", "Pop", "Rock"])
     }
 
-    @Test("Felder eines Titels: Sortierschlüssel, Suchtext, Albumcover")
+    @Test("Fields of a track: sort keys, search text, album cover")
     func trackMapping() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -51,7 +51,7 @@ struct SyncTests {
         #expect(track.size == 1500)
         #expect(track.suffix == "flac")
         #expect(track.samplingRate == 44100)
-        #expect(track.coverArt == "al-al3_0001", "Titel benutzen das Cover ihres Albums")
+        #expect(track.coverArt == "al-al3_0001", "Tracks use the cover of their album")
         #expect(track.searchText == "ete emile zeta ca ira chanson")
         #expect(track.comment == nil)
         #expect(track.bpm == 0)
@@ -62,7 +62,7 @@ struct SyncTests {
         #expect(try harness.track("t3")?.rating == 5)
     }
 
-    @Test("Artikel werden beim Sortieren übergangen")
+    @Test("Articles are skipped when sorting")
     func ignoredArticles() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -73,7 +73,7 @@ struct SyncTests {
         #expect(try harness.state()?.ignoredArticles == "The El La")
     }
 
-    @Test("Sampler: Titelinterpret und Albuminterpret getrennt")
+    @Test("Compilation: track artist and album artist kept apart")
     func compilation() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -89,7 +89,7 @@ struct SyncTests {
         #expect(try harness.album("al4")?.isCompilation == true)
     }
 
-    @Test("Mehrere Genres bleiben einzeln filterbar")
+    @Test("Multiple genres stay individually filterable")
     func genreFilter() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -106,7 +106,7 @@ struct SyncTests {
         #expect(try context.fetchCount(FetchDescriptor<LibraryTrack>(predicate: #Predicate { $0.genresJoined.contains(ro) })) == 0)
     }
 
-    @Test("Wiedergabeliste behält ihre Reihenfolge")
+    @Test("A playlist keeps its order")
     func playlistOrder() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -119,7 +119,7 @@ struct SyncTests {
         #expect(playlist.owner == "admin")
     }
 
-    @Test("Summen für die Statusleiste")
+    @Test("Totals for the status bar")
     func totals() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -139,7 +139,7 @@ struct SyncTests {
         #expect(state.lastFullSync != nil)
     }
 
-    @Test("Seitenweises Laden, auch wenn der Server Seiten kürzt", arguments: [(3, 500), (500, 4), (7, 2)])
+    @Test("Paged loading, even when the server truncates pages", arguments: [(3, 500), (500, 4), (7, 2)])
     func paging(pageSize: Int, serverLimit: Int) async throws {
         var fake = FakeLibrary.small
         fake.maxPageSize = serverLimit
@@ -152,9 +152,9 @@ struct SyncTests {
         #expect(harness.server.count(of: "search3") == 10 / effective + 1 + (10 % effective == 0 ? 0 : 1))
     }
 
-    // MARK: - Folgeabgleich
+    // MARK: - Subsequent sync
 
-    @Test("Ohne neuen Scan wird die Mediathek nicht erneut geladen")
+    @Test("Without a new scan the library is not reloaded")
     func skipsWhenUnchanged() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -166,7 +166,7 @@ struct SyncTests {
         #expect(harness.server.requests == ["ping", "getScanStatus", "getPlaylists", "getStarred2"])
     }
 
-    @Test("Nach einem Scan: Neues kommt dazu, Geändertes wird aktualisiert, Gelöschtes verschwindet")
+    @Test("After a scan: new items are added, changed ones updated, deleted ones removed")
     func incrementalSync() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -183,7 +183,7 @@ struct SyncTests {
 
         #expect(summary.didSyncLibrary)
         #expect(summary.artists == .init(added: 1, updated: 0, removed: 0))
-        // „First“ hat jetzt einen Titel weniger, „Debut“ ist neu.
+        // "First" now has one track less, "Debut" is new.
         #expect(summary.albums == .init(added: 1, updated: 1, removed: 0))
         #expect(summary.tracks == .init(added: 2, updated: 1, removed: 1))
 
@@ -194,11 +194,11 @@ struct SyncTests {
         #expect(try harness.album("al1")?.songCount == 2)
         #expect(try harness.genres().map(\.name) == ["Chanson", "Indie", "Jazz", "Pop", "Rock"])
         #expect(try harness.state()?.trackCount == 11)
-        // Die Wiedergabeliste hat den gelöschten Titel nie enthalten und bleibt unangetastet.
+        // The playlist never contained the deleted track and stays untouched.
         #expect(summary.playlists.isEmpty)
     }
 
-    @Test("Ein unveränderter Scan-Durchlauf schreibt nichts")
+    @Test("A scan without changes writes nothing")
     func rescanWithoutChanges() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -209,7 +209,7 @@ struct SyncTests {
         #expect(!summary.hasChanges)
     }
 
-    @Test("Ganzes Album samt Interpret und Genre verschwindet")
+    @Test("A whole album disappears along with its artist and genre")
     func removesAlbumAndArtist() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -230,7 +230,7 @@ struct SyncTests {
         #expect(try !harness.genres().contains { $0.name == "Chanson" })
     }
 
-    @Test("Vollständiger Abgleich lädt auch ohne Scan neu (Bewertungen anderer Geräte)")
+    @Test("A full sync reloads even without a scan (ratings from other devices)")
     func fullMode() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -239,7 +239,7 @@ struct SyncTests {
             library.tracks[0].rating = 3
             library.tracks[0].playCount = 7
         }
-        #expect(try await !harness.sync().hasChanges, "Ohne Scan bleibt die Änderung unbemerkt")
+        #expect(try await !harness.sync().hasChanges, "Without a scan the change goes unnoticed")
 
         let summary = try await harness.sync(.full)
         #expect(summary.didSyncLibrary)
@@ -248,45 +248,45 @@ struct SyncTests {
         #expect(try harness.track("t1")?.playCount == 7)
     }
 
-    // MARK: - Wiedergabelisten und Favoriten ohne Scan
+    // MARK: - Playlists and favorites without a scan
 
-    @Test("Wiedergabelisten: nur geänderte werden neu geladen, gelöschte entfernt")
+    @Test("Playlists: only changed ones are reloaded, deleted ones removed")
     func playlistChanges() async throws {
         let harness = try Harness()
-        harness.server.update { $0.playlists.append(FakePlaylist(id: "p2", name: "Zweite", trackIDs: ["t4"])) }
+        harness.server.update { $0.playlists.append(FakePlaylist(id: "p2", name: "Second", trackIDs: ["t4"])) }
         try await harness.sync()
         #expect(try harness.playlists().count == 2)
 
         harness.server.resetLog()
         harness.server.update { library in
             library.playlists[0].trackIDs = ["t9", "t3"]
-            library.playlists[0].name = "Favoriten"
+            library.playlists[0].name = "Favorite Songs"
             library.playlists[0].changed += 10
         }
         var summary = try await harness.sync()
         #expect(!summary.didSyncLibrary)
         #expect(summary.playlists == .init(added: 0, updated: 1, removed: 0))
-        #expect(harness.server.count(of: "getPlaylist") == 1, "Die unveränderte Liste wird nicht erneut geladen")
+        #expect(harness.server.count(of: "getPlaylist") == 1, "The unchanged playlist is not reloaded")
         #expect(try harness.playlists().first?.trackIDs == ["t9", "t3"])
-        #expect(try harness.playlists().first?.name == "Favoriten")
+        #expect(try harness.playlists().first?.name == "Favorite Songs")
 
         harness.server.update { library in
             library.playlists.removeAll { $0.id == "p1" }
-            library.playlists.append(FakePlaylist(id: "p3", name: "Dritte", trackIDs: []))
+            library.playlists.append(FakePlaylist(id: "p3", name: "Third", trackIDs: []))
         }
         summary = try await harness.sync()
         #expect(summary.playlists == .init(added: 1, updated: 0, removed: 1))
         #expect(try harness.playlists().map(\.id) == ["p2", "p3"])
     }
 
-    @Test("Intelligente Wiedergabelisten werden immer neu geladen")
+    @Test("Smart playlists are always reloaded")
     func smartPlaylists() async throws {
         let harness = try Harness()
         harness.server.update { $0.playlists[0].isReadOnly = true }
         try await harness.sync()
 
         harness.server.resetLog()
-        harness.server.update { $0.playlists[0].trackIDs = ["t1"] }  // Änderungsdatum bleibt gleich
+        harness.server.update { $0.playlists[0].trackIDs = ["t1"] }  // modification date stays the same
         let summary = try await harness.sync()
         #expect(harness.server.count(of: "getPlaylist") == 1)
         #expect(summary.playlists.updated == 1)
@@ -294,7 +294,7 @@ struct SyncTests {
         #expect(try harness.playlists().first?.isReadOnly == true)
     }
 
-    @Test("Favoriten von anderen Geräten kommen ohne Scan an und verschwinden wieder")
+    @Test("Favorites from other devices arrive without a scan and disappear again")
     func favorites() async throws {
         let harness = try Harness()
         let when = Date(timeIntervalSince1970: 1_795_000_000)
@@ -320,9 +320,9 @@ struct SyncTests {
         #expect(summary.favoritesChanged == 0)
     }
 
-    // MARK: - Fehler, Abbruch, Gleichzeitigkeit
+    // MARK: - Errors, cancellation, concurrency
 
-    @Test("Bricht das Laden ab, bleibt der alte Stand vollständig erhalten und der nächste Versuch holt alles nach")
+    @Test("If loading fails, the previous state stays fully intact and the next attempt catches up")
     func failureKeepsOldData() async throws {
         let harness = try Harness(pageSize: 4)
         try await harness.sync()
@@ -336,9 +336,9 @@ struct SyncTests {
 
         let error = try await #require(throws: NavidromeError.self) { try await harness.sync() }
         #expect(error == .transport(.networkConnectionLost))
-        #expect(try harness.track("t1") != nil, "Gelöscht wird erst nach vollständigem Laden")
+        #expect(try harness.track("t1") != nil, "Deletion happens only after loading completely")
         #expect(try harness.tracks().count == 10)
-        #expect(try harness.state()?.lastScan == scanBefore, "Der Scan gilt weiter als nicht verarbeitet")
+        #expect(try harness.state()?.lastScan == scanBefore, "The scan still counts as unprocessed")
 
         let summary = try await harness.sync()
         #expect(summary.didSyncLibrary)
@@ -346,7 +346,7 @@ struct SyncTests {
         #expect(try harness.track("t1") == nil)
     }
 
-    @Test("Zwei gleichzeitige Aufrufe lösen nur einen Abgleich aus")
+    @Test("Two concurrent calls trigger only one sync")
     func concurrentCallsShareOneSync() async throws {
         let harness = try Harness()
         harness.server.setDelay(.milliseconds(20))
@@ -361,7 +361,7 @@ struct SyncTests {
         #expect(try harness.tracks().count == 10)
     }
 
-    @Test("Abbruch beendet den Abgleich, der nächste läuft normal")
+    @Test("Cancellation ends the sync, the next one runs normally")
     func cancellation() async throws {
         let harness = try Harness(pageSize: 2)
         harness.server.setDelay(.milliseconds(50))
@@ -379,7 +379,7 @@ struct SyncTests {
         #expect(try harness.tracks().count == 10)
     }
 
-    @Test("Fortschritt wird gemeldet")
+    @Test("Progress is reported")
     func progress() async throws {
         let harness = try Harness(pageSize: 4)
         let reports = Mutex<[SyncProgress]>([])
@@ -398,9 +398,9 @@ struct SyncTests {
     }
 }
 
-@Suite("Ablage")
+@Suite("Storage")
 struct StorageTests {
-    @Test("Der Spiegel übersteht einen Neustart")
+    @Test("The mirror survives a restart")
     func persistence() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -412,10 +412,10 @@ struct StorageTests {
 
         harness.server.resetLog()
         let summary = try await reopened.synchronize(using: harness.client)
-        #expect(!summary.didSyncLibrary, "Der Scan-Stand ist mitgespeichert")
+        #expect(!summary.didSyncLibrary, "The scan state is saved along with it")
     }
 
-    @Test("Daten eines Servers lassen sich vollständig löschen")
+    @Test("A server's data can be deleted completely")
     func removeData() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -427,48 +427,48 @@ struct StorageTests {
         #expect(!FileManager.default.fileExists(atPath: harness.location.supportDirectory.path))
         #expect(!FileManager.default.fileExists(atPath: harness.location.cachesDirectory.path))
 
-        // Danach beginnt ein neuer Spiegel leer.
+        // Afterwards a new mirror starts empty.
         let fresh = try Library(location: harness.location)
         #expect(try ModelContext(fresh.container).fetchCount(FetchDescriptor<LibraryTrack>()) == 0)
     }
 
-    @Test("Jeder Server und jeder Benutzer bekommt einen eigenen Spiegel")
+    @Test("Every server and every user gets its own mirror")
     func separateStores() {
         let root = URL(filePath: "/tmp/x")
         let base = LibraryLocation(configuration: Harness.configuration, root: root)
         let otherUser = LibraryLocation(
-            configuration: ServerConfiguration(baseURL: Harness.configuration.baseURL, username: "bert", password: "geheim"),
+            configuration: ServerConfiguration(baseURL: Harness.configuration.baseURL, username: "bert", password: "secret"),
             root: root
         )
         let otherServer = LibraryLocation(
-            configuration: ServerConfiguration(baseURL: URL(string: "https://andere.example.com")!, username: "anna", password: "geheim"),
+            configuration: ServerConfiguration(baseURL: URL(string: "https://other.example.com")!, username: "anna", password: "secret"),
             root: root
         )
         let otherPassword = LibraryLocation(
-            configuration: ServerConfiguration(baseURL: Harness.configuration.baseURL, username: "anna", password: "neu"),
+            configuration: ServerConfiguration(baseURL: Harness.configuration.baseURL, username: "anna", password: "new"),
             root: root
         )
         #expect(base.storeURL != otherUser.storeURL)
         #expect(base.storeURL != otherServer.storeURL)
-        #expect(base.storeURL == otherPassword.storeURL, "Ein neues Passwort ändert die Mediathek nicht")
+        #expect(base.storeURL == otherPassword.storeURL, "A new password does not change the library")
         #expect(base.serverID.count == 16)
         #expect(base.storeURL.path().hasSuffix("/v\(LibraryLocation.schemaVersion)/library.store"))
         #expect(!base.storeURL.path().contains("anna"))
     }
 
-    @Test("Spiegel einer älteren Schema-Version werden weggeräumt")
+    @Test("Mirrors of an older schema version are removed")
     func removesOldSchemaVersions() async throws {
         let harness = try Harness()
         let old = harness.location.supportDirectory.appending(path: "v0")
         try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
-        try Data("alt".utf8).write(to: old.appending(path: "library.store"))
+        try Data("old".utf8).write(to: old.appending(path: "library.store"))
 
         _ = try Library(location: harness.location)
         #expect(!FileManager.default.fileExists(atPath: old.path))
         #expect(FileManager.default.fileExists(atPath: harness.location.storeURL.path))
     }
 
-    @Test("Eine beschädigte Datenbank wird verworfen und neu angelegt")
+    @Test("A damaged database is discarded and recreated")
     func recoversFromCorruptStore() async throws {
         let root = URL.temporaryDirectory.appending(path: "NaviTunesTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -481,7 +481,7 @@ struct StorageTests {
     }
 }
 
-@Suite("Sortierschlüssel")
+@Suite("Sort keys")
 struct SortKeyTests {
     @Test(arguments: [
         ("The Beatles", "beatles"),
@@ -498,7 +498,7 @@ struct SortKeyTests {
         #expect(SortKey.make(name, ignoring: ["The", "El", "La"]) == expected)
     }
 
-    @Test("Suchtext: gefaltet, ohne Doppelte und Leeres")
+    @Test("Search text: folded, without duplicates and empty parts")
     func searchText() {
         #expect(SortKey.searchText(["Été", "Émile", nil, "", "émile", "Ça ira"]) == "ete emile ca ira")
         #expect(SortKey.fold("  ÉTÉ ") == "ete")
