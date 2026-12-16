@@ -196,6 +196,8 @@ struct PageTrackMenu: View {
     /// Plays the songs the way the page does for a double-click.
     let play: () -> Void
 
+    @Environment(\.undoManager) private var undoManager
+
     var body: some View {
         if !rows.isEmpty {
             playItems
@@ -221,7 +223,7 @@ struct PageTrackMenu: View {
             Button("New Playlist") { playlists.create(trackIDs: ids) }
             Divider()
             ForEach(playlists.editable) { list in
-                Button(list.name) { playlists.add(ids, to: list.id) }
+                Button(list.name) { playlists.add(ids, to: list.id, undoManager: undoManager) }
             }
         }
     }
@@ -236,12 +238,12 @@ struct PageTrackMenu: View {
             ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
                 Toggle(
                     value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
-                    isOn: Binding(get: { commonRating == value }, set: { _ in content.setRating(value, for: ids) })
+                    isOn: Binding(get: { commonRating == value }, set: { _ in content.setRating(value, for: ids, undoManager: undoManager) })
                 )
             }
         }
         Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
-            content.setStarred(!allStarred, for: ids)
+            content.setStarred(!allStarred, for: ids, undoManager: undoManager)
         }
     }
 

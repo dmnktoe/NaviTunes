@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(SettingsKey.syncOnActivate, store: AppProfile.defaults) private var syncOnActivate = true
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         Group {
@@ -37,6 +38,8 @@ struct RootView: View {
             }
         }
         .background(WindowVisibility { isOpen, _ in WindowState.shared.mainIsOpen = isOpen })
+        // Undo steps edit the server they were made on; after switching they would reach the wrong one.
+        .onChange(of: app.session?.account) { undoManager?.removeAllActions() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if syncOnActivate { app.refreshIfStale() }
         }

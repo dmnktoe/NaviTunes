@@ -16,6 +16,7 @@ struct PlaylistView: View {
     @State private var arranged = Arranged()
     @State private var selection = Set<String>()
     @State private var sort: TrackSort?
+    @Environment(\.undoManager) private var undoManager
 
     /// A place in the playlist.
     struct Entry {
@@ -80,8 +81,8 @@ struct PlaylistView: View {
                 TrackTable(
                     rows: arranged.rows, generation: arranged.generation, layout: arranged.layout,
                     selection: $selection, sort: $sort, content: content, playlists: model, onReveal: reveal,
-                    onRate: { content.setRating($0, for: targets(clicked: $1)) },
-                    onStar: { content.setStarred($0, for: targets(clicked: $1)) },
+                    onRate: { content.setRating($0, for: targets(clicked: $1), undoManager: undoManager) },
+                    onStar: { content.setStarred($0, for: targets(clicked: $1), undoManager: undoManager) },
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
                     actions: actions,
                     playlist: TrackTable.PlaylistEditing(
@@ -221,7 +222,7 @@ struct PlaylistView: View {
         let ids = trackIDs
         let moving = rows.filter { $0 < entries.count }.map { entries[$0].index }
         let destination = target < entries.count ? entries[target].index : ids.count
-        model.setTracks(PlaylistOrder.moving(moving, before: destination, in: ids), for: playlistID)
+        model.setTracks(PlaylistOrder.moving(moving, before: destination, in: ids), for: playlistID, undoManager: undoManager)
     }
 
     /// Moves the selection one place up (−1) or down (+1): reordering without the mouse.
@@ -239,7 +240,7 @@ struct PlaylistView: View {
         let entries = arranged.entries
         let removing = rows.filter { $0 < entries.count }.map { entries[$0].index }
         selection = []
-        model.setTracks(PlaylistOrder.removing(removing, from: trackIDs), for: playlistID)
+        model.setTracks(PlaylistOrder.removing(removing, from: trackIDs), for: playlistID, undoManager: undoManager)
     }
 
     // MARK: - Remembering the sort order

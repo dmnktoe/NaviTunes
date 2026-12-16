@@ -37,6 +37,8 @@ struct TrackInfoView: View {
     let content: LibraryContent
     let covers: CoverArtCache
 
+    @Environment(\.undoManager) private var undoManager
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -79,7 +81,7 @@ struct TrackInfoView: View {
     private var editing: some View {
         HStack(spacing: Spacing.l) {
             RatingView(rating: commonRating ?? 0) { value in
-                content.setRating(value, for: ids)
+                content.setRating(value, for: ids, undoManager: undoManager)
             }
             if commonRating == nil {
                 Text(verbatim: mixed)
@@ -88,7 +90,7 @@ struct TrackInfoView: View {
             }
             Toggle("Favorite", isOn: Binding(
                 get: { allStarred },
-                set: { content.setStarred($0, for: ids) }
+                set: { content.setStarred($0, for: ids, undoManager: undoManager) }
             ))
         }
     }

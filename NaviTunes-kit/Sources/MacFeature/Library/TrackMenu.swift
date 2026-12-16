@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import LibraryStore
 import NaviTunesCore
 import SwiftUI
@@ -31,6 +32,11 @@ struct TrackMenuItems: View {
     /// For what needs the server, such as “Play Similar Songs”.
     var session: AppModel.Session?
 
+    @Environment(\.undoManager) private var environmentUndoManager
+
+    /// In the menu bar there may be no view around the menu: there the key window's undo manager applies.
+    private var undoManager: UndoManager? { environmentUndoManager ?? NSApp.keyWindow?.undoManager }
+
     var body: some View {
         let rows = context.map { $0.content.rows(for: $0.ids) } ?? []
         let trackIDs = rows.map(\.id)
@@ -54,7 +60,7 @@ struct TrackMenuItems: View {
             Button("New Playlist") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
             Divider()
             ForEach(lists) { list in
-                Button(list.name) { context?.playlists.add(context?.ordered() ?? [], to: list.id) }
+                Button(list.name) { context?.playlists.add(context?.ordered() ?? [], to: list.id, undoManager: undoManager) }
             }
         }
         .disabled(rows.isEmpty)
@@ -72,14 +78,14 @@ struct TrackMenuItems: View {
             ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
                 Toggle(
                     value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
-                    isOn: Binding(get: { commonRating == value }, set: { _ in context?.content.setRating(value, for: trackIDs) })
+                    isOn: Binding(get: { commonRating == value }, set: { _ in context?.content.setRating(value, for: trackIDs, undoManager: undoManager) })
                 )
             }
         }
         .disabled(rows.isEmpty)
 
         Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
-            context?.content.setStarred(!allStarred, for: trackIDs)
+            context?.content.setStarred(!allStarred, for: trackIDs, undoManager: undoManager)
         }
         .disabled(rows.isEmpty)
 

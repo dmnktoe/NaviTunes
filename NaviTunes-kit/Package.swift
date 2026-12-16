@@ -102,6 +102,7 @@ let package = Package(
             resources: [.copy("Fixtures")]
         ),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
+        .testTarget(name: "NaviTunesCoreTests", dependencies: ["NaviTunesCore"]),
     ],
     swiftLanguageModes: [.v6]
 )

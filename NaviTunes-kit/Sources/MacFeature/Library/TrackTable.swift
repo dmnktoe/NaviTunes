@@ -736,6 +736,8 @@ struct TrackTable: NSViewRepresentable {
             let actions = parent.actions
             let playlists = parent.playlists
             let targetRows = IndexSet(targetIndexes)
+            // The window's, the same one Edit ▸ Undo uses.
+            let undoManager = table.undoManager
 
             // A single song starts the list from there, like a double-click; several songs play only themselves.
             if targets.count == 1, let row = targetIndexes.first {
@@ -751,7 +753,7 @@ struct TrackTable: NSViewRepresentable {
             let editable = playlists.editable
             if !editable.isEmpty { addMenu.addItem(.separator()) }
             for list in editable {
-                addMenu.addItem(ActionMenuItem(list.name) { playlists.add(ids, to: list.id) })
+                addMenu.addItem(ActionMenuItem(list.name) { playlists.add(ids, to: list.id, undoManager: undoManager) })
             }
             let addItem = NSMenuItem(title: String(localized: "Add to Playlist"), action: nil, keyEquivalent: "")
             addItem.submenu = addMenu
@@ -762,7 +764,7 @@ struct TrackTable: NSViewRepresentable {
             let ratingMenu = NSMenu()
             for value in stride(from: 5, through: 0, by: -1) {
                 let item = ActionMenuItem(value == 0 ? String(localized: "None") : String(repeating: "★", count: value)) {
-                    content.setRating(value, for: ids)
+                    content.setRating(value, for: ids, undoManager: undoManager)
                 }
                 item.state = commonRating == value ? .on : .off
                 ratingMenu.addItem(item)
@@ -773,7 +775,7 @@ struct TrackTable: NSViewRepresentable {
 
             let allStarred = targets.allSatisfy(\.isStarred)
             menu.addItem(ActionMenuItem(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
-                content.setStarred(!allStarred, for: ids)
+                content.setStarred(!allStarred, for: ids, undoManager: undoManager)
             })
             if let downloads = parent.downloads {
                 let allDownloaded = targets.allSatisfy { downloads.isDownloaded($0.id) }

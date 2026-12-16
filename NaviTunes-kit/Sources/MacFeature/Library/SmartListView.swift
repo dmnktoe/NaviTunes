@@ -32,6 +32,7 @@ struct SmartListView: View {
     @State private var arranged = Arranged()
     @State private var selection = Set<String>()
     @State private var sort: TrackSort?
+    @Environment(\.undoManager) private var undoManager
 
     struct Arranged {
         var rows: [TrackRow] = []
@@ -87,8 +88,8 @@ struct SmartListView: View {
                 TrackTable(
                     rows: arranged.rows, generation: arranged.generation, layout: arranged.layout,
                     selection: $selection, sort: $sort, content: content, playlists: session.playlists, onReveal: reveal,
-                    onRate: { content.setRating($0, for: targets(clicked: $1)) },
-                    onStar: { content.setStarred($0, for: targets(clicked: $1)) },
+                    onRate: { content.setRating($0, for: targets(clicked: $1), undoManager: undoManager) },
+                    onStar: { content.setStarred($0, for: targets(clicked: $1), undoManager: undoManager) },
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
                     actions: TrackTable.Actions(
                         play: { row in playback.play(trackIDs: arranged.rows.map(\.id), startAt: row) },

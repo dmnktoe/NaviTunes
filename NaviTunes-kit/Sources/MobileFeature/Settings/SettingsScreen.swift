@@ -28,6 +28,7 @@ struct SettingsScreen: View {
     @State private var passwordError: String?
     @State private var isSigningIn = false
     @State private var isConfirmingSignOut = false
+    @State private var servers = ServerManagement()
 
     private static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
 
@@ -36,6 +37,7 @@ struct SettingsScreen: View {
     var body: some View {
         Form {
             serverSection
+            ServerListSection(management: servers)
             if app.connection == .unauthorized { passwordSection }
             syncSection
             playbackSection
@@ -51,6 +53,7 @@ struct SettingsScreen: View {
             }
         }
         .navigationTitle("Settings")
+        .serverManagement(servers)
         .task { await measure() }
         .onChange(of: crossfade) { playback.playbackSettingsChanged() }
         .onChange(of: crossfadeSeconds) { playback.playbackSettingsChanged() }

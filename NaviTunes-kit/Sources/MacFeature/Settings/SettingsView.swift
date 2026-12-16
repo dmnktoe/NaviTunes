@@ -110,6 +110,7 @@ private struct PlaybackSettings: View {
 private struct ServerSettings: View {
     @Environment(AppModel.self) private var app
     @State private var isConfirmingSignOut = false
+    @State private var servers = ServerManagement()
 
     var body: some View {
         Form {
@@ -128,6 +129,7 @@ private struct ServerSettings: View {
                     }
                     .disabled(app.isSynchronizing)
                 }
+                ServerListSection(management: servers)
             } else {
                 Section {
                     Text("No server is set up. Sign in from the main window.")
@@ -136,6 +138,7 @@ private struct ServerSettings: View {
             }
         }
         .formStyle(.grouped)
+        .serverManagement(servers)
         .confirmationDialog("Sign out of the server?", isPresented: $isConfirmingSignOut) {
             Button("Sign Out") {
                 Task { await app.signOut(deletingData: false) }

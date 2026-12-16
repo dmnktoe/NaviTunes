@@ -180,15 +180,33 @@ public final class LibraryContent {
     // MARK: - Editing
 
     /// Rates tracks with 0 to 5 stars. The display changes immediately; if the server refuses, the old state applies again.
-    public func setRating(_ rating: Int, for ids: [String]) {
+    /// - Parameter undoManager: registers “Undo Rating”, which gives every track its previous rating back.
+    public func setRating(_ rating: Int, for ids: [String], undoManager: UndoManager? = nil) {
         let rating = min(max(rating, 0), 5)
+        if let undoManager, !ids.isEmpty {
+            let previous = Dictionary(grouping: ids) { row(for: $0)?.rating ?? 0 }
+            undoManager.registerEdit(on: self, named: String(localized: "Rating")) { content, manager in
+                for (value, group) in previous {
+                    content.setRating(value, for: group, undoManager: manager)
+                }
+            }
+        }
         change(ids, { $0.rating = rating }, failure: String(localized: "The rating couldn’t be saved.")) { library, client in
             try await library.setRating(rating, trackIDs: ids, using: client)
         }
     }
 
     /// Marks tracks as favorites or removes the mark.
-    public func setStarred(_ starred: Bool, for ids: [String]) {
+    /// - Parameter undoManager: registers “Undo Favorite”, which gives every track its previous mark back.
+    public func setStarred(_ starred: Bool, for ids: [String], undoManager: UndoManager? = nil) {
+        if let undoManager, !ids.isEmpty {
+            let previous = Dictionary(grouping: ids) { row(for: $0)?.isStarred ?? false }
+            undoManager.registerEdit(on: self, named: String(localized: "Favorite")) { content, manager in
+                for (value, group) in previous {
+                    content.setStarred(value, for: group, undoManager: manager)
+                }
+            }
+        }
         change(ids, { $0.isStarred = starred }, failure: String(localized: "The favorite couldn’t be saved.")) { library, client in
             try await library.setStarred(starred, trackIDs: ids, using: client)
         }

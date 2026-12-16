@@ -15,6 +15,8 @@ struct Sidebar: View {
     private var playlists: [LibraryPlaylist]
     /// Playlist for which the app is currently asking whether to delete it.
     @State private var deleting: PlaylistsModel.Summary?
+    @State private var servers = ServerManagement()
+    @Environment(\.undoManager) private var undoManager
 
     private var model: PlaylistsModel { session.playlists }
 
@@ -49,6 +51,7 @@ struct Sidebar: View {
                     serverStatus
                 }
                 .tag(SidebarItem.server)
+                .contextMenu { ServerMenuItems(management: servers) }
             }
 
             Section {
@@ -93,6 +96,7 @@ struct Sidebar: View {
             Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
         }
         .smartPlaylistEditing(session: session)
+        .serverManagement(servers)
         .onChange(of: summaries, initial: true) { _, new in
             model.all = new
             // The selected playlist was deleted, here or on the server.
@@ -105,7 +109,7 @@ struct Sidebar: View {
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { playlist in
-            Button("Delete", role: .destructive) { model.delete(playlist.id) }
+            Button("Delete", role: .destructive) { model.delete(playlist.id, undoManager: undoManager) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("The playlist is also deleted on the server. The songs stay in the library.")
@@ -185,6 +189,7 @@ private struct PlaylistRow: View {
     @State private var name = ""
     @State private var isTargeted = false
     @FocusState private var nameFocused: Bool
+    @Environment(\.undoManager) private var undoManager
 
     private var model: PlaylistsModel { session.playlists }
     private var isRenaming: Bool { model.renaming == playlist.id }
@@ -214,7 +219,7 @@ private struct PlaylistRow: View {
         )
         .onDrop(of: [TrackDrag.contentType], isTargeted: playlist.isReadOnly ? nil : $isTargeted) { _ in
             guard !playlist.isReadOnly, !model.draggedTrackIDs.isEmpty else { return false }
-            model.add(model.draggedTrackIDs, to: playlist.id)
+            model.add(model.draggedTrackIDs, to: playlist.id, undoManager: undoManager)
             return true
         }
         .contextMenu {
@@ -237,7 +242,7 @@ private struct PlaylistRow: View {
     }
 
     private func commit() {
-        model.rename(playlist.id, to: name)
+        model.rename(playlist.id, to: name, undoManager: undoManager)
         model.renaming = nil
     }
 
