@@ -97,7 +97,8 @@ Fixtures neu aufzeichnen (z. B. nach einem Navidrome-Update): `DevServer/record-
 - [ ] Phase 12: Sparkle-Updates, öffentliches Repository, Release-CI (vorerst ohne Notarisierung)
   - [x] Sparkle eingebaut (`App/Updates/AppUpdater.swift`): „Nach Updates suchen …“ im App-Menü, Abschnitt „Updates“ in den Einstellungen
   - [x] `.github/workflows/ci.yml` (Tests und Build) und `release.yml` (Release bei einem Tag wie `v1.2.0`); lokal durchgespielt bis zum unterschriebenen Appcast
-  - [ ] Schlüsselpaar für Updates erzeugen und im Repository hinterlegen, öffentliches Repository anlegen, erstes Release
+  - [x] Öffentliches Repository, MIT-Lizenz, Schlüsselpaar für Updates (privater Schlüssel im Schlüsselbund unter dem Konto „NaviTunes“ und als Secret im Repository)
+  - [ ] Erstes Release (Tag `v1.0.0` pushen)
 
 ## Updates und Releases
 
@@ -107,8 +108,8 @@ Ein Release entsteht, sobald ein Tag wie `v1.2.0` gepusht wird. Die CI baut die 
 
 Einmal einzurichten:
 
-1. Schlüsselpaar erzeugen: `generate_keys` aus dem Sparkle-Paket legt den privaten Schlüssel im Schlüsselbund ab und zeigt den öffentlichen.
-2. Im Repository unter „Secrets and variables → Actions“ das Secret `SPARKLE_PRIVATE_KEY` (aus `generate_keys -x datei`) und die Variable `SPARKLE_PUBLIC_KEY` anlegen.
+1. Schlüsselpaar erzeugen: `generate_keys --account NaviTunes` aus dem Sparkle-Paket legt den privaten Schlüssel im Schlüsselbund ab und zeigt den öffentlichen.
+2. Im Repository unter „Secrets and variables → Actions“ das Secret `SPARKLE_PRIVATE_KEY` (aus `generate_keys --account NaviTunes -x datei`) und die Variable `SPARKLE_PUBLIC_KEY` anlegen.
 
 Die Releases sind vorerst ad hoc signiert und nicht notarisiert: Beim ersten Start muss man die App in den Systemeinstellungen unter „Datenschutz & Sicherheit“ freigeben. Sobald die Secrets für Developer ID und Notarisierung gesetzt sind (Namen stehen oben in `release.yml`), signiert und notarisiert derselbe Workflow.
 
