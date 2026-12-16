@@ -158,8 +158,10 @@ struct DownloadTests {
     @Test("Gives up after the last attempt; what arrived stays readable")
     func givesUp() async throws {
         let data = bytes(50_000)
+        // The pause between portions matters: when the stub sends the data and the error in the same
+        // instant, URLSession drops what it hadn't handed on yet, and nothing reaches the file.
         let url = StubServer.serve(.init(
-            data: data, truncatedAt: 10_000, failure: .networkConnectionLost, offline: 1..<100
+            data: data, delay: 0.02, truncatedAt: 10_000, failure: .networkConnectionLost, offline: 1..<100
         ))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, retryDelays: [0.01, 0.02, 0.04])
         // URLSession may still hold the last few bytes before the break when the error arrives, so
