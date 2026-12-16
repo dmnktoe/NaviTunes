@@ -3,20 +3,20 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Das Einstellungsfenster (⌘,).
+/// The Settings window (⌘,).
 struct SettingsView: View {
     var body: some View {
         TabView {
-            Tab("Allgemein", systemImage: "gearshape") {
+            Tab("General", systemImage: "gearshape") {
                 GeneralSettings()
             }
-            Tab("Wiedergabe", systemImage: "play.circle") {
+            Tab("Playback", systemImage: "play.circle") {
                 PlaybackSettings()
             }
             Tab("Server", systemImage: "server.rack") {
                 ServerSettings()
             }
-            Tab("Speicher", systemImage: "internaldrive") {
+            Tab("Storage", systemImage: "internaldrive") {
                 StorageSettings()
             }
         }
@@ -34,20 +34,20 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Beim Wechsel zu NaviTunes nach Änderungen sehen", isOn: $syncOnActivate)
+                Toggle("Check for changes when switching to NaviTunes", isOn: $syncOnActivate)
             } footer: {
-                Text("Höchstens alle fünf Minuten. Beim Start wird immer abgeglichen.")
+                Text("At most every five minutes. NaviTunes always syncs at launch.")
             }
             Section("Updates") {
                 if updater.isAvailable {
-                    Toggle("Automatisch nach Updates suchen", isOn: $updater.checksAutomatically)
+                    Toggle("Automatically check for updates", isOn: $updater.checksAutomatically)
                     LabeledContent("Version \(Self.version)") {
-                        Button("Jetzt suchen …") { updater.checkForUpdates() }
+                        Button("Check Now…") { updater.checkForUpdates() }
                             .disabled(!updater.canCheck)
                     }
                 } else {
                     LabeledContent("Version \(Self.version)") {
-                        Text("Dieser Build sucht nicht nach Updates.")
+                        Text("This build does not check for updates.")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -68,11 +68,11 @@ private struct PlaybackSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Titel überblenden", isOn: $crossfade)
-                LabeledContent("Dauer") {
+                Toggle("Crossfade songs", isOn: $crossfade)
+                LabeledContent("Duration") {
                     HStack {
                         Slider(value: $crossfadeSeconds, in: 1...12, step: 1)
-                            .accessibilityLabel("Dauer der Überblendung")
+                            .accessibilityLabel("Crossfade duration")
                         Text("\(Int(crossfadeSeconds)) s")
                             .monospacedDigit()
                             .frame(width: 34, alignment: .trailing)
@@ -80,16 +80,16 @@ private struct PlaybackSettings: View {
                 }
                 .disabled(!crossfade)
             } footer: {
-                Text("Aufeinanderfolgende Titel eines Albums werden nie überblendet, sondern ohne Pause gespielt.")
+                Text("Consecutive songs from the same album are never crossfaded; they play without a gap.")
             }
             Section {
-                Picker("Lautstärke anpassen", selection: $volumeAdjustment) {
-                    Text("Aus").tag(VolumeAdjustment.Mode.off.rawValue)
-                    Text("Je Titel").tag(VolumeAdjustment.Mode.track.rawValue)
-                    Text("Je Album").tag(VolumeAdjustment.Mode.album.rawValue)
+                Picker("Adjust volume", selection: $volumeAdjustment) {
+                    Text("Off").tag(VolumeAdjustment.Mode.off.rawValue)
+                    Text("Per Song").tag(VolumeAdjustment.Mode.track.rawValue)
+                    Text("Per Album").tag(VolumeAdjustment.Mode.album.rawValue)
                 }
             } footer: {
-                Text("Gleicht Unterschiede mit den ReplayGain-Angaben der Dateien aus. „Je Album“ lässt die Unterschiede innerhalb eines Albums bestehen. Titel ohne Angabe bleiben unverändert.")
+                Text("Evens out loudness differences using the ReplayGain information in the files. “Per Album” keeps the differences within an album. Songs without this information stay unchanged.")
             }
         }
         .formStyle(.grouped)
@@ -107,47 +107,47 @@ private struct ServerSettings: View {
         Form {
             if let account = app.session?.account {
                 Section {
-                    LabeledContent("Adresse", value: account.baseURL.absoluteString)
-                    LabeledContent("Benutzer", value: account.username)
+                    LabeledContent("Address", value: account.baseURL.absoluteString)
+                    LabeledContent("Username", value: account.username)
                     LabeledContent("Status", value: status)
                 }
                 Section {
                     HStack {
-                        Button("Jetzt abgleichen") { app.refresh() }
-                        Button("Vollständig neu laden") { app.refresh(mode: .full) }
+                        Button("Sync Now") { app.refresh() }
+                        Button("Reload Entire Library") { app.refresh(mode: .full) }
                         Spacer()
-                        Button("Abmelden …") { isConfirmingSignOut = true }
+                        Button("Sign Out…") { isConfirmingSignOut = true }
                     }
                     .disabled(app.isSynchronizing)
                 }
             } else {
                 Section {
-                    Text("Kein Server eingerichtet. Melde dich im Hauptfenster an.")
+                    Text("No server is set up. Sign in from the main window.")
                         .foregroundStyle(.secondary)
                 }
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Vom Server abmelden?", isPresented: $isConfirmingSignOut) {
-            Button("Abmelden") {
+        .confirmationDialog("Sign out of the server?", isPresented: $isConfirmingSignOut) {
+            Button("Sign Out") {
                 Task { await app.signOut(deletingData: false) }
             }
-            Button("Abmelden und lokale Daten löschen", role: .destructive) {
+            Button("Sign Out and Delete Local Data", role: .destructive) {
                 Task { await app.signOut(deletingData: true) }
             }
-            Button("Abbrechen", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Das Passwort wird aus dem Schlüsselbund entfernt. Die Musik auf dem Server bleibt unberührt.")
+            Text("The password is removed from the keychain. The music on the server is not affected.")
         }
     }
 
     private var status: String {
-        if app.isSynchronizing { return "Gleicht ab …" }
+        if app.isSynchronizing { return String(localized: "Syncing…") }
         return switch app.connection {
-        case .online: "Verbunden"
-        case .offline: "Nicht erreichbar"
-        case .unauthorized: "Anmeldung fehlgeschlagen"
-        case .unknown: "Verbinde …"
+        case .online: String(localized: "Connected")
+        case .offline: String(localized: "Unreachable")
+        case .unauthorized: String(localized: "Sign-in failed")
+        case .unknown: String(localized: "Connecting…")
         }
     }
 }
@@ -165,37 +165,37 @@ private struct StorageSettings: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Mediathek-Datenbank", value: databaseBytes.map(Formats.size) ?? "–")
-                LabeledContent("Cover", value: coverBytes.map(Formats.size) ?? "–")
+                LabeledContent("Library database", value: databaseBytes.map(Formats.size) ?? "–")
+                LabeledContent("Artwork", value: coverBytes.map(Formats.size) ?? "–")
             } footer: {
-                Text("Beides sind Kopien vom Server und werden bei Bedarf neu geladen.")
+                Text("Both are copies from the server and are downloaded again when needed.")
             }
             Section {
-                Toggle("Albumcover im Voraus laden", isOn: $prefetchCovers)
+                Toggle("Download album artwork in advance", isOn: $prefetchCovers)
                 LabeledContent {
-                    Button("Jetzt laden") { app.prefetchCovers(manual: true) }
+                    Button("Download Now") { app.prefetchCovers(manual: true) }
                         .disabled(app.session == nil || app.coverPrefetch != nil)
                 } label: {
                     if let progress = app.coverPrefetch {
                         ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
-                            Text("\(progress.done.formatted()) von \(progress.total.formatted()) Albumcovern")
+                            Text("Artwork for \(progress.done.formatted()) of \(progress.total.formatted()) albums")
                         }
                     } else {
-                        Text("Alle Albumcover")
+                        Text("All album artwork")
                     }
                 }
             } footer: {
-                Text(app.coverPrefetchNote ?? "Nach jedem Abgleich holt NaviTunes die Cover aller Alben, statt erst beim Blättern. So sind Albumraster und Cover Flow sofort vollständig, auch ohne Verbindung.")
+                Text(app.coverPrefetchNote ?? String(localized: "After every sync, NaviTunes downloads the artwork of all albums instead of waiting until you browse. The album grid and Cover Flow are complete right away, even without a connection."))
             }
             Section {
-                Picker("Cover höchstens", selection: $coverCacheLimit) {
+                Picker("Artwork cache limit", selection: $coverCacheLimit) {
                     Text("250 MB").tag(250)
                     Text("500 MB").tag(500)
                     Text("1 GB").tag(1000)
                     Text("2 GB").tag(2000)
-                    Text("Unbegrenzt").tag(0)
+                    Text("Unlimited").tag(0)
                 }
-                Button("Cover-Cache leeren") {
+                Button("Clear Artwork Cache") {
                     Task {
                         await app.session?.covers.removeAll()
                         await measure()

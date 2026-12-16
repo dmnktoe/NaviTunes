@@ -1,20 +1,20 @@
 import AudioEngine
 import SwiftUI
 
-/// Das Menü „Steuerung“: Wiedergabe, Titelwechsel, Spulen, Lautstärke, Zufall und Wiederholen.
-/// Die Kürzel sind die von iTunes.
+/// The Controls menu: play, change songs, skip, volume, shuffle and repeat.
+/// The shortcuts are the ones from iTunes.
 struct PlaybackCommands: Commands {
     let app: AppModel
 
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        CommandMenu("Steuerung") {
+        CommandMenu("Controls") {
             PlaybackMenuItems(playback: app.session?.playback)
 
             Divider()
 
-            Button("Zum laufenden Titel") {
+            Button("Go to Current Song") {
                 guard let session = app.session, let track = session.playback.track else { return }
                 session.playlists.reveal = BrowserSelection(albumID: track.albumID)
                 session.playlists.selection = .music
@@ -29,75 +29,75 @@ struct PlaybackCommands: Commands {
 struct PlaybackMenuItems: View {
     let playback: Playback?
 
-    /// Schrittweite beim Spulen per Tastatur, in Sekunden.
+    /// Step when skipping with the keyboard, in seconds.
     private static let seekStep: TimeInterval = 10
-    /// Schrittweite der Lautstärke: ein Zehntel des Reglers.
+    /// Volume step: a tenth of the slider.
     private static let volumeStep = 0.1
 
     var body: some View {
         let hasTrack = playback?.track != nil
 
-        // Die Leertaste gilt überall außer in Textfeldern; dort schreibt sie ein Leerzeichen.
-        Button(playback?.isPlaying == true ? "Pause" : "Wiedergabe") { playback?.togglePlayPause() }
+        // The Space bar works everywhere except in text fields; there it types a space.
+        Button(playback?.isPlaying == true ? String(localized: "Pause") : String(localized: "Play")) { playback?.togglePlayPause() }
             .keyboardShortcut(.space, modifiers: [])
             .disabled(playback == nil)
-        Button("Stopp") { playback?.stop() }
+        Button("Stop") { playback?.stop() }
             .keyboardShortcut(".")
             .disabled(!hasTrack)
 
         Divider()
 
-        Button("Nächster Titel") { playback?.next() }
+        Button("Next") { playback?.next() }
             .keyboardShortcut(.rightArrow)
             .disabled(!hasTrack)
-        Button("Vorheriger Titel") { playback?.previous() }
+        Button("Previous") { playback?.previous() }
             .keyboardShortcut(.leftArrow)
             .disabled(!hasTrack)
-        Button("10 Sekunden vor") { seek(by: Self.seekStep) }
+        Button("Skip Forward 10 Seconds") { seek(by: Self.seekStep) }
             .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
             .disabled(!hasTrack)
-        Button("10 Sekunden zurück") { seek(by: -Self.seekStep) }
+        Button("Skip Back 10 Seconds") { seek(by: -Self.seekStep) }
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(!hasTrack)
 
         Divider()
 
-        Button("Lauter") { changeVolume(by: Self.volumeStep) }
+        Button("Increase Volume") { changeVolume(by: Self.volumeStep) }
             .keyboardShortcut(.upArrow)
             .disabled(playback == nil || (playback?.volume ?? 0) >= 1)
-        Button("Leiser") { changeVolume(by: -Self.volumeStep) }
+        Button("Decrease Volume") { changeVolume(by: -Self.volumeStep) }
             .keyboardShortcut(.downArrow)
             .disabled(playback == nil || (playback?.volume ?? 0) <= 0)
 
         Divider()
 
-        Toggle("Zufällige Wiedergabe", isOn: Binding(
+        Toggle("Shuffle", isOn: Binding(
             get: { playback?.isShuffled ?? false },
             set: { playback?.setShuffled($0) }
         ))
         .disabled(playback == nil)
 
-        Picker("Wiederholen", selection: Binding(
+        Picker("Repeat", selection: Binding(
             get: { playback?.repeatMode ?? .off },
             set: { playback?.setRepeatMode($0) }
         )) {
-            Text("Aus").tag(Playback.Queue.RepeatMode.off)
-            Text("Alle").tag(Playback.Queue.RepeatMode.all)
-            Text("Titel").tag(Playback.Queue.RepeatMode.one)
+            Text("Off").tag(Playback.Queue.RepeatMode.off)
+            Text("All").tag(Playback.Queue.RepeatMode.all)
+            Text("One").tag(Playback.Queue.RepeatMode.one)
         }
         .disabled(playback == nil)
     }
 
     private func seek(by seconds: TimeInterval) {
         guard let playback, playback.track != nil else { return }
-        // Kurz vor dem Ende bleibt eine Sekunde, damit der Titel regulär zu Ende läuft.
+        // Stop one second before the end so the song finishes normally.
         let target = min(max(playback.position + seconds, 0), max(playback.duration - 1, 0))
         playback.seek(to: target)
     }
 
     private func changeVolume(by amount: Double) {
         guard let playback else { return }
-        // Auf ganze Zehntel, damit zehn Schritte genau von leise bis laut reichen.
+        // Round to whole tenths so that ten steps go exactly from silent to loud.
         playback.setVolume(((playback.volume + amount) * 10).rounded() / 10)
     }
 }

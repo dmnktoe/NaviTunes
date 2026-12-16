@@ -3,24 +3,24 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Die Anzeige in der Mitte der Toolbar: das LCD von iTunes als Scheibe aus Liquid Glass.
+/// The display in the middle of the toolbar: the iTunes LCD as a pane of Liquid Glass.
 ///
-/// Das Glas nimmt die Farben des laufenden Covers an: leicht getönt, dahinter treibende Farbkugeln,
-/// außen ein Rand aus fließendem Licht. Läuft ein Titel, zeigt sie ihn mit Spielzeit und Spulbalken;
-/// sonst den Abgleich der Mediathek, einen Hinweis oder im Leerlauf ein Notensymbol.
+/// The glass takes on the colors of the current cover: slightly tinted, with drifting balls of color behind
+/// it and an outline of flowing light. While a song plays, it shows the song with time and scrubber;
+/// otherwise the library sync, a notice, or a music note when idle.
 struct LCDDisplay: View {
     let width: CGFloat
     let session: AppModel.Session
     let tint: CoverTint
 
     @Environment(AppModel.self) private var app
-    /// Lädt der Titel länger als einen Augenblick, zeigt die Anzeige das. Kurzes Laden (Spulen) bleibt still.
+    /// If the song takes more than a moment to load, the display shows it. Short loads (seeking) stay quiet.
     @State private var showsLoading = false
 
     static let minimumWidth: CGFloat = 180
 
     var body: some View {
-        // Kapsel wie Suchfeld, Ansichtsumschalter und Lautstärke daneben.
+        // A capsule like the search field, view switcher and volume next to it.
         let shape = Capsule()
         let palette = tint.palette
         let isPlaying = session.playback.isPlaying && session.playback.track != nil
@@ -37,7 +37,7 @@ struct LCDDisplay: View {
                 GlowOutline(shape: shape, palette: palette, isAnimated: isPlaying, intensity: isPlaying ? 1 : 0.5)
                     .opacity(palette.isColorful ? 1 : 0)
             }
-            // Platz für den Schein, damit die Toolbar ihn nicht abschneidet.
+            // Room for the glow so the toolbar does not clip it.
             .padding(.vertical, 4)
             .task(id: session.playback.status == .loading) {
                 guard session.playback.status == .loading else {
@@ -54,12 +54,12 @@ struct LCDDisplay: View {
     private var content: some View {
         let playback = session.playback
         if let text = playback.notice {
-            message("Wiedergabe nicht möglich", text)
+            message(String(localized: "Unable to Play"), text)
         } else if let track = playback.track {
             NowPlaying(track: track, playback: playback, session: session, width: width, isLoading: showsLoading)
         } else if let progress = app.syncProgress {
             VStack(spacing: 2) {
-                Text("Mediathek wird abgeglichen")
+                Text("Syncing Library")
                     .font(.system(size: 12, weight: .semibold))
                 Text(progress.label)
                     .font(.system(size: 10.5))
@@ -77,7 +77,7 @@ struct LCDDisplay: View {
             Image(systemName: "music.note")
                 .font(.system(size: 20, weight: .semibold))
                 .opacity(0.75)
-                .accessibilityLabel("Keine Wiedergabe")
+                .accessibilityLabel("Not Playing")
         }
     }
 
@@ -98,16 +98,16 @@ struct LCDDisplay: View {
     private var notice: (title: String, detail: String)? {
         switch app.connection {
         case .offline:
-            ("Server nicht erreichbar", "Die Mediathek zeigt den zuletzt geladenen Stand.")
+            (String(localized: "Server Unreachable"), String(localized: "Showing the library as of the last sync."))
         case .unauthorized:
-            ("Anmeldung fehlgeschlagen", "Passwort unter „Server“ erneut eingeben.")
+            (String(localized: "Sign-In Failed"), String(localized: "Enter the password again under “Server”."))
         case .online, .unknown:
-            app.syncError.map { ("Abgleich fehlgeschlagen", $0) }
+            app.syncError.map { (String(localized: "Sync Failed"), $0) }
         }
     }
 }
 
-/// Der laufende Titel: Cover, Titel, Interpret und Album, darunter Spielzeit und Spulbalken.
+/// The current song: cover, title, artist and album, with time and scrubber below.
 private struct NowPlaying: View {
     let track: TrackRow
     let playback: Playback
@@ -122,9 +122,9 @@ private struct NowPlaying: View {
         HStack(spacing: 6) {
             CoverView(id: track.coverArt, size: .thumbnail, covers: session.covers)
                 .frame(width: LCD.cover, height: LCD.cover)
-                // Rund und mit gleichem Abstand zum Rand: konzentrisch zum Kapselende.
+                // Round and with equal distance to the edge: concentric with the end of the capsule.
                 .clipShape(.circle)
-                // Beim Laden: das Cover tritt zurück, ein Lichtbogen kreist um es.
+                // While loading: the cover recedes and an arc of light circles around it.
                 .opacity(isLoading ? 0.55 : 1)
                 .overlay {
                     if isLoading {
@@ -152,14 +152,14 @@ private struct NowPlaying: View {
                     Button(trailingTime) { showsRemaining.toggle() }
                         .buttonStyle(.plain)
                         .frame(minWidth: 30, alignment: .leading)
-                        .help("Klicken wechselt zwischen Restzeit und Gesamtdauer")
-                        .accessibilityLabel(showsRemaining ? "Restzeit \(trailingTime)" : "Dauer \(trailingTime)")
+                        .help("Click to switch between remaining time and total duration")
+                        .accessibilityLabel(timeLabel)
                 }
                 .font(.system(size: 9.5))
                 .monospacedDigit()
             }
             .lineLimit(1)
-            // Luft zum Glasrand oben und unten, damit der Titel nicht an der Kante klebt.
+            // Space to the glass edge above and below so the title does not stick to the edge.
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity)
 
@@ -168,14 +168,18 @@ private struct NowPlaying: View {
             }
         }
         .padding(.leading, LCD.inset)
-        // Rechts reicht die Rundung tiefer in den Text: mehr Abstand.
+        // On the right, the rounding reaches further into the text: more spacing.
         .padding(.trailing, width >= 300 ? LCD.inset + 4 : LCD.height / 2)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(isLoading ? "Wird geladen" : "Jetzt läuft")
+        .accessibilityLabel(isLoading ? String(localized: "Loading") : String(localized: "Now Playing"))
     }
 
     private var subtitle: String {
         [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
+    }
+
+    private var timeLabel: String {
+        showsRemaining ? String(localized: "Remaining time \(trailingTime)") : String(localized: "Duration \(trailingTime)")
     }
 
     private var trailingTime: String {
@@ -186,7 +190,7 @@ private struct NowPlaying: View {
 
     private var modes: some View {
         HStack(spacing: 1) {
-            LCDToggle(systemImage: "shuffle", isOn: playback.isShuffled, label: "Zufällige Wiedergabe") {
+            LCDToggle(systemImage: "shuffle", isOn: playback.isShuffled, label: String(localized: "Shuffle")) {
                 playback.setShuffled(!playback.isShuffled)
             }
             LCDToggle(
@@ -195,7 +199,7 @@ private struct NowPlaying: View {
             ) {
                 playback.cycleRepeatMode()
             }
-            LCDToggle(systemImage: "list.bullet", isOn: showsQueue, label: "Als Nächstes") {
+            LCDToggle(systemImage: "list.bullet", isOn: showsQueue, label: String(localized: "Up Next")) {
                 showsQueue.toggle()
             }
             .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
@@ -206,14 +210,14 @@ private struct NowPlaying: View {
 
     private var repeatLabel: String {
         switch playback.repeatMode {
-        case .off: "Wiederholen: aus"
-        case .all: "Wiederholen: alle"
-        case .one: "Wiederholen: Titel"
+        case .off: String(localized: "Repeat: Off")
+        case .all: String(localized: "Repeat: All")
+        case .one: String(localized: "Repeat: One")
         }
     }
 }
 
-/// Kleiner Schalter im LCD.
+/// Small toggle in the LCD.
 private struct LCDToggle: View {
     let systemImage: String
     let isOn: Bool
@@ -237,13 +241,13 @@ private struct LCDToggle: View {
 }
 
 private enum LCD {
-    /// So hoch wie Suchfeld und Ansichtsumschalter.
+    /// As tall as the search field and the view switcher.
     static let height: CGFloat = 44
     static let inset: CGFloat = 4
     static var cover: CGFloat { height - 2 * inset }
 }
 
-/// Schmaler Balken im LCD. Ohne bekannten Anteil läuft ein Streifen hin und her.
+/// Narrow bar in the LCD. Without a known fraction, a stripe moves back and forth.
 private struct LCDProgressBar: View {
     let fraction: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -280,23 +284,23 @@ private struct LCDProgressBar: View {
 }
 
 extension SyncProgress {
-    /// Kurzer Text für LCD und Server-Übersicht.
+    /// Short text for the LCD and the server summary.
     var label: String {
         switch phase {
-        case .checking: "Prüfe auf Änderungen …"
-        case .artists: "Lade Interpreten …"
-        case .albums: "Lade Alben (\(completed.formatted())) …"
+        case .checking: String(localized: "Checking for changes…")
+        case .artists: String(localized: "Loading artists…")
+        case .albums: String(localized: "Loading albums (\(completed.formatted()))…")
         case .tracks:
-            total.map { "Lade Titel (\(completed.formatted()) von \($0.formatted())) …" }
-                ?? "Lade Titel (\(completed.formatted())) …"
-        case .playlists: "Lade Wiedergabelisten …"
-        case .favorites: "Lade Favoriten …"
-        case .cleaningUp: "Räume auf …"
+            total.map { String(localized: "Loading songs (\(completed.formatted()) of \($0.formatted()))…") }
+                ?? String(localized: "Loading songs (\(completed.formatted()))…")
+        case .playlists: String(localized: "Loading playlists…")
+        case .favorites: String(localized: "Loading favorites…")
+        case .cleaningUp: String(localized: "Cleaning up…")
         }
     }
 }
 
-/// Ein Lichtbogen, der um das runde Cover kreist, solange der Titel lädt.
+/// An arc of light circling the round cover while the song loads.
 private struct LoadingRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

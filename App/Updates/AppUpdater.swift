@@ -1,25 +1,25 @@
 import Sparkle
 import SwiftUI
 
-/// Updates über Sparkle.
+/// Updates through Sparkle.
 ///
-/// Aktiv ist der Updater nur in Builds, die eine Feed-Adresse und den öffentlichen Schlüssel mitbringen
-/// (`SUFeedURL` und `SUPublicEDKey` in der Info.plist). Die Release-CI setzt beide; ein lokaler Build
-/// hat sie nicht und sucht darum nie nach Updates.
+/// The updater is only active in builds that carry a feed address and the public key
+/// (`SUFeedURL` and `SUPublicEDKey` in the Info.plist). The release CI sets both; a local build
+/// has neither and therefore never checks for updates.
 @Observable
 final class AppUpdater {
     static let shared = AppUpdater()
 
-    /// `nil`, wenn dieser Build keine Updates kennt.
+    /// `nil` when this build knows no updates.
     @ObservationIgnored private let controller: SPUStandardUpdaterController?
     @ObservationIgnored private var observation: NSKeyValueObservation?
 
-    /// Sparkle ist bereit für eine Suche (also nicht gerade mitten in einer).
+    /// Sparkle is ready for a check (that is, not in the middle of one).
     private(set) var canCheck = false
 
     var isAvailable: Bool { controller != nil }
 
-    /// Sucht regelmäßig im Hintergrund; Sparkle merkt sich die Wahl selbst.
+    /// Checks regularly in the background; Sparkle remembers the choice itself.
     var checksAutomatically: Bool {
         get { controller?.updater.automaticallyChecksForUpdates ?? false }
         set { controller?.updater.automaticallyChecksForUpdates = newValue }
@@ -50,13 +50,13 @@ final class AppUpdater {
     }
 }
 
-/// „Nach Updates suchen …“ im App-Menü, direkt unter „Über NaviTunes“.
+/// “Check for Updates…” in the app menu, right below “About NaviTunes”.
 struct UpdateCommands: Commands {
     @State private var updater = AppUpdater.shared
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
-            Button("Nach Updates suchen …") { updater.checkForUpdates() }
+            Button("Check for Updates…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheck)
         }
     }

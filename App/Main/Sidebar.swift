@@ -2,8 +2,8 @@ import LibraryStore
 import SwiftData
 import SwiftUI
 
-/// Seitenleiste wie in iTunes: Mediathek, Server (dort standen die Geräte), Wiedergabelisten, darunter
-/// das Cover des laufenden Titels.
+/// Sidebar as in iTunes: library, server (where the devices used to be), playlists, and below them
+/// the cover of the current song.
 struct Sidebar: View {
     let session: AppModel.Session
     let smartLists: SmartLists
@@ -11,7 +11,7 @@ struct Sidebar: View {
     @Environment(AppModel.self) private var app
     @Query(sort: [SortDescriptor(\LibraryPlaylist.sortName), SortDescriptor(\LibraryPlaylist.id)])
     private var playlists: [LibraryPlaylist]
-    /// Liste, für die gerade nachgefragt wird, ob sie gelöscht werden soll.
+    /// Playlist for which the app is currently asking whether to delete it.
     @State private var deleting: PlaylistsModel.Summary?
 
     private var model: PlaylistsModel { session.playlists }
@@ -26,12 +26,12 @@ struct Sidebar: View {
         @Bindable var model = session.playlists
 
         List(selection: $model.selection) {
-            Section("Mediathek") {
-                Label("Musik", systemImage: "music.note")
+            Section("Library") {
+                Label("Songs", systemImage: "music.note")
                     .tag(SidebarItem.music)
-                Label("Interpreten", systemImage: "music.mic")
+                Label("Artists", systemImage: "music.mic")
                     .tag(SidebarItem.artists)
-                Label("Alben", systemImage: "square.stack")
+                Label("Albums", systemImage: "square.stack")
                     .tag(SidebarItem.albums)
                 Label("Genres", systemImage: "guitars")
                     .tag(SidebarItem.genres)
@@ -48,7 +48,7 @@ struct Sidebar: View {
             }
 
             Section {
-                // Die intelligenten Listen zuerst, wie in iTunes.
+                // The smart playlists first, as in iTunes.
                 ForEach(SmartList.allCases) { list in
                     Label(list.title, systemImage: list.systemImage)
                         .badge(smartLists.count(list))
@@ -62,13 +62,13 @@ struct Sidebar: View {
                 }
             } header: {
                 HStack {
-                    Text("Wiedergabelisten")
+                    Text("Playlists")
                     Spacer()
                     HeaderAddButton { model.create() }
-                        // Bündig über der Zahlenspalte der Zeilen darunter.
+                        // Aligned above the count column of the rows below.
                         .padding(.trailing, 14)
-                        .accessibilityLabel("Neue Wiedergabeliste")
-                        .help("Neue Wiedergabeliste")
+                        .accessibilityLabel("New Playlist")
+                        .help("New Playlist")
                 }
             }
         }
@@ -79,27 +79,27 @@ struct Sidebar: View {
                 .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
         }
         .contextMenu {
-            Button("Neue Wiedergabeliste") { model.create() }
+            Button("New Playlist") { model.create() }
         }
         .onChange(of: summaries, initial: true) { _, new in
             model.all = new
-            // Die ausgewählte Liste wurde gelöscht, hier oder auf dem Server.
+            // The selected playlist was deleted, here or on the server.
             if case .playlist(let id) = model.selection, !new.contains(where: { $0.id == id }) {
                 model.selection = .music
             }
         }
         .confirmationDialog(
-            "Wiedergabeliste „\(deleting?.name ?? "")“ löschen?",
+            "Delete the playlist “\(deleting?.name ?? "")”?",
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { playlist in
-            Button("Löschen", role: .destructive) { model.delete(playlist.id) }
-            Button("Abbrechen", role: .cancel) {}
+            Button("Delete", role: .destructive) { model.delete(playlist.id) }
+            Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("Die Liste wird auch auf dem Server gelöscht. Die Titel bleiben in der Mediathek.")
+            Text("The playlist is also deleted on the server. The songs stay in the library.")
         }
         .alert(
-            "Änderung nicht gespeichert",
+            "Change Not Saved",
             isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
         ) {
             Button("OK") { model.error = nil }
@@ -111,11 +111,11 @@ struct Sidebar: View {
     @ViewBuilder
     private func smartMenu(_ list: SmartList) -> some View {
         let ids = smartLists.trackIDs[list] ?? []
-        Button("Wiedergeben") { session.playback.play(trackIDs: ids, startAt: 0) }
+        Button("Play") { session.playback.play(trackIDs: ids, startAt: 0) }
             .disabled(ids.isEmpty)
-        Button("Als Nächstes spielen") { session.playback.playNext(ids) }
+        Button("Play Next") { session.playback.playNext(ids) }
             .disabled(ids.isEmpty)
-        Button("Zur Warteschlange hinzufügen") { session.playback.enqueue(ids) }
+        Button("Add to Up Next") { session.playback.enqueue(ids) }
             .disabled(ids.isEmpty)
     }
 
@@ -124,17 +124,17 @@ struct Sidebar: View {
         if app.isSynchronizing {
             ProgressView()
                 .controlSize(.small)
-                .help("Mediathek wird abgeglichen")
+                .help("Syncing library")
         } else {
             switch app.connection {
             case .offline:
                 Image(systemName: "wifi.slash")
                     .foregroundStyle(.secondary)
-                    .help("Server nicht erreichbar")
+                    .help("Server unreachable")
             case .unauthorized:
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.yellow)
-                    .help("Anmeldung fehlgeschlagen")
+                    .help("Sign-in failed")
             case .online, .unknown:
                 EmptyView()
             }
@@ -142,9 +142,8 @@ struct Sidebar: View {
     }
 }
 
-/// Eine Wiedergabeliste in der Seitenleiste: umbenennen an Ort und Stelle, Titel darauf ziehen, Kontextmenü.
-/// Das Plus in einer Abschnittsüberschrift, wie in der Seitenleiste von Mail: ein schlichtes Zeichen
-/// in der Farbe der Überschrift, das unter dem Mauszeiger kräftiger wird.
+/// The plus in a section header, as in the Mail sidebar: a plain symbol in the color of the header
+/// that becomes stronger under the pointer.
 private struct HeaderAddButton: View {
     let action: () -> Void
     @State private var isHovered = false
@@ -163,6 +162,7 @@ private struct HeaderAddButton: View {
     }
 }
 
+/// A playlist in the sidebar: rename in place, drop songs onto it, context menu.
 private struct PlaylistRow: View {
     let playlist: PlaylistsModel.Summary
     let session: AppModel.Session
@@ -184,7 +184,7 @@ private struct PlaylistRow: View {
                     .onSubmit { commit() }
                     .onExitCommand { model.renaming = nil }
                     .onChange(of: nameFocused) { _, focused in
-                        // Klick woandershin übernimmt den Namen, wie im Finder.
+                        // Clicking elsewhere commits the name, as in the Finder.
                         if !focused, isRenaming { commit() }
                     }
             } else {
@@ -192,7 +192,7 @@ private struct PlaylistRow: View {
                     .lineLimit(1)
             }
         } icon: {
-            // Intelligente Listen verwaltet der Server; in iTunes trugen sie ein Zahnrad.
+            // Smart playlists are managed by the server; in iTunes they had a gear icon.
             Image(systemName: playlist.isReadOnly ? "gearshape" : "music.note.list")
         }
         .listRowBackground(
@@ -204,16 +204,16 @@ private struct PlaylistRow: View {
             return true
         }
         .contextMenu {
-            Button("Wiedergeben") { session.playback.play(trackIDs: known(model.tracks(of: playlist.id)), startAt: 0) }
-            Button("Als Nächstes spielen") { session.playback.playNext(known(model.tracks(of: playlist.id))) }
-            Button("Zur Warteschlange hinzufügen") { session.playback.enqueue(known(model.tracks(of: playlist.id))) }
+            Button("Play") { session.playback.play(trackIDs: known(model.tracks(of: playlist.id)), startAt: 0) }
+            Button("Play Next") { session.playback.playNext(known(model.tracks(of: playlist.id))) }
+            Button("Add to Up Next") { session.playback.enqueue(known(model.tracks(of: playlist.id))) }
             Divider()
-            Button("Umbenennen") { model.renaming = playlist.id }
+            Button("Rename") { model.renaming = playlist.id }
                 .disabled(playlist.isReadOnly)
-            Button("Löschen …", role: .destructive, action: onDelete)
+            Button("Delete…", role: .destructive, action: onDelete)
                 .disabled(playlist.isReadOnly)
             Divider()
-            Button("Neue Wiedergabeliste") { model.create() }
+            Button("New Playlist") { model.create() }
         }
         .onChange(of: isRenaming, initial: true) { _, renaming in
             guard renaming else { return }
@@ -227,20 +227,20 @@ private struct PlaylistRow: View {
         model.renaming = nil
     }
 
-    /// Nur Titel, die es in der Mediathek noch gibt.
+    /// Only songs that still exist in the library.
     private func known(_ ids: [String]) -> [String] {
         session.content.rows(for: ids).map(\.id)
     }
 }
 
-/// Unten in der Seitenleiste: das Cover des laufenden Titels, wie das Albumcover-Feld von iTunes.
-/// Ein Klick zeigt das Album in der Mediathek. Die Leiste darüber klappt das Feld auf und zu;
-/// es fährt dabei wie eine Schublade aus dem unteren Fensterrand heraus und wieder hinein.
+/// At the bottom of the sidebar: the cover of the current song, like the artwork pane in iTunes.
+/// A click shows the album in the library. The bar above it expands and collapses the pane;
+/// it slides out of and back into the bottom edge of the window like a drawer.
 private struct SidebarArtwork: View {
     let session: AppModel.Session
 
     @AppStorage("sidebarArtworkExpanded", store: AppProfile.defaults) private var isExpanded = true
-    /// Breite der Seitenleiste: So hoch ist das aufgeklappte (quadratische) Cover.
+    /// Width of the sidebar: the expanded (square) cover is this tall.
     @State private var width: CGFloat = 266
 
     var body: some View {
@@ -255,7 +255,7 @@ private struct SidebarArtwork: View {
                             .font(.system(size: 9, weight: .bold))
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                             .foregroundStyle(.secondary)
-                        Text("Jetzt läuft")
+                        Text("Now Playing")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 0)
@@ -265,26 +265,26 @@ private struct SidebarArtwork: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                // Deckend wie eine Leiste: Die Liste rollt darunter durch und darf nicht durchscheinen.
+                // Opaque like a bar: the list scrolls underneath and must not show through.
                 .background(.bar)
                 .allowsWindowActivationEvents(true)
-                .help(isExpanded ? "Cover ausblenden" : "Cover einblenden")
-                .accessibilityLabel(isExpanded ? "Cover ausblenden" : "Cover einblenden")
+                .help(artworkToggleTitle)
+                .accessibilityLabel(artworkToggleTitle)
 
-                // Das Cover bleibt immer da und hängt oben an der Leiste; nur die sichtbare Höhe ändert sich.
-                // So gleitet es mit der Leiste nach oben und unten, statt ein- und auszublenden.
+                // The cover always stays and hangs from the bar at the top; only the visible height changes.
+                // That way it slides up and down with the bar instead of fading in and out.
                 Button {
                     session.playlists.reveal = BrowserSelection(albumID: track.albumID)
                     session.playlists.selection = .music
                 } label: {
-                    // Bündig über die ganze Breite, ohne Rahmen und Schatten.
+                    // Flush across the full width, without border or shadow.
                     NowPlayingCover(id: track.coverArt, covers: session.covers)
                         .frame(width: width, height: width)
                 }
                 .buttonStyle(.plain)
                 .allowsWindowActivationEvents(true)
-                .help("\(track.album) anzeigen")
-                .accessibilityLabel("Cover von \(track.album). Album anzeigen")
+                .help("Show \(track.album)")
+                .accessibilityLabel("Artwork of \(track.album). Show album")
                 .frame(height: isExpanded ? width : 0, alignment: .top)
                 .clipped()
                 .allowsHitTesting(isExpanded)
@@ -292,16 +292,20 @@ private struct SidebarArtwork: View {
             }
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            // An den Wert gebunden statt an den Klick: Die Einstellung meldet ihre Änderung erst nach
-            // dem Klick, und `withAnimation` um den Klick herum bliebe deshalb ohne Wirkung.
+            // Bound to the value instead of the click: the setting reports its change only after
+            // the click, so `withAnimation` around the click would have no effect.
             .animation(.smooth(duration: 0.38), value: isExpanded)
             .transition(.opacity)
         }
     }
+
+    private var artworkToggleTitle: String {
+        isExpanded ? String(localized: "Hide Artwork") : String(localized: "Show Artwork")
+    }
 }
 
-/// Das große Cover des laufenden Titels. Wechselt der Titel, blendet das neue Cover weich über das alte
-/// und kommt dabei aus leichter Vergrößerung und Unschärfe zur Ruhe.
+/// The large cover of the current song. When the song changes, the new cover fades smoothly over the old
+/// one and settles from a slight magnification and blur.
 struct NowPlayingCover: View {
     let id: String?
     let covers: CoverArtCache
@@ -309,7 +313,7 @@ struct NowPlayingCover: View {
     private struct Shown: Equatable {
         let id: String
         let image: CGImage
-        /// Zählt hoch, damit das neue Cover immer über dem alten liegt.
+        /// Counts up so that the new cover always lies above the old one.
         let order: Int
     }
 
@@ -332,8 +336,8 @@ struct NowPlayingCover: View {
                     .aspectRatio(1, contentMode: .fill)
                     .id(shown.id)
                     .zIndex(Double(shown.order))
-                    // Das alte Cover bleibt deckend liegen, bis das neue ganz da ist. Sonst schiene
-                    // mitten im Wechsel der Platzhalter durch.
+                    // The old cover stays opaque until the new one is fully there. Otherwise the
+                    // placeholder would show through in the middle of the change.
                     .transition(.asymmetric(
                         insertion: CoverArrival.transition,
                         removal: .opacity.animation(.linear(duration: 0.01).delay(Self.blend))
@@ -347,7 +351,7 @@ struct NowPlayingCover: View {
                 return
             }
             guard shown?.id != id else { return }
-            // Erst laden, dann überblenden: so blitzt zwischen zwei Covern kein Platzhalter auf.
+            // Load first, then cross-fade: this way no placeholder flashes between two covers.
             let image: CGImage?
             if let cached = covers.cachedImage(id: id, size: .large) {
                 image = cached
@@ -363,7 +367,7 @@ struct NowPlayingCover: View {
     }
 }
 
-/// Wie ein neues Cover erscheint: aus leichter Vergrößerung und Unschärfe.
+/// How a new cover appears: from a slight magnification and blur.
 struct CoverArrival: ViewModifier {
     let progress: Double
 
@@ -379,7 +383,7 @@ struct CoverArrival: ViewModifier {
     }
 }
 
-/// Seitenleisten-Symbole einen Hauch kleiner als der Systemstandard, damit die Namen vorne stehen.
+/// Sidebar icons a touch smaller than the system default, so the names come first.
 private struct SidebarLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         Label {

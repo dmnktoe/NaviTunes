@@ -3,7 +3,7 @@ import AudioEngine
 import NaviTunesUI
 import SwiftUI
 
-/// Das Equalizer-Fenster: Ein/Aus, Voreinstellungen, Vorverstärker und zehn Bänder, wie in iTunes.
+/// The Equalizer window: on/off, presets, preamp and ten bands, as in iTunes.
 struct EqualizerView: View {
     @Environment(AppModel.self) private var app
 
@@ -15,13 +15,13 @@ struct EqualizerView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Toggle("Ein", isOn: Binding(
+                Toggle("On", isOn: Binding(
                     get: { equalizer.isEnabled },
                     set: { value in change { $0.isEnabled = value } }
                 ))
                 .accessibilityIdentifier("equalizer.enabled")
                 Spacer()
-                Picker("Voreinstellung", selection: Binding(
+                Picker("Preset", selection: Binding(
                     get: { equalizer.preset?.name ?? "" },
                     set: { name in
                         guard let preset = Equalizer.Preset.all.first(where: { $0.name == name }) else { return }
@@ -29,7 +29,7 @@ struct EqualizerView: View {
                     }
                 )) {
                     if equalizer.preset == nil {
-                        Text("Manuell").tag("")
+                        Text("Manual").tag("")
                         Divider()
                     }
                     ForEach(Equalizer.Preset.all) { preset in
@@ -42,7 +42,7 @@ struct EqualizerView: View {
             }
 
             HStack(alignment: .top, spacing: 10) {
-                band(title: "Vorverstärker", value: equalizer.preamp) { value in change { $0.preamp = value } }
+                band(title: String(localized: "Preamp"), value: equalizer.preamp) { value in change { $0.preamp = value } }
                     .frame(width: 84)
                 scale
                 ForEach(Equalizer.frequencies.indices, id: \.self) { index in
@@ -92,7 +92,7 @@ struct EqualizerView: View {
     }
 }
 
-/// Ein senkrechter Schieberegler. SwiftUI kennt auf dem Mac nur waagerechte.
+/// A vertical slider. On the Mac, SwiftUI only has horizontal ones.
 private struct VerticalSlider: NSViewRepresentable {
     var value: Float
     var range: ClosedRange<Float>
@@ -122,14 +122,14 @@ private struct VerticalSlider: NSViewRepresentable {
         init(onChange: @escaping (Float) -> Void) { self.onChange = onChange }
 
         @objc func changed(_ sender: NSSlider) {
-            // Nahe der Mitte rastet der Regler auf null ein.
+            // Near the middle, the slider snaps to zero.
             let value = abs(sender.floatValue) < 0.4 ? 0 : sender.floatValue
             onChange(value)
         }
     }
 }
 
-/// „Fenster > Equalizer“ (⌥⌘E).
+/// “Window > Equalizer” (⌥⌘E).
 struct EqualizerCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 

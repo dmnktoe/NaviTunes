@@ -3,16 +3,16 @@ import LibraryStore
 import Observation
 import SwiftUI
 
-/// Die Farben eines Covers, für Leuchtrand, Orbs und die Tönung der Titelanzeige.
+/// The colors of a cover, for the glow outline, the orbs and the tint of the now-playing display.
 nonisolated struct CoverPalette: Equatable, Sendable {
-    /// Drei bis vier kräftige Farben, die auffälligste zuerst.
+    /// Three to four vivid colors, the most prominent first.
     var colors: [Color]
-    /// Mittlere Farbe des Covers, für die Tönung des Glases.
+    /// Average color of the cover, for tinting the glass.
     var base: Color
-    /// `false` für die neutrale Palette (kein Titel, graues Cover).
+    /// `false` for the neutral palette (no song, gray cover).
     var isColorful: Bool
 
-    /// Silbrig, wie das Gehäuse von iTunes.
+    /// Silvery, like the iTunes window chrome.
     static let neutral = CoverPalette(
         colors: [Color(white: 0.92), Color(white: 0.7), Color(white: 0.85), Color(white: 0.6)],
         base: Color(white: 0.5), isColorful: false
@@ -20,10 +20,10 @@ nonisolated struct CoverPalette: Equatable, Sendable {
 
     var accent: Color { colors.first ?? .accentColor }
 
-    /// Liest die Farben aus einem auf 24 × 24 Punkte verkleinerten Bild.
+    /// Reads the colors from the image scaled down to 24 × 24 points.
     ///
-    /// Die Pixel landen nach Farbton in zwölf Fächern, gewichtet nach Sättigung und Helligkeit; die stärksten
-    /// Fächer liefern die Farben. Graue und sehr dunkle Pixel zählen nur für die Mittelfarbe.
+    /// The pixels go into twelve buckets by hue, weighted by saturation and brightness; the strongest
+    /// buckets provide the colors. Gray and very dark pixels only count toward the average color.
     nonisolated static func make(from image: CGImage) -> CoverPalette {
         let side = 24
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -64,7 +64,7 @@ nonisolated struct CoverPalette: Equatable, Sendable {
         var colors = strong.map { bucket in
             glowing(bucket.r / bucket.weight, bucket.g / bucket.weight, bucket.b / bucket.weight)
         }
-        // Wenige Farben: Nachbartöne dazu, damit der Rand trotzdem fließt.
+        // Few colors: add neighboring shades so the outline still flows.
         let first = colors[0]
         while colors.count < 3 {
             colors.append(colors.count == 1 ? first.mix(with: .white, by: 0.35) : first.mix(with: base, by: 0.4))
@@ -72,7 +72,7 @@ nonisolated struct CoverPalette: Equatable, Sendable {
         return CoverPalette(colors: colors, base: base, isColorful: true)
     }
 
-    /// Hebt eine Farbe auf eine Helligkeit, bei der sie als Licht wirkt.
+    /// Raises a color to a brightness at which it reads as light.
     private nonisolated static func glowing(_ r: Double, _ g: Double, _ b: Double) -> Color {
         let (hue, saturation, brightness) = hsb(r, g, b)
         return Color(hue: hue, saturation: min(1, saturation * 1.1), brightness: max(0.75, brightness))
@@ -93,7 +93,7 @@ nonisolated struct CoverPalette: Equatable, Sendable {
     }
 }
 
-/// Die Palette des laufenden Titels. Wechselt der Titel, blendet die Titelanzeige weich auf die neuen Farben über.
+/// The palette of the current song. When the song changes, the now-playing display fades smoothly to the new colors.
 @Observable
 final class CoverTint {
     private(set) var palette = CoverPalette.neutral
@@ -132,16 +132,16 @@ final class CoverTint {
     }
 }
 
-// MARK: - Leuchtrand
+// MARK: - Glow outline
 
-/// Ein Rand aus fließendem Licht in den Farben des Covers, nach Art der Apple-Intelligence-Kante:
-/// ein Winkelverlauf, dessen Farbstellen wie Wellen wandern, dreifach gezeichnet (scharf, weich, Schein).
+/// An outline of flowing light in the colors of the cover, in the style of the Apple Intelligence edge:
+/// an angular gradient whose color stops travel like waves, drawn three times (sharp, soft, glow).
 struct GlowOutline<S: InsettableShape>: View {
     let shape: S
     let palette: CoverPalette
-    /// Bewegt sich nur, solange Musik läuft.
+    /// Only moves while music is playing.
     let isAnimated: Bool
-    /// 0 … 1: Stärke des äußeren Scheins.
+    /// 0 … 1: strength of the outer glow.
     var intensity: Double = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -157,11 +157,11 @@ struct GlowOutline<S: InsettableShape>: View {
                 angle: .degrees((time * 10).truncatingRemainder(dividingBy: 360))
             )
             ZStack {
-                // Ein leiser Schimmer knapp außerhalb …
+                // A faint shimmer just outside …
                 shape.stroke(gradient, lineWidth: 1.5)
                     .blur(radius: 5)
                     .opacity(0.22 * intensity)
-                // … und eine farbige Haarlinie als Kante: ein halber Punkt, auf dem Bildschirm ein Pixel.
+                // … and a colored hairline as the edge: half a point, one pixel on screen.
                 shape.strokeBorder(gradient, lineWidth: 0.5)
                     .opacity(0.6)
             }
@@ -170,7 +170,7 @@ struct GlowOutline<S: InsettableShape>: View {
         .accessibilityHidden(true)
     }
 
-    /// Jede Farbe kommt zweimal vor (damit der Kreis nahtlos schließt); ihre Stellen schwingen versetzt.
+    /// Each color appears twice (so the circle closes seamlessly); their stops oscillate out of phase.
     static func stops(_ colors: [Color], time: Double) -> [Gradient.Stop] {
         let ring = colors + colors + [colors[0]]
         let step = 1 / Double(ring.count - 1)
@@ -183,7 +183,7 @@ struct GlowOutline<S: InsettableShape>: View {
 
 // MARK: - Orbs
 
-/// Weiche Farbkugeln, die langsam durch das LCD treiben wie Licht in Flüssigkeit.
+/// Soft balls of color that drift slowly through the LCD like light in liquid.
 struct LiquidOrbs: View {
     let palette: CoverPalette
     let isAnimated: Bool

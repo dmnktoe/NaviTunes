@@ -2,8 +2,8 @@ import LibraryStore
 import SwiftData
 import SwiftUI
 
-/// Übersicht des Servers, angelehnt an die Geräte-Übersicht von iTunes:
-/// oben Angaben und Abgleich, unten die Belegung nach Dateiformat.
+/// Server summary, modeled on the device summary in iTunes:
+/// details and sync at the top, usage by file format at the bottom.
 struct ServerSummaryView: View {
     let session: AppModel.Session
 
@@ -41,20 +41,20 @@ struct ServerSummaryView: View {
             }
             .background(.bar)
         }
-        .confirmationDialog("Von \(session.account.displayName) abmelden?", isPresented: $isConfirmingSignOut) {
-            Button("Abmelden") {
+        .confirmationDialog("Sign out of \(session.account.displayName)?", isPresented: $isConfirmingSignOut) {
+            Button("Sign Out") {
                 Task { await app.signOut(deletingData: false) }
             }
-            Button("Abmelden und lokale Daten löschen", role: .destructive) {
+            Button("Sign Out and Delete Local Data", role: .destructive) {
                 Task { await app.signOut(deletingData: true) }
             }
-            Button("Abbrechen", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Das Passwort wird aus dem Schlüsselbund entfernt. Die Musik auf dem Server bleibt unberührt.")
+            Text("The password is removed from the keychain. The music on the server is not affected.")
         }
     }
 
-    // MARK: - Kopf
+    // MARK: - Header
 
     private var header: some View {
         HStack(alignment: .top, spacing: 20) {
@@ -70,8 +70,8 @@ struct ServerSummaryView: View {
                     .font(.title2.weight(.semibold))
                     .textSelection(.enabled)
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
-                    row("Adresse", session.account.baseURL.absoluteString)
-                    row("Benutzer", session.account.username)
+                    row("Address", session.account.baseURL.absoluteString)
+                    row("Username", session.account.username)
                     row("Software", state?.serverVersion.map { "Navidrome \($0)" } ?? "–")
                     GridRow {
                         Text("Status").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
@@ -84,7 +84,7 @@ struct ServerSummaryView: View {
         }
     }
 
-    private func row(_ label: String, _ value: String) -> some View {
+    private func row(_ label: LocalizedStringKey, _ value: String) -> some View {
         GridRow {
             Text(label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
             Text(value).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
@@ -95,29 +95,29 @@ struct ServerSummaryView: View {
     private var connectionLabel: some View {
         switch app.connection {
         case .online:
-            Label("Verbunden", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         case .offline(let reason):
-            Label("Nicht erreichbar", systemImage: "wifi.slash").foregroundStyle(.orange).help(reason)
+            Label("Unreachable", systemImage: "wifi.slash").foregroundStyle(.orange).help(reason)
         case .unauthorized:
-            Label("Anmeldung fehlgeschlagen", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Label("Sign-in failed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .unknown:
-            Label("Verbinde …", systemImage: "ellipsis.circle").foregroundStyle(.secondary)
+            Label("Connecting…", systemImage: "ellipsis.circle").foregroundStyle(.secondary)
         }
     }
 
-    // MARK: - Passwort erneuern
+    // MARK: - Renew password
 
     private var passwordBox: some View {
-        GroupBox("Anmeldung") {
+        GroupBox("Sign-In") {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Der Server hat das gespeicherte Passwort abgelehnt. Gib das aktuelle Passwort ein.")
+                Text("The server rejected the saved password. Enter your current password.")
                     .foregroundStyle(.secondary)
                 HStack {
-                    SecureField("Passwort", text: $newPassword)
+                    SecureField("Password", text: $newPassword)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 260)
                         .onSubmit(signInAgain)
-                    Button("Anmelden", action: signInAgain)
+                    Button("Sign In", action: signInAgain)
                         .disabled(newPassword.isEmpty || isSigningIn)
                     if isSigningIn { ProgressView().controlSize(.small) }
                 }
@@ -145,14 +145,14 @@ struct ServerSummaryView: View {
         }
     }
 
-    // MARK: - Abgleich
+    // MARK: - Sync
 
     private var syncBox: some View {
-        GroupBox("Abgleich") {
+        GroupBox("Sync") {
             VStack(alignment: .leading, spacing: 12) {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
-                    row("Zuletzt abgeglichen", state?.lastSync.map(Self.relative) ?? "Noch nie")
-                    row("Letzter Scan des Servers", state?.lastScan.map(Self.relative) ?? "Unbekannt")
+                    row("Last synced", state?.lastSync.map(Self.relative) ?? String(localized: "Never"))
+                    row("Last server scan", state?.lastScan.map(Self.relative) ?? String(localized: "Unknown"))
                 }
                 .font(.callout)
 
@@ -174,12 +174,12 @@ struct ServerSummaryView: View {
                 }
 
                 HStack {
-                    Button("Jetzt abgleichen") { app.refresh() }
-                        .help("Lädt Änderungen, wenn der Server seit dem letzten Mal gescannt hat")
-                    Button("Vollständig neu laden") { app.refresh(mode: .full) }
-                        .help("Lädt die ganze Mediathek neu, auch Bewertungen und Zähler anderer Geräte")
+                    Button("Sync Now") { app.refresh() }
+                        .help("Downloads changes if the server has scanned since the last sync")
+                    Button("Reload Entire Library") { app.refresh(mode: .full) }
+                        .help("Downloads the entire library again, including ratings and play counts from other devices")
                     Spacer()
-                    Button("Abmelden …") { isConfirmingSignOut = true }
+                    Button("Sign Out…") { isConfirmingSignOut = true }
                 }
                 .disabled(app.isSynchronizing)
             }
@@ -190,29 +190,29 @@ struct ServerSummaryView: View {
 
     private static func relative(_ date: Date) -> String {
         abs(date.timeIntervalSinceNow) < 60
-            ? "Gerade eben"
+            ? String(localized: "Just now")
             : date.formatted(.relative(presentation: .named)) + " (" + date.formatted(date: .abbreviated, time: .shortened) + ")"
     }
 
-    // MARK: - Mediathek
+    // MARK: - Library
 
     private var libraryBox: some View {
-        GroupBox("Mediathek") {
+        GroupBox("Library") {
             HStack(spacing: 0) {
-                figure(state?.trackCount, "Titel")
+                figure(state?.trackCount, "Songs")
                 Divider()
-                figure(state?.albumCount, "Alben")
+                figure(state?.albumCount, "Albums")
                 Divider()
-                figure(state?.artistCount, "Interpreten")
+                figure(state?.artistCount, "Artists")
                 Divider()
-                figure(playlists.count, "Wiedergabelisten")
+                figure(playlists.count, "Playlists")
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
         }
     }
 
-    private func figure(_ value: Int?, _ label: String) -> some View {
+    private func figure(_ value: Int?, _ label: LocalizedStringKey) -> some View {
         VStack(spacing: 2) {
             Text(value.map { $0.formatted() } ?? "–")
                 .font(.title2.weight(.medium))

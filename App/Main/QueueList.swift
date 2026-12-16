@@ -3,12 +3,12 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// „Als Nächstes“: was nach dem laufenden Titel kommt. Doppelklick springt dorthin.
+/// “Up Next”: what comes after the current song. Double-clicking jumps there.
 struct QueueList: View {
     let playback: Playback
     let content: LibraryContent
 
-    /// So viele Titel zeigt die Liste höchstens; die Warteschlange kann die ganze Mediathek enthalten.
+    /// The most songs the list shows; the queue can contain the whole library.
     private static let limit = 200
 
     var body: some View {
@@ -18,10 +18,10 @@ struct QueueList: View {
 
         VStack(spacing: 0) {
             HStack {
-                Text("Als Nächstes")
+                Text("Up Next")
                     .font(.headline)
                 Spacer()
-                Button("Leeren") { playback.clearUpcoming() }
+                Button("Clear") { playback.clearUpcoming() }
                     .disabled(upcoming.isEmpty)
             }
             .padding(.horizontal, 12)
@@ -30,7 +30,7 @@ struct QueueList: View {
 
             if shown.isEmpty {
                 ContentUnavailableView(
-                    "Keine weiteren Titel", systemImage: "music.note.list",
+                    "No Upcoming Songs", systemImage: "music.note.list",
                     description: Text(emptyNote)
                 )
             } else {
@@ -40,12 +40,12 @@ struct QueueList: View {
                             .contentShape(.rect)
                             .onTapGesture(count: 2) { playback.jump(to: entry.id) }
                             .contextMenu {
-                                Button("Jetzt spielen") { playback.jump(to: entry.id) }
-                                Button("Aus Warteschlange entfernen") { playback.removeFromQueue([entry.id]) }
+                                Button("Play Now") { playback.jump(to: entry.id) }
+                                Button("Remove from Up Next") { playback.removeFromQueue([entry.id]) }
                             }
                     }
                     if upcoming.count > shown.count {
-                        Text("und \((upcoming.count - shown.count).formatted()) weitere")
+                        Text("and \((upcoming.count - shown.count).formatted()) more")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -58,9 +58,9 @@ struct QueueList: View {
 
     private var emptyNote: String {
         switch playback.repeatMode {
-        case .off: "Nach dem laufenden Titel endet die Wiedergabe."
-        case .all: "Danach beginnt die Warteschlange von vorn."
-        case .one: "Der laufende Titel wiederholt sich."
+        case .off: String(localized: "Playback stops after the current song.")
+        case .all: String(localized: "After that, the queue starts again from the beginning.")
+        case .one: String(localized: "The current song repeats.")
         }
     }
 }
@@ -71,7 +71,7 @@ private struct QueueRow: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(track?.title ?? "Unbekannter Titel")
+                Text(track?.title ?? String(localized: "Unknown Song"))
                 Text([track?.artist, track?.album].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " — "))
                     .font(.callout)
                     .foregroundStyle(.secondary)

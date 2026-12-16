@@ -2,14 +2,14 @@ import AppKit
 import NaviTunesUI
 import SwiftUI
 
-/// Der Spulbalken im LCD: zeigt, wie weit der Titel gespielt und geladen ist; Klicken oder Ziehen spult.
-/// Der gespielte Teil trägt die App-Farbe, die Marke ist eine weiße Perle, die unter der Maus wächst.
+/// The scrubber in the LCD: shows how much of the song has played and loaded; clicking or dragging seeks.
+/// The played part carries the app color; the handle is a white bead that grows under the pointer.
 ///
-/// Als AppKit-Ansicht, weil die Toolbar zum Fenstertitel gehört: Dort verschiebt Ziehen sonst das Fenster.
+/// An AppKit view because the toolbar belongs to the window title, where dragging would otherwise move the window.
 struct Scrubber: NSViewRepresentable {
     let position: TimeInterval
     let duration: TimeInterval
-    /// Geladener Anteil, `nil` wenn unbekannt.
+    /// Loaded fraction, `nil` if unknown.
     let downloaded: Double?
     let ink: NSColor
     let onSeek: (TimeInterval) -> Void
@@ -45,26 +45,26 @@ final class ScrubberControl: NSView {
     }
     var onSeek: ((TimeInterval) -> Void)?
 
-    /// Stelle unter der Maus während des Ziehens, als Anteil.
+    /// Position under the pointer while dragging, as a fraction.
     private var dragged: Double?
     private var isHovered = false
 
-    // Vier Ebenen: Rinne, geladener Teil, gespielter Teil mit Verlauf und die Perle als Marke.
+    // Four layers: groove, loaded part, played part with gradient, and the bead as the handle.
     private let track = CALayer()
     private let buffer = CALayer()
     private let fill = CAGradientLayer()
     private let knob = CALayer()
 
-    /// Die Perle ist klein, solange niemand hinfasst, und wächst unter der Maus.
+    /// The bead is small while nobody touches it and grows under the pointer.
     private static let knob: CGFloat = 12
     private static let restingKnob: CGFloat = 8
     private static let accent = NSColor(named: "AccentColor") ?? .controlAccentColor
 
     private enum Motion {
         case instant
-        /// Die Marke gleitet zur neuen Stelle.
+        /// The handle glides to the new position.
         case glide
-        /// Unter der Maus: Rinne und Perle wachsen.
+        /// Under the pointer: groove and bead grow.
         case grow
     }
 
@@ -85,11 +85,11 @@ final class ScrubberControl: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("Nur im Code erzeugt")
+        fatalError("Created in code only")
     }
 
     override var mouseDownCanMoveWindow: Bool { false }
-    // Die Farben folgen dem Erscheinungsbild.
+    // The colors follow the appearance.
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         colorize()
@@ -108,7 +108,7 @@ final class ScrubberControl: NSView {
             let accent = Self.accent
             track.backgroundColor = ink.withAlphaComponent(0.14).cgColor
             buffer.backgroundColor = ink.withAlphaComponent(0.14).cgColor
-            // Zur Marke hin wird der gespielte Teil heller.
+            // The played part gets lighter toward the handle.
             fill.colors = [
                 accent.cgColor,
                 (accent.blended(withFraction: 0.35, of: .white) ?? accent).cgColor,
@@ -125,7 +125,7 @@ final class ScrubberControl: NSView {
         place(.instant)
     }
 
-    /// Stellt Rinne, gespielten Teil und Perle an ihren Platz.
+    /// Puts the groove, the played part and the bead in place.
     private func place(_ motion: Motion) {
         let active = isHovered || dragged != nil
         let inset = Self.knob / 2
@@ -195,20 +195,20 @@ final class ScrubberControl: NSView {
 
     override func mouseUp(with event: NSEvent) {
         guard let dragged else { return }
-        // Bis der Player die neue Stelle meldet, bleibt die Marke, wo sie losgelassen wurde.
+        // Until the player reports the new position, the handle stays where it was released.
         position = dragged * duration
         self.dragged = nil
         place(.grow)
         onSeek?(position)
     }
 
-    // MARK: - Bedienungshilfen
+    // MARK: - Accessibility
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .slider }
-    override func accessibilityLabel() -> String? { "Stelle im Titel" }
+    override func accessibilityLabel() -> String? { String(localized: "Playback position") }
     override func accessibilityValue() -> Any? {
-        "\(Formats.trackTime(seconds: Int(position))) von \(Formats.trackTime(seconds: Int(duration)))"
+        String(localized: "\(Formats.trackTime(seconds: Int(position))) of \(Formats.trackTime(seconds: Int(duration)))")
     }
 
     override func accessibilityPerformIncrement() -> Bool {
