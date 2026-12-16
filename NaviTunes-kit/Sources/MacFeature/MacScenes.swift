@@ -28,7 +28,7 @@ public struct MacScenes: Scene {
             UpdateCommands()
             MiniPlayerCommands()
             MusicViewCommands()
-            TrackCommands()
+            TrackCommands(app: app)
             PlaybackCommands(app: app)
             LibraryCommands(app: app)
         }
@@ -80,6 +80,17 @@ public struct MacScenes: Scene {
         }
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("Lyrics", id: "lyrics") {
+            LyricsWindow()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .defaultSize(width: 360, height: 520)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        // Opened from Controls ▸ Show Lyrics.
         .commandsRemoved()
 
         Settings {

@@ -37,6 +37,8 @@ struct Sidebar: View {
                     .tag(SidebarItem.albums)
                 Label("Genres", systemImage: "guitars")
                     .tag(SidebarItem.genres)
+                Label("Radio", systemImage: "dot.radiowaves.left.and.right")
+                    .tag(SidebarItem.radio)
             }
 
             Section("Server") {

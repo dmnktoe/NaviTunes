@@ -24,6 +24,10 @@ struct PlaybackCommands: Commands {
             }
             .keyboardShortcut("l")
             .disabled(app.session?.playback.track == nil)
+
+            Button("Show Lyrics") { openWindow(id: "lyrics") }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+                .disabled(app.session == nil)
         }
     }
 }

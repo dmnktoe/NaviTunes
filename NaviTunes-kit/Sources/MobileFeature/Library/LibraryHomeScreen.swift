@@ -56,6 +56,9 @@ struct LibraryHomeScreen: View {
                     Label("Genres", systemImage: "guitars")
                         .badge(content.browser.genres.count)
                 }
+                NavigationLink(value: MobileRoute.radio) {
+                    Label("Radio", systemImage: "dot.radiowaves.left.and.right")
+                }
             }
 
             Section("Smart Playlists") {

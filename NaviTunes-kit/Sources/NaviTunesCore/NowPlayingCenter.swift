@@ -129,3 +129,19 @@ public final class NowPlayingCenter {
         #endif
     }
 }
+
+extension NowPlayingCenter {
+    /// Shows an internet radio station instead of a track: a live stream, without duration or position.
+    /// `RadioPlayer` calls this; `Playback` leaves Now Playing alone while the radio is active.
+    public static func showStation(name: String, streamTitle: String?, isPlaying: Bool) {
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: name,
+            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+        ]
+        if let streamTitle { info[MPMediaItemPropertyArtist] = streamTitle }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        report(isPlaying ? .playing : .paused)
+    }
+}
