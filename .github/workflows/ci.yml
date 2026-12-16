@@ -5,8 +5,7 @@ name: CI
 
 on:
   push:
-    # Der zweite Eintrag ist vorübergehend: Er prüft den Arbeitszweig, solange es noch keinen Pull Request gibt.
-    branches: [main, claude/serene-ramanujan-6f6jy1]
+    branches: [main]
   pull_request:
 
 concurrency:
