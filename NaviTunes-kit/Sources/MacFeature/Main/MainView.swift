@@ -71,6 +71,8 @@ struct MainView: View {
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
     @State private var detailWidth: CGFloat = 900
+    /// Album and artist pages opened on top of the sidebar selection.
+    @State private var pages = LibraryPageStack()
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -78,7 +80,7 @@ struct MainView: View {
             Sidebar(session: session, smartLists: smartLists)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
-            detail
+            LibraryPageHost(pages: pages, session: session, search: search) { detail }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
                 .toolbar { PlayerToolbar(layout: toolbarLayout, session: session, tint: tint) }
                 .toolbar(removing: .title)
@@ -86,6 +88,8 @@ struct MainView: View {
         .searchable(text: $search, placement: .toolbar, prompt: "Search")
         // The search field gets a fixed width; the LCD fills the rest of the bar.
         .background(ToolbarSearchWidth(width: PlayerToolbar.Layout.searchWidth, token: session.playlists.selection))
+        // Opening and closing a page changes the toolbar items too.
+        .background(ToolbarSearchWidth(width: PlayerToolbar.Layout.searchWidth, token: pages.current))
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("NaviTunes")

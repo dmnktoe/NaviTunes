@@ -11,8 +11,11 @@ struct AlbumGridView: View {
     let covers: CoverArtCache
     let playback: Playback
     let filter: TrackFilter
-    /// Double-click or “Show Songs”: open the album in the song list.
+    /// “Show Songs”: open the album in the song list.
     let onReveal: (BrowserSelection) -> Void
+
+    /// A click opens the album's page; without pages the album opens in the song list.
+    @Environment(\.openLibraryPage) private var openPage
 
     /// Side length of the covers; the slider in the status bar sets it.
     @AppStorage(SettingsKey.albumGridCoverSize, store: AppProfile.defaults) private var coverSize = CoverSizes.gridStandard
@@ -51,7 +54,7 @@ struct AlbumGridView: View {
                                     playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
                                 }
                             }
-                                .onTapGesture(count: 2) { onReveal(album.selection) }
+                                .onTapGesture { show(.album(album.id), orReveal: album.selection) }
                                 .contextMenu {
                                     Button("Play") {
                                         playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
@@ -60,7 +63,9 @@ struct AlbumGridView: View {
                                     Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
                                     Divider()
                                     Button("Show Songs") { onReveal(album.selection) }
-                                    Button("Show Artist") { onReveal(BrowserSelection(artistKey: album.artistKey)) }
+                                    Button("Show Artist") {
+                                        show(.artist(album.artistKey), orReveal: BrowserSelection(artistKey: album.artistKey))
+                                    }
                                 }
                         }
                     }
@@ -76,6 +81,14 @@ struct AlbumGridView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status(albums.count), tools: .albumGrid)
+        }
+    }
+
+    private func show(_ page: LibraryPage, orReveal selection: BrowserSelection) {
+        if let openPage {
+            openPage(page)
+        } else {
+            onReveal(selection)
         }
     }
 
