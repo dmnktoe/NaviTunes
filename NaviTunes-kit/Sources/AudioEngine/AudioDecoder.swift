@@ -161,6 +161,8 @@ final class AudioDecoder {
         }
         buffer.frameLength = frames
         var count = frames
+        // A read interrupted earlier (see `AudioByteSource.interrupt()`) must not fail the next one.
+        box.error = nil
         let status = ExtAudioFileRead(file, &count, buffer.mutableAudioBufferList)
         if let error = box.error { throw AudioDecoderError.source(error) }
         guard status == noErr else { throw AudioDecoderError.decoding(status) }
@@ -171,6 +173,7 @@ final class AudioDecoder {
     /// Sets the read position to a frame (in the sample rate of `format`).
     func seek(toFrame frame: Int64) throws {
         guard let file else { return }
+        box.error = nil
         let status = ExtAudioFileSeek(file, max(0, frame))
         if let error = box.error { throw AudioDecoderError.source(error) }
         guard status == noErr else { throw AudioDecoderError.decoding(status) }

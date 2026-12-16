@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Why an audio source delivers no data.
 public enum AudioSourceError: Error, Sendable, Equatable, LocalizedError {
@@ -10,6 +11,9 @@ public enum AudioSourceError: Error, Sendable, Equatable, LocalizedError {
     case network(URLError.Code)
     /// Reading or writing the temporary file failed (`errno`).
     case io(Int32)
+    /// A waiting read was woken by `AudioByteSource.interrupt()`, usually because of a seek. Not an error of the
+    /// song: reading again works.
+    case interrupted
 
     public var errorDescription: String? {
         switch self {
@@ -24,6 +28,7 @@ public enum AudioSourceError: Error, Sendable, Equatable, LocalizedError {
                 String(localized: "Network error (\(code.rawValue)).", bundle: .module)
             }
         case .io(let code): String(localized: "The temporary file can’t be used (error \(Int(code))).", bundle: .module)
+        case .interrupted: String(localized: "Interrupted.", bundle: .module)
         }
     }
 }
@@ -42,16 +47,25 @@ public protocol AudioByteSource: AnyObject, Sendable {
     /// Stops loading and wakes waiting readers; they get `AudioSourceError.cancelled`.
     func cancel()
 
+    /// Wakes a reader that is waiting for data that hasn't arrived; it throws `AudioSourceError.interrupted`.
+    /// If no reader is waiting, the next read that would have to wait throws instead. Reads of data that is
+    /// already here are not affected. A seek uses this so that it doesn't wait for bytes it no longer needs.
+    func interrupt()
+
     /// Fraction of the data that has arrived (0 to 1); `nil` while the total size is unknown.
     var availableFraction: Double? { get }
 }
 
+extension AudioByteSource {
+    /// Sources that never wait have nothing to wake.
+    public func interrupt() {}
+}
+
 /// A complete file on disk.
-public final class FileByteSource: AudioByteSource, @unchecked Sendable {
+public final class FileByteSource: AudioByteSource, Sendable {
     private let descriptor: Int32
     private let length: Int64
-    private let state = NSLock()
-    private var isCancelled = false
+    private let isCancelled = Mutex(false)
 
     public init(url: URL) throws {
         let descriptor = open(url.path(percentEncoded: false), O_RDONLY)
@@ -73,12 +87,12 @@ public final class FileByteSource: AudioByteSource, @unchecked Sendable {
     public func size() throws -> Int64 { length }
 
     public func read(at offset: Int64, into buffer: UnsafeMutableRawPointer, count: Int) throws -> Int {
-        if state.withLock({ isCancelled }) { throw AudioSourceError.cancelled }
+        if isCancelled.withLock({ $0 }) { throw AudioSourceError.cancelled }
         return try readFully(descriptor, at: offset, into: buffer, count: count)
     }
 
     public func cancel() {
-        state.withLock { isCancelled = true }
+        isCancelled.withLock { $0 = true }
     }
 
     public var availableFraction: Double? { 1 }

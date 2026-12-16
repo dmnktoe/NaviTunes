@@ -22,6 +22,7 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
     /// From this position on the bytes have arrived as well (as after a range request for the end of the file).
     private let tailStart: Int
     private var isCancelled = false
+    private var isInterruptPending = false
     private(set) var requests: [Range<Int64>] = []
 
     /// - Parameters:
@@ -81,7 +82,13 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
         defer { condition.unlock() }
         requests.append(offset..<(offset + Int64(count)))
         let end = min(Int(offset) + count, data.count)
-        while available < end, Int(offset) < tailStart, !isCancelled { condition.wait() }
+        while available < end, Int(offset) < tailStart, !isCancelled {
+            if isInterruptPending {
+                isInterruptPending = false
+                throw AudioSourceError.interrupted
+            }
+            condition.wait()
+        }
         if isCancelled { throw AudioSourceError.cancelled }
         let length = max(0, end - Int(offset))
         if length > 0 {
@@ -93,6 +100,14 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
     func cancel() {
         condition.lock()
         isCancelled = true
+        condition.broadcast()
+        condition.unlock()
+    }
+
+    /// Same rules as `ProgressiveDownload`: a waiting read throws, or else the next one that has to wait.
+    func interrupt() {
+        condition.lock()
+        isInterruptPending = true
         condition.broadcast()
         condition.unlock()
     }
@@ -149,13 +164,22 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         var chunk = 4_096
         /// Pause between two portions.
         var delay: TimeInterval = 0
-        /// The connection ends after this many bytes, although more was announced.
+        /// Pause between two portions of answers to range requests; `nil`: `delay`.
+        var rangeDelay: TimeInterval?
+        /// The connection ends after this many bytes of the answer, although more was announced.
         var truncatedAt: Int?
+        /// How it ends at `truncatedAt`: `nil` quietly, as if everything had been sent; otherwise with this error.
+        var failure: URLError.Code?
+        /// Only this many requests (the first ones) break off at `truncatedAt`; later ones are answered in full.
+        var brokenRequests = Int.max
+        /// Requests with these numbers (counting from 0) fail at once, as without a network.
+        var offline: Range<Int> = 0..<0
     }
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var routes: [String: Route] = [:]
     nonisolated(unsafe) private static var rangeLog: [String: [String?]] = [:]
+    nonisolated(unsafe) private static var deliveredLog: [String: Int] = [:]
 
     static var configuration: URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
@@ -175,6 +199,11 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         lock.withLock { rangeLog[url.path] ?? [] }
     }
 
+    /// How many bytes of answers all requests to this address have delivered together.
+    static func delivered(for url: URL) -> Int {
+        lock.withLock { deliveredLog[url.path] ?? 0 }
+    }
+
     private let stopLock = NSLock()
     private var isStopped = false
 
@@ -187,7 +216,15 @@ final class StubServer: URLProtocol, @unchecked Sendable {
             return
         }
         let range = request.value(forHTTPHeaderField: "Range")
-        Self.lock.withLock { Self.rangeLog[url.path, default: []].append(range) }
+        let index = Self.lock.withLock {
+            let count = Self.rangeLog[url.path, default: []].count
+            Self.rangeLog[url.path, default: []].append(range)
+            return count
+        }
+        if route.offline.contains(index) {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
 
         var body = route.data
         var status = route.status
@@ -199,7 +236,9 @@ final class StubServer: URLProtocol, @unchecked Sendable {
             status = 206
         }
         if route.announcesLength { headers["Content-Length"] = String(body.count) }
-        if let truncatedAt = route.truncatedAt { body = body.prefix(truncatedAt) }
+        let isBroken = route.truncatedAt != nil && index < route.brokenRequests
+        if isBroken, let truncatedAt = route.truncatedAt { body = body.prefix(truncatedAt) }
+        let delay = range == nil ? route.delay : (route.rangeDelay ?? route.delay)
 
         let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
         Thread.detachNewThread { [self] in
@@ -209,11 +248,16 @@ final class StubServer: URLProtocol, @unchecked Sendable {
                 if stopLock.withLock({ isStopped }) { return }
                 let end = min(offset + route.chunk, body.count)
                 client?.urlProtocol(self, didLoad: body.subdata(in: (body.startIndex + offset)..<(body.startIndex + end)))
+                Self.lock.withLock { Self.deliveredLog[url.path, default: 0] += end - offset }
                 offset = end
-                if route.delay > 0 { Thread.sleep(forTimeInterval: route.delay) }
+                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
             }
             if stopLock.withLock({ isStopped }) { return }
-            client?.urlProtocolDidFinishLoading(self)
+            if isBroken, let failure = route.failure {
+                client?.urlProtocol(self, didFailWithError: URLError(failure))
+            } else {
+                client?.urlProtocolDidFinishLoading(self)
+            }
         }
     }
 

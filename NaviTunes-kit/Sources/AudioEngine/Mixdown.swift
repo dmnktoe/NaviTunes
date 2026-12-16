@@ -258,6 +258,16 @@ final class Mixdown {
     /// The successor, as long as it hasn't entered the stream yet.
     var pendingNextToken: Int? { upNext?.deck.token }
 
+    /// How much of the current song is decoded but not delivered yet (seconds), and whether that is all of it.
+    /// What the strand still holds (less than one decoded piece) is not counted.
+    func bufferedAhead() -> (seconds: TimeInterval, isComplete: Bool) {
+        guard let voice = main else { return (0, true) }
+        let status = voice.deck.status()
+        let isComplete = status.reachedEnd || status.failure != nil
+        guard let raw = status.format, raw.sampleRate > 0 else { return (0, isComplete) }
+        return (Double(status.bufferedFrames) / raw.sampleRate, isComplete)
+    }
+
     // MARK: - Rendering
 
     func render(frames requested: Int) -> Output {

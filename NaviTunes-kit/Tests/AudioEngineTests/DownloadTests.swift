@@ -113,16 +113,125 @@ struct DownloadTests {
         }
     }
 
-    @Test("Notices a dropped connection")
+    @Test("A connection that ends early without saying so is resumed where it ended")
     func truncated() async throws {
         let data = bytes(40_000)
+        // Every answer ends after 10,000 bytes.
         let url = StubServer.serve(.init(data: data, truncatedAt: 10_000))
-        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session)
-        // What arrived is readable.
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, retryDelays: [0.01, 0.01])
+        #expect(try await read(source, at: 0, count: 40_000) == data)
+        // Every attempt brought something new, so two pauses are enough for three attempts.
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=10000-", "bytes=20000-", "bytes=30000-"])
+        #expect(await eventually { source.availableFraction == 1 })
+    }
+
+    @Test("Resumes after a network error from the first missing byte; readers keep waiting meanwhile")
+    func resumesAfterError() async throws {
+        let data = bytes(100_000)
+        let url = StubServer.serve(.init(
+            data: data, delay: 0.002, truncatedAt: 30_000, failure: .networkConnectionLost, brokenRequests: 1
+        ))
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, retryDelays: [0.3])
+        // This position lies behind the break: the reader waits through the pause instead of failing.
+        #expect(try await read(source, at: 60_000, count: 1_000) == data[60_000..<61_000])
+        #expect(await eventually { source.availableFraction == 1 })
+        #expect(try await read(source, at: 0, count: 100_000) == data)
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=30000-"])
+        #expect(StubServer.delivered(for: url) == 100_000)
+    }
+
+    @Test("Resumes also when the server answers the range request with the whole file")
+    func resumesWithoutRanges() async throws {
+        let data = bytes(80_000)
+        let url = StubServer.serve(.init(
+            data: data, supportsRanges: false, truncatedAt: 25_000, failure: .networkConnectionLost, brokenRequests: 1
+        ))
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, retryDelays: [0.01])
+        #expect(try await read(source, at: 0, count: 80_000) == data)
+        #expect(await eventually { source.availableFraction == 1 })
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=25000-"])
+        // The start came a second time and was skipped.
+        #expect(StubServer.delivered(for: url) == 25_000 + 80_000)
+    }
+
+    @Test("Gives up after the last attempt; what arrived stays readable")
+    func givesUp() async throws {
+        let data = bytes(50_000)
+        let url = StubServer.serve(.init(
+            data: data, truncatedAt: 10_000, failure: .networkConnectionLost, offline: 1..<100
+        ))
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, retryDelays: [0.01, 0.02, 0.04])
         #expect(try await read(source, at: 0, count: 10_000) == data.prefix(10_000))
-        await #expect(throws: AudioSourceError.network(.networkConnectionLost)) {
+        await #expect(throws: AudioSourceError.network(.notConnectedToInternet)) {
             _ = try await read(source, at: 10_000, count: 100)
         }
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=10000-", "bytes=10000-", "bytes=10000-"])
+        #expect(try await read(source, at: 5_000, count: 1_000) == data[5_000..<6_000])
+    }
+
+    @Test("Once the main download reaches a section fetched ahead, nothing is loaded twice")
+    func adoptsCompletedAhead() async throws {
+        let data = bytes(400_000)
+        // The main download takes about 0.4 seconds; the section at the end arrives long before it gets there.
+        let url = StubServer.serve(.init(data: data, delay: 0.004))
+        let source = try ProgressiveDownload(
+            request: URLRequest(url: url), session: session, skipThreshold: 16_000, maximumWait: .infinity
+        )
+        #expect(try await read(source, at: 350_000, count: 100) == data[350_000..<350_100])
+        #expect(await eventually { source.availableFraction == 1 })
+        #expect(try await read(source, at: 0, count: 400_000) == data)
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=350000-"])
+        // Give or take the portions underway when the main download stopped.
+        #expect(StubServer.delivered(for: url) <= 400_000 + 4 * 4_096)
+    }
+
+    @Test("A range request still underway continues as the main download")
+    func adoptsRunningAhead() async throws {
+        let data = bytes(400_000)
+        // The range request is slow: when the main download gets there, most of its section is still missing.
+        let url = StubServer.serve(.init(data: data, delay: 0.004, rangeDelay: 0.03))
+        let source = try ProgressiveDownload(
+            request: URLRequest(url: url), session: session, skipThreshold: 16_000, maximumWait: .infinity
+        )
+        #expect(try await read(source, at: 300_000, count: 100) == data[300_000..<300_100])
+        #expect(await eventually(within: .seconds(8)) { source.availableFraction == 1 })
+        #expect(try await read(source, at: 0, count: 400_000) == data)
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=300000-"])
+        #expect(StubServer.delivered(for: url) <= 400_000 + 4 * 4_096)
+    }
+
+    @Test("Fetches ahead also below the threshold when the main download is too slow to get there soon")
+    func fetchesAheadWhenSlow() async throws {
+        let data = bytes(300_000)
+        // About 100 KB per second: the main download would need more than two seconds.
+        let url = StubServer.serve(.init(data: data, delay: 0.04))
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session)
+        let clock = ContinuousClock()
+        let start = clock.now
+        #expect(try await read(source, at: 250_000, count: 1_000) == data[250_000..<251_000])
+        #expect(clock.now - start < .seconds(1))
+        #expect(StubServer.ranges(for: url) == [nil, "bytes=250000-"])
+        source.cancel()
+    }
+
+    @Test("Interrupting wakes a waiting reader, and only one")
+    func interrupt() async throws {
+        let data = bytes(100_000)
+        let url = StubServer.serve(.init(data: data, delay: 0.02))
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, maximumWait: .infinity)
+        let reader = Task { try await read(source, at: 90_000, count: 100) }
+        try await Task.sleep(for: .milliseconds(100))
+        source.interrupt()
+        await #expect(throws: AudioSourceError.interrupted) { _ = try await reader.value }
+
+        // With a wake-up pending, data that is already here is read as usual ...
+        source.interrupt()
+        #expect(try await read(source, at: 0, count: 100) == data.prefix(100))
+        // ... the next read that would have to wait uses it up, and the one after that waits normally.
+        await #expect(throws: AudioSourceError.interrupted) {
+            _ = try await read(source, at: 95_000, count: 100)
+        }
+        #expect(try await read(source, at: 95_000, count: 100) == data[95_000..<95_100])
     }
 
     @Test("Canceling wakes waiting readers")
