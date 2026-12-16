@@ -1,16 +1,16 @@
 import AppKit
 
-/// Was SwiftUI nicht selbst anbietet: Die App läuft weiter, wenn das Hauptfenster zu ist (die Musik spielt
-/// wie bei iTunes weiter), und das Dock-Symbol bekommt ein Menü mit der Steuerung.
+/// What SwiftUI does not offer itself: the app keeps running when the main window is closed (the music
+/// keeps playing, as in iTunes), and the Dock icon gets a menu with the controls.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Setzt die App beim Start; der Delegate entsteht vor dem Modell.
+    /// Set by the app at launch; the delegate is created before the model.
     static weak var model: AppModel?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// Wurde die App im Mini-Player-Modus hart beendet (Absturz, „Sofort beenden“), merkt sich macOS das
-    /// Hauptfenster als geschlossen und startet die App ganz ohne Fenster. Das Hauptfenster meldet die App
-    /// aber an, also kommt es dann von hier.
+    /// If the app was killed in MiniPlayer mode (crash, Force Quit), macOS remembers the main window as
+    /// closed and launches the app without any window. The app does register the main window, though,
+    /// so in that case it is opened from here.
     func applicationDidFinishLaunching(_ notification: Notification) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             let hasMain = NSApp.windows.contains { $0.identifier?.rawValue == "main" }
@@ -37,9 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             menu.addItem(.separator())
         }
-        menu.addItem(ActionMenuItem(playback.isPlaying ? "Pause" : "Wiedergabe") { playback.togglePlayPause() })
-        let next = ActionMenuItem("Nächster Titel") { playback.next() }
-        let previous = ActionMenuItem("Vorheriger Titel") { playback.previous() }
+        let playTitle = playback.isPlaying ? String(localized: "Pause") : String(localized: "Play")
+        menu.addItem(ActionMenuItem(playTitle) { playback.togglePlayPause() })
+        let next = ActionMenuItem(String(localized: "Next")) { playback.next() }
+        let previous = ActionMenuItem(String(localized: "Previous")) { playback.previous() }
         next.isEnabled = playback.track != nil
         previous.isEnabled = playback.track != nil
         menu.addItem(next)

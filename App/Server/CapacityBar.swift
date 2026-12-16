@@ -2,23 +2,23 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Belegungsbalken wie unter der Geräte-Übersicht von iTunes, hier nach Dateiformat aufgeteilt.
+/// Capacity bar like the one below the device summary in iTunes, here split by file format.
 struct CapacityBar: View {
     let formats: [FormatUsage]
 
-    /// Die fünf größten Formate einzeln, der Rest als „Andere“.
+    /// The five largest formats individually, the rest as “Other”.
     private var segments: [Segment] {
         let colors: [Color] = [.blue, .purple, .orange, .green, .pink]
         var result = zip(formats.prefix(colors.count), colors).map { format, color in
             Segment(
-                name: format.name.isEmpty ? "Unbekannt" : format.name.uppercased(),
+                name: format.name.isEmpty ? String(localized: "Unknown") : format.name.uppercased(),
                 trackCount: format.trackCount, size: format.size, color: color
             )
         }
         let rest = formats.dropFirst(colors.count)
         if !rest.isEmpty {
             result.append(Segment(
-                name: "Andere", trackCount: rest.reduce(0) { $0 + $1.trackCount },
+                name: String(localized: "Other"), trackCount: rest.reduce(0) { $0 + $1.trackCount },
                 size: rest.reduce(0) { $0 + $1.size }, color: .yellow
             ))
         }
@@ -49,7 +49,7 @@ struct CapacityBar: View {
                             .frame(width: max(2, (proxy.size.width - CGFloat(segments.count - 1)) * CGFloat(segment.size) / CGFloat(total)))
                     }
                 }
-                // Glanz auf der oberen Hälfte, wie beim Original.
+                // Gloss on the upper half, like the original.
                 .overlay(alignment: .top) {
                     LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom)
                         .frame(height: proxy.size.height / 2)
@@ -62,7 +62,7 @@ struct CapacityBar: View {
 
             HStack(spacing: 18) {
                 if segments.isEmpty {
-                    Text("Noch keine Titel geladen").foregroundStyle(.secondary)
+                    Text("No songs loaded yet").foregroundStyle(.secondary)
                 }
                 ForEach(segments) { segment in
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -75,12 +75,17 @@ struct CapacityBar: View {
                             Text(Formats.size(bytes: segment.size)).foregroundStyle(.secondary)
                         }
                     }
-                    .help(Formats.count(segment.trackCount, one: "Titel", many: "Titel"))
+                    .help(Self.songCount(segment.trackCount))
                     .accessibilityElement(children: .combine)
                 }
             }
             .font(.caption)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private static func songCount(_ count: Int) -> String {
+        if count == 1 { return String(localized: "1 song") }
+        return String(localized: "\(count.formatted()) songs")
     }
 }

@@ -1,15 +1,15 @@
 import AppKit
 import OSLog
 
-/// Sorgt dafür, dass Tasten in Textfeldern das tun, was man dort erwartet.
+/// Makes keys in text fields do what people expect there.
 ///
-/// Im Menü „Steuerung“ ist die Leertaste das Kürzel für Wiedergabe/Pause, ⌘← und ⌘→ wechseln den Titel,
-/// ⌘↑ und ⌘↓ regeln die Lautstärke. Damit das Menü diese Tasten einem Textfeld (Suche, Server-Adresse)
-/// nie wegschnappt, gehen sie hier direkt an das Feld, in dem gerade geschrieben wird: die Leertaste
-/// schreibt ein Leerzeichen, ⌘ mit Pfeil bewegt den Cursor.
+/// In the Controls menu, the Space bar is the shortcut for Play/Pause, ⌘← and ⌘→ change the song,
+/// ⌘↑ and ⌘↓ change the volume. So that the menu never takes these keys away from a text field (search,
+/// server address), they go straight to the field being edited: the Space bar types a space,
+/// ⌘ with an arrow moves the cursor.
 enum SpaceKeyGuard {
     private static var monitor: Any?
-    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Wiedergabe")
+    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Playback")
 
     private static let space: UInt16 = 49
     private static let arrows: Set<UInt16> = [123, 124, 125, 126]
@@ -25,12 +25,12 @@ enum SpaceKeyGuard {
             let responder = window?.firstResponder
             guard let text = responder as? NSText, text.isEditable else {
                 if isSpace, AppProfile.logsAudio {
-                    let name = responder.map { String(describing: type(of: $0)) } ?? "nichts"
-                    log.info("Leertaste: kein Textfeld aktiv (\(name, privacy: .public))")
+                    let name = responder.map { String(describing: type(of: $0)) } ?? "nothing"
+                    log.info("Space bar: no text field active (\(name, privacy: .public))")
                 }
                 return event
             }
-            if isSpace, AppProfile.logsAudio { log.info("Leertaste geht ans Textfeld") }
+            if isSpace, AppProfile.logsAudio { log.info("Space bar goes to the text field") }
             text.keyDown(with: event)
             return nil
         }

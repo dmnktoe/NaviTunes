@@ -28,7 +28,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>NaviTunes verbindet sich mit deinem Navidrome-Server im lokalen Netzwerk.</string>
+	<string>NaviTunes connects to your Navidrome server on the local network.</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
@@ -43,7 +43,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>NaviTunes-Titel</string>
+			<string>NaviTunes Song</string>
 			<key>UTTypeIdentifier</key>
 			<string>local.navitunes.track</string>
 		</dict>

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Erste Einrichtung: Server-Adresse und Zugangsdaten. Das Passwort landet im Schlüsselbund.
+/// First setup: server address and credentials. The password goes into the keychain.
 struct ServerSetupView: View {
     @Environment(AppModel.self) private var app
 
@@ -27,22 +27,22 @@ struct ServerSetupView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 6) {
-                Text("Willkommen bei NaviTunes")
+                Text("Welcome to NaviTunes")
                     .font(.title.weight(.semibold))
-                Text("Melde dich bei deinem Navidrome-Server an.")
+                Text("Sign in to your Navidrome server.")
                     .foregroundStyle(.secondary)
             }
 
             Form {
-                TextField("Server", text: $address, prompt: Text("musik.example.com"))
+                TextField("Server", text: $address, prompt: Text("music.example.com"))
                     .focused($focus, equals: .address)
                     .textContentType(.URL)
                     .autocorrectionDisabled()
-                TextField("Benutzer", text: $username)
+                TextField("Username", text: $username)
                     .focused($focus, equals: .username)
                     .textContentType(.username)
                     .autocorrectionDisabled()
-                SecureField("Passwort", text: $password)
+                SecureField("Password", text: $password)
                     .focused($focus, equals: .password)
                     .textContentType(.password)
             }
@@ -65,13 +65,13 @@ struct ServerSetupView: View {
                 if isConnecting {
                     ProgressView().controlSize(.small)
                 }
-                Button(isConnecting ? "Verbinde …" : "Verbinden", action: connect)
+                Button(isConnecting ? String(localized: "Connecting…") : String(localized: "Connect"), action: connect)
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
                     .disabled(!canConnect)
             }
 
-            Text("Das Passwort wird im Schlüsselbund gesichert.")
+            Text("Your password is stored in the keychain.")
                 .font(.footnote)
                 .foregroundStyle(.tertiary)
         }
@@ -82,7 +82,7 @@ struct ServerSetupView: View {
 
     private func prefill() {
         if let account = app.pendingAccount {
-            // Konto bekannt, Passwort fehlt (z. B. Schlüsselbund-Zugriff abgelehnt).
+            // Account known, password missing (for example, keychain access was denied).
             address = account.baseURL.absoluteString
             username = account.username
             focus = .password

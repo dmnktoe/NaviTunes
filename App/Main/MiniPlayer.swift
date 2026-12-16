@@ -3,27 +3,27 @@ import LibraryStore
 import NaviTunesUI
 import SwiftUI
 
-/// Welche Fenster gerade offen sind, damit das Menü „Fenster“ die passenden Befehle zeigt.
+/// Which windows are currently open, so the Window menu shows the right commands.
 @Observable
 final class WindowState {
     static let shared = WindowState()
 
     var miniPlayerIsOpen = false
     var mainIsOpen = false
-    /// Beim Beenden schließt die App ihre Fenster selbst; das zählt nicht als „vom Benutzer geschlossen“.
+    /// When quitting, the app closes its windows itself; that does not count as “closed by the user”.
     @ObservationIgnored var isTerminating = false
     @ObservationIgnored weak var miniWindow: NSWindow?
-    /// Öffnet das Hauptfenster von außerhalb der Oberfläche (`AppDelegate`). Das Menü „Fenster“ setzt
-    /// den Block, sobald es aufgebaut ist: also schon beim Start, auch ohne ein offenes Fenster.
+    /// Opens the main window from outside the user interface (`AppDelegate`). The Window menu sets
+    /// the closure as soon as it is built: that is, already at launch, even without an open window.
     @ObservationIgnored var openMainWindow: (() -> Void)?
 
-    /// Schließt den Mini-Player direkt über sein Fenster. `dismissWindow` greift bei ihm nicht,
-    /// weil er keine Titelleiste hat.
+    /// Closes the MiniPlayer directly through its window. `dismissWindow` does not work for it
+    /// because it has no title bar.
     func closeMiniPlayer() { miniWindow?.close() }
 }
 
-/// Der Mini-Player: ein kleines Fenster mit Cover, Titel, Spulbalken und Steuerung, wie bei iTunes.
-/// Es schwebt auf Wunsch über allen anderen Fenstern und lässt sich überall an seiner Fläche ziehen.
+/// The MiniPlayer: a small window with cover, title, scrubber and controls, as in iTunes.
+/// If desired, it floats above all other windows, and it can be dragged anywhere on its surface.
 struct MiniPlayerView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
@@ -50,7 +50,7 @@ struct MiniPlayerView: View {
                 Text(track?.title ?? "NaviTunes")
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
-                Text(track.map(Self.subtitle) ?? (session == nil ? "Nicht angemeldet" : "Keine Wiedergabe"))
+                Text(track.map(Self.subtitle) ?? (session == nil ? String(localized: "Not Signed In") : String(localized: "Not Playing")))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -61,13 +61,13 @@ struct MiniPlayerView: View {
                 Spacer(minLength: 6)
                 controls(session: session, playback: playback)
             }
-            // Die Titelzeile weicht dem Schließknopf nicht aus: Er liegt über dem Cover.
+            // The title line does not make room for the close button: it lies over the cover.
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
         .frame(width: Self.width, height: Self.height)
-        // Das Fenster hat keine sichtbare Titelleiste, rechnet ihre Höhe aber weiter mit ein. Der Inhalt
-        // ragt deshalb nach oben in sie hinein, damit das Fenster genau so hoch ist wie der Inhalt.
+        // The window has no visible title bar but still counts its height. So the content reaches
+        // up into it, making the window exactly as tall as the content.
         .frame(width: Self.width, height: max(Self.height - titleBarHeight, 1), alignment: .bottom)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { titleBarHeight = $0 }
         .background { backdrop.ignoresSafeArea() }
@@ -82,7 +82,7 @@ struct MiniPlayerView: View {
             let state = WindowState.shared
             state.miniWindow = window
             state.miniPlayerIsOpen = isOpen
-            // Beim Beenden gehen alle Fenster zu; gemerkt wird der Stand davor.
+            // When quitting, all windows close; the state from before is what gets remembered.
             if !state.isTerminating {
                 AppProfile.defaults.set(isOpen, forKey: SettingsKey.miniPlayerOpen)
             }
@@ -93,7 +93,7 @@ struct MiniPlayerView: View {
         [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
     }
 
-    /// Glas, leicht in den Farben des laufenden Covers getönt.
+    /// Glass, lightly tinted in the colors of the current cover.
     private var backdrop: some View {
         ZStack {
             Rectangle().fill(.regularMaterial)
@@ -126,8 +126,10 @@ struct MiniPlayerView: View {
             .animation(.smooth(duration: 0.6), value: session?.playback.isPlaying)
         }
         .buttonStyle(.plain)
-        .help(track.map { "\($0.album) im Hauptfenster zeigen" } ?? "Hauptfenster zeigen")
-        .accessibilityLabel(track.map { "Cover von \($0.album). Im Hauptfenster zeigen" } ?? "Hauptfenster zeigen")
+        .help(track.map { String(localized: "Show \($0.album) in the main window") } ?? String(localized: "Show main window"))
+        .accessibilityLabel(
+            track.map { String(localized: "Artwork of \($0.album). Show in the main window") } ?? String(localized: "Show main window")
+        )
     }
 
     @ViewBuilder
@@ -142,7 +144,7 @@ struct MiniPlayerView: View {
                 playback?.seek(to: $0)
             }
             .disabled(playback?.track == nil)
-            // Wie im Hauptfenster: ein Klick wechselt zwischen Restzeit und Gesamtdauer.
+            // As in the main window: a click switches between remaining time and total duration.
             Button {
                 showsRemaining.toggle()
             } label: {
@@ -153,8 +155,8 @@ struct MiniPlayerView: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .help(showsRemaining ? "Gesamtdauer zeigen" : "Restzeit zeigen")
-            .accessibilityLabel(showsRemaining ? "Restzeit" : "Gesamtdauer")
+            .help(showsRemaining ? String(localized: "Show total duration") : String(localized: "Show remaining time"))
+            .accessibilityLabel(showsRemaining ? String(localized: "Remaining time") : String(localized: "Total duration"))
         }
         .font(.system(size: 10).monospacedDigit())
         .foregroundStyle(.secondary)
@@ -163,17 +165,17 @@ struct MiniPlayerView: View {
     private func controls(session: AppModel.Session?, playback: Playback?) -> some View {
         let hasTrack = playback?.track != nil
         return HStack(spacing: 2) {
-            MiniButton("Zurück", systemImage: "backward.fill") { playback?.previous() }
+            MiniButton(String(localized: "Previous"), systemImage: "backward.fill") { playback?.previous() }
                 .disabled(!hasTrack)
             MiniButton(
-                playback?.isPlaying == true ? "Pause" : "Wiedergabe",
+                playback?.isPlaying == true ? String(localized: "Pause") : String(localized: "Play"),
                 systemImage: playback?.isPlaying == true ? "pause.fill" : "play.fill",
                 diameter: 32, symbolSize: 17
             ) {
                 playback?.togglePlayPause()
             }
             .disabled(playback == nil)
-            MiniButton("Weiter", systemImage: "forward.fill") { playback?.next() }
+            MiniButton(String(localized: "Next"), systemImage: "forward.fill") { playback?.next() }
                 .disabled(!hasTrack)
 
             Spacer(minLength: 6)
@@ -183,7 +185,7 @@ struct MiniPlayerView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Slider(value: Binding(get: { playback?.volume ?? 0 }, set: { playback?.setVolume($0) })) {
-                Text("Lautstärke")
+                Text("Volume")
             }
             .labelsHidden()
             .controlSize(.mini)
@@ -192,12 +194,12 @@ struct MiniPlayerView: View {
             .padding(.trailing, 4)
 
             MiniButton(
-                floats ? "Nicht mehr im Vordergrund halten" : "Immer im Vordergrund halten",
+                floats ? String(localized: "Don’t Keep on Top") : String(localized: "Keep on Top"),
                 systemImage: floats ? "pin.fill" : "pin", diameter: 24, symbolSize: 11
             ) {
                 floats.toggle()
             }
-            MiniButton("Zum Hauptfenster wechseln", systemImage: "macwindow", diameter: 24, symbolSize: 12) {
+            MiniButton(String(localized: "Switch to Main Window"), systemImage: "macwindow", diameter: 24, symbolSize: 12) {
                 openWindow(id: "main")
                 WindowState.shared.closeMiniPlayer()
             }
@@ -213,7 +215,7 @@ struct MiniPlayerView: View {
     }
 }
 
-/// Ein Symbolknopf des Mini-Players: ohne Rahmen, unter dem Mauszeiger mit einem runden Schimmer.
+/// A symbol button of the MiniPlayer: borderless, with a round highlight under the pointer.
 private struct MiniButton: View {
     let title: String
     let systemImage: String
@@ -248,15 +250,15 @@ private struct MiniButton: View {
         .foregroundStyle(isEnabled ? .primary : .tertiary)
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovered)
-        // Liegt das Fenster im Hintergrund, zählt schon der erste Klick.
+        // When the window is in the background, the first click already counts.
         .allowsWindowActivationEvents(true)
         .help(title)
         .accessibilityLabel(title)
     }
 }
 
-/// Richtet das Fenster des Mini-Players ein: Ebene, Ziehen an der Fläche, Schließknopf nur unter dem
-/// Mauszeiger, und die gemerkte Position.
+/// Sets up the MiniPlayer window: level, dragging by the background, close button only under the
+/// pointer, and the remembered position.
 private struct MiniWindowSetup: NSViewRepresentable {
     let floats: Bool
     let showsClose: Bool
@@ -279,7 +281,7 @@ private struct MiniWindowSetup: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             apply()
-            // SwiftUI setzt das Fenster beim Öffnen selbst an seinen Standardplatz; danach an den gemerkten.
+            // SwiftUI puts the window at its default position when opening; after that, move it to the remembered one.
             DispatchQueue.main.async { [weak self] in self?.restorePosition() }
         }
 
@@ -302,10 +304,10 @@ private struct MiniWindowSetup: NSViewRepresentable {
     }
 }
 
-/// Meldet, ob das Fenster, in dem die Ansicht liegt, gerade offen ist.
+/// Reports whether the window containing the view is currently open.
 ///
-/// `onAppear` und `onDisappear` reichen dafür nicht: Ein geschlossenes Fenster behält seinen Inhalt, und
-/// beim nächsten Öffnen meldet sich die Ansicht nicht noch einmal.
+/// `onAppear` and `onDisappear` are not enough for this: a closed window keeps its content, and
+/// the view does not report again the next time the window opens.
 struct WindowVisibility: NSViewRepresentable {
     let onChange: (Bool, NSWindow) -> Void
 
@@ -321,14 +323,14 @@ struct WindowVisibility: NSViewRepresentable {
         private var visibility: NSKeyValueObservation?
         private var lastReported: Bool?
         private weak var lastWindow: NSWindow?
-        /// Ein Fenster verschwindet mit einer kurzen Animation und gilt so lange noch als sichtbar.
+        /// A window disappears with a short animation and counts as visible until it ends.
         private var closingUntil = Date.distantPast
         private static let closeAnimation: TimeInterval = 0.6
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             stop()
-            // Beim Schließen nimmt SwiftUI zuerst den Inhalt aus dem Fenster: Auch das heißt „zu“.
+            // When closing, SwiftUI first removes the content from the window: that also means “closed”.
             guard let window else { return report(false) }
             lastWindow = window
             let center = NotificationCenter.default
@@ -342,7 +344,7 @@ struct WindowVisibility: NSViewRepresentable {
                     MainActor.assumeIsolated { self?.windowChanged() }
                 })
             }
-            // `dismissWindow` blendet das Fenster nur aus, ohne es zu schließen: Das zeigt allein `isVisible`.
+            // `dismissWindow` only hides the window without closing it: only `isVisible` shows that.
             visibility = window.observe(\.isVisible) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.windowChanged() }
             }
@@ -361,7 +363,7 @@ struct WindowVisibility: NSViewRepresentable {
             readLater()
         }
 
-        /// Liest den Stand sofort und noch einmal, wenn eine Animation vorbei ist.
+        /// Reads the state immediately and again when an animation is over.
         private func windowChanged() {
             readState()
             readLater()
@@ -386,8 +388,8 @@ struct WindowVisibility: NSViewRepresentable {
     }
 }
 
-/// Die Einträge der App im Menü „Fenster“: Hauptfenster, Mini-Player und der Wechsel zwischen beiden
-/// (⇧⌘M wie bei iTunes).
+/// The app's items in the Window menu: main window, MiniPlayer and switching between them
+/// (⇧⌘M as in iTunes).
 struct MiniPlayerCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
@@ -396,11 +398,11 @@ struct MiniPlayerCommands: Commands {
         CommandGroup(before: .windowList) {
             let state = WindowState.shared
             let _ = (state.openMainWindow = { openWindow(id: "main") })
-            // Holt das Hauptfenster zurück, wenn es geschlossen ist, sonst nach vorn.
+            // Brings the main window back if it is closed, otherwise to the front.
             Button("NaviTunes") { openWindow(id: "main") }
                 .keyboardShortcut("0")
 
-            Button(state.miniPlayerIsOpen ? "Mini-Player ausblenden" : "Mini-Player einblenden") {
+            Button(state.miniPlayerIsOpen ? String(localized: "Hide MiniPlayer") : String(localized: "Show MiniPlayer")) {
                 if state.miniPlayerIsOpen {
                     state.closeMiniPlayer()
                 } else {
@@ -409,15 +411,15 @@ struct MiniPlayerCommands: Commands {
             }
             .keyboardShortcut("m", modifiers: [.command, .control])
 
-            // Erst das eine Fenster öffnen, dann das andere schließen: So ist nie keines offen.
+            // Open one window first, then close the other: that way there is always one open.
             if state.mainIsOpen || !state.miniPlayerIsOpen {
-                Button("Zum Mini-Player wechseln") {
+                Button("Switch to MiniPlayer") {
                     openWindow(id: "mini")
                     dismissWindow(id: "main")
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
             } else {
-                Button("Zum Hauptfenster wechseln") {
+                Button("Switch to Main Window") {
                     openWindow(id: "main")
                     state.closeMiniPlayer()
                 }

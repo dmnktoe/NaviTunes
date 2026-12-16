@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// Was die Statusleiste neben dem Text anbietet.
+/// What the status bar offers next to the text.
 enum StatusBarTools {
     case none
-    /// Titellisten: Darstellungsoptionen.
+    /// Song lists: view options.
     case tracks
-    /// Albumliste: Darstellungsoptionen und Regler für die Cover.
+    /// Album list: view options and the artwork size slider.
     case albumList
-    /// Albumraster: Regler für die Cover.
+    /// Album grid: the artwork size slider.
     case albumGrid
 
     var hasOptions: Bool { self == .tracks || self == .albumList }
 }
 
-/// Die Zeile am unteren Fensterrand: Zahl der Titel, Dauer und Größe; links und rechts Werkzeuge für die Ansicht.
+/// The line at the bottom of the window: number of songs, duration and size; tools for the view on the left and right.
 struct StatusBar: View {
     let text: String
     var tools = StatusBarTools.none
@@ -32,7 +32,7 @@ struct StatusBar: View {
                 .lineLimit(1)
                 .accessibilityLabel(text)
                 .frame(maxWidth: .infinity)
-                // Der Text bleibt mittig und weicht den Werkzeugen aus.
+                // The text stays centered and makes room for the tools.
                 .padding(.horizontal, tools == .none ? 16 : 168)
                 .padding(.vertical, 5)
                 .overlay(alignment: .leading) {
@@ -46,8 +46,8 @@ struct StatusBar: View {
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.borderless)
-                        .help("Darstellungsoptionen (⌘J)")
-                        .accessibilityLabel("Darstellungsoptionen")
+                        .help("View Options (⌘J)")
+                        .accessibilityLabel("View Options")
                         .popover(isPresented: $presenter.isShown, arrowEdge: .top) {
                             ViewOptionsView()
                         }
@@ -74,7 +74,7 @@ struct StatusBar: View {
     }
 }
 
-/// Regler für die Größe der Cover, wie unten rechts in iTunes.
+/// Slider for the artwork size, as in the bottom right corner of iTunes.
 private struct CoverSizeSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -91,11 +91,11 @@ private struct CoverSizeSlider: View {
                     .frame(width: 16, height: 18)
                     .contentShape(.rect)
             }
-            .accessibilityLabel("Cover kleiner")
+            .accessibilityLabel("Smaller Artwork")
             Slider(value: $value, in: range)
                 .controlSize(.mini)
                 .frame(width: 96)
-                .accessibilityLabel("Größe der Cover")
+                .accessibilityLabel("Artwork size")
             Button {
                 value = min(range.upperBound, value + step)
             } label: {
@@ -104,10 +104,10 @@ private struct CoverSizeSlider: View {
                     .frame(width: 16, height: 18)
                     .contentShape(.rect)
             }
-            .accessibilityLabel("Cover größer")
+            .accessibilityLabel("Larger Artwork")
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .help("Größe der Cover")
+        .help("Artwork size")
     }
 }
