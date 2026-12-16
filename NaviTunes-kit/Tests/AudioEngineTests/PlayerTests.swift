@@ -173,9 +173,11 @@ struct PlayerTests {
         let early = await player.snapshot()
         #expect((early.downloaded ?? 1) < 0.6, "playback starts before everything has arrived")
 
-        // Far ahead: nothing has loaded there yet.
+        // Far ahead: nothing has loaded there yet. Core Audio may need the whole FLAC file before it can
+        // seek, so this can take the full download (about 3 seconds), the rebuffer threshold and the last
+        // 2 seconds of music; the CI machines are slow, hence the generous limit.
         await player.seek(to: 18)
-        #expect(await eventually(within: .seconds(6)) { log.contains(.finished(token: 4)) })
+        #expect(await eventually(within: .seconds(12)) { log.contains(.finished(token: 4)) })
         #expect(abs(await player.snapshot().position - 20) < 0.3)
         #expect(log.failure == nil)
         await player.stop()
