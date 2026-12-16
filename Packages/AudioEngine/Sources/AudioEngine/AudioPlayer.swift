@@ -375,6 +375,17 @@ public actor AudioPlayer {
     }
 
     private func startNode() {
+        #if os(iOS)
+        // Ohne aktive Sitzung bleibt die Ausgabe auf iOS stumm. Gibt das System sie gerade nicht her
+        // (Anruf), ist das kein Fehler des Titels: Er bleibt geladen und angehalten.
+        do {
+            try PlaybackSession.activate()
+        } catch {
+            wantsToPlay = false
+            continuation.yield(.changed)
+            return
+        }
+        #endif
         do {
             if !engine.isRunning { try engine.start() }
             if !node.isPlaying { try node.playAudio() }

@@ -103,7 +103,7 @@ final class Playback {
         let (stream, continuation) = AsyncStream<@Sendable (AudioPlayer) async -> Void>.makeStream()
         commands = continuation
         defaults.register(defaults: [
-            SettingsKey.volume: 0.8, SettingsKey.crossfadeSeconds: SettingsKey.defaultCrossfadeSeconds,
+            SettingsKey.volume: SettingsKey.defaultVolume, SettingsKey.crossfadeSeconds: SettingsKey.defaultCrossfadeSeconds,
         ])
         volume = min(max(defaults.double(forKey: SettingsKey.volume), 0), 1)
         equalizer = defaults.data(forKey: SettingsKey.equalizer)
@@ -590,21 +590,22 @@ final class Playback {
         let previous = status
         switch snapshot.phase {
         case .playing:
-            status = .playing
+            if status != .playing { status = .playing }
             consecutiveFailures = 0
             if let lastTick { listened += min(now - lastTick, .seconds(1)) }
             lastTick = now
         case .loading:
-            status = .loading
+            if status != .loading { status = .loading }
             lastTick = nil
         case .paused:
-            status = .paused
+            if status != .paused { status = .paused }
             lastTick = nil
         case .idle:
             // Zu Ende oder gescheitert; die Meldung dazu folgt.
             lastTick = nil
         }
-        position = snapshot.position
+        // Nur schreiben, was sich geändert hat: Jede Zuweisung lässt alle Ansichten neu rechnen, die mitlesen.
+        if position != snapshot.position { position = snapshot.position }
         if downloaded != snapshot.downloaded { downloaded = snapshot.downloaded }
         // In der Pause steht die Zeit: Dem System die genaue Stelle nachreichen, falls sie beim Anhalten noch alt war.
         if status != previous || (status == .paused && abs(position - publishedPosition) > 0.05) { publish() }

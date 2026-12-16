@@ -1,9 +1,12 @@
-# Baut die App und lässt die Tests der Pakete laufen – bei jedem Push auf main und in jedem Pull Request.
+# Lässt die Tests der Pakete laufen und baut beide Apps (macOS und iOS) – bei jedem Push auf main
+# und in jedem Pull Request. Die Jobs laufen nebeneinander; fällt einer, zeigen die anderen trotzdem
+# ihr Ergebnis.
 name: CI
 
 on:
   push:
-    branches: [main]
+    # Der zweite Eintrag ist vorübergehend: Er prüft den Arbeitszweig, solange es noch keinen Pull Request gibt.
+    branches: [main, claude/serene-ramanujan-6f6jy1]
   pull_request:
 
 concurrency:
@@ -11,18 +14,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  packages:
+    name: Tests (${{ matrix.package }})
     # GitHubs Image mit Xcode 27 auf macOS 27 (nur Apple Silicon).
     runs-on: xcode-27
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [NavidromeKit, LibraryStore, AudioEngine, NaviTunesUI]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tests der Pakete
-        run: |
-          for package in NavidromeKit LibraryStore AudioEngine; do
-            swift test --package-path "Packages/$package"
-          done
+      - name: Tests
+        run: swift test --package-path "Packages/${{ matrix.package }}"
+
+  apps:
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Mac-App
+            scheme: NaviTunes
+            destination: platform=macOS
+            options: ""
+          # Für den Simulator und ohne Signatur: Ein Entwicklerteam gibt es in der CI nicht.
+          - name: iOS-App
+            scheme: NaviTunesMobile
+            destination: generic/platform=iOS Simulator
+            options: CODE_SIGNING_ALLOWED=NO
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Projekt erzeugen
         run: |
@@ -31,5 +56,5 @@ jobs:
 
       - name: App bauen
         run: |
-          xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Debug \
-            -derivedDataPath build -destination 'platform=macOS' build
+          xcodebuild -project NaviTunes.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Debug \
+            -derivedDataPath build -destination "${{ matrix.destination }}" ${{ matrix.options }} build

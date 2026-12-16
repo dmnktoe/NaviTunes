@@ -103,8 +103,10 @@ final class AppModel {
     func start() async {
         guard !didStart else { return }
         didStart = true
+        #if os(macOS)
         HitchMonitor.startIfRequested()
         SpaceKeyGuard.install()
+        #endif
         if let profile = AppProfile.name {
             Self.log.info("Profil: \(profile, privacy: .public)")
         }
@@ -241,6 +243,12 @@ final class AppModel {
             await performRefresh(mode: mode)
             refreshTask = nil
         }
+    }
+
+    /// Wie `refresh`, wartet aber, bis der Abgleich fertig ist (etwa für „Ziehen zum Aktualisieren“).
+    func refreshAndWait(mode: SyncMode = .automatic) async {
+        refresh(mode: mode)
+        await refreshTask?.value
     }
 
     /// Wie `refresh`, aber nur, wenn der letzte Versuch länger als `interval` her ist.

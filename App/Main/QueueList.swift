@@ -1,5 +1,6 @@
 import AudioEngine
 import LibraryStore
+import NaviTunesUI
 import SwiftUI
 
 /// „Als Nächstes“: was nach dem laufenden Titel kommt. Doppelklick springt dorthin.

@@ -2,14 +2,20 @@ import LibraryStore
 import SwiftUI
 
 /// Quadratisches Cover aus dem Cache; zeigt bis zum Laden einen Platzhalter.
-struct CoverView: View {
+public struct CoverView: View {
     let id: String?
     let size: CoverSize
     let covers: CoverArtCache
 
     @State private var image: CGImage?
 
-    var body: some View {
+    public init(id: String?, size: CoverSize, covers: CoverArtCache) {
+        self.id = id
+        self.size = size
+        self.covers = covers
+    }
+
+    public var body: some View {
         ZStack {
             if let image {
                 Image(decorative: image, scale: 1)

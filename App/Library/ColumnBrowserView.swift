@@ -1,14 +1,6 @@
 import LibraryStore
+import NaviTunesUI
 import SwiftUI
-
-/// Was im Spaltenbrowser ausgewählt ist. `nil` bedeutet „Alle“.
-struct BrowserSelection: Hashable {
-    var genre: String?
-    var artistKey: String?
-    var albumID: String?
-
-    var isEmpty: Bool { genre == nil && artistKey == nil && albumID == nil }
-}
 
 /// Der Spaltenbrowser über der Titelliste: Genre, Interpret, Album. Jede Spalte schränkt die rechts davon ein.
 struct ColumnBrowserView: View {

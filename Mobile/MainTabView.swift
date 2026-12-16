@@ -1,0 +1,121 @@
+import LibraryStore
+import Observation
+import SwiftData
+import SwiftUI
+
+/// Die App nach der Anmeldung: vier Reiter, darüber schwebend der laufende Titel.
+///
+/// Die Reiterleiste und der Mini-Player liegen als Liquid Glass über dem Inhalt; beim Blättern zieht
+/// sich die Leiste zusammen und der Mini-Player rückt in sie hinein.
+struct MainTabView: View {
+    let session: AppModel.Session
+
+    @Query(sort: [SortDescriptor(\LibraryPlaylist.sortName), SortDescriptor(\LibraryPlaylist.id)])
+    private var playlists: [LibraryPlaylist]
+
+    @State private var tab = Tabs.library
+    @State private var smartLists = SmartLists()
+    @State private var showsNowPlaying = false
+
+    private enum Tabs: Hashable {
+        case library, playlists, settings, search
+    }
+
+    private var summaries: [PlaylistsModel.Summary] {
+        playlists.map {
+            PlaylistsModel.Summary(id: $0.id, name: $0.name, isReadOnly: $0.isReadOnly, trackIDs: $0.trackIDs)
+        }
+    }
+
+    var body: some View {
+        let content = session.content
+        let playlistsModel = session.playlists
+
+        TabView(selection: $tab) {
+            Tab("Mediathek", systemImage: "square.stack.fill", value: Tabs.library) {
+                TabStack(session: session, smartLists: smartLists) {
+                    LibraryHomeScreen(session: session, smartLists: smartLists)
+                }
+            }
+            Tab("Wiedergabelisten", systemImage: "music.note.list", value: Tabs.playlists) {
+                TabStack(session: session, smartLists: smartLists) {
+                    PlaylistListScreen(session: session)
+                }
+            }
+            Tab("Einstellungen", systemImage: "gearshape", value: Tabs.settings) {
+                NavigationStack {
+                    SettingsScreen(session: session)
+                }
+            }
+            Tab(value: Tabs.search, role: .search) {
+                TabStack(session: session, smartLists: smartLists) {
+                    SearchScreen(session: session)
+                }
+            }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory {
+            MiniPlayerBar(session: session) { showsNowPlaying = true }
+        }
+        .sheet(isPresented: $showsNowPlaying) {
+            NowPlayingScreen(session: session)
+        }
+        // Das Modell der Wiedergabelisten kennt die Listen nur über diese Abfrage.
+        .onChange(of: summaries, initial: true) { _, new in
+            session.playlists.all = new
+        }
+        .task(id: session.content.revision) {
+            await smartLists.update(from: session.content)
+        }
+        .alert(
+            "Nicht gespeichert",
+            isPresented: Binding(get: { content.editError != nil }, set: { if !$0 { content.editError = nil } })
+        ) {
+            Button("OK") { content.editError = nil }
+        } message: {
+            Text(content.editError ?? "")
+        }
+        .alert(
+            "Wiedergabeliste",
+            isPresented: Binding(get: { playlistsModel.error != nil }, set: { if !$0 { playlistsModel.error = nil } })
+        ) {
+            Button("OK") { playlistsModel.error = nil }
+        } message: {
+            Text(playlistsModel.error ?? "")
+        }
+    }
+}
+
+/// Der Navigationsstapel eines Reiters. Ansichten darin springen über den `Navigator` zu einem Ziel,
+/// auch aus Menüs heraus, in denen kein `NavigationLink` stehen kann.
+@Observable
+final class Navigator {
+    var path: [MobileRoute] = []
+
+    func show(_ route: MobileRoute) {
+        path.append(route)
+    }
+}
+
+private struct TabStack<Root: View>: View {
+    let session: AppModel.Session
+    let smartLists: SmartLists
+    let root: Root
+
+    @State private var navigator = Navigator()
+
+    init(session: AppModel.Session, smartLists: SmartLists, @ViewBuilder root: () -> Root) {
+        self.session = session
+        self.smartLists = smartLists
+        self.root = root()
+    }
+
+    var body: some View {
+        @Bindable var navigator = navigator
+
+        NavigationStack(path: $navigator.path) {
+            root.mobileDestinations(session: session, smartLists: smartLists)
+        }
+        .environment(navigator)
+    }
+}

@@ -1,4 +1,5 @@
 import LibraryStore
+import NaviTunesUI
 import SwiftUI
 
 /// Belegungsbalken wie unter der Geräte-Übersicht von iTunes, hier nach Dateiformat aufgeteilt.

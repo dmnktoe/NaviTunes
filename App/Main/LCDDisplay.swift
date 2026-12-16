@@ -1,5 +1,6 @@
 import AudioEngine
 import LibraryStore
+import NaviTunesUI
 import SwiftUI
 
 /// Die Anzeige in der Mitte der Toolbar: das LCD von iTunes als Scheibe aus Liquid Glass.

@@ -1,4 +1,5 @@
 import AppKit
+import NaviTunesUI
 import SwiftUI
 
 /// Der Spulbalken im LCD: zeigt, wie weit der Titel gespielt und geladen ist; Klicken oder Ziehen spult.

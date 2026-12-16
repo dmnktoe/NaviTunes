@@ -1,5 +1,6 @@
 import AppKit
 import LibraryStore
+import NaviTunesUI
 import SwiftUI
 
 /// Welche Fenster gerade offen sind, damit das Menü „Fenster“ die passenden Befehle zeigt.

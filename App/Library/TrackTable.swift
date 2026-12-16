@@ -1,5 +1,6 @@
 import AppKit
 import LibraryStore
+import NaviTunesUI
 import SwiftUI
 
 // Die Tabelle der Titelliste ist eine AppKit-Tabelle (NSTableView) in einer SwiftUI-Hülle.

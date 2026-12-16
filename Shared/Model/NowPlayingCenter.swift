@@ -1,11 +1,15 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import LibraryStore
 import MediaPlayer
 import OSLog
 
 /// Verbindung zum System: Medientasten, Kontrollzentrum und „Jetzt läuft“.
 ///
-/// macOS ruft die Tastenbefehle auf einem beliebigen Thread auf. Deshalb entstehen die Rückrufe in
+/// Das System (macOS wie iOS) ruft die Tastenbefehle auf einem beliebigen Thread auf. Deshalb entstehen die Rückrufe in
 /// Funktionen ohne Bindung an den Hauptthread und reichen den Befehl erst von dort weiter.
 final class NowPlayingCenter {
     enum Command: Sendable {
@@ -31,7 +35,7 @@ final class NowPlayingCenter {
         }
         registrations = []
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        MPNowPlayingInfoCenter.default().playbackState = .stopped
+        Self.report(.stopped)
     }
 
     private nonisolated struct Registration {
@@ -70,7 +74,7 @@ final class NowPlayingCenter {
             shownTrackID = nil
             artwork = nil
             center.nowPlayingInfo = nil
-            center.playbackState = .stopped
+            Self.report(.stopped)
             return
         }
         if shownTrackID != track.id {
@@ -89,9 +93,9 @@ final class NowPlayingCenter {
         ]
         if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         center.nowPlayingInfo = info
-        center.playbackState = status == .paused ? .paused : .playing
+        Self.report(status == .paused ? .paused : .playing)
         if AppProfile.logsAudio {
-            let state = center.playbackState == .paused ? "angehalten" : "läuft"
+            let state = status == .paused ? "angehalten" : "läuft"
             Self.log.info("Ans System gemeldet: „\(track.title, privacy: .public)“ \(state, privacy: .public) bei \(position, format: .fixed(precision: 1)) s, Cover=\(self.artwork != nil)")
         }
     }
@@ -108,9 +112,20 @@ final class NowPlayingCenter {
         }
     }
 
+    /// macOS kennt keine Audiositzung und braucht den Zustand ausdrücklich; iOS leitet ihn selbst ab.
+    private static func report(_ state: MPNowPlayingPlaybackState) {
+        #if os(macOS)
+        MPNowPlayingInfoCenter.default().playbackState = state
+        #endif
+    }
+
     /// Auch das Cover fragt das System auf einem beliebigen Thread ab.
     private nonisolated static func makeArtwork(_ image: CGImage) -> MPMediaItemArtwork {
         let size = CGSize(width: image.width, height: image.height)
+        #if os(macOS)
         return MPMediaItemArtwork(boundsSize: size) { _ in NSImage(cgImage: image, size: size) }
+        #else
+        return MPMediaItemArtwork(boundsSize: size) { _ in UIImage(cgImage: image) }
+        #endif
     }
 }

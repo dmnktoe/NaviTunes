@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import LibraryStore
 import NavidromeKit
 import Observation
@@ -10,7 +12,9 @@ import UniformTypeIdentifiers
 /// welche Titel es sind, steht in `PlaylistsModel.draggedTrackIDs`.
 enum TrackDrag {
     static let identifier = "local.navitunes.track"
+    #if os(macOS)
     static let pasteboardType = NSPasteboard.PasteboardType(identifier)
+    #endif
     static let contentType = UTType(exportedAs: identifier)
 }
 

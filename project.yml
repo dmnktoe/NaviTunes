@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: local.navitunes
   deploymentTarget:
     macOS: "27.0"
+    iOS: "27.0"
   createIntermediateGroups: true
   developmentLanguage: de
 
@@ -14,6 +15,12 @@ packages:
     path: Packages/LibraryStore
   AudioEngine:
     path: Packages/AudioEngine
+  # Maße, Radien, Schatten und Bewegungen, die beide Apps teilen.
+  DesignTokens:
+    path: Packages/DesignTokens
+  # Bausteine der Oberfläche für macOS und iOS (Cover, Albumkachel, Titelzeile, Formate).
+  NaviTunesUI:
+    path: Packages/NaviTunesUI
   # Updates. Sparkle prüft jedes Update gegen den öffentlichen Schlüssel (SUPublicEDKey).
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -27,6 +34,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
+  # Die Mac-App.
   NaviTunes:
     type: application
     platform: macOS
@@ -34,15 +42,20 @@ targets:
       - path: App
         excludes:
           - Info.plist
+      # Modell und Ressourcen, die beide Apps teilen.
+      - path: Shared
+        excludes:
           - AppIcon.icon
       # Das App-Icon aus Icon Composer: ein Ordner, den Xcode als eine Datei behandelt.
-      - path: App/AppIcon.icon
+      - path: Shared/AppIcon.icon
         type: file
         buildPhase: resources
     dependencies:
       - package: NavidromeKit
       - package: LibraryStore
       - package: AudioEngine
+      - package: DesignTokens
+      - package: NaviTunesUI
       - package: Sparkle
     info:
       path: App/Info.plist
@@ -82,3 +95,64 @@ targets:
         # Die Release-CI setzt beide; siehe .github/workflows/release.yml.
         SPARKLE_FEED_URL: ""
         SPARKLE_PUBLIC_KEY: ""
+
+  # Die App für iPhone und iPad. Sie teilt sich Modell, Pakete, Icon und Farben mit der Mac-App.
+  NaviTunesMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: Mobile
+        excludes:
+          - Info.plist
+      - path: Shared
+        excludes:
+          - AppIcon.icon
+      - path: Shared/AppIcon.icon
+        type: file
+        buildPhase: resources
+    dependencies:
+      - package: NavidromeKit
+      - package: LibraryStore
+      - package: AudioEngine
+      - package: DesignTokens
+      - package: NaviTunesUI
+    info:
+      path: Mobile/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        NSLocalNetworkUsageDescription: NaviTunes verbindet sich mit deinem Navidrome-Server im lokalen Netzwerk.
+        NSAppTransportSecurity:
+          # Erlaubt http:// nur für lokale Adressen (Heimserver, Testserver).
+          NSAllowsLocalNetworking: true
+        # Die Musik läuft weiter, wenn die App im Hintergrund ist oder das Gerät gesperrt wird.
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Die App nutzt nur die Verschlüsselung des Systems (HTTPS, Schlüsselbund).
+        ITSAppUsesNonExemptEncryption: false
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: local.navitunes.track
+            UTTypeDescription: NaviTunes-Titel
+            UTTypeConformsTo: [public.data]
+    settings:
+      base:
+        # Dieselbe Kennung wie die Mac-App: ein Produkt auf zwei Plattformen.
+        PRODUCT_BUNDLE_IDENTIFIER: local.navitunes.NaviTunes
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: YES

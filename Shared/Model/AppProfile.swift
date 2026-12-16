@@ -98,6 +98,12 @@ enum SettingsKey {
 
     /// Lautstärke von 0 bis 1 (Stellung des Reglers).
     static let volume = "volume"
+    /// Auf iOS regelt das System die Lautstärke; der eigene Regler der App steht dort voll auf.
+    #if os(iOS)
+    static let defaultVolume = 1.0
+    #else
+    static let defaultVolume = 0.8
+    #endif
     static let shuffle = "shuffle"
     /// `PlayQueue.RepeatMode.rawValue`.
     static let repeatMode = "repeatMode"

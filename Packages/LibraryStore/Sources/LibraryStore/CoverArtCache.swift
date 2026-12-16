@@ -42,8 +42,15 @@ public actor CoverArtCache {
     // NSCache ist laut Dokumentation threadsicher.
     private nonisolated(unsafe) let decoded = NSCache<NSString, CGImage>()
 
+    /// Obergrenze für dekodierte Bilder im Speicher. Auf iPhone und iPad ist Arbeitsspeicher knapper.
+    #if os(iOS)
+    public static let defaultMemoryLimit = 64 * 1024 * 1024
+    #else
+    public static let defaultMemoryLimit = 256 * 1024 * 1024
+    #endif
+
     /// - Parameter memoryLimit: Obergrenze für dekodierte Bilder im Speicher, in Bytes.
-    public init(client: SubsonicClient, directory: URL, memoryLimit: Int = 256 * 1024 * 1024) {
+    public init(client: SubsonicClient, directory: URL, memoryLimit: Int = CoverArtCache.defaultMemoryLimit) {
         self.client = client
         self.directory = directory
         decoded.totalCostLimit = memoryLimit

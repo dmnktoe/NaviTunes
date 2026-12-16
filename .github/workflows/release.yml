@@ -45,7 +45,7 @@ jobs:
 
       - name: Tests der Pakete
         run: |
-          for package in NavidromeKit LibraryStore AudioEngine; do
+          for package in NavidromeKit LibraryStore AudioEngine NaviTunesUI; do
             swift test --package-path "Packages/$package"
           done
 

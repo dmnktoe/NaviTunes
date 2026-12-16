@@ -1,5 +1,6 @@
 import AppKit
 import AudioEngine
+import NaviTunesUI
 import SwiftUI
 
 /// Das Equalizer-Fenster: Ein/Aus, Voreinstellungen, Vorverstärker und zehn Bänder, wie in iTunes.
