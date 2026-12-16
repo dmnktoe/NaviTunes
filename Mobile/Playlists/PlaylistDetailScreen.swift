@@ -13,9 +13,11 @@ struct PlaylistDetailScreen: View {
 
     /// Ein Titel an seiner Stelle in der Liste. Die Stelle zählt über alle Einträge der Liste, auch über
     /// solche, deren Titel die Mediathek nicht (mehr) kennt und die deshalb nicht zu sehen sind.
-    private struct Entry {
+    private struct Entry: Identifiable {
         let position: Int
         let row: TrackRow
+
+        var id: Int { position }
     }
 
     private struct Inputs: Equatable {
@@ -34,33 +36,26 @@ struct PlaylistDetailScreen: View {
             if !entries.isEmpty {
                 Section {
                     PlayShuffleButtons(
-                        play: { playback.playInOrder(entries.map(\.row.id)) },
-                        shuffle: { playback.playShuffled(entries.map(\.row.id)) }
+                        play: { playback.playInOrder(shownTrackIDs) },
+                        shuffle: { playback.playShuffled(shownTrackIDs) }
                     )
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
             }
             Section {
-                ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                    Button {
-                        playback.play(trackIDs: entries.map(\.row.id), startAt: index)
-                    } label: {
-                        TrackRowView(track: entry.row, session: session)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu { TrackMenu(track: entry.row, session: session) }
+                if isEditable {
+                    rows
+                        .onMove { offsets, destination in move(offsets, to: destination) }
+                        .onDelete { offsets in remove(offsets) }
+                } else {
+                    rows
                 }
-                .onMove(perform: isEditable ? move : nil)
-                .onDelete(perform: isEditable ? remove : nil)
             } footer: {
                 if !entries.isEmpty {
-                    Text(Formats.summary(
-                        tracks: entries.count, seconds: entries.reduce(0) { $0 + $1.row.duration },
-                        bytes: entries.reduce(0) { $0 + $1.row.size }
-                    ))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Spacing.s)
+                    Text(summaryText)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Spacing.s)
                 }
             }
         }
@@ -73,18 +68,13 @@ struct PlaylistDetailScreen: View {
             }
         }
         .task(id: Inputs(revision: session.content.revision, trackIDs: trackIDs)) {
-            let content = session.content
-            entries = trackIDs.enumerated().compactMap { position, id in
-                content.row(for: id).map { Entry(position: position, row: $0) }
-            }
+            entries = makeEntries()
         }
         .overlay {
             if entries.isEmpty {
                 ContentUnavailableView(
                     "Keine Titel", systemImage: "music.note.list",
-                    description: Text(isEditable
-                        ? "Füge Titel über ihr Menü „Zu Wiedergabeliste hinzufügen“ hinzu."
-                        : "Diese Wiedergabeliste ist leer.")
+                    description: Text(emptyNote)
                 )
             }
         }
@@ -92,6 +82,51 @@ struct PlaylistDetailScreen: View {
         .onChange(of: summary == nil) { _, isGone in
             if isGone { dismiss() }
         }
+    }
+
+    /// Die Zeilen der Liste. Über die Stelle statt über die ID: Derselbe Titel darf mehrfach vorkommen.
+    private var rows: some DynamicViewContent {
+        ForEach(entries) { entry in
+            Button {
+                play(from: entry)
+            } label: {
+                TrackRowView(track: entry.row, session: session)
+            }
+            .buttonStyle(.plain)
+            .contextMenu { TrackMenu(track: entry.row, session: session) }
+        }
+    }
+
+    private var shownTrackIDs: [String] { entries.map { $0.row.id } }
+
+    private var summaryText: String {
+        Formats.summary(
+            tracks: entries.count,
+            seconds: entries.reduce(0) { $0 + $1.row.duration },
+            bytes: entries.reduce(0) { $0 + $1.row.size }
+        )
+    }
+
+    private var emptyNote: String {
+        isEditable
+            ? "Füge Titel über ihr Menü „Zu Wiedergabeliste hinzufügen“ hinzu."
+            : "Diese Wiedergabeliste ist leer."
+    }
+
+    private func makeEntries() -> [Entry] {
+        let content = session.content
+        var result: [Entry] = []
+        for (position, id) in trackIDs.enumerated() {
+            if let row = content.row(for: id) {
+                result.append(Entry(position: position, row: row))
+            }
+        }
+        return result
+    }
+
+    private func play(from entry: Entry) {
+        let index = entries.firstIndex { $0.position == entry.position }
+        playback.play(trackIDs: shownTrackIDs, startAt: index)
     }
 
     private func move(_ offsets: IndexSet, to destination: Int) {

@@ -239,7 +239,7 @@ private struct PlaylistRow: View {
 private struct SidebarArtwork: View {
     let session: AppModel.Session
 
-    @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
+    @AppStorage("sidebarArtworkExpanded", store: AppProfile.defaults) private var isExpanded = true
     /// Breite der Seitenleiste: So hoch ist das aufgeklappte (quadratische) Cover.
     @State private var width: CGFloat = 266
 
