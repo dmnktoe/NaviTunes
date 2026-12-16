@@ -131,4 +131,6 @@ public enum SettingsKey {
     public static let miniPlayerOpen = "miniPlayerOpen"
     /// The mini player stays above all other windows.
     public static let miniPlayerFloats = "miniPlayerFloats"
+    /// The player in the menu bar (Mac) is shown; on by default.
+    public static let showsMenuBarPlayer = "showsMenuBarPlayer"
 }

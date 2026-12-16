@@ -7,6 +7,8 @@ import SwiftUI
 public struct MacScenes: Scene {
     let app: AppModel
 
+    @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
+
     public init(app: AppModel) {
         self.app = app
     }
@@ -62,6 +64,13 @@ public struct MacScenes: Scene {
             SettingsView()
                 .environment(app)
         }
+
+        MenuBarExtra("NaviTunes", systemImage: "music.note", isInserted: $showsMenuBarPlayer) {
+            MenuBarPlayerView()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
