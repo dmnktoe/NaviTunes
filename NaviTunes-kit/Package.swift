@@ -22,6 +22,7 @@ let package = Package(
         .library(name: "NaviTunesCore", targets: ["NaviTunesCore"]),
         .library(name: "MacFeature", targets: ["MacFeature"]),
         .library(name: "MobileFeature", targets: ["MobileFeature"]),
+        .library(name: "WidgetFeature", targets: ["WidgetFeature"]),
     ],
     dependencies: [
         // Updates for the Mac app. Sparkle checks every update against the public key (SUPublicEDKey).
@@ -49,6 +50,9 @@ let package = Package(
             resources: [.process("Resources")]
         ),
 
+        /// What the iOS app leaves for its widget: the current song in the App Group. Foundation only.
+        .target(name: "NowPlayingShare"),
+
         // MARK: - App layers
 
         /// The app's state, shared by Mac and iOS: account, session, library in memory, playback,
@@ -72,8 +76,16 @@ let package = Package(
         /// The iPhone and iPad app's screens. Compiles to nothing on macOS.
         .target(
             name: "MobileFeature",
-            dependencies: ["NaviTunesCore", "DesignSystem", "Tokens", "LibraryStore", "NavidromeKit", "AudioEngine"],
+            dependencies: ["NaviTunesCore", "DesignSystem", "Tokens", "LibraryStore", "NavidromeKit", "AudioEngine", "NowPlayingShare"],
             swiftSettings: appLayer
+        ),
+
+        /// The iOS widgets (Now Playing). Linked by the widget extension, which can't use the app's
+        /// model: it reads only what `NowPlayingShare` holds. Compiles to nothing on macOS.
+        .target(
+            name: "WidgetFeature",
+            dependencies: ["Tokens", "NowPlayingShare"],
+            resources: [.process("Resources")]
         ),
 
         // MARK: - Tests

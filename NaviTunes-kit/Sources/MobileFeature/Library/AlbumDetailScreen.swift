@@ -5,11 +5,13 @@ import NaviTunesCore
 import SwiftUI
 import Tokens
 
-/// An album: cover, details, playback buttons and the songs in album order.
+/// An album: cover, details, playback buttons and the songs in album order. In a regular width
+/// (iPad) the cover and details stand beside the songs instead of above them.
 struct AlbumDetailScreen: View {
     let session: AppModel.Session
     let albumID: String
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var lines: [Line] = []
     @State private var isReady = false
 
@@ -24,13 +26,49 @@ struct AlbumDetailScreen: View {
     private var playback: Playback { session.playback }
     private var album: AlbumRow? { session.content.albums.first { $0.id == albumID } }
 
+    /// Width of the column with cover and details beside the songs.
+    private static let headerWidth = CoverMetric.heroMaximum + 2 * Spacing.xxl
+
     var body: some View {
+        layout
+            .navigationTitle(album?.name ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .task(id: session.content.revision) {
+                lines = await Self.albumLines(albumID, in: session.content.tracks)
+                isReady = true
+            }
+            .overlay {
+                if isReady, tracks.isEmpty {
+                    ContentUnavailableView("Album Not Found", systemImage: "square.stack")
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var layout: some View {
+        if sizeClass == .regular {
+            HStack(alignment: .top, spacing: 0) {
+                ScrollView {
+                    header
+                        .padding(.vertical, Spacing.l)
+                }
+                .frame(width: Self.headerWidth)
+                trackList(showsHeader: false)
+            }
+        } else {
+            trackList(showsHeader: true)
+        }
+    }
+
+    private func trackList(showsHeader: Bool) -> some View {
         List {
-            Section {
-                header
-                    .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+            if showsHeader {
+                Section {
+                    header
+                        .frame(maxWidth: .infinity)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
             }
 
             Section {
@@ -61,17 +99,6 @@ struct AlbumDetailScreen: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(album?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: session.content.revision) {
-            lines = await Self.albumLines(albumID, in: session.content.tracks)
-            isReady = true
-        }
-        .overlay {
-            if isReady, tracks.isEmpty {
-                ContentUnavailableView("Album Not Found", systemImage: "square.stack")
-            }
-        }
     }
 
     private var header: some View {

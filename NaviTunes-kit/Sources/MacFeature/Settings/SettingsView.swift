@@ -29,6 +29,7 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.syncOnActivate, store: AppProfile.defaults) private var syncOnActivate = true
+    @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
     @State private var updater = AppUpdater.shared
 
     private static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
@@ -39,6 +40,11 @@ private struct GeneralSettings: View {
                 Toggle("Check for changes when switching to NaviTunes", isOn: $syncOnActivate)
             } footer: {
                 Text("At most every five minutes. NaviTunes always syncs at launch.")
+            }
+            Section {
+                Toggle("Show in menu bar", isOn: $showsMenuBarPlayer)
+            } footer: {
+                Text("A small player with the current song, the controls and the next songs.")
             }
             Section("Updates") {
                 if updater.isAvailable {

@@ -38,6 +38,9 @@ targets:
         product: NaviTunesCore
       - package: NaviTunes-kit
         product: MobileFeature
+      # The widget extension goes into the app's PlugIns folder.
+      - target: NaviTunesWidgets
+        embed: true
     configFiles:
       Debug: Config/iOS.xcconfig
       Release: Config/iOS.xcconfig
@@ -45,6 +48,12 @@ targets:
       base:
         # Also set by XcodeGen's platform presets, which would win over the xcconfig.
         TARGETED_DEVICE_FAMILY: "1,2"
+        # NaviTunes/NaviTunes.entitlements asks for CarPlay audio, which Apple grants on request, and
+        # for the App Group shared with the widget, which needs a development team. Once your profile
+        # has both, uncomment the next line (remove a key from the file that your profile lacks).
+        # Builds without signing (CI, simulator) leave it out: CarPlay and the widget's data then
+        # simply aren't available.
+        # CODE_SIGN_ENTITLEMENTS: NaviTunes/NaviTunes.entitlements
     info:
       path: NaviTunes/Info.plist
       properties:
@@ -70,10 +79,51 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         # The app only uses the system's encryption (HTTPS, keychain).
         ITSAppUsesNonExemptEncryption: false
+        # CarPlay: UIKit creates the delegate from MobileFeature by name. SwiftUI provides the
+        # configuration for the normal window itself.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: MobileFeature.CarPlaySceneDelegate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: local.navitunes.track
             UTTypeDescription: NaviTunes Song
             UTTypeConformsTo: [public.data]
+
+  # The iOS widgets (Now Playing). Thin like the apps: the @main bundle lives here, the widgets in
+  # WidgetFeature. It reads what the app leaves in the App Group.
+  NaviTunesWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NaviTunes-widgets
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: NaviTunes-kit
+        product: WidgetFeature
+    configFiles:
+      Debug: Config/Widgets.xcconfig
+      Release: Config/Widgets.xcconfig
+    settings:
+      base:
+        # Also set by XcodeGen's platform presets, which would win over the xcconfig.
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # NaviTunes-widgets/NaviTunesWidgets.entitlements names the App Group, which needs a
+        # development team. Uncomment together with the app's CODE_SIGN_ENTITLEMENTS; without it the
+        # widget shows "Not Playing".
+        # CODE_SIGN_ENTITLEMENTS: NaviTunes-widgets/NaviTunesWidgets.entitlements
+    info:
+      path: NaviTunes-widgets/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   # The Mac app. It takes icon, colors and string catalogs from the iOS app's folder.
   NaviTunes-mac:
