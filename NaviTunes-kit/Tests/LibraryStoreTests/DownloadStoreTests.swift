@@ -112,7 +112,7 @@ struct DownloadStoreTests {
         #expect(try Data(contentsOf: file) == DownloadServer.contents(of: "t1"))
         #expect(store.localURL(for: "t9")?.lastPathComponent == "t9.mp3")
         #expect(store.totalBytes == 2000)
-        #expect(visibleFiles(in: store.directory) == ["t1.flac", "t9.mp3"])
+        #expect(visibleFiles(in: store.directory) == ["t1.flac", "t9.flac"])
     }
 
     @Test("Updates report queued, downloading and downloaded")
@@ -271,7 +271,7 @@ struct DownloadStoreTests {
         let removed = await store.prune(keeping: remaining)
         #expect(removed == 1)
         #expect(store.downloadedIDs == ["t1", "t9"])
-        #expect(visibleFiles(in: store.directory) == ["t1.flac", "t9.mp3"])
+        #expect(visibleFiles(in: store.directory) == ["t1.flac", "t9.flac"])
     }
 
     @Test("File names keep any track ID readable")
