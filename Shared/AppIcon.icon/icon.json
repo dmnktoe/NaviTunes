@@ -1,23 +1,23 @@
 {
   "fill": {
     "linear-gradient": [
-      "extended-srgb:0.22000,0.68000,1.00000,1.00000",
-      "extended-srgb:0.03000,0.28000,0.86000,1.00000"
+      "extended-srgb:0.25000,0.49000,1.00000,1.00000",
+      "extended-srgb:0.04000,0.06000,0.36000,1.00000"
     ]
   },
   "groups": [
     {
-      "name": "Note",
+      "name": "Tonearm",
       "layers": [
         {
           "glass": true,
-          "image-name": "note.svg",
-          "name": "note"
+          "image-name": "tonearm.svg",
+          "name": "tonearm"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.3
+        "opacity": 0.45
       },
       "specular": true,
       "lighting": "individual",
@@ -27,35 +27,12 @@
       }
     },
     {
-      "name": "Vorn",
+      "name": "Label",
       "layers": [
         {
           "glass": true,
-          "image-name": "front.svg",
-          "name": "front",
-          "opacity": 0.5
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.4
-      },
-      "specular": true,
-      "lighting": "individual",
-      "translucency": {
-        "enabled": true,
-        "value": 0.5
-      },
-      "blur-material": 0.75
-    },
-    {
-      "name": "Mitte",
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "mid.svg",
-          "name": "mid",
-          "opacity": 0.3
+          "image-name": "label.svg",
+          "name": "label"
         }
       ],
       "shadow": {
@@ -66,17 +43,39 @@
       "lighting": "individual",
       "translucency": {
         "enabled": true,
-        "value": 0.65
+        "value": 0.2
       }
     },
     {
-      "name": "Hinten",
+      "name": "Record",
       "layers": [
         {
           "glass": true,
-          "image-name": "back.svg",
-          "name": "back",
-          "opacity": 0.18
+          "image-name": "record.svg",
+          "name": "record",
+          "opacity": 0.36
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "specular": true,
+      "lighting": "individual",
+      "translucency": {
+        "enabled": true,
+        "value": 0.55
+      },
+      "blur-material": 0.6
+    },
+    {
+      "name": "Platter",
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "platter.svg",
+          "name": "platter",
+          "opacity": 0.16
         }
       ],
       "shadow": {
@@ -92,8 +91,6 @@
     }
   ],
   "supported-platforms": {
-    "squares": [
-      "macOS"
-    ]
+    "squares": "shared"
   }
 }
