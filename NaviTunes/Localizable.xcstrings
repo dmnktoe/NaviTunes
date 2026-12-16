@@ -91,6 +91,16 @@
         }
       }
     },
+    "%lld groups" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Gruppen"
+          }
+        }
+      }
+    },
     "%lld kbps" : {
       "localizations" : {
         "de" : {
@@ -121,6 +131,16 @@
         }
       }
     },
+    "%lld songs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Titel"
+          }
+        }
+      }
+    },
     "1 album" : {
       "localizations" : {
         "de" : {
@@ -141,12 +161,32 @@
         }
       }
     },
+    "1 group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Gruppe"
+          }
+        }
+      }
+    },
     "1 song" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Titel"
+          }
+        }
+      }
+    },
+    "Activity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe"
           }
         }
       }
@@ -271,12 +311,42 @@
         }
       }
     },
+    "Album Artist ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albuminterpret-ID"
+          }
+        }
+      }
+    },
+    "Album Gain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album-Gain"
+          }
+        }
+      }
+    },
     "Album Grid" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albumraster"
+          }
+        }
+      }
+    },
+    "Album ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album-ID"
           }
         }
       }
@@ -307,6 +377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Album nicht gefunden"
+          }
+        }
+      }
+    },
+    "Album Peak" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album-Spitze"
           }
         }
       }
@@ -881,6 +961,16 @@
         }
       }
     },
+    "Cover ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover-ID"
+          }
+        }
+      }
+    },
     "Covers" : {
       "localizations" : {
         "de" : {
@@ -1021,12 +1111,42 @@
         }
       }
     },
+    "Details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
     "Disc %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CD %lld"
+          }
+        }
+      }
+    },
+    "Disc %lld: missing %@ of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CD %1$lld: Es fehlen %2$@ von %3$lld"
+          }
+        }
+      }
+    },
+    "Disc Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CD-Nummer"
           }
         }
       }
@@ -1097,6 +1217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ziehe Titel aus der Mediathek auf die Liste oder wähle „Zur Wiedergabeliste hinzufügen“."
+          }
+        }
+      }
+    },
+    "Duplicates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikate"
           }
         }
       }
@@ -1181,6 +1311,36 @@
         }
       }
     },
+    "Export as Playlist…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Wiedergabeliste exportieren …"
+          }
+        }
+      }
+    },
+    "Export Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste exportieren"
+          }
+        }
+      }
+    },
+    "Export Playlist…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste exportieren …"
+          }
+        }
+      }
+    },
     "Favorite" : {
       "localizations" : {
         "de" : {
@@ -1197,6 +1357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoriten"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei"
           }
         }
       }
@@ -1221,12 +1391,42 @@
         }
       }
     },
+    "Find Duplicates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikate suchen"
+          }
+        }
+      }
+    },
+    "Find Gaps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lücken suchen"
+          }
+        }
+      }
+    },
     "Format" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Gaps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lücken"
           }
         }
       }
@@ -1257,6 +1457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genres"
+          }
+        }
+      }
+    },
+    "Get Info" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informationen"
           }
         }
       }
@@ -1327,6 +1537,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mini-Player ausblenden"
+          }
+        }
+      }
+    },
+    "Identifiers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kennungen"
+          }
+        }
+      }
+    },
+    "Import Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste importieren"
+          }
+        }
+      }
+    },
+    "Import Playlist…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeliste importieren …"
           }
         }
       }
@@ -1601,6 +1841,36 @@
         }
       }
     },
+    "Missing %@ of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es fehlen %1$@ von %2$lld"
+          }
+        }
+      }
+    },
+    "Missing Tracks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlende Titel"
+          }
+        }
+      }
+    },
+    "Mixed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiedene"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "de" : {
@@ -1657,6 +1927,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name"
+          }
+        }
+      }
+    },
+    "Navidrome can’t change tags through its interface, so everything except rating and favorite is read-only." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navidrome kann Tags über seine Schnittstelle nicht ändern, daher lässt sich hier außer Bewertung und Favorit nichts bearbeiten."
+          }
+        }
+      }
+    },
+    "NaviTunes can’t delete files on the server. Remove the copies you don’t want from the music folder, then sync the library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NaviTunes kann keine Dateien auf dem Server löschen. Entferne nicht benötigte Kopien aus dem Musikordner und gleiche dann die Mediathek ab."
           }
         }
       }
@@ -1761,12 +2051,52 @@
         }
       }
     },
+    "No Cover" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Cover"
+          }
+        }
+      }
+    },
+    "No Duplicates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Duplikate"
+          }
+        }
+      }
+    },
+    "No Genre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Genre"
+          }
+        }
+      }
+    },
     "No Genres" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Genres"
+          }
+        }
+      }
+    },
+    "No Library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Mediathek"
           }
         }
       }
@@ -1841,12 +2171,32 @@
         }
       }
     },
+    "No Songs Selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Titel ausgewählt"
+          }
+        }
+      }
+    },
     "No songs were found on the server. Pull down to sync again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf dem Server wurden keine Titel gefunden. Zieh nach unten, um erneut abzugleichen."
+          }
+        }
+      }
+    },
+    "No two songs share title, artist and length." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine zwei Titel haben denselben Titel, Interpreten und dieselbe Länge."
           }
         }
       }
@@ -1861,12 +2211,42 @@
         }
       }
     },
+    "No Year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Jahr"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine"
+          }
+        }
+      }
+    },
+    "None of the songs in the file were found in the library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keiner der Titel aus der Datei wurde in der Mediathek gefunden."
+          }
+        }
+      }
+    },
+    "Not found in the library: %lld of %lld entries." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht in der Mediathek gefunden: %1$lld von %2$lld Einträgen."
           }
         }
       }
@@ -1897,6 +2277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht angemeldet"
+          }
+        }
+      }
+    },
+    "Nothing Missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts fehlt"
           }
         }
       }
@@ -2017,6 +2407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passwort"
+          }
+        }
+      }
+    },
+    "Path on Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad auf dem Server"
           }
         }
       }
@@ -2421,6 +2821,16 @@
         }
       }
     },
+    "ReplayGain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ReplayGain"
+          }
+        }
+      }
+    },
     "Reset" : {
       "localizations" : {
         "de" : {
@@ -2451,6 +2861,16 @@
         }
       }
     },
+    "Same album only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur im selben Album"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "de" : {
@@ -2477,6 +2897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mediathek durchsuchen"
+          }
+        }
+      }
+    },
+    "Selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl"
           }
         }
       }
@@ -2517,6 +2947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
           }
         }
       }
@@ -2881,6 +3321,26 @@
         }
       }
     },
+    "Song ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel-ID"
+          }
+        }
+      }
+    },
+    "Song Info" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informationen"
+          }
+        }
+      }
+    },
     "Song List" : {
       "localizations" : {
         "de" : {
@@ -2907,6 +3367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel"
+          }
+        }
+      }
+    },
+    "Songs are found by their path on the server, or by artist, title and duration." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel werden über ihren Pfad auf dem Server gefunden oder über Interpret, Titel und Dauer."
           }
         }
       }
@@ -3091,6 +3561,16 @@
         }
       }
     },
+    "Tags can’t be changed through Navidrome’s interface. Fix them in the files on the server, then sync the library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags lassen sich über die Schnittstelle von Navidrome nicht ändern. Korrigiere sie in den Dateien auf dem Server und gleiche dann die Mediathek ab."
+          }
+        }
+      }
+    },
     "Tap the plus button to create one." : {
       "localizations" : {
         "de" : {
@@ -3137,6 +3617,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Favorit konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "The file contains no songs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei enthält keine Titel."
+          }
+        }
+      }
+    },
+    "The file couldn’t be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht gelesen werden."
           }
         }
       }
@@ -3217,6 +3717,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Wiedergabeliste konnte nicht gelöscht werden."
+          }
+        }
+      }
+    },
+    "The playlist couldn’t be exported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabeliste konnte nicht exportiert werden."
           }
         }
       }
@@ -3401,12 +3911,52 @@
         }
       }
     },
+    "Total Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamtgröße"
+          }
+        }
+      }
+    },
+    "Total Time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamtdauer"
+          }
+        }
+      }
+    },
     "Track #" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titelnr."
+          }
+        }
+      }
+    },
+    "Track Gain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel-Gain"
+          }
+        }
+      }
+    },
+    "Track Peak" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel-Spitze"
           }
         }
       }
@@ -3647,6 +4197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ lässt sich nicht abspielen. %@"
+          }
+        }
+      }
+    },
+    "… and %lld more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… und %lld weitere"
           }
         }
       }
