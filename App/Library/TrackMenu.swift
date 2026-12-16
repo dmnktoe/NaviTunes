@@ -33,9 +33,9 @@ struct TrackMenuItems: View {
 
         Button("Wiedergeben") { context?.play() }
             .disabled(rows.isEmpty)
-        Button("Als Nächstes spielen") { context?.playback.playNext(trackIDs) }
+        Button("Als Nächstes spielen") { context?.playback.playNext(context?.ordered() ?? []) }
             .disabled(rows.isEmpty)
-        Button("Zur Warteschlange hinzufügen") { context?.playback.enqueue(trackIDs) }
+        Button("Zur Warteschlange hinzufügen") { context?.playback.enqueue(context?.ordered() ?? []) }
             .disabled(rows.isEmpty)
         let lists = context?.playlists.editable ?? []
         Menu("Zur Wiedergabeliste hinzufügen") {

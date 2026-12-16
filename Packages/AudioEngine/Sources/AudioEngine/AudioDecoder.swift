@@ -143,8 +143,8 @@ final class AudioDecoder {
             UInt32(MemoryLayout<AudioStreamBasicDescription>.size), format.streamDescription
         )
         guard status == noErr else {
-            ExtAudioFileDispose(file)
-            AudioFileClose(fileID)
+            // Ab hier sind alle Eigenschaften gesetzt: Beim Werfen läuft `deinit` und gibt beide Dateien
+            // frei. Sie hier zusätzlich von Hand zu schließen, würde sie doppelt freigeben.
             throw box.error.map(AudioDecoderError.source) ?? .unsupportedFormat(status)
         }
     }

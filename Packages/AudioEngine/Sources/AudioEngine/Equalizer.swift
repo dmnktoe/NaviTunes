@@ -40,13 +40,15 @@ public struct Equalizer: Sendable, Equatable, Codable {
     /// Überträgt die Einstellungen auf die Equalizer-Einheit der Engine.
     func apply(to unit: AVAudioUnitEQ) {
         unit.bypass = !isEnabled
-        unit.globalGain = preamp
+        unit.globalGain = Self.clamp(preamp)
         for (index, band) in unit.bands.enumerated() where index < Self.frequencies.count {
             band.filterType = .parametric
             band.frequency = Self.frequencies[index]
             // Eine Oktave breit: Die Bänder liegen je eine Oktave auseinander.
             band.bandwidth = 1
-            band.gain = bands[index]
+            // Aus gespeicherten Einstellungen können weniger Bänder oder Werte außerhalb des Bereichs kommen:
+            // Das Dekodieren läuft nicht durch `init`.
+            band.gain = index < bands.count ? Self.clamp(bands[index]) : 0
             band.bypass = false
         }
     }
