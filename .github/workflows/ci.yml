@@ -5,8 +5,7 @@ name: CI
 
 on:
   push:
-    # The second entry is temporary: it checks the working branch as long as there is no pull request yet.
-    branches: [main, claude/serene-ramanujan-6f6jy1]
+    branches: [main]
   pull_request:
 
 concurrency:
