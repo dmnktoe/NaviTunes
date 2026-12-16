@@ -45,6 +45,8 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var coverArt: String?
     public var isCompilation: Bool
     public var searchText: String
+    /// Location of the file below the server's music folder, as Navidrome reports it.
+    public var path: String?
 
     /// ReplayGain: gain in decibels and peak level (1 = full scale), if the file provides them.
     public var trackGain: Double?
@@ -84,6 +86,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
         coverArt = track.coverArt
         isCompilation = track.isCompilation
         searchText = track.searchText
+        path = track.path
         trackGain = track.trackGain
         albumGain = track.albumGain
         trackPeak = track.trackPeak
@@ -99,7 +102,8 @@ extension TrackRow {
         trackNumber: Int = 0, discNumber: Int = 1, duration: Int = 0, size: Int = 0,
         suffix: String = "", bitRate: Int = 0, rating: Int = 0, isStarred: Bool = false,
         playCount: Int = 0, dateAdded: Date? = nil, lastPlayed: Date? = nil, coverArt: String? = nil,
-        trackGain: Double? = nil, albumGain: Double? = nil, trackPeak: Double? = nil, albumPeak: Double? = nil
+        trackGain: Double? = nil, albumGain: Double? = nil, trackPeak: Double? = nil, albumPeak: Double? = nil,
+        path: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -129,6 +133,7 @@ extension TrackRow {
         self.coverArt = coverArt
         isCompilation = false
         searchText = SortKey.searchText([title, artist, album, albumArtist])
+        self.path = path
         self.trackGain = trackGain
         self.albumGain = albumGain
         self.trackPeak = trackPeak

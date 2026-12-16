@@ -58,6 +58,30 @@ public struct MacScenes: Scene {
         .defaultPosition(.center)
         .commandsRemoved()
 
+        Window("Song Info", id: LibraryTools.infoWindow) {
+            TrackInfoWindow()
+                .environment(app)
+        }
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("Duplicates", id: LibraryTools.duplicatesWindow) {
+            DuplicatesWindow()
+                .environment(app)
+        }
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("Gaps", id: LibraryTools.gapsWindow) {
+            GapsWindow()
+                .environment(app)
+        }
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
         Settings {
             SettingsView()
                 .environment(app)
@@ -78,6 +102,8 @@ struct LibraryCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Library") {
+            // Lets the track table's context menu (AppKit) open windows.
+            let _ = (LibraryTools.shared.openWindow = { openWindow(id: $0) })
             ForEach(Self.views, id: \.title) { view in
                 Button(view.title) {
                     app.session?.playlists.selection = view.item
@@ -96,6 +122,13 @@ struct LibraryCommands: Commands {
             Button("Reload Entire Library") { app.refresh(mode: .full) }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(app.session == nil || app.isSynchronizing)
+
+            Divider()
+
+            Button("Find Duplicates") { openWindow(id: LibraryTools.duplicatesWindow) }
+                .disabled(app.session == nil)
+            Button("Find Gaps") { openWindow(id: LibraryTools.gapsWindow) }
+                .disabled(app.session == nil)
         }
     }
 }
