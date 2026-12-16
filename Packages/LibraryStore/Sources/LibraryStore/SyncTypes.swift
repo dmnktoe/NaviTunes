@@ -1,14 +1,14 @@
 import Foundation
 
 public enum SyncMode: Sendable, Hashable {
-    /// Gleicht die Mediathek nur ab, wenn der Server seit dem letzten Mal gescannt hat.
-    /// Wiedergabelisten und Favoriten werden immer abgeglichen.
+    /// Syncs the library only if the server has scanned since the last time.
+    /// Playlists and favorites are always synced.
     case automatic
-    /// Lädt die gesamte Mediathek neu, auch ohne Scan (holt z. B. Bewertungen und Zähler anderer Geräte).
+    /// Reloads the entire library, even without a scan (picks up e.g. ratings and play counts from other devices).
     case full
 }
 
-/// Zwischenstand für eine Fortschrittsanzeige.
+/// Intermediate state for a progress indicator.
 public struct SyncProgress: Sendable, Hashable {
     public enum Phase: Sendable, Hashable {
         case checking
@@ -30,7 +30,7 @@ public struct SyncProgress: Sendable, Hashable {
         self.total = total
     }
 
-    /// Anteil von 0 bis 1, wenn die Gesamtzahl bekannt ist.
+    /// Fraction from 0 to 1, if the total is known.
     public var fraction: Double? {
         guard let total, total > 0 else { return nil }
         return min(1, Double(completed) / Double(total))
@@ -39,7 +39,7 @@ public struct SyncProgress: Sendable, Hashable {
 
 public typealias SyncProgressHandler = @Sendable (SyncProgress) -> Void
 
-/// Was ein Abgleich verändert hat.
+/// What a sync changed.
 public struct SyncSummary: Sendable, Hashable {
     public struct Changes: Sendable, Hashable {
         public var added = 0
@@ -57,13 +57,13 @@ public struct SyncSummary: Sendable, Hashable {
         }
     }
 
-    /// `false`, wenn der Server seit dem letzten Abgleich nicht gescannt hat und die Mediathek übersprungen wurde.
+    /// `false` if the server has not scanned since the last sync and the library was skipped.
     public var didSyncLibrary = false
     public var artists = Changes()
     public var albums = Changes()
     public var tracks = Changes()
     public var playlists = Changes()
-    /// Anzahl der Einträge, deren Favoriten-Status sich geändert hat (nur beim schnellen Abgleich gezählt).
+    /// Number of entries whose favorite status changed (counted only by the quick sync).
     public var favoritesChanged = 0
     public var duration: Duration = .zero
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Wonach sich die Titelliste sortieren lässt (eine Spalte je Fall).
+/// What the track list can be sorted by (one column per case).
 public enum TrackSortField: String, Sendable, Codable, CaseIterable {
     case title
     case artist
@@ -20,11 +20,11 @@ public enum TrackSortField: String, Sendable, Codable, CaseIterable {
     case size
 }
 
-/// Sortierung der Titelliste nach den Regeln von iTunes: Die gewählte Spalte entscheidet,
-/// bei Gleichstand bleiben Alben zusammen und in Titelreihenfolge.
+/// Sorts the track list by iTunes rules: the chosen column decides; on a tie, albums stay
+/// together and in track order.
 ///
-/// „Absteigend“ dreht nur die gewählte Spalte um. Innerhalb eines Albums bleibt die Reihenfolge
-/// der Titel aufsteigend, damit sich ein Album auch dann von vorn nach hinten hören lässt.
+/// "Descending" reverses only the chosen column. Within an album the tracks stay in ascending
+/// order, so an album can still be listened to from start to finish.
 public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
     public var field: TrackSortField
     public var order: SortOrder
@@ -63,7 +63,7 @@ public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
         }
     }
 
-    /// Reihenfolge bei Gleichstand, immer aufsteigend.
+    /// Order on a tie, always ascending.
     private func tieBreak(_ a: TrackRow, _ b: TrackRow) -> ComparisonResult {
         var keys: [ComparisonResult] {
             switch field {
@@ -72,7 +72,7 @@ public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
             case .albumArtist:
                 []
             default:
-                // Nach Titelname gleichauf: erst der Interpret. Sonst: Interpret, dann dessen Alben.
+                // Tied on track title: the artist first. Otherwise: artist, then that artist's albums.
                 [Self.compare(a.artistSort, b.artistSort)]
             }
         }
@@ -82,7 +82,7 @@ public struct TrackSort: SortComparator, Sendable, Hashable, Codable {
         return Self.albumOrder(a, b)
     }
 
-    /// Album, darin Disc und Titelnummer; zuletzt die ID, damit die Reihenfolge immer eindeutig ist.
+    /// Album, then disc and track number within it; finally the ID, so the order is always unambiguous.
     static func albumOrder(_ a: TrackRow, _ b: TrackRow) -> ComparisonResult {
         var result = compare(a.albumSort, b.albumSort)
         if result != .orderedSame { return result }

@@ -1,13 +1,12 @@
 import Foundation
 import SwiftData
 
-// Die Oberfläche arbeitet nicht mit den Datenbank-Objekten, sondern mit einfachen Werten:
-// Die ganze Mediathek wird einmal im Hintergrund in `TrackRow`- und `AlbumRow`-Listen gelesen.
-// Sortieren, Filtern und Suchen laufen danach im Arbeitsspeicher und sind auch bei
-// 50.000 Titeln sofort da. (Alle Titel als Datenbank-Objekte zu laden kostet dagegen
-// über eine Sekunde und mehrere hundert MB.)
+// The UI does not work with the database objects but with plain values: the whole library is
+// read once in the background into `TrackRow` and `AlbumRow` lists. Sorting, filtering and
+// searching then run in memory and are instant even with 50,000 tracks. (Loading all tracks
+// as database objects, by contrast, takes over a second and several hundred MB.)
 
-/// Eine Zeile der Titelliste.
+/// A row of the track list.
 public struct TrackRow: Sendable, Identifiable, Hashable {
     public let id: String
 
@@ -23,12 +22,12 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var albumArtistID: String?
 
     public var genre: String
-    /// Alle Genres, mit Trennzeichen umschlossen (siehe `LibraryTrack.genresJoined`).
+    /// All genres, enclosed in separators (see `LibraryTrack.genresJoined`).
     public var genresJoined: String
     public var year: Int
     public var trackNumber: Int
     public var discNumber: Int
-    /// Sekunden
+    /// Seconds
     public var duration: Int
     /// Bytes
     public var size: Int
@@ -36,7 +35,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     /// kbit/s
     public var bitRate: Int
 
-    /// 0 bis 5 Sterne
+    /// 0 to 5 stars
     public var rating: Int
     public var isStarred: Bool
     public var playCount: Int
@@ -47,13 +46,13 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var isCompilation: Bool
     public var searchText: String
 
-    /// ReplayGain: Verstärkung in Dezibel und Spitzenpegel (1 = Vollaussteuerung), soweit die Datei sie nennt.
+    /// ReplayGain: gain in decibels and peak level (1 = full scale), if the file provides them.
     public var trackGain: Double?
     public var albumGain: Double?
     public var trackPeak: Double?
     public var albumPeak: Double?
 
-    /// Schlüssel des Albuminterpreten für den Spaltenbrowser: die ID, ersatzweise der Name.
+    /// Key of the album artist for the column browser: the ID, or the name as a fallback.
     public var albumArtistKey: String { ArtistKey.make(id: albumArtistID, sortName: albumArtistSort) }
 
     public init(_ track: LibraryTrack) {
@@ -93,7 +92,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
 }
 
 extension TrackRow {
-    /// Zeile aus einzelnen Angaben, für Vorführdaten und Tests. Sortierschlüssel und Suchtext entstehen wie beim Abgleich.
+    /// Row built from individual values, for demo data and tests. Sort keys and search text are built as during a sync.
     public init(
         id: String, title: String, artist: String, album: String, albumID: String?,
         albumArtist: String, albumArtistID: String?, genre: String = "", year: Int = 0,
@@ -138,7 +137,7 @@ extension TrackRow {
 }
 
 extension AlbumRow {
-    /// Album aus einzelnen Angaben, für Vorführdaten und Tests.
+    /// Album built from individual values, for demo data and tests.
     public init(
         id: String, name: String, artist: String, artistID: String?, coverArt: String? = nil,
         songCount: Int = 0, duration: Int = 0, year: Int = 0, genres: [String] = []
@@ -161,7 +160,7 @@ extension AlbumRow {
     }
 }
 
-/// Ein Album für Raster und Spaltenbrowser.
+/// An album for the grid and the column browser.
 public struct AlbumRow: Sendable, Identifiable, Hashable {
     public let id: String
 
@@ -172,7 +171,7 @@ public struct AlbumRow: Sendable, Identifiable, Hashable {
     public var artistID: String?
     public var coverArt: String?
     public var songCount: Int
-    /// Sekunden
+    /// Seconds
     public var duration: Int
     public var year: Int
     public var genres: [String]
@@ -208,15 +207,14 @@ enum ArtistKey {
     }
 }
 
-/// Liest die Mediathek im Hintergrund in einfache Werte.
+/// Reads the library into plain values in the background.
 ///
-/// Gelesen wird portionsweise, damit der Speicherbedarf klein bleibt. Weitergeblättert wird über die
-/// ID (eindeutig und indiziert) statt über einen Versatz: So kostet jede Portion gleich viel, und
-/// schreibt der Abgleich währenddessen, kommt trotzdem keine Zeile doppelt. Die Sortierung muss
-/// dabei byteweise sein wie der Vergleich `id > last`; die übliche sprachabhängige Sortierung
-/// ("t10" nach "t9") würde Zeilen überspringen.
+/// Reading happens in batches to keep memory use small. Paging goes by ID (unique and indexed)
+/// instead of by offset: that way every batch costs the same, and if the sync writes in the
+/// meantime, no row appears twice. The sort order must be bytewise, like the comparison
+/// `id > last`; the usual locale-aware order ("t10" after "t9") would skip rows.
 ///
-/// Große Tabellen werden in mehrere ID-Bereiche geteilt, die gleichzeitig gelesen werden.
+/// Large tables are split into several ID ranges that are read concurrently.
 struct LibraryReader: Sendable {
     let container: ModelContainer
     let batchSize: Int
@@ -268,7 +266,7 @@ struct LibraryReader: Sendable {
         }
     }
 
-    /// Obere Grenzen der ID-Bereiche; der letzte Bereich ist nach oben offen (`nil`).
+    /// Upper bounds of the ID ranges; the last range is open-ended (`nil`).
     private func boundaries(
         count: (ModelContext) throws -> Int,
         idAt: (ModelContext, Int) throws -> String?
@@ -326,12 +324,12 @@ struct LibraryReader: Sendable {
 }
 
 extension Library {
-    /// Alle Titel als einfache Werte, in keiner bestimmten Reihenfolge. Läuft im Hintergrund.
+    /// All tracks as plain values, in no particular order. Runs in the background.
     public func trackRows() async throws -> [TrackRow] {
         try await reader.trackRows()
     }
 
-    /// Alle Alben als einfache Werte, in keiner bestimmten Reihenfolge. Läuft im Hintergrund.
+    /// All albums as plain values, in no particular order. Runs in the background.
     public func albumRows() async throws -> [AlbumRow] {
         try await reader.albumRows()
     }

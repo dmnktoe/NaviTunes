@@ -4,8 +4,8 @@ import ImageIO
 import NavidromeKit
 import Synchronization
 
-// Ein Navidrome-Server im Speicher: beantwortet genau die Anfragen, die der Abgleich stellt.
-// Damit lassen sich Änderungen auf dem Server (neu, geändert, gelöscht) gezielt durchspielen.
+// An in-memory Navidrome server: answers exactly the requests the sync makes.
+// This makes it possible to play through changes on the server (new, changed, deleted) deliberately.
 
 struct FakeArtist: Sendable {
     var id: String
@@ -27,7 +27,7 @@ struct FakeTrack: Sendable {
     var id: String
     var title: String
     var albumID: String
-    /// Abweichender Interpret (Sampler); sonst der Albuminterpret.
+    /// A different artist (compilation); otherwise the album artist.
     var artistName: String?
     var track = 1
     var disc = 1
@@ -37,7 +37,7 @@ struct FakeTrack: Sendable {
     var starred: Date?
     var rating = 0
     var playCount = 0
-    /// ReplayGain-Angaben, wie Navidrome sie liefert (`trackGain`, `albumGain`, `trackPeak`, `albumPeak`).
+    /// ReplayGain values as Navidrome returns them (`trackGain`, `albumGain`, `trackPeak`, `albumPeak`).
     var replayGain: [String: Double] = [:]
 }
 
@@ -55,12 +55,12 @@ struct FakeLibrary: Sendable {
     var albums: [FakeAlbum] = []
     var tracks: [FakeTrack] = []
     var playlists: [FakePlaylist] = []
-    /// Nummer der nächsten Liste, die über `createPlaylist` entsteht.
+    /// Number of the next playlist created through `createPlaylist`.
     var nextPlaylistNumber = 100
-    /// Obergrenze, auf die der Server Seiten kürzt (Navidrome: 500).
+    /// Upper limit to which the server truncates pages (Navidrome: 500).
     var maxPageSize = 500
 
-    /// Kleine, von Hand gebaute Mediathek mit den interessanten Sonderfällen.
+    /// Small, hand-built library with the interesting special cases.
     static var small: FakeLibrary {
         var library = FakeLibrary()
         library.artists = [
@@ -92,7 +92,7 @@ struct FakeLibrary: Sendable {
         return library
     }
 
-    /// Große, gleichförmige Mediathek für Tempo-Messungen.
+    /// Large, uniform library for performance measurements.
     static func generated(artists: Int, albumsPerArtist: Int, tracksPerAlbum: Int) -> FakeLibrary {
         var library = FakeLibrary()
         library.artists.reserveCapacity(artists)
@@ -123,11 +123,11 @@ final class FakeNavidrome: HTTPTransport {
     private struct State: Sendable {
         var library: FakeLibrary
         var requests: [String] = []
-        /// Endpunkt → Nummer des Aufrufs (ab 1), der mit einem Netzwerkfehler scheitert.
+        /// Endpoint → number of the call (from 1) that fails with a network error.
         var failures: [String: Int] = [:]
         var calls: [String: Int] = [:]
         var delay: Duration?
-        /// Endpunkt → läuft einmal, nachdem die Antwort feststeht und bevor sie ankommt.
+        /// Endpoint → runs once, after the response is determined and before it arrives.
         var hooks: [String: @Sendable () async -> Void] = [:]
     }
 
@@ -137,14 +137,14 @@ final class FakeNavidrome: HTTPTransport {
         state = Mutex(State(library: library))
     }
 
-    // MARK: - Steuerung aus den Tests
+    // MARK: - Control from the tests
 
-    /// Ändert die Mediathek auf dem „Server“.
+    /// Changes the library on the "server".
     func update(_ change: (inout FakeLibrary) -> Void) {
         state.withLock { change(&$0.library) }
     }
 
-    /// Wie `update`, tut aber zusätzlich so, als hätte der Server danach neu gescannt.
+    /// Like `update`, but also pretends the server rescanned afterwards.
     func rescan(_ change: (inout FakeLibrary) -> Void = { _ in }) {
         state.withLock {
             change(&$0.library)
@@ -152,7 +152,7 @@ final class FakeNavidrome: HTTPTransport {
         }
     }
 
-    /// Namen der bisher aufgerufenen Endpunkte, in Reihenfolge.
+    /// Names of the endpoints called so far, in order.
     var requests: [String] { state.withLock { $0.requests } }
 
     func count(of endpoint: String) -> Int {
@@ -166,7 +166,7 @@ final class FakeNavidrome: HTTPTransport {
         }
     }
 
-    /// Der `call`-te Aufruf von `endpoint` (gezählt ab dem letzten `resetLog`) scheitert.
+    /// The `call`-th call of `endpoint` (counted since the last `resetLog`) fails.
     func fail(_ endpoint: String, onCall call: Int) {
         state.withLock { $0.failures[endpoint] = call }
     }
@@ -175,7 +175,7 @@ final class FakeNavidrome: HTTPTransport {
         state.withLock { $0.delay = delay }
     }
 
-    /// Führt `action` einmal aus, während die nächste Antwort auf `endpoint` unterwegs ist.
+    /// Runs `action` once while the next response to `endpoint` is on its way.
     func whileAnswering(_ endpoint: String, _ action: @escaping @Sendable () async -> Void) {
         state.withLock { $0.hooks[endpoint] = action }
     }
@@ -186,7 +186,7 @@ final class FakeNavidrome: HTTPTransport {
         let url = request.url ?? URL(filePath: "/")
         let endpoint = url.deletingPathExtension().lastPathComponent
 
-        // POST-Anfragen tragen ihre Parameter im Rumpf.
+        // POST requests carry their parameters in the body.
         var items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let body = request.httpBody.flatMap({ String(data: $0, encoding: .utf8) }) {
             var form = URLComponents()
@@ -194,7 +194,7 @@ final class FakeNavidrome: HTTPTransport {
             items += form.queryItems ?? []
         }
         let parameters = Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
-        // Mehrfach vorkommende Parameter (`id` bei star/unstar) gehen im Wörterbuch verloren.
+        // Repeated parameters (`id` for star/unstar) get lost in the dictionary.
         let ids = items.filter { $0.name == "id" }.compactMap(\.value)
         let lists = Dictionary(grouping: items, by: \.name).mapValues { $0.compactMap(\.value) }
 
@@ -234,7 +234,7 @@ final class FakeNavidrome: HTTPTransport {
         return (data, response)
     }
 
-    // MARK: - Änderungen durch den Client
+    // MARK: - Changes by the client
 
     private static func applyChange(_ endpoint: String, ids: [String], _ parameters: [String: String], to library: inout FakeLibrary) {
         guard ["star", "unstar", "setRating"].contains(endpoint) else { return }
@@ -247,7 +247,7 @@ final class FakeNavidrome: HTTPTransport {
         }
     }
 
-    /// Anlegen, Ändern und Löschen von Wiedergabelisten. Liefert die ID der Liste, die `createPlaylist` zurückgibt.
+    /// Creating, changing and deleting playlists. Returns the ID of the playlist that `createPlaylist` returns.
     private static func applyPlaylistChange(
         _ endpoint: String, _ parameters: [String: String], _ lists: [String: [String]], to library: inout FakeLibrary
     ) -> String? {
@@ -266,7 +266,7 @@ final class FakeNavidrome: HTTPTransport {
         case "updatePlaylist":
             guard let index = library.playlists.firstIndex(where: { $0.id == parameters["playlistId"] }) else { return nil }
             if let name = parameters["name"] { library.playlists[index].name = name }
-            // Wie Navidrome: erst entfernen (Stellen der alten Liste), dann anhängen.
+            // Like Navidrome: remove first (positions in the old list), then append.
             for position in (lists["songIndexToRemove"] ?? []).compactMap(Int.init).sorted(by: >)
             where position < library.playlists[index].trackIDs.count {
                 library.playlists[index].trackIDs.remove(at: position)
@@ -282,7 +282,7 @@ final class FakeNavidrome: HTTPTransport {
         }
     }
 
-    // MARK: - Antworten
+    // MARK: - Responses
 
     private static func respond(to endpoint: String, _ parameters: [String: String], library: FakeLibrary) -> [String: Any] {
         func page<Element>(_ all: [Element], size: String, offset: String) -> ArraySlice<Element> {
@@ -407,7 +407,7 @@ final class FakeNavidrome: HTTPTransport {
                 "playCount": track.playCount, "created": "2026-01-01T00:00:00Z",
                 "bpm": 0, "comment": "", "replayGain": track.replayGain,
             ]
-            // Nur wenn der Titel vom Albuminterpreten stammt, kennt der Server dessen ID.
+            // The server knows the artist's ID only if the track is by the album artist.
             if track.artistName == nil, let albumArtist { json["artistId"] = albumArtist.id }
             if track.rating > 0 { json["userRating"] = track.rating }
             if let starred = track.starred { json["starred"] = iso(starred) }
@@ -441,7 +441,7 @@ final class FakeNavidrome: HTTPTransport {
         date.formatted(Date.ISO8601FormatStyle(timeZone: .gmt))
     }
 
-    /// Ein echtes, winziges PNG, damit auch das Dekodieren geprüft werden kann.
+    /// A real, tiny PNG, so decoding can be tested too.
     static let coverData: Data = {
         let context = CGContext(
             data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,

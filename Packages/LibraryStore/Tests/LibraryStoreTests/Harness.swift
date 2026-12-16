@@ -3,10 +3,10 @@ import NavidromeKit
 import SwiftData
 @testable import LibraryStore
 
-/// Ein simulierter Server plus ein frischer Spiegel in einem temporären Ordner.
+/// A simulated server plus a fresh mirror in a temporary directory.
 final class Harness: Sendable {
     static let configuration = ServerConfiguration(
-        baseURL: URL(string: "https://musik.example.com")!, username: "anna", password: "geheim"
+        baseURL: URL(string: "https://music.example.com")!, username: "anna", password: "secret"
     )
 
     let server: FakeNavidrome
@@ -32,7 +32,7 @@ final class Harness: Sendable {
         try await library.synchronize(using: client, mode: mode)
     }
 
-    // Jede Abfrage mit frischem Kontext: so sieht der Test, was wirklich auf der Platte steht.
+    // Every query uses a fresh context, so the test sees what is really on disk.
 
     func tracks() throws -> [LibraryTrack] {
         try ModelContext(library.container).fetch(FetchDescriptor<LibraryTrack>(sortBy: [SortDescriptor(\.id)]))

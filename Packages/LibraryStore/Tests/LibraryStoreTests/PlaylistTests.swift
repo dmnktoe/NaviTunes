@@ -3,34 +3,34 @@ import NavidromeKit
 import Testing
 @testable import LibraryStore
 
-@Suite("Wiedergabelisten bearbeiten")
+@Suite("Editing playlists")
 struct PlaylistTests {
     private func playlist(_ id: String, in harness: Harness) throws -> LibraryPlaylist? {
         try harness.playlists().first { $0.id == id }
     }
 
-    @Test("Anlegen: leer und mit Titeln")
+    @Test("Create: empty and with tracks")
     func create() async throws {
         let harness = try Harness()
         try await harness.sync()
 
-        let empty = try await harness.library.createPlaylist(name: "Neue Liste", using: harness.client)
-        let filled = try await harness.library.createPlaylist(name: "Mit Inhalt", trackIDs: ["t4", "t2", "t4"], using: harness.client)
+        let empty = try await harness.library.createPlaylist(name: "New Playlist", using: harness.client)
+        let filled = try await harness.library.createPlaylist(name: "With Tracks", trackIDs: ["t4", "t2", "t4"], using: harness.client)
 
         #expect(try harness.playlists().count == 3)
         let first = try #require(try playlist(empty, in: harness))
-        #expect(first.name == "Neue Liste")
+        #expect(first.name == "New Playlist")
         #expect(first.trackIDs.isEmpty)
         #expect(first.songCount == 0)
         let second = try #require(try playlist(filled, in: harness))
-        #expect(second.trackIDs == ["t4", "t2", "t4"], "Derselbe Titel darf mehrfach vorkommen")
+        #expect(second.trackIDs == ["t4", "t2", "t4"], "The same track may appear more than once")
         #expect(second.duration == 130 + 110 + 130)
-        #expect(second.sortName == SortKey.make("Mit Inhalt"))
-        // Der Server kennt dieselben Listen.
-        #expect(try await harness.client.playlists().map(\.name).sorted() == ["Favorites", "Mit Inhalt", "Neue Liste"])
+        #expect(second.sortName == SortKey.make("With Tracks"))
+        // The server knows the same playlists.
+        #expect(try await harness.client.playlists().map(\.name).sorted() == ["Favorites", "New Playlist", "With Tracks"])
     }
 
-    @Test("Umbenennen ändert Namen und Sortierschlüssel")
+    @Test("Renaming changes name and sort key")
     func rename() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -42,7 +42,7 @@ struct PlaylistTests {
         #expect(try await harness.client.playlist(id: "p1").playlist.name == "Élan")
     }
 
-    @Test("Hinzufügen hängt an, Entfernen zählt Stellen")
+    @Test("Adding appends, removing counts positions")
     func addAndRemove() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -51,7 +51,7 @@ struct PlaylistTests {
         #expect(try playlist("p1", in: harness)?.trackIDs == ["t3", "t1", "t9", "t5", "t3"])
         #expect(try playlist("p1", in: harness)?.songCount == 5)
 
-        // Die erste „t3“ und „t9“ gehen, die zweite „t3“ bleibt.
+        // The first "t3" and "t9" go, the second "t3" stays.
         try await harness.library.removeFromPlaylist(id: "p1", indexes: [2, 0], using: harness.client)
         #expect(try playlist("p1", in: harness)?.trackIDs == ["t1", "t5", "t3"])
         #expect(try playlist("p1", in: harness)?.duration == 100 + 140 + 120)
@@ -59,10 +59,10 @@ struct PlaylistTests {
         harness.server.resetLog()
         try await harness.library.addToPlaylist(id: "p1", trackIDs: [], using: harness.client)
         try await harness.library.removeFromPlaylist(id: "p1", indexes: [], using: harness.client)
-        #expect(harness.server.requests.isEmpty, "Ohne Änderung keine Anfrage")
+        #expect(harness.server.requests.isEmpty, "No change, no request")
     }
 
-    @Test("Umsortieren ersetzt die Reihenfolge")
+    @Test("Reordering replaces the order")
     func reorder() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -74,7 +74,7 @@ struct PlaylistTests {
         #expect(try playlist("p1", in: harness)?.trackIDs == [])
     }
 
-    @Test("Reihenfolge: ziehen nach oben, nach unten, mehrere, ans Ende")
+    @Test("Order: move up, down, several, to the end")
     func order() {
         let ids = ["a", "b", "c", "d", "e"]
         #expect(PlaylistOrder.moving([4], before: 0, in: ids) == ["e", "a", "b", "c", "d"])
@@ -83,22 +83,22 @@ struct PlaylistTests {
         #expect(PlaylistOrder.moving([1, 3], before: 0, in: ids) == ["b", "d", "a", "c", "e"])
         #expect(PlaylistOrder.moving([3, 1], before: 5, in: ids) == ["a", "c", "e", "b", "d"])
         #expect(PlaylistOrder.moving([0, 4], before: 2, in: ids) == ["b", "a", "e", "c", "d"])
-        // Auf sich selbst oder direkt dahinter gezogen ändert nichts.
+        // Dragging onto itself or directly after itself changes nothing.
         #expect(PlaylistOrder.moving([2], before: 2, in: ids) == ids)
         #expect(PlaylistOrder.moving([2], before: 3, in: ids) == ids)
         #expect(PlaylistOrder.moving([1, 2], before: 2, in: ids) == ids)
-        // Ungültiges wird übergangen.
+        // Invalid positions are skipped.
         #expect(PlaylistOrder.moving([9, -1], before: 0, in: ids) == ids)
         #expect(PlaylistOrder.moving([4], before: 99, in: ids) == ids)
         #expect(PlaylistOrder.moving([4], before: -5, in: ids) == ["e", "a", "b", "c", "d"])
         #expect(PlaylistOrder.moving([0], before: 1, in: []) == [])
-        // Derselbe Titel mehrfach: Es zählt die Stelle, nicht die ID.
+        // The same track more than once: the position counts, not the ID.
         #expect(PlaylistOrder.moving([2], before: 0, in: ["x", "y", "x"]) == ["x", "x", "y"])
         #expect(PlaylistOrder.removing([0, 2, 7], from: ["x", "y", "x", "z"]) == ["y", "z"])
         #expect(PlaylistOrder.removing([], from: ids) == ids)
     }
 
-    @Test("Löschen entfernt die Liste hier und auf dem Server")
+    @Test("Deleting removes the playlist here and on the server")
     func delete() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -107,7 +107,7 @@ struct PlaylistTests {
         #expect(try await harness.client.playlists().isEmpty)
     }
 
-    @Test("Lehnt der Server ab, bleibt der Spiegel beim alten Stand")
+    @Test("If the server refuses, the mirror keeps its previous state")
     func failure() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -121,7 +121,7 @@ struct PlaylistTests {
 
         harness.server.fail("createPlaylist", onCall: 1)
         await #expect(throws: NavidromeError.self) {
-            try await harness.library.createPlaylist(name: "Nichts", using: harness.client)
+            try await harness.library.createPlaylist(name: "Nothing", using: harness.client)
         }
         #expect(try harness.playlists().count == 1)
 
@@ -132,7 +132,7 @@ struct PlaylistTests {
         #expect(try harness.playlists().count == 1)
     }
 
-    @Test("Der nächste Abgleich lädt eine selbst geänderte Liste nicht erneut")
+    @Test("The next sync does not reload a playlist the app changed itself")
     func noReloadAfterEdit() async throws {
         let harness = try Harness()
         try await harness.sync()
@@ -143,32 +143,32 @@ struct PlaylistTests {
         #expect(harness.server.count(of: "getPlaylist") == 0)
     }
 
-    @Test("Eine während des Abgleichs angelegte Liste überlebt ihn")
+    @Test("A playlist created during a sync survives it")
     func createDuringSync() async throws {
         let harness = try Harness()
         try await harness.sync()
         let library = harness.library
         let client = harness.client
-        // Der Abgleich hat die Übersicht schon in der Hand, da entsteht eine neue Liste.
+        // The sync already has the overview in hand when a new playlist is created.
         harness.server.whileAnswering("getPlaylists") {
-            _ = try? await library.createPlaylist(name: "Zwischendurch", trackIDs: ["t2"], using: client)
+            _ = try? await library.createPlaylist(name: "Meanwhile", trackIDs: ["t2"], using: client)
         }
         try await harness.sync()
-        #expect(try harness.playlists().map(\.name).sorted() == ["Favorites", "Zwischendurch"])
+        #expect(try harness.playlists().map(\.name).sorted() == ["Favorites", "Meanwhile"])
 
-        // Beim Abgleich danach ist sie ganz normal dabei.
+        // In the sync after that it is included as usual.
         try await harness.sync()
         #expect(try harness.playlists().count == 2)
     }
 
-    @Test("Ein während des Abgleichs geänderter Stand wird nicht von einem älteren überschrieben")
+    @Test("A state changed during a sync is not overwritten by an older one")
     func editDuringSync() async throws {
         let harness = try Harness()
         try await harness.sync()
         let library = harness.library
         let client = harness.client
         harness.server.update { $0.playlists[0].changed += 5 }
-        // Die Einzelheiten der Liste sind schon unterwegs, da ändert die App sie selbst.
+        // The playlist's details are already on their way when the app changes it itself.
         harness.server.whileAnswering("getPlaylist") {
             try? await library.setPlaylistTracks(id: "p1", trackIDs: ["t9", "t1"], using: client)
         }
@@ -176,7 +176,7 @@ struct PlaylistTests {
         #expect(try playlist("p1", in: harness)?.trackIDs == ["t9", "t1"])
     }
 
-    @Test("Eine während des Abgleichs gelöschte Liste kommt nicht zurück")
+    @Test("A playlist deleted during a sync does not come back")
     func deleteDuringSync() async throws {
         let harness = try Harness()
         try await harness.sync()

@@ -3,7 +3,7 @@ import NavidromeKit
 import Testing
 @testable import LibraryStore
 
-@Suite("Titelliste")
+@Suite("Track list")
 struct BrowseTests {
     private func synced() async throws -> (Harness, [TrackRow], [AlbumRow]) {
         let harness = try Harness()
@@ -13,9 +13,9 @@ struct BrowseTests {
 
     private func ids(_ rows: [TrackRow]) -> [String] { rows.map(\.id) }
 
-    // MARK: - Zeilen
+    // MARK: - Rows
 
-    @Test("Zeilen enthalten alle Titel und Alben mit ihren Angaben")
+    @Test("Rows contain all tracks and albums with their details")
     func rows() async throws {
         let (_, tracks, albums) = try await synced()
         #expect(Set(tracks.map(\.id)) == Set((1...10).map { "t\($0)" }))
@@ -42,59 +42,59 @@ struct BrowseTests {
         #expect(second.songCount == 2)
     }
 
-    @Test("Zeilen lesen in Portionen: vollständig und ohne Doppelte, bei jeder Portionsgröße",
+    @Test("Reading rows in batches: complete and without duplicates, at any batch size",
           arguments: [1, 7, 10, 100, 273, 5_000])
     func rowsInBatches(batchSize: Int) async throws {
-        // IDs wie „t9-…“ und „t10-…“ sortieren sprachabhängig anders als byteweise.
+        // IDs like "t9-…" and "t10-…" sort differently with locale-aware order than bytewise.
         let harness = try Harness(.generated(artists: 13, albumsPerArtist: 3, tracksPerAlbum: 7))
         try await harness.sync()
-        // Mit einem und mit mehreren gleichzeitig gelesenen Bereichen.
+        // With one and with several ranges read concurrently.
         for partitions in [1, 2, 6, 50] {
             let reader = LibraryReader(container: harness.library.container, batchSize: batchSize, maxPartitions: partitions)
             let tracks = try await reader.trackRows()
-            #expect(tracks.count == 273, "\(partitions) Bereiche")
-            #expect(Set(tracks.map(\.id)).count == 273, "\(partitions) Bereiche")
+            #expect(tracks.count == 273, "\(partitions) ranges")
+            #expect(Set(tracks.map(\.id)).count == 273, "\(partitions) ranges")
             let albums = try await reader.albumRows()
-            #expect(albums.count == 39, "\(partitions) Bereiche")
-            #expect(Set(albums.map(\.id)).count == 39, "\(partitions) Bereiche")
+            #expect(albums.count == 39, "\(partitions) ranges")
+            #expect(Set(albums.map(\.id)).count == 39, "\(partitions) ranges")
         }
     }
 
-    // MARK: - Sortierung
+    // MARK: - Sorting
 
-    @Test("Nach Albuminterpret: Interpret, Album, Titelnummer")
+    @Test("By album artist: artist, album, track number")
     func sortByAlbumArtist() async throws {
         let (_, tracks, _) = try await synced()
         let sorted = tracks.sorted(using: TrackSort(.albumArtist))
-        // „The Alphas“ steht unter A, „Émile“ unter E.
+        // "The Alphas" sorts under A, "Émile" under E.
         #expect(ids(sorted) == ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10"])
     }
 
-    @Test("Absteigend dreht die Spalte um, Alben bleiben in Titelreihenfolge")
+    @Test("Descending reverses the column, albums stay in track order")
     func sortDescendingKeepsAlbumOrder() async throws {
         let (_, tracks, _) = try await synced()
         let sorted = tracks.sorted(using: TrackSort(.albumArtist, order: .reverse))
         #expect(ids(sorted) == ["t9", "t10", "t6", "t7", "t8", "t1", "t2", "t3", "t4", "t5"])
     }
 
-    @Test("Nach Titel: ohne Rücksicht auf Akzente und Großschreibung")
+    @Test("By title: ignoring accents and case")
     func sortByTitle() async throws {
         let (_, tracks, _) = try await synced()
         let sorted = tracks.sorted(using: TrackSort(.title))
         #expect(sorted.map(\.title) == ["Été", "Five", "Four", "Guest Spot", "Hiver", "One", "Printemps", "Solo", "Three", "Two"])
     }
 
-    @Test("Nach Dauer und nach Bewertung")
+    @Test("By duration and by rating")
     func sortByNumbers() async throws {
         let (_, tracks, _) = try await synced()
         #expect(ids(tracks.sorted(using: TrackSort(.duration, order: .reverse))) == (1...10).reversed().map { "t\($0)" })
 
-        // Bewertung absteigend: der eine bewertete Titel zuerst, der Rest nach Interpret und Album.
+        // Rating descending: the one rated track first, the rest by artist and album.
         let byRating = tracks.sorted(using: TrackSort(.rating, order: .reverse))
         #expect(ids(byRating) == ["t3", "t1", "t2", "t9", "t4", "t5", "t6", "t7", "t8", "t10"])
     }
 
-    @Test("Jede Spalte liefert eine eindeutige Reihenfolge, egal wie die Zeilen ankommen")
+    @Test("Every column yields an unambiguous order, however the rows arrive")
     func sortIsStable() async throws {
         let (_, tracks, _) = try await synced()
         for field in TrackSortField.allCases {
@@ -102,14 +102,14 @@ struct BrowseTests {
                 let sort = TrackSort(field, order: order)
                 let a = tracks.sorted(using: sort)
                 let b = tracks.reversed().sorted(using: sort)
-                #expect(ids(a) == ids(b), "Spalte \(field), \(order)")
+                #expect(ids(a) == ids(b), "Column \(field), \(order)")
             }
         }
     }
 
     // MARK: - Filter
 
-    @Test("Suche: alle Wörter müssen vorkommen, Akzente und Großschreibung egal")
+    @Test("Search: all words must occur, accents and case do not matter")
     func search() async throws {
         let (_, tracks, albums) = try await synced()
         let sort = TrackSort(.albumArtist)
@@ -120,7 +120,7 @@ struct BrowseTests {
         #expect(found("guest alphas") == ["t9"])
         #expect(found("ete") == ["t6"])
         #expect(found("Été") == ["t6"])
-        #expect(found("gibtsnicht") == [])
+        #expect(found("doesnotexist") == [])
         #expect(found("   ").count == 10)
         #expect(TrackFilter(search: "  ").isEmpty)
 
@@ -128,7 +128,7 @@ struct BrowseTests {
         #expect(TrackFilter(search: "ca ira emile").apply(to: albums).map(\.id) == ["al3"])
     }
 
-    @Test("Auswahl im Spaltenbrowser schränkt Titel und Alben ein")
+    @Test("Selection in the column browser limits tracks and albums")
     func browserFilter() async throws {
         let (_, tracks, albums) = try await synced()
         let sort = TrackSort(.albumArtist)
@@ -137,7 +137,7 @@ struct BrowseTests {
         #expect(found(TrackFilter(genre: "Indie")) == ["t4", "t5"])
         #expect(found(TrackFilter(genre: "Rock")) == ["t1", "t2", "t3", "t4", "t5"])
         #expect(found(TrackFilter(artistKey: "a1")) == ["t1", "t2", "t3", "t4", "t5"])
-        // Sampler gehören zum Albuminterpreten, nicht zu den einzelnen Gästen.
+        // Compilations belong to the album artist, not to the individual guests.
         #expect(found(TrackFilter(artistKey: "a3")) == ["t9", "t10"])
         #expect(found(TrackFilter(albumID: "al3")) == ["t6", "t7", "t8"])
         #expect(found(TrackFilter(search: "two", genre: "Rock")) == ["t2"])
@@ -147,7 +147,7 @@ struct BrowseTests {
         #expect(TrackFilter(artistKey: "a2").apply(to: albums).map(\.id) == ["al3"])
     }
 
-    @Test("Spaltenbrowser: Genres, Interpreten und Alben hängen voneinander ab")
+    @Test("Column browser: genres, artists and albums depend on each other")
     func columnBrowser() async throws {
         let (_, _, albums) = try await synced()
         let browser = ColumnBrowser(albums: albums)
@@ -162,9 +162,9 @@ struct BrowseTests {
         #expect(browser.albums(genre: "Chanson", artistKey: "a1").isEmpty)
     }
 
-    // MARK: - Bewertung und Favoriten
+    // MARK: - Ratings and favorites
 
-    @Test("Eine Wiedergabe zählt im Spiegel mit und merkt sich den Zeitpunkt")
+    @Test("A play is counted in the mirror and its time is remembered")
     func recordPlay() async throws {
         let (harness, _, _) = try await synced()
         let before = try #require(try harness.track("t1")).playCount
@@ -173,17 +173,17 @@ struct BrowseTests {
         try await harness.library.recordPlay(trackID: "t1", at: first)
         try await harness.library.recordPlay(trackID: "t1", at: first.addingTimeInterval(-600))
         #expect(try harness.track("t1")?.playCount == before + 2)
-        // Ein älterer Zeitpunkt überschreibt den neueren nicht.
+        // An older time does not overwrite the newer one.
         #expect(try harness.track("t1")?.lastPlayed == first)
         let rows = try await harness.library.trackRows()
         #expect(rows.first { $0.id == "t1" }?.playCount == before + 2)
         #expect(rows.first { $0.id == "t1" }?.lastPlayed == first)
 
-        // Unbekannte Titel sind kein Fehler.
-        try await harness.library.recordPlay(trackID: "gibt-es-nicht", at: first)
+        // Unknown tracks are not an error.
+        try await harness.library.recordPlay(trackID: "does-not-exist", at: first)
     }
 
-    @Test("ReplayGain-Angaben kommen bis in die Zeilen")
+    @Test("ReplayGain values reach the rows")
     func replayGainInRows() async throws {
         let harness = try Harness()
         harness.server.update { library in
@@ -201,7 +201,7 @@ struct BrowseTests {
         #expect(rows.count > 1)
     }
 
-    @Test("Bewertung geht an den Server und steht danach im Spiegel")
+    @Test("A rating goes to the server and is in the mirror afterwards")
     func rating() async throws {
         let (harness, _, _) = try await synced()
         harness.server.resetLog()
@@ -214,7 +214,7 @@ struct BrowseTests {
         let rows = try await harness.library.trackRows()
         #expect(rows.first { $0.id == "t2" }?.rating == 4)
 
-        // Server und Spiegel sind sich einig: Ein vollständiger Abgleich ändert nichts.
+        // Server and mirror agree: a full sync changes nothing.
         let summary = try await harness.sync(.full)
         #expect(summary.tracks.updated == 0)
 
@@ -224,7 +224,7 @@ struct BrowseTests {
         #expect(try harness.track("t4")?.rating == 5)
     }
 
-    @Test("Lehnt der Server mittendrin ab, gilt lokal nur, was er angenommen hat")
+    @Test("If the server refuses midway, only what it accepted applies locally")
     func ratingFailure() async throws {
         let (harness, _, _) = try await synced()
         harness.server.resetLog()
@@ -238,7 +238,7 @@ struct BrowseTests {
         #expect(try harness.track("t4")?.rating == 0)
     }
 
-    @Test("Favoriten setzen und entfernen")
+    @Test("Setting and removing favorites")
     func favorites() async throws {
         let (harness, _, _) = try await synced()
         harness.server.resetLog()

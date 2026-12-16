@@ -1,11 +1,11 @@
 import Foundation
 
-/// Welche Titel die Liste zeigt: Auswahl im Spaltenbrowser plus Suchtext.
+/// Which tracks the list shows: the selection in the column browser plus the search text.
 public struct TrackFilter: Sendable, Hashable {
-    /// Suchtext. Mehrere Wörter müssen alle vorkommen, in beliebiger Reihenfolge und beliebigem Feld.
+    /// Search text. With several words, all must occur, in any order and in any field.
     public var search: String
     public var genre: String?
-    /// Schlüssel des Albuminterpreten (`TrackRow.albumArtistKey`).
+    /// Key of the album artist (`TrackRow.albumArtistKey`).
     public var artistKey: String?
     public var albumID: String?
 
@@ -20,7 +20,7 @@ public struct TrackFilter: Sendable, Hashable {
         genre == nil && artistKey == nil && albumID == nil && Self.words(in: search).isEmpty
     }
 
-    /// Die passenden Zeilen, in der Reihenfolge von `rows`.
+    /// The matching rows, in the order of `rows`.
     public func apply(to rows: [TrackRow]) -> [TrackRow] {
         let words = Self.words(in: search)
         let genreNeedle = genre.map(GenreList.needle)
@@ -36,7 +36,7 @@ public struct TrackFilter: Sendable, Hashable {
         }
     }
 
-    /// Wie `apply`, für Alben. Genre und Interpret zählen, der Suchtext durchsucht Albumname und Interpret.
+    /// Like `apply`, for albums. Genre and artist count; the search text searches album name and artist.
     public func apply(to albums: [AlbumRow]) -> [AlbumRow] {
         let words = Self.words(in: search)
         if words.isEmpty, genre == nil, artistKey == nil, albumID == nil {
@@ -51,16 +51,16 @@ public struct TrackFilter: Sendable, Hashable {
         }
     }
 
-    /// Suchwörter in derselben Form wie `searchText`: klein, ohne Akzente.
+    /// Search words in the same form as `searchText`: lowercase, without accents.
     static func words(in search: String) -> [String] {
         SortKey.fold(search).split(whereSeparator: \.isWhitespace).map(String.init)
     }
 }
 
-/// Die drei Spalten des Browsers: Genre, Interpret, Album. Jede Spalte hängt von der Auswahl links davon ab.
+/// The browser's three columns: genre, artist, album. Each column depends on the selection to its left.
 public struct ColumnBrowser: Sendable {
     public struct Artist: Sendable, Identifiable, Hashable {
-        /// Schlüssel für `TrackFilter.artistKey`.
+        /// Key for `TrackFilter.artistKey`.
         public let id: String
         public let name: String
         public let sortName: String
@@ -77,7 +77,7 @@ public struct ColumnBrowser: Sendable {
             .map(\.1)
     }
 
-    /// Albuminterpreten, die mindestens ein Album im Genre haben (alle, wenn `genre` fehlt).
+    /// Album artists with at least one album in the genre (all of them if `genre` is missing).
     public func artists(genre: String?) -> [Artist] {
         var seen = Set<String>()
         var result: [Artist] = []
@@ -89,7 +89,7 @@ public struct ColumnBrowser: Sendable {
         return result.sorted { ($0.sortName, $0.id) < ($1.sortName, $1.id) }
     }
 
-    /// Alben, alphabetisch, eingeschränkt auf Genre und Interpret.
+    /// Albums, alphabetically, limited to genre and artist.
     public func albums(genre: String?, artistKey: String?) -> [AlbumRow] {
         albums.filter { album in
             (genre == nil || album.genres.contains(genre!)) && (artistKey == nil || album.artistKey == artistKey)
