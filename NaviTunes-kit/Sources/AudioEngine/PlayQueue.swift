@@ -20,10 +20,16 @@ public struct PlayQueue: Sendable, Equatable {
     private var list: [Entry] = []
     /// Playback order.
     public private(set) var order: [Entry] = [] {
-        didSet { nextRound = nil }
+        didSet {
+            nextRound = nil
+            previousRound = nil
+        }
     }
     /// The already drawn order of the next round (only with "Repeat All" and shuffle).
     private var nextRound: [Entry]?
+    /// The order of the round that ended last, so that Previous at the start of a round goes back to the song
+    /// that really played before (with shuffle, each round has its own order). Forgotten when the queue changes.
+    private var previousRound: [Entry]?
     /// Index of the current song in `order`.
     public private(set) var currentIndex: Int?
     public var repeatMode: RepeatMode = .off
@@ -184,7 +190,9 @@ public struct PlayQueue: Sendable, Equatable {
             currentIndex = nil
             return nil
         }
+        let finished = order
         order = upcomingRound(using: &generator)
+        previousRound = finished
         currentIndex = 0
         return current
     }
@@ -226,6 +234,12 @@ public struct PlayQueue: Sendable, Equatable {
         if index > 0 {
             currentIndex = index - 1
         } else if repeatMode == .all {
+            if let previousRound, !previousRound.isEmpty {
+                // Back into the round before; going forward again returns to the round we came from.
+                let round = order
+                order = previousRound
+                nextRound = round
+            }
             currentIndex = order.count - 1
         }
         return current

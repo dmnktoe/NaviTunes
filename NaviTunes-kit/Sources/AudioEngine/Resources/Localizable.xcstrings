@@ -101,6 +101,16 @@
         }
       }
     },
+    "Interrupted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterbrochen."
+          }
+        }
+      }
+    },
     "Jazz" : {
       "localizations" : {
         "de" : {

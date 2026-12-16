@@ -88,6 +88,8 @@ final class Deck: @unchecked Sendable {
         pendingSeek = position
         condition.broadcast()
         condition.unlock()
+        // The thread may be waiting for bytes of the old position that are far from arriving.
+        source.interrupt()
     }
 
     func cancel() {
@@ -120,13 +122,7 @@ final class Deck: @unchecked Sendable {
     // MARK: - Decoding thread
 
     private func run() {
-        let decoder: AudioDecoder
-        do {
-            decoder = try AudioDecoder(source: source, fileExtension: fileExtension)
-        } catch {
-            fail(error)
-            return
-        }
+        guard let decoder = open() else { return }
         let format = decoder.format
         let chunkFrames = AVAudioFrameCount(max(1_024, format.sampleRate / 4))
         let limit = Int(lookahead * format.sampleRate)
@@ -136,6 +132,10 @@ final class Deck: @unchecked Sendable {
         condition.unlock()
         wake()
 
+        /// The frame the decoder delivers next.
+        var nextFrame: Int64 = 0
+        /// A read was interrupted: continue from this frame.
+        var resumeFrame: Int64?
         while true {
             condition.lock()
             while !isCancelled, pendingSeek == nil, reachedEnd || bufferedFrames >= limit {
@@ -150,17 +150,28 @@ final class Deck: @unchecked Sendable {
             let generation = generation
             condition.unlock()
 
+            let target = seek.map { Int64($0 * format.sampleRate) } ?? resumeFrame
+            resumeFrame = nil
             var buffer: AVAudioPCMBuffer?
             do {
-                if let seek { try decoder.seek(toFrame: Int64(seek * format.sampleRate)) }
+                if let target {
+                    try decoder.seek(toFrame: target)
+                    nextFrame = max(0, target)
+                }
                 buffer = try decoder.read(frames: chunkFrames)
-            } catch AudioDecoderError.decoding where seek != nil {
+            } catch AudioDecoderError.source(.interrupted) {
+                // A seek woke the read, or a wake-up was left over from one: in both cases the decoder's
+                // position is uncertain, so it starts again from a known frame. A new seek takes precedence.
+                resumeFrame = target ?? nextFrame
+                continue
+            } catch AudioDecoderError.decoding where target != nil {
                 // Seeked past the end: the song is over.
                 buffer = nil
             } catch {
                 fail(error)
                 return
             }
+            if let buffer { nextFrame += Int64(buffer.frameLength) }
 
             condition.lock()
             if isCancelled {
@@ -180,6 +191,21 @@ final class Deck: @unchecked Sendable {
             }
             condition.unlock()
             wake()
+        }
+    }
+
+    /// Opens the decoder. `nil` if that failed or the deck was canceled meanwhile.
+    private func open() -> AudioDecoder? {
+        while true {
+            do {
+                return try AudioDecoder(source: source, fileExtension: fileExtension)
+            } catch AudioDecoderError.source(.interrupted) {
+                // A seek during opening; the position is applied once the file is open.
+                if condition.withLock({ isCancelled }) { return nil }
+            } catch {
+                fail(error)
+                return nil
+            }
         }
     }
 

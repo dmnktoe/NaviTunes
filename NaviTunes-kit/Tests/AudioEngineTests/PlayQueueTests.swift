@@ -130,6 +130,41 @@ struct PlayQueueTests {
         #expect(tracks(queue).sorted() == ids)
     }
 
+    @Test("Previous at the start of a new shuffled round goes back to the song that played before", arguments: 1...20)
+    func goBackAcrossShuffledRounds(seed: Int) {
+        var random = FixedRandom(seed: UInt64(seed))
+        var queue = PlayQueue()
+        queue.repeatMode = .all
+        queue.setShuffled(true, using: &random)
+        queue.replace(with: ids, startAt: nil, using: &random)
+        for _ in 1..<ids.count { queue.advance(manually: false, using: &random) }
+        let last = queue.current
+        let finishedRound = queue.order
+        let first = queue.advance(manually: false, using: &random)
+        let newRound = queue.order
+
+        #expect(queue.goBack() == last)
+        #expect(queue.order == finishedRound)
+        #expect(queue.currentIndex == ids.count - 1)
+        // Forward again: the same new round, not a fresh draw.
+        #expect(queue.advance(manually: false, using: &random) == first)
+        #expect(queue.order == newRound)
+    }
+
+    @Test("Previous at the start of a round after changing the queue stays in the current round")
+    func goBackAfterChange() {
+        var random = FixedRandom(seed: 9)
+        var queue = PlayQueue()
+        queue.repeatMode = .all
+        queue.setShuffled(true, using: &random)
+        queue.replace(with: ids, startAt: nil, using: &random)
+        for _ in 0..<ids.count { queue.advance(manually: false, using: &random) }
+        queue.append(["x"])
+        let order = queue.order
+        #expect(queue.goBack() == order.last)
+        #expect(queue.order == order)
+    }
+
     @Test("Play Next inserts after the current song")
     func insertNext() {
         var queue = PlayQueue()

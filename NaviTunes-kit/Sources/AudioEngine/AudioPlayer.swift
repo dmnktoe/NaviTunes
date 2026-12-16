@@ -1,5 +1,7 @@
+import AudioToolbox
 @preconcurrency import AVFoundation
 import Foundation
+import Synchronization
 
 /// Plays songs through `AVAudioEngine`, gaplessly or with a crossfade.
 ///
@@ -9,7 +11,7 @@ import Foundation
 ///
 /// Each song has a `Deck` (download, decoder, buffer). A mixer (`Mixdown`) turns them into one continuous
 /// audio stream in the output device's sample rate, which a dedicated thread hands to the player node.
-/// Behind it are the equalizer and the volume.
+/// Behind it are the equalizer, a peak limiter and the volume.
 public actor AudioPlayer {
     public enum Source: Sendable {
         /// From the server; playback starts while it is still loading.
@@ -85,6 +87,12 @@ public actor AudioPlayer {
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
     private let equalizerUnit = AVAudioUnitEQ(numberOfBands: Equalizer.frequencies.count)
+    /// ReplayGain (up to +24 dB), the equalizer (preamp and bands up to +12 dB each) and a crossfade can push
+    /// the signal past full scale; the limiter keeps it from clipping. Apple's defaults leave quieter audio alone.
+    private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+        componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
+        componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0
+    ))
     private let feeder: Feeder
 
     private var current: Deck?
@@ -106,7 +114,7 @@ public actor AudioPlayer {
     private var volume: Float = 1
     private var equalizer = Equalizer()
     private var meter: Meter?
-    private var isObserving = false
+    private var configurationObserver: ObserverToken?
     private var isListening = false
 
     public static var defaultConfiguration: URLSessionConfiguration {
@@ -123,10 +131,20 @@ public actor AudioPlayer {
         feeder = Feeder(node: node)
         engine.attach(node)
         engine.attach(equalizerUnit)
+        engine.attach(limiter)
     }
 
     deinit {
         feeder.cancel()
+        for deck in [current, next] + Array(retiring.values) {
+            deck?.cancel()
+        }
+        // The session keeps its tasks and resources until it is invalidated.
+        session.invalidateAndCancel()
+        if let configurationObserver {
+            NotificationCenter.default.removeObserver(configurationObserver.token)
+        }
+        continuation.finish()
     }
 
     // MARK: - Control
@@ -299,11 +317,16 @@ public actor AudioPlayer {
             continuation.yield(.changed)
 
         case .starved(let generation):
-            // The buffer ran out before more arrived: pause until `ready` comes again.
+            // The buffer ran out before more arrived: pause until `ready` comes again. The node's clock went
+            // on counting silence until now; read it before pausing so the feeder can leave that gap out.
             guard generation == self.generation else { return }
-            lastPosition = position()
-            isAudioReady = false
+            let sampleTime = isAudioReady ? playerSampleTime() : nil
             if node.isPlaying { node.pause() }
+            feeder.resumeAfterUnderrun(generation, sampleTime: sampleTime)
+            if let sampleTime, let current, let audible = feeder.audible(atSampleTime: sampleTime), audible.token == current.token {
+                lastPosition = audible.position
+            }
+            isAudioReady = false
             continuation.yield(.changed)
 
         case .advanced(let generation, let token):
@@ -449,9 +472,11 @@ public actor AudioPlayer {
         equalizerUnit.removeTap(onBus: 0)
         engine.disconnectNodeOutput(node)
         engine.disconnectNodeOutput(equalizerUnit)
+        engine.disconnectNodeOutput(limiter)
         do {
             try engine.connectNode(node, to: equalizerUnit, format: format)
-            try engine.connectNode(equalizerUnit, to: engine.mainMixerNode, format: format)
+            try engine.connectNode(equalizerUnit, to: limiter, format: format)
+            try engine.connectNode(limiter, to: engine.mainMixerNode, format: format)
         } catch {
             streamFormat = nil
             return false
@@ -465,26 +490,31 @@ public actor AudioPlayer {
     }
 
     private func position() -> TimeInterval {
-        guard isAudioReady, node.isPlaying, let current,
-              let renderTime = node.lastRenderTime, renderTime.isSampleTimeValid,
-              let time = node.playerTime(forNodeTime: renderTime),
-              let audible = feeder.audible(atFrame: time.sampleTime), audible.token == current.token else {
+        guard isAudioReady, let current, let time = playerSampleTime(),
+              let audible = feeder.audible(atSampleTime: time), audible.token == current.token else {
             return lastPosition
         }
         lastPosition = audible.position
         return lastPosition
     }
 
+    /// The node's clock: frames since it was last started from scratch, pauses not counted.
+    private func playerSampleTime() -> Int64? {
+        guard node.isPlaying, let renderTime = node.lastRenderTime, renderTime.isSampleTimeValid,
+              let time = node.playerTime(forNodeTime: renderTime) else { return nil }
+        return time.sampleTime
+    }
+
     // MARK: - Output device
 
     private func observeConfigurationChanges() {
-        guard !isObserving else { return }
-        isObserving = true
-        NotificationCenter.default.addObserver(
+        guard configurationObserver == nil else { return }
+        let token = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
             Task { await self?.configurationChanged() }
         }
+        configurationObserver = ObserverToken(token)
     }
 
     /// Different output device (headphones plugged in, device switched): the engine has stopped and dropped
@@ -494,7 +524,13 @@ public actor AudioPlayer {
             streamFormat = nil
             return
         }
-        rebuild(current, at: lastPosition, reconnecting: true)
+        // The engine has already stopped, so the node's clock may no longer answer and `lastPosition` is only
+        // as fresh as the last query. The end of the last buffer played is a lower bound that is never stale.
+        var resumeAt = position()
+        if let heard = feeder.lastPlayed(), heard.token == current.token {
+            resumeAt = max(resumeAt, heard.position)
+        }
+        rebuild(current, at: resumeAt, reconnecting: true)
         continuation.yield(.changed)
     }
 
@@ -508,11 +544,19 @@ public actor AudioPlayer {
     }
 }
 
+/// Keeps the notification observer so that it can be removed when the player goes away.
+private final class ObserverToken: @unchecked Sendable {
+    let token: any NSObjectProtocol
+
+    init(_ token: any NSObjectProtocol) {
+        self.token = token
+    }
+}
+
 // MARK: - Level
 
-private final class Meter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var peak: Float = 0
+private final class Meter: Sendable {
+    private let peak = Mutex<Float>(0)
 
     func record(_ buffer: AVReadOnlyAudioPCMBuffer) {
         guard case .float(let samples) = buffer.channelData(0) else { return }
@@ -520,13 +564,14 @@ private final class Meter: @unchecked Sendable {
         for index in samples.indices {
             highest = max(highest, abs(samples[index]))
         }
-        lock.withLock { peak = max(peak, highest) }
+        peak.withLock { $0 = max($0, highest) }
     }
 
     func take() -> Float {
-        lock.withLock {
-            defer { peak = 0 }
-            return peak
+        peak.withLock { value in
+            let taken = value
+            value = 0
+            return taken
         }
     }
 }
@@ -534,7 +579,8 @@ private final class Meter: @unchecked Sendable {
 // MARK: - Feeder
 
 /// Fetches the audio stream piece by piece from the mixer and hands it to the player node, always about
-/// one and a half seconds ahead. Keeps track of which song plays at which point of the stream.
+/// one and a half seconds ahead. Keeps track of which song plays at which point of the stream, and decides
+/// with a `StartGate` when the node may (re)start.
 private final class Feeder: @unchecked Sendable {
     enum Signal: Sendable {
         /// The node has audio queued (again).
@@ -584,6 +630,12 @@ private final class Feeder: @unchecked Sendable {
     /// From which frame of the stream which song plays, and at which position it is there.
     private var timeline: [(frame: Int64, token: Int, position: TimeInterval)] = []
     private var announced = 1
+    private var gate = StartGate()
+    /// The node ran dry; nothing is handed over until the player has paused it (`resumeAfterUnderrun`).
+    private var isAwaitingPause = false
+    /// The node's clock minus this is the frame of the stream: the silence the node counted while it had
+    /// run dry is left out.
+    private var sampleOffset: Int64 = 0
 
     init(node: AVAudioPlayerNode) {
         self.node = node
@@ -620,6 +672,9 @@ private final class Feeder: @unchecked Sendable {
         playedFrames = 0
         timeline = []
         announced = 1
+        gate = StartGate()
+        isAwaitingPause = false
+        sampleOffset = 0
         let generation = generation
         condition.unlock()
         stop()
@@ -664,10 +719,38 @@ private final class Feeder: @unchecked Sendable {
         continuation.finish()
     }
 
-    /// Which song plays at this frame of the stream, and at which position (seconds).
-    func audible(atFrame frame: Int64) -> (token: Int, position: TimeInterval)? {
+    /// The player has paused the node after it ran dry (`starved`). `sampleTime` is the node's clock read
+    /// just before; nothing was handed over since it ran dry, so everything past `playedFrames` was silence.
+    func resumeAfterUnderrun(_ generation: Int, sampleTime: Int64?) {
         condition.lock()
         defer { condition.unlock() }
+        guard generation == self.generation else { return }
+        if let sampleTime, sampleTime - sampleOffset > playedFrames {
+            sampleOffset = sampleTime - playedFrames
+        }
+        isAwaitingPause = false
+        hasNews = true
+        condition.broadcast()
+    }
+
+    /// Which song plays at this time of the node's clock, and at which position (seconds). Never beyond what
+    /// has been handed over.
+    func audible(atSampleTime sampleTime: Int64) -> (token: Int, position: TimeInterval)? {
+        condition.lock()
+        defer { condition.unlock() }
+        return entry(atFrame: min(max(0, sampleTime - sampleOffset), scheduledFrames))
+    }
+
+    /// Song and position at the end of the last buffer played completely. Behind the audible position by at
+    /// most one buffer, but it never depends on the node's clock.
+    func lastPlayed() -> (token: Int, position: TimeInterval)? {
+        condition.lock()
+        defer { condition.unlock() }
+        return entry(atFrame: playedFrames)
+    }
+
+    /// Under `condition`.
+    private func entry(atFrame frame: Int64) -> (token: Int, position: TimeInterval)? {
         guard let entry = timeline.last(where: { $0.frame <= frame }) ?? timeline.first else { return nil }
         return (entry.token, entry.position + Double(max(0, frame - entry.frame)) / sampleRate)
     }
@@ -677,7 +760,11 @@ private final class Feeder: @unchecked Sendable {
     private func run() {
         while true {
             condition.lock()
-            while !isCancelled, isHolding || queued >= Self.queueLimit || (isIdle && !hasNews) {
+            // With a full queue there is nothing to fetch; while rebuffering, though, news from the decks may
+            // be enough to start again.
+            while !isCancelled,
+                  isHolding || isAwaitingPause || (queued >= Self.queueLimit && !(gate.isRebuffering && hasNews))
+                  || (isIdle && !hasNews) {
                 condition.wait()
             }
             if isCancelled {
@@ -687,12 +774,14 @@ private final class Feeder: @unchecked Sendable {
             hasNews = false
             let generation = generation
             let frames = Int(max(1_024, sampleRate / 4))
+            let canRender = queued < Self.queueLimit
             condition.unlock()
 
             // If a rebuild happened in the meantime, this round must not take anything from the decks.
             mixLock.lock()
             let isStale = condition.withLock { generation != self.generation || isHolding }
-            let output = isStale ? nil : mixdown?.render(frames: frames)
+            let output = isStale || !canRender ? nil : mixdown?.render(frames: frames)
+            let ahead = isStale ? nil : mixdown?.bufferedAhead()
             let hasMixdown = mixdown != nil
             mixLock.unlock()
             if isStale { continue }
@@ -705,8 +794,14 @@ private final class Feeder: @unchecked Sendable {
                 return
             }
             // A rebuild happened in the meantime: this piece belongs to the old state.
-            guard generation == self.generation, !isHolding, let output else {
+            guard generation == self.generation, !isHolding else {
+                condition.unlock()
+                handover.unlock()
+                continue
+            }
+            guard let output else {
                 if !hasMixdown { isIdle = true }
+                announceReadyIfAllowed(generation, ahead: ahead)
                 condition.unlock()
                 handover.unlock()
                 continue
@@ -759,13 +854,21 @@ private final class Feeder: @unchecked Sendable {
             }
 
             condition.lock()
-            if !pieces.isEmpty, !isAnnounced, generation == self.generation, !isHolding {
-                isAnnounced = true
-                continuation.yield(.ready(generation))
-            }
+            announceReadyIfAllowed(generation, ahead: ahead)
             condition.unlock()
             handover.unlock()
         }
+    }
+
+    /// Tells the player the node may play, once the gate allows it. Under `condition`.
+    private func announceReadyIfAllowed(_ generation: Int, ahead: (seconds: TimeInterval, isComplete: Bool)?) {
+        // While the node ran dry and isn't paused yet, a start would be undone at once.
+        guard !isAnnounced, !isAwaitingPause, generation == self.generation, !isHolding else { return }
+        let queuedSeconds = Double(max(0, scheduledFrames - playedFrames)) / sampleRate
+        let isComplete = hasEnded || (ahead?.isComplete ?? true)
+        guard gate.allowsStart(queued: queuedSeconds, ahead: ahead?.seconds ?? 0, isComplete: isComplete) else { return }
+        isAnnounced = true
+        continuation.yield(.ready(generation))
     }
 
     private func bufferPlayed(_ generation: Int, upTo frame: Int64) {
@@ -779,7 +882,11 @@ private final class Feeder: @unchecked Sendable {
             if hasEnded {
                 reportEndIfDone(generation)
             } else {
+                // A round already underway may still hand over its piece; the node then plays it before the
+                // player pauses it, and the position lags by that much at most.
                 isAnnounced = false
+                isAwaitingPause = true
+                gate.ranDry()
                 continuation.yield(.starved(generation))
             }
         }
