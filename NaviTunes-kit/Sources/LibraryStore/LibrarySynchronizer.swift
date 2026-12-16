@@ -189,78 +189,62 @@ actor LibrarySynchronizer {
     }
 
     private func upsertArtists(_ artists: [Artist], articles: [String]) throws -> SyncSummary.Changes {
-        // The pool releases the database's intermediate objects after every page.
-        return try autoreleasepool {
-            let context = makeContext()
-            let ids = artists.map(\.id)
-            var rows = Dictionary(
-                try context.fetch(FetchDescriptor<LibraryArtist>(predicate: #Predicate { ids.contains($0.id) }))
-                    .map { ($0.id, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            var changes = SyncSummary.Changes()
-            for artist in artists {
-                if let row = rows[artist.id] {
-                    if row.apply(artist, articles: articles) { changes.updated += 1 }
-                } else {
-                    let row = LibraryArtist(id: artist.id)
-                    row.apply(artist, articles: articles)
-                    context.insert(row)
-                    rows[artist.id] = row
-                    changes.added += 1
-                }
-            }
-            try context.save()
-            return changes
-        }
+        try upsert(
+            artists, id: \.id,
+            existing: { ids in FetchDescriptor<LibraryArtist>(predicate: #Predicate { ids.contains($0.id) }) },
+            rowID: \.id, make: LibraryArtist.init(id:),
+            apply: { row, artist in row.apply(artist, articles: articles) }
+        )
     }
 
     private func upsertAlbums(_ albums: [Album], lookups: SyncLookups) throws -> SyncSummary.Changes {
-        guard !albums.isEmpty else { return SyncSummary.Changes() }
-        // The pool releases the database's intermediate objects after every page.
-        return try autoreleasepool {
-            let context = makeContext()
-            let ids = albums.map(\.id)
-            let rows = Dictionary(
-                try context.fetch(FetchDescriptor<LibraryAlbum>(predicate: #Predicate { ids.contains($0.id) }))
-                    .map { ($0.id, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            var changes = SyncSummary.Changes()
-            for album in albums {
-                if let row = rows[album.id] {
-                    if row.apply(album, lookups: lookups) { changes.updated += 1 }
-                } else {
-                    let row = LibraryAlbum(id: album.id)
-                    row.apply(album, lookups: lookups)
-                    context.insert(row)
-                    changes.added += 1
-                }
-            }
-            try context.save()
-            return changes
-        }
+        try upsert(
+            albums, id: \.id,
+            existing: { ids in FetchDescriptor<LibraryAlbum>(predicate: #Predicate { ids.contains($0.id) }) },
+            rowID: \.id, make: LibraryAlbum.init(id:),
+            apply: { row, album in row.apply(album, lookups: lookups) }
+        )
     }
 
     private func upsertTracks(_ songs: [Song], lookups: SyncLookups) throws -> SyncSummary.Changes {
-        guard !songs.isEmpty else { return SyncSummary.Changes() }
+        try upsert(
+            songs, id: \.id,
+            existing: { ids in FetchDescriptor<LibraryTrack>(predicate: #Predicate { ids.contains($0.id) }) },
+            rowID: \.id, make: LibraryTrack.init(id:),
+            apply: { row, song in row.apply(song, lookups: lookups) }
+        )
+    }
+
+    /// Writes one page of server items into the mirror: existing rows are updated, missing ones inserted.
+    ///
+    /// The fetch is passed in rather than built here because a `#Predicate` needs the concrete model
+    /// type to reach its `id`. An ID that occurs twice on a page updates the row inserted for the first.
+    private func upsert<Item, Row: PersistentModel>(
+        _ items: [Item],
+        id: (Item) -> String,
+        existing: ([String]) -> FetchDescriptor<Row>,
+        rowID: (Row) -> String,
+        make: (String) -> Row,
+        apply: (Row, Item) -> Bool
+    ) throws -> SyncSummary.Changes {
+        guard !items.isEmpty else { return SyncSummary.Changes() }
         // The pool releases the database's intermediate objects after every page.
         return try autoreleasepool {
             let context = makeContext()
-            let ids = songs.map(\.id)
-            let rows = Dictionary(
-                try context.fetch(FetchDescriptor<LibraryTrack>(predicate: #Predicate { ids.contains($0.id) }))
-                    .map { ($0.id, $0) },
+            var rows = Dictionary(
+                try context.fetch(existing(items.map(id))).map { (rowID($0), $0) },
                 uniquingKeysWith: { first, _ in first }
             )
             var changes = SyncSummary.Changes()
-            for song in songs {
-                if let row = rows[song.id] {
-                    if row.apply(song, lookups: lookups) { changes.updated += 1 }
+            for item in items {
+                let itemID = id(item)
+                if let row = rows[itemID] {
+                    if apply(row, item) { changes.updated += 1 }
                 } else {
-                    let row = LibraryTrack(id: song.id)
-                    row.apply(song, lookups: lookups)
+                    let row = make(itemID)
+                    _ = apply(row, item)
                     context.insert(row)
+                    rows[itemID] = row
                     changes.added += 1
                 }
             }
