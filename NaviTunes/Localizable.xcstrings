@@ -531,6 +531,16 @@
         }
       }
     },
+    "Artist Not Found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret nicht gefunden"
+          }
+        }
+      }
+    },
     "Artists" : {
       "localizations" : {
         "de" : {
@@ -677,6 +687,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisch nach Updates suchen"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        }
+      }
+    },
+    "Back (⌘[)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück (⌘[)"
           }
         }
       }
@@ -867,6 +897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kompakt"
+          }
+        }
+      }
+    },
+    "Compilations & Appearances" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompilationen & Gastauftritte"
           }
         }
       }
@@ -1877,6 +1917,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mehr"
+          }
+        }
+      }
+    },
+    "More by %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr von %@"
           }
         }
       }
