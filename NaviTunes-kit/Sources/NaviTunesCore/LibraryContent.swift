@@ -90,7 +90,8 @@ public final class LibraryContent {
         } catch is CancellationError {
             // Signed out: nothing to do.
         } catch {
-            Self.log.error("Reading the library failed: \(String(describing: error), privacy: .public)")
+            // SwiftData errors can carry the store's path, which names the server and user.
+            Self.log.error("Reading the library failed: \(String(describing: error), privacy: .private)")
             guard current == generation else { return }
             loadError = String(localized: "The library on this device couldn’t be read. \(error.localizedDescription)")
         }

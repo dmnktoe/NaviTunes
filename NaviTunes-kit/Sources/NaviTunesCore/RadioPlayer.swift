@@ -224,7 +224,8 @@ public final class RadioPlayer {
     }
 
     private func fail(_ underlying: (any Error)?) {
-        Self.log.error("Station not playable: \(String(describing: underlying), privacy: .public)")
+        // AVPlayer errors carry the stream address, which names the server.
+        Self.log.error("Station not playable: \(String(describing: underlying), privacy: .private)")
         stop()
         error = String(localized: "The station can’t be played.")
     }

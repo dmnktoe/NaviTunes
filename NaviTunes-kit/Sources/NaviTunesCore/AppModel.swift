@@ -436,7 +436,8 @@ public final class AppModel {
             Self.log.error("Sync: server unreachable (\(String(describing: error), privacy: .public))")
         } catch {
             syncError = error.localizedDescription
-            Self.log.error("Sync failed: \(String(describing: error), privacy: .public)")
+            // Anything but a `NavidromeError` may come from SwiftData and carry the store's path.
+            Self.log.error("Sync failed: \(String(describing: error), privacy: .private)")
         }
     }
 
