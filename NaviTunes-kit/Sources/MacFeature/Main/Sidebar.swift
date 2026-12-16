@@ -59,6 +59,12 @@ struct Sidebar: View {
                         .tag(SidebarItem.smart(list))
                         .contextMenu { smartMenu(list) }
                 }
+                // Then the ones defined on this device.
+                ForEach(session.smartPlaylists.definitions) { playlist in
+                    SmartPlaylistSidebarRow(playlist: playlist, session: session)
+                        .badge(session.smartPlaylists.count(playlist.id))
+                        .tag(SidebarItem.smartPlaylist(playlist.id))
+                }
                 ForEach(model.all) { playlist in
                     PlaylistRow(playlist: playlist, session: session) { deleting = playlist }
                         .badge(session.content.isLoaded ? playlist.trackIDs.count : 0)
@@ -84,7 +90,9 @@ struct Sidebar: View {
         }
         .contextMenu {
             Button("New Playlist") { model.create() }
+            Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
         }
+        .smartPlaylistEditing(session: session)
         .onChange(of: summaries, initial: true) { _, new in
             model.all = new
             // The selected playlist was deleted, here or on the server.
@@ -121,6 +129,8 @@ struct Sidebar: View {
             .disabled(ids.isEmpty)
         Button("Add to Up Next") { session.playback.enqueue(ids) }
             .disabled(ids.isEmpty)
+        Divider()
+        Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
     }
 
     @ViewBuilder

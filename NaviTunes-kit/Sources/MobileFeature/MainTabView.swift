@@ -62,12 +62,14 @@ struct MainTabView: View {
         .sheet(isPresented: $showsNowPlaying) {
             NowPlayingScreen(session: session)
         }
+        .smartPlaylistSheets(session: session)
         // The playlists model only knows the playlists through this query.
         .onChange(of: summaries, initial: true) { _, new in
             session.playlists.all = new
         }
         .task(id: session.content.revision) {
             await smartLists.update(from: session.content)
+            await session.smartPlaylists.update()
         }
         .alert(
             "Not Saved",

@@ -5,11 +5,29 @@ import NaviTunesCore
 import SwiftUI
 
 /// The songs of a smart playlist: the same table as the song list, in the playlist's order.
+/// Shows the built-in smart lists and the ones defined on this device.
 struct SmartListView: View {
-    let list: SmartList
-    let lists: SmartLists
+    enum Source {
+        case builtIn(SmartList, SmartLists)
+        /// `SmartPlaylistDefinition.id`
+        case defined(String, SmartPlaylists)
+    }
+
+    let source: Source
     let session: AppModel.Session
     let search: String
+
+    init(list: SmartList, lists: SmartLists, session: AppModel.Session, search: String) {
+        source = .builtIn(list, lists)
+        self.session = session
+        self.search = search
+    }
+
+    init(smartPlaylist id: String, session: AppModel.Session, search: String) {
+        source = .defined(id, session.smartPlaylists)
+        self.session = session
+        self.search = search
+    }
 
     @State private var arranged = Arranged()
     @State private var selection = Set<String>()
@@ -36,14 +54,34 @@ struct SmartListView: View {
     private var content: LibraryContent { session.content }
     private var playback: Playback { session.playback }
 
+    private var trackIDs: [String] {
+        switch source {
+        case .builtIn(let list, let lists): lists.trackIDs[list] ?? []
+        case .defined(let id, let lists): lists.trackIDs[id] ?? []
+        }
+    }
+
+    @ViewBuilder
+    private var emptyList: some View {
+        switch source {
+        case .builtIn(let list, _):
+            ContentUnavailableView(list.title, systemImage: list.systemImage, description: Text(list.emptyDescription))
+        case .defined(let id, let lists):
+            ContentUnavailableView(
+                lists.definition(id)?.name ?? "", systemImage: SmartPlaylists.systemImage,
+                description: Text("No songs match the rules of this smart playlist.")
+            )
+        }
+    }
+
     var body: some View {
-        let inputs = Inputs(trackIDs: lists.trackIDs[list] ?? [], revision: content.revision, search: search, sort: sort)
+        let inputs = Inputs(trackIDs: trackIDs, revision: content.revision, search: search, sort: sort)
         Group {
             if arranged.isReady, arranged.rows.isEmpty {
                 if arranged.total > 0 {
                     ContentUnavailableView.search(text: search)
                 } else {
-                    ContentUnavailableView(list.title, systemImage: list.systemImage, description: Text(list.emptyDescription))
+                    emptyList
                 }
             } else {
                 TrackTable(

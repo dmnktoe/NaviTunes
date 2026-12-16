@@ -68,6 +68,10 @@ struct LibraryHomeScreen: View {
                             .badge(smartLists.count(list))
                     }
                 }
+                ForEach(session.smartPlaylists.definitions) { playlist in
+                    SmartPlaylistLink(playlist: playlist, session: session)
+                }
+                Button("New Smart Playlist", systemImage: "plus") { session.smartPlaylists.createNew() }
             }
 
             if content.isLoaded, !content.tracks.isEmpty {
