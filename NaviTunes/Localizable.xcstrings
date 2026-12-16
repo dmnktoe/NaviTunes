@@ -891,6 +891,16 @@
         }
       }
     },
+    "Cellular" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobilfunk"
+          }
+        }
+      }
+    },
     "Change Not Saved" : {
       "localizations" : {
         "de" : {
@@ -3081,6 +3091,16 @@
         }
       }
     },
+    "Original" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        }
+      }
+    },
     "Other" : {
       "localizations" : {
         "de" : {
@@ -4351,6 +4371,16 @@
         }
       }
     },
+    "Songs above this bit rate are converted to MP3 by the server while streaming. Downloaded songs always play in their original quality." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel über dieser Bitrate wandelt der Server beim Streamen in MP3 um. Geladene Titel spielen immer in Originalqualität."
+          }
+        }
+      }
+    },
     "Songs are found by their path on the server, or by artist, title and duration." : {
       "localizations" : {
         "de" : {
@@ -4487,6 +4517,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speicher"
+          }
+        }
+      }
+    },
+    "Streaming quality" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming-Qualität"
+          }
+        }
+      }
+    },
+    "Streaming Quality" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming-Qualität"
           }
         }
       }
@@ -5297,6 +5347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Willkommen bei NaviTunes"
+          }
+        }
+      }
+    },
+    "Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN"
           }
         }
       }
