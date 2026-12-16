@@ -128,6 +128,8 @@ struct MainView: View {
                 .id(list)
         case .server:
             ServerSummaryView(session: session)
+        case .radio:
+            RadioView(session: session)
         case .playlist(let id):
             PlaylistView(playlistID: id, session: session, search: search)
                 .id(id)

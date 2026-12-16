@@ -42,6 +42,9 @@ public final class Playback {
     /// What “Play” starts while nothing is playing: the tracks of the visible list and, if one is
     /// selected, its place in it.
     @ObservationIgnored public var startList: (() -> (trackIDs: [String], start: Int?))?
+    /// The internet radio, which plays outside the queue. Starting library playback stops it; while a
+    /// station is active, Now Playing and the media keys belong to it. Set by `RadioPlayer`.
+    @ObservationIgnored public weak var radio: RadioPlayer?
 
     /// The button shows “Pause”: something is playing or about to play.
     public var isPlaying: Bool { status == .playing || status == .loading }
@@ -146,6 +149,7 @@ public final class Playback {
 
     /// Ends playback and background work (when signing out).
     public func shutdown() {
+        radio?.stop()
         stop()
         nowPlaying?.unregister()
         nowPlaying = nil
@@ -196,6 +200,7 @@ public final class Playback {
             if status == .stopped { startFromVisibleList() }
             return
         }
+        radio?.stop()
         status = .loading
         lastTick = nil
         if needsReload {
@@ -373,6 +378,7 @@ public final class Playback {
             skipAfterFailure(playing: playing)
             return
         }
+        if playing { radio?.stop() }
         if let preloaded, preloaded.entry == entry, preloaded.row.id == row.id {
             // The player is already loading this track: with the same identifier it carries on with it.
             token = preloaded.token
@@ -713,14 +719,31 @@ public final class Playback {
         Task { await scrobbles.flush(using: client) }
     }
 
+    // MARK: - Radio and Notices
+
+    /// The radio was turned off: Now Playing shows the library again.
+    public func radioDidStop() {
+        publish()
+    }
+
+    /// Shows a short message where playback problems appear (LCD, Now Playing). Disappears by itself.
+    public func showNotice(_ text: String) {
+        show(notice: text)
+    }
+
     // MARK: - Media Keys and Control Center
 
     private func publish() {
         publishedPosition = position
+        if let radio, radio.isActive { return }
         nowPlaying?.update(track: track, status: status, position: position)
     }
 
     private func handle(_ command: NowPlayingCenter.Command) {
+        if let radio, radio.isActive {
+            radio.handle(command)
+            return
+        }
         switch command {
         case .play: resume()
         case .pause: pause()

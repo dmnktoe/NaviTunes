@@ -25,6 +25,8 @@ extension FocusedValues {
 /// Play, rating, favorite and “show” for the selected songs. Without a selection the items are disabled.
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
+    /// For what needs the server, such as “Play Similar Songs”.
+    var session: AppModel.Session?
 
     var body: some View {
         let rows = context.map { $0.content.rows(for: $0.ids) } ?? []
@@ -39,6 +41,11 @@ struct TrackMenuItems: View {
             .disabled(rows.isEmpty)
         Button("Add to Up Next") { context?.playback.enqueue(context?.ordered() ?? []) }
             .disabled(rows.isEmpty)
+        Button("Play Similar Songs") {
+            guard let single, let session else { return }
+            Task { await session.playSimilar(to: single) }
+        }
+        .disabled(single == nil || session == nil)
         let lists = context?.playlists.editable ?? []
         Menu("Add to Playlist") {
             Button("New Playlist") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
@@ -108,11 +115,12 @@ struct PlaylistCommands: Commands {
 
 /// The Song menu in the menu bar.
 struct TrackCommands: Commands {
+    let app: AppModel
     @FocusedValue(\.trackMenu) private var context
 
     var body: some Commands {
         CommandMenu("Song") {
-            TrackMenuItems(context: context)
+            TrackMenuItems(context: context, session: app.session)
         }
     }
 }

@@ -32,6 +32,10 @@ public final class AppModel {
         public let playback: Playback
         /// Playlist editing and the sidebar selection.
         public let playlists: PlaylistsModel
+        /// Internet radio, beside library playback.
+        public let radio: RadioPlayer
+        /// Lyrics of the current track, loaded on request.
+        public let lyrics: LyricsModel
     }
 
     public enum Stage {
@@ -177,7 +181,9 @@ public final class AppModel {
         stopCoverPrefetch()
         session = Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
-            playlists: PlaylistsModel(library: library, client: client)
+            playlists: PlaylistsModel(library: library, client: client),
+            radio: RadioPlayer(client: client, playback: playback),
+            lyrics: LyricsModel(client: client, playback: playback)
         )
         // Show what the mirror already has right away; the sync runs alongside.
         Task { await content.reload() }

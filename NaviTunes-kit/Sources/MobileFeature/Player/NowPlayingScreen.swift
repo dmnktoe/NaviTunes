@@ -12,6 +12,7 @@ struct NowPlayingScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var showsQueue = false
+    @State private var showsLyrics = false
 
     private var playback: Playback { session.playback }
 
@@ -38,6 +39,9 @@ struct NowPlayingScreen: View {
         .sheet(isPresented: $showsQueue) {
             QueueScreen(session: session)
                 .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showsLyrics) {
+            LyricsScreen(session: session)
         }
         // The queue has ended: there is nothing left to show.
         .onChange(of: playback.track == nil) { _, isEmpty in
@@ -123,6 +127,10 @@ struct NowPlayingScreen: View {
             RoutePickerButton()
                 .frame(width: 28, height: 28)
                 .accessibilityLabel("Output Device")
+            Spacer()
+            Button("Lyrics", systemImage: "quote.bubble") { showsLyrics = true }
+                .foregroundStyle(.secondary)
+                .disabled(playback.track == nil)
             Spacer()
             Button("Up Next", systemImage: "list.bullet") { showsQueue = true }
                 .foregroundStyle(.secondary)
