@@ -205,6 +205,7 @@ private struct StorageSettings: View {
                 }
                 .disabled(app.session == nil || coverBytes == 0)
             }
+            DownloadStorageSection()
         }
         .formStyle(.grouped)
         .task(id: app.session?.library.location) { await measure() }

@@ -11,14 +11,26 @@ struct TrackRowView: View {
     /// Within an album the track number replaces the cover.
     var number: Int?
 
+    @Environment(AppModel.self) private var app
+
     var body: some View {
         // Only this row reads the current track: on a change the visible rows recompute,
         // not the whole list.
         TrackLabel(
             track: track, covers: session.covers,
             leading: number.map { .number($0) } ?? .artwork,
-            isCurrent: session.playback.track?.id == track.id
+            isCurrent: session.playback.track?.id == track.id,
+            isDownloaded: isDownloaded
         )
+        .opacity(isUnavailable ? 0.4 : 1)
+    }
+
+    private var isDownloaded: Bool { session.downloads.isDownloaded(track.id) }
+
+    /// Without the server only downloaded songs can play.
+    private var isUnavailable: Bool {
+        guard case .offline = app.connection else { return false }
+        return !isDownloaded
     }
 }
 
@@ -115,6 +127,9 @@ struct TrackMenu: View {
                 }
             }
         }
+
+        Divider()
+        DownloadMenuItems(trackID: track.id, downloads: session.downloads)
 
         if let navigator {
             Divider()

@@ -4,7 +4,8 @@ import SwiftUI
 
 /// One row of a song list: cover or track number in front, then title and artist, the duration at the end.
 ///
-/// The view knows nothing about playback; the caller tells it whether the song is currently playing.
+/// The view knows nothing about playback or downloads; the caller tells it whether the song is currently
+/// playing and whether its file is on the device.
 public struct TrackLabel: View {
     /// What comes before the title.
     public enum Leading: Sendable {
@@ -18,12 +19,17 @@ public struct TrackLabel: View {
     let covers: CoverArtCache
     let leading: Leading
     let isCurrent: Bool
+    let isDownloaded: Bool
 
-    public init(track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false) {
+    public init(
+        track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false,
+        isDownloaded: Bool = false
+    ) {
         self.track = track
         self.covers = covers
         self.leading = leading
         self.isCurrent = isCurrent
+        self.isDownloaded = isDownloaded
     }
 
     public var body: some View {
@@ -64,6 +70,12 @@ public struct TrackLabel: View {
                     .font(.caption)
                     .foregroundStyle(.tint)
                     .accessibilityLabel(Text("Favorite", bundle: .module))
+            }
+            if isDownloaded {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Downloaded", bundle: .module))
             }
             Text(Formats.trackTime(seconds: track.duration))
                 .font(.subheadline)

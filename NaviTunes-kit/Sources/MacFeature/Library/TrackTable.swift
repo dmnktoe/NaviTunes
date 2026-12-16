@@ -140,6 +140,8 @@ struct TrackTable: NSViewRepresentable {
     let actions: Actions
     var playlist: PlaylistEditing?
     var artwork: Artwork?
+    /// For “Download” and “Remove Download” in the context menu.
+    var downloads: DownloadsModel?
 
     // View options, shared by all song lists.
     @AppStorage(SettingsKey.trackRowDensity, store: AppProfile.defaults) private var density = RowDensity.standard
@@ -769,6 +771,12 @@ struct TrackTable: NSViewRepresentable {
             menu.addItem(ActionMenuItem(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
                 content.setStarred(!allStarred, for: ids)
             })
+            if let downloads = parent.downloads {
+                let allDownloaded = targets.allSatisfy { downloads.isDownloaded($0.id) }
+                menu.addItem(ActionMenuItem(allDownloaded ? String(localized: "Remove Download") : String(localized: "Download")) {
+                    if allDownloaded { downloads.remove(trackIDs: ids) } else { downloads.download(trackIDs: ids) }
+                })
+            }
 
             if targets.count == 1, let row = targets.first {
                 menu.addItem(.separator())

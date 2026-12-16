@@ -68,6 +68,7 @@ struct PlaylistDetailScreen: View {
             if isEditable, !entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { EditButton() }
             }
+            ToolbarItem(placement: .topBarTrailing) { downloadButton }
         }
         .task(id: Inputs(revision: session.content.revision, trackIDs: trackIDs)) {
             entries = makeEntries()
@@ -100,6 +101,14 @@ struct PlaylistDetailScreen: View {
     }
 
     private var shownTrackIDs: [String] { entries.map { $0.row.id } }
+
+    private var downloadButton: some View {
+        KeepOfflineButton(
+            isKept: session.downloads.isKept(playlist: playlistID), trackIDs: shownTrackIDs, downloads: session.downloads
+        ) { kept in
+            session.downloads.setKept(kept, playlist: playlistID)
+        }
+    }
 
     private var summaryText: String {
         Formats.summary(

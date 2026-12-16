@@ -131,4 +131,9 @@ public enum SettingsKey {
     public static let miniPlayerOpen = "miniPlayerOpen"
     /// The mini player stays above all other windows.
     public static let miniPlayerFloats = "miniPlayerFloats"
+
+    /// Albums and playlists kept offline download their new songs over cellular too (iOS), not only on Wi-Fi.
+    public static let downloadOverCellular = "downloadOverCellular"
+    /// Prefix of the per-server key (`keptOffline.<server ID>`): a dictionary with the IDs of the albums (`albums`) and playlists (`playlists`) kept offline.
+    public static let keptOffline = "keptOffline"
 }

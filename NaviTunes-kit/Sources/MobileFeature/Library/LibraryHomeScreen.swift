@@ -56,6 +56,12 @@ struct LibraryHomeScreen: View {
                     Label("Genres", systemImage: "guitars")
                         .badge(content.browser.genres.count)
                 }
+                NavigationLink {
+                    DownloadsScreen(session: session)
+                } label: {
+                    Label("Downloaded", systemImage: "arrow.down.circle")
+                        .badge(session.downloads.downloadedIDs.count)
+                }
             }
 
             Section("Smart Playlists") {

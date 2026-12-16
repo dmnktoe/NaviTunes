@@ -41,6 +41,7 @@ struct SettingsScreen: View {
             playbackSection
             equalizerSection
             storageSection
+            DownloadSettingsSection(downloads: session.downloads)
             coverPrefetchSection
             Section {
                 Button("Sign Out…", role: .destructive) { isConfirmingSignOut = true }
