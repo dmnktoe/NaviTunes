@@ -120,6 +120,10 @@ public enum SettingsKey {
     public static let volumeAdjustment = "volumeAdjustment"
     /// The equalizer as JSON (`Equalizer`).
     public static let equalizer = "equalizer"
+    /// Streaming quality (`StreamingQuality.rawValue`, kbit/s, `0` for the original): on the Mac, and on Wi-Fi on iOS.
+    public static let streamingQuality = "streamingQuality"
+    /// Streaming quality on cellular (iOS).
+    public static let streamingQualityCellular = "streamingQualityCellular"
 
     /// Cover Flow: height of the stage and the album that was last in the center.
     public static let coverFlowHeight = "coverFlowHeight"

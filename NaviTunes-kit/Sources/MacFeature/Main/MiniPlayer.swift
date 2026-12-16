@@ -134,9 +134,15 @@ struct MiniPlayerView: View {
         )
     }
 
-    @ViewBuilder
+    /// Follows the running position four times a second while playing.
     private func progress(_ playback: Playback?) -> some View {
-        let position = playback?.position ?? 0
+        TimelineView(.animation(minimumInterval: 0.25, paused: playback?.isPositionRunning != true)) { context in
+            progress(playback, at: playback?.position(at: context.date) ?? 0)
+        }
+    }
+
+    @ViewBuilder
+    private func progress(_ playback: Playback?, at position: TimeInterval) -> some View {
         let duration = playback?.duration ?? 0
         HStack(spacing: 6) {
             Text(Formats.trackTime(seconds: Int(position)))

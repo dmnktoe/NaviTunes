@@ -198,7 +198,10 @@ public final class AppModel {
             downloads: downloads
         )
         // Show what the mirror already has right away; the sync runs alongside.
-        Task { await content.reload() }
+        Task {
+            await content.reload()
+            playback.restoreQueue()
+        }
         connection = .unknown
         syncError = nil
         launchError = nil
@@ -321,6 +324,8 @@ public final class AppModel {
             if summary.hasChanges || !session.content.isLoaded {
                 await session.content.reload()
             }
+            // On the first launch the library only exists after the sync.
+            session.playback.restoreQueue()
             prefetchCovers()
             session.downloads.libraryDidSync()
             let seconds = Double(summary.duration.components.seconds) + Double(summary.duration.components.attoseconds) / 1e18

@@ -143,19 +143,9 @@ private struct NowPlaying: View {
                 Text(subtitle)
                     .font(.system(size: 10.5))
                     .opacity(0.8)
-                HStack(spacing: 4) {
-                    Text(Formats.trackTime(seconds: Int(playback.position)))
-                        .frame(minWidth: 26, alignment: .trailing)
-                        .accessibilityHidden(true)
-                    Scrubber(
-                        position: playback.position, duration: playback.duration,
-                        downloaded: playback.downloaded, ink: .labelColor
-                    ) { playback.seek(to: $0) }
-                    Button(trailingTime) { showsRemaining.toggle() }
-                        .buttonStyle(.plain)
-                        .frame(minWidth: 30, alignment: .leading)
-                        .help("Click to switch between remaining time and total duration")
-                        .accessibilityLabel(timeLabel)
+                // Only the time row follows the running position, four times a second while playing.
+                TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
+                    timeRow(at: playback.position(at: context.date))
                 }
                 .font(.system(size: 9.5))
                 .monospacedDigit()
@@ -180,14 +170,32 @@ private struct NowPlaying: View {
         [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
     }
 
-    private var timeLabel: String {
+    private func timeRow(at position: TimeInterval) -> some View {
+        let trailing = trailingTime(at: position)
+        return HStack(spacing: 4) {
+            Text(Formats.trackTime(seconds: Int(position)))
+                .frame(minWidth: 26, alignment: .trailing)
+                .accessibilityHidden(true)
+            Scrubber(
+                position: position, duration: playback.duration,
+                downloaded: playback.downloaded, ink: .labelColor
+            ) { playback.seek(to: $0) }
+            Button(trailing) { showsRemaining.toggle() }
+                .buttonStyle(.plain)
+                .frame(minWidth: 30, alignment: .leading)
+                .help("Click to switch between remaining time and total duration")
+                .accessibilityLabel(timeLabel(trailing))
+        }
+    }
+
+    private func timeLabel(_ trailingTime: String) -> String {
         showsRemaining ? String(localized: "Remaining time \(trailingTime)") : String(localized: "Duration \(trailingTime)")
     }
 
-    private var trailingTime: String {
+    private func trailingTime(at position: TimeInterval) -> String {
         let total = Int(playback.duration)
         guard showsRemaining else { return Formats.trackTime(seconds: total) }
-        return "-" + Formats.trackTime(seconds: max(0, total - Int(playback.position)))
+        return "-" + Formats.trackTime(seconds: max(0, total - Int(position)))
     }
 
     private var modes: some View {

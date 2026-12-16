@@ -96,7 +96,13 @@ private struct SyncedLyricsView: View {
     let playback: Playback
 
     var body: some View {
-        let current = model.currentLineIndex
+        // The current line follows the running position, four times a second while playing.
+        TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
+            lines(current: lyrics.currentLineIndex(at: playback.position(at: context.date)))
+        }
+    }
+
+    private func lines(current: Int?) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.m) {

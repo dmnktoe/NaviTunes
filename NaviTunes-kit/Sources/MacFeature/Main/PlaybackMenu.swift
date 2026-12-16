@@ -97,7 +97,7 @@ struct PlaybackMenuItems: View {
     private func seek(by seconds: TimeInterval) {
         guard let playback, playback.track != nil else { return }
         // Stop one second before the end so the song finishes normally.
-        let target = min(max(playback.position + seconds, 0), max(playback.duration - 1, 0))
+        let target = min(max(playback.position(at: Date()) + seconds, 0), max(playback.duration - 1, 0))
         playback.seek(to: target)
     }
 

@@ -39,6 +39,7 @@ struct SettingsScreen: View {
             if app.connection == .unauthorized { passwordSection }
             syncSection
             playbackSection
+            StreamingQualitySection()
             equalizerSection
             storageSection
             DownloadSettingsSection(downloads: session.downloads)

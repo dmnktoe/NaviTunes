@@ -49,7 +49,7 @@ public final class LyricsModel {
     /// Reading it makes a view follow the playback position.
     public var currentLineIndex: Int? {
         guard let lyrics, lyrics.isSynced else { return nil }
-        return lyrics.currentLineIndex(at: playback.position)
+        return lyrics.currentLineIndex(at: playback.position(at: Date()))
     }
 
     /// Loads the lyrics of the current track, from memory if they were loaded before.
