@@ -11,16 +11,16 @@ struct SettingsScreen: View {
 
     @Environment(AppModel.self) private var app
 
-    @AppStorage(SettingsKey.syncOnActivate, store: AppProfile.defaults) private var syncOnActivate = true
-    @AppStorage(SettingsKey.crossfade, store: AppProfile.defaults) private var crossfade = false
-    @AppStorage(SettingsKey.crossfadeSeconds, store: AppProfile.defaults)
+    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
+    @AppStorage(SettingsKey.crossfade) private var crossfade = false
+    @AppStorage(SettingsKey.crossfadeSeconds)
     private var crossfadeSeconds = SettingsKey.defaultCrossfadeSeconds
-    @AppStorage(SettingsKey.volumeAdjustment, store: AppProfile.defaults)
+    @AppStorage(SettingsKey.volumeAdjustment)
     private var volumeAdjustment = VolumeAdjustment.Mode.off.rawValue
-    @AppStorage(SettingsKey.coverCacheLimit, store: AppProfile.defaults)
+    @AppStorage(SettingsKey.coverCacheLimit)
     private var coverCacheLimit = SettingsKey.defaultCoverCacheLimit
 
-    @AppStorage(SettingsKey.prefetchCovers, store: AppProfile.defaults) private var prefetchCovers = true
+    @AppStorage(SettingsKey.prefetchCovers) private var prefetchCovers = true
 
     @State private var coverBytes: Int?
     @State private var databaseBytes: Int?

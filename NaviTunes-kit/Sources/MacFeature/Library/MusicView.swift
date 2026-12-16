@@ -89,10 +89,10 @@ struct MusicView: View {
     let session: AppModel.Session
     @Binding var search: String
 
-    @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.grid
-    @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
-    @AppStorage(SettingsKey.columnBrowserHeight, store: AppProfile.defaults) private var browserHeight = BrowserHeight.standard
-    @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
+    @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.grid
+    @AppStorage(SettingsKey.showColumnBrowser) private var showBrowser = false
+    @AppStorage(SettingsKey.columnBrowserHeight) private var browserHeight = BrowserHeight.standard
+    @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
     @State private var browserSelection = BrowserSelection()
     /// Album Cover Flow should bring to the middle.
     @State private var flowTarget: String?

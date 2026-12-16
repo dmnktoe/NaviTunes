@@ -1,6 +1,8 @@
 #if os(macOS)
 import AppKit
 #endif
+import CoreTransferable
+import Foundation
 import LibraryStore
 import NavidromeKit
 import Observation
@@ -8,14 +10,32 @@ import OSLog
 import SwiftData
 import UniformTypeIdentifiers
 
-/// Tracks dragged out of a list. The pasteboard only holds the identifier; which tracks they are
-/// is stored in `PlaylistsModel.draggedTrackIDs`.
+/// Tracks dragged out of a list. Each pasteboard item holds a `TrackSelection` under this type,
+/// encoded as JSON, so AppKit sources and SwiftUI drop targets read the same payload.
 public enum TrackDrag {
-    public static let identifier = "local.navitunes.track"
+    nonisolated public static let identifier = "local.navitunes.track"
     #if os(macOS)
     public static let pasteboardType = NSPasteboard.PasteboardType(identifier)
     #endif
-    public static let contentType = UTType(exportedAs: identifier)
+    nonisolated public static let contentType = UTType(exportedAs: identifier)
+}
+
+/// The songs of a drag. The song table writes one per row; a drop target joins them in order.
+nonisolated public struct TrackSelection: Codable, Hashable, Sendable, Transferable {
+    public var trackIDs: [String]
+
+    public init(trackIDs: [String]) {
+        self.trackIDs = trackIDs
+    }
+
+    public static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: TrackDrag.contentType)
+    }
+
+    /// The payload as `CodableRepresentation` writes it (JSON), for AppKit pasteboard writers.
+    public var pasteboardData: Data? {
+        try? JSONEncoder().encode(self)
+    }
 }
 
 /// Playlist editing and the sidebar selection.
@@ -56,8 +76,6 @@ public final class PlaylistsModel {
     public var error: String?
     /// Album or artist that “Music” should show next.
     public var reveal: BrowserSelection?
-    /// Tracks currently being dragged.
-    public var draggedTrackIDs: [String] = []
     /// Unconfirmed contents per playlist.
     public private(set) var pendingTracks: [String: [String]] = [:]
 

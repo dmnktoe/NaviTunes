@@ -129,6 +129,7 @@ public final class AppModel {
     public func start() async {
         guard !didStart else { return }
         didStart = true
+        watchNetwork()
         if let profile = AppProfile.name {
             Self.log.info("Profile: \(profile, privacy: .public)")
         }
@@ -292,6 +293,16 @@ public final class AppModel {
     public func refreshIfStale(olderThan interval: TimeInterval = 300) {
         if let lastRefresh, Date().timeIntervalSince(lastRefresh) < interval { return }
         refresh()
+    }
+
+    /// Background app refresh (iOS): like `refreshAndWait`, but the sync stops when the system
+    /// ends the background time.
+    public func refreshInBackground() async {
+        await withTaskCancellationHandler {
+            await refreshAndWait()
+        } onCancel: {
+            Task { @MainActor in self.refreshTask?.cancel() }
+        }
     }
 
     private func stopRefresh() async {

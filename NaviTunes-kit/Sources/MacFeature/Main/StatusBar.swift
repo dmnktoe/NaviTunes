@@ -20,8 +20,8 @@ struct StatusBar: View {
     let text: String
     var tools = StatusBarTools.none
 
-    @AppStorage(SettingsKey.albumGridCoverSize, store: AppProfile.defaults) private var gridCover = CoverSizes.gridStandard
-    @AppStorage(SettingsKey.albumListCoverSize, store: AppProfile.defaults) private var listCover = CoverSizes.listStandard
+    @AppStorage(SettingsKey.albumGridCoverSize) private var gridCover = CoverSizes.gridStandard
+    @AppStorage(SettingsKey.albumListCoverSize) private var listCover = CoverSizes.listStandard
 
     var body: some View {
         @Bindable var presenter = ViewOptionsPresenter.shared

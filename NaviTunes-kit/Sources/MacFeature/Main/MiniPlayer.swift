@@ -30,8 +30,8 @@ struct MiniPlayerView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
 
-    @AppStorage(SettingsKey.miniPlayerFloats, store: AppProfile.defaults) private var floats = true
-    @AppStorage(SettingsKey.lcdShowsRemaining, store: AppProfile.defaults) private var showsRemaining = true
+    @AppStorage(SettingsKey.miniPlayerFloats) private var floats = true
+    @AppStorage(SettingsKey.lcdShowsRemaining) private var showsRemaining = true
     @State private var tint = CoverTint()
     @State private var isHovered = false
     @State private var titleBarHeight: CGFloat = 32
@@ -74,7 +74,7 @@ struct MiniPlayerView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { titleBarHeight = $0 }
         .background { backdrop.ignoresSafeArea() }
         .onHover { isHovered = $0 }
-        .background(MiniWindowSetup(floats: floats, showsClose: isHovered))
+        .background(MiniWindowSetup(showsClose: isHovered))
         .task(id: track?.coverArt) {
             guard let session else { return }
             await tint.update(coverID: track?.coverArt, covers: session.covers)
@@ -259,22 +259,20 @@ private struct MiniButton: View {
     }
 }
 
-/// Sets up the MiniPlayer window: level, dragging by the background, close button only under the
-/// pointer, and the remembered position.
+/// Sets up what SwiftUI has no scene modifier for: the MiniPlayer over full-screen apps, only the
+/// close button (and that only under the pointer), and the remembered position. The level comes
+/// from `.windowLevel` and dragging by the background from `.windowBackgroundDragBehavior`.
 private struct MiniWindowSetup: NSViewRepresentable {
-    let floats: Bool
     let showsClose: Bool
 
     func makeNSView(context: Context) -> Probe { Probe() }
 
     func updateNSView(_ probe: Probe, context: Context) {
-        probe.floats = floats
         probe.showsClose = showsClose
         probe.apply()
     }
 
     final class Probe: NSView {
-        var floats = true
         var showsClose = false
         private var didRestore = false
 
@@ -289,8 +287,6 @@ private struct MiniWindowSetup: NSViewRepresentable {
 
         func apply() {
             guard let window else { return }
-            window.level = floats ? .floating : .normal
-            window.isMovableByWindowBackground = true
             window.collectionBehavior.insert(.fullScreenAuxiliary)
             window.standardWindowButton(.miniaturizeButton)?.isHidden = true
             window.standardWindowButton(.zoomButton)?.isHidden = true

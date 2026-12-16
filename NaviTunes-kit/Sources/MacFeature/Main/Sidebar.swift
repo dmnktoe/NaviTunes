@@ -212,10 +212,13 @@ private struct PlaylistRow: View {
         .listRowBackground(
             isTargeted ? RoundedRectangle(cornerRadius: 6).fill(.tint.opacity(0.25)).padding(.horizontal, 4) : nil
         )
-        .onDrop(of: [TrackDrag.contentType], isTargeted: playlist.isReadOnly ? nil : $isTargeted) { _ in
-            guard !playlist.isReadOnly, !model.draggedTrackIDs.isEmpty else { return false }
-            model.add(model.draggedTrackIDs, to: playlist.id)
+        .dropDestination(for: TrackSelection.self) { selections, _ in
+            let ids = selections.flatMap { $0.trackIDs }
+            guard !playlist.isReadOnly, !ids.isEmpty else { return false }
+            model.add(ids, to: playlist.id)
             return true
+        } isTargeted: { targeted in
+            isTargeted = targeted && !playlist.isReadOnly
         }
         .contextMenu {
             Button("Play") { session.playback.play(trackIDs: known(model.tracks(of: playlist.id)), startAt: 0) }
@@ -253,7 +256,7 @@ private struct PlaylistRow: View {
 private struct SidebarArtwork: View {
     let session: AppModel.Session
 
-    @AppStorage("sidebarArtworkExpanded", store: AppProfile.defaults) private var isExpanded = true
+    @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
     /// Width of the sidebar: the expanded (square) cover is this tall.
     @State private var width: CGFloat = 266
 

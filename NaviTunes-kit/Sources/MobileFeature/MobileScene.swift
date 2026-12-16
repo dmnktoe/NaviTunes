@@ -35,6 +35,10 @@ public struct MobileScene: Scene {
                     NowPlayingWidgetPublisher.shared.start(app: app)
                 }
         }
+        .defaultAppStorage(AppProfile.defaults)
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [app] in
+            await BackgroundRefresh.run(app: app)
+        }
     }
 }
 #endif

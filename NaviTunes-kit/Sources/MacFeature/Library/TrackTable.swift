@@ -144,11 +144,11 @@ struct TrackTable: NSViewRepresentable {
     var downloads: DownloadsModel?
 
     // View options, shared by all song lists.
-    @AppStorage(SettingsKey.trackRowDensity, store: AppProfile.defaults) private var density = RowDensity.standard
-    @AppStorage(SettingsKey.trackTextSize, store: AppProfile.defaults) private var textSize = RowTextSize.standard
-    @AppStorage(SettingsKey.trackRowStripes, store: AppProfile.defaults) private var stripes = true
-    @AppStorage(SettingsKey.trackRowLines, store: AppProfile.defaults) private var lines = false
-    @AppStorage(SettingsKey.albumListCoverSize, store: AppProfile.defaults) private var coverSize = CoverSizes.listStandard
+    @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
+    @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
+    @AppStorage(SettingsKey.trackRowStripes) private var stripes = true
+    @AppStorage(SettingsKey.trackRowLines) private var lines = false
+    @AppStorage(SettingsKey.albumListCoverSize) private var coverSize = CoverSizes.listStandard
 
     fileprivate var appearance: TrackListAppearance {
         TrackListAppearance(density: density, textSize: textSize, stripes: stripes, lines: lines, coverSize: coverSize)
@@ -640,9 +640,10 @@ struct TrackTable: NSViewRepresentable {
         // MARK: - Dragging and removing
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-            guard let index = track(at: row) else { return nil }
+            guard let index = track(at: row),
+                  let data = TrackSelection(trackIDs: [rows[index].id]).pasteboardData else { return nil }
             let item = NSPasteboardItem()
-            item.setString(rows[index].id, forType: TrackDrag.pasteboardType)
+            item.setData(data, forType: TrackDrag.pasteboardType)
             return item
         }
 
@@ -651,7 +652,6 @@ struct TrackTable: NSViewRepresentable {
             willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet
         ) {
             draggedRows = IndexSet(tracks(in: rowIndexes))
-            parent.playlists.draggedTrackIDs = draggedRows.map { rows[$0].id }
         }
 
         func tableView(
@@ -659,8 +659,6 @@ struct TrackTable: NSViewRepresentable {
             endedAt screenPoint: NSPoint, operation: NSDragOperation
         ) {
             draggedRows = IndexSet()
-            // The destination already read the songs on drop.
-            DispatchQueue.main.async { [playlists = parent.playlists] in playlists.draggedTrackIDs = [] }
         }
 
         func tableView(
@@ -900,7 +898,7 @@ final class TrackTableView: NSTableView {
 
     /// Stars and heart respond to the first click, even in an unselected row.
     override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool {
-        if responder is RatingControl || responder is FavoriteControl {
+        if responder is RatingIndicator || responder is FavoriteControl {
             return true
         }
         return super.validateProposedFirstResponder(responder, for: event)
@@ -1004,7 +1002,7 @@ private final class TextCell: NSTableCellView {
 
 private final class RatingCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("rating")
-    let control = RatingControl()
+    let control = RatingIndicator()
 
     init() {
         super.init(frame: .zero)
@@ -1014,7 +1012,7 @@ private final class RatingCell: NSTableCellView {
         NSLayoutConstraint.activate([
             control.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
             control.centerYAnchor.constraint(equalTo: centerYAnchor),
-            control.widthAnchor.constraint(equalToConstant: RatingControl.starWidth * 5),
+            control.widthAnchor.constraint(equalToConstant: RatingIndicator.starWidth * 5),
             control.heightAnchor.constraint(equalToConstant: 18),
         ])
     }
@@ -1022,10 +1020,6 @@ private final class RatingCell: NSTableCellView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("Created in code only")
-    }
-
-    override var backgroundStyle: NSView.BackgroundStyle {
-        didSet { control.isEmphasized = backgroundStyle == .emphasized }
     }
 }
 
@@ -1067,32 +1061,27 @@ private func drawSymbol(_ name: String, pointSize: CGFloat, color: NSColor, in r
     ))
 }
 
-/// Five stars as in the iTunes song list: clicking or dragging rates, a click on the current rating
-/// or dragging out to the left removes it.
-final class RatingControl: NSControl {
+/// Five stars as in the iTunes song list, as the system's rating indicator: clicking or dragging
+/// rates, a click on the current rating removes it. Empty slots only appear while rating; otherwise
+/// the column would look busy.
+final class RatingIndicator: NSLevelIndicator {
     static let starWidth: CGFloat = 14
 
+    /// The row's rating. The indicator shows it until the person changes it.
     var rating = 0 {
-        didSet { if rating != oldValue { needsDisplay = true } }
+        didSet { integerValue = rating }
     }
     var onChange: ((Int) -> Void)?
-    var isEmphasized = false {
-        didSet { if isEmphasized != oldValue { needsDisplay = true } }
-    }
-
-    private var isHovering = false {
-        didSet { if isHovering != oldValue { needsDisplay = true } }
-    }
-    /// Rating under the pointer while the mouse button is down.
-    private var pending: Int? {
-        didSet { if pending != oldValue { needsDisplay = true } }
-    }
-    private var didDrag = false
 
     init() {
         super.init(frame: .zero)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.slider)
+        levelIndicatorStyle = .rating
+        minValue = 0
+        maxValue = 5
+        isEditable = true
+        placeholderVisibility = .whileEditing
+        target = self
+        action = #selector(ratingChanged(_:))
         setAccessibilityLabel(String(localized: "Rating"))
         toolTip = String(localized: "Rate")
     }
@@ -1102,67 +1091,16 @@ final class RatingControl: NSControl {
         fatalError("Created in code only")
     }
 
-    override var isFlipped: Bool { true }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let shown = pending ?? rating
-        let color: NSColor = isEmphasized ? .alternateSelectedControlTextColor : .labelColor
-        for value in 1...5 {
-            let rect = NSRect(x: CGFloat(value - 1) * Self.starWidth, y: 0, width: Self.starWidth, height: bounds.height)
-            if value <= shown {
-                drawSymbol("star.fill", pointSize: 10, color: color, in: rect)
-            } else if isHovering || pending != nil {
-                // Empty slots only appear under the pointer; otherwise the column would look busy.
-                color.withAlphaComponent(0.35).setFill()
-                NSBezierPath(ovalIn: NSRect(x: rect.midX - 1.5, y: rect.midY - 1.5, width: 3, height: 3)).fill()
-            }
+    @objc private func ratingChanged(_ sender: Any?) {
+        let chosen = integerValue
+        // As in iTunes, choosing the current rating again removes it.
+        let new = chosen == rating ? 0 : chosen
+        guard new != rating else {
+            integerValue = rating
+            return
         }
-    }
-
-    private func value(at event: NSEvent) -> Int {
-        let x = convert(event.locationInWindow, from: nil).x
-        return x < 0 ? 0 : min(5, Int(x / Self.starWidth) + 1)
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        didDrag = false
-        pending = value(at: event)
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        let value = value(at: event)
-        if value != pending {
-            didDrag = true
-            pending = value
-        }
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        guard let value = pending else { return }
-        pending = nil
-        let new = !didDrag && value == rating ? 0 : value
-        if new != rating {
-            rating = new
-            onChange?(new)
-        }
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
-            rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self
-        ))
-    }
-
-    override func mouseEntered(with event: NSEvent) { isHovering = true }
-    override func mouseExited(with event: NSEvent) { isHovering = false }
-
-    // Cells are reused: the hover state belongs to the old row.
-    override func viewDidMoveToSuperview() {
-        super.viewDidMoveToSuperview()
-        isHovering = false
-        pending = nil
+        rating = new
+        onChange?(new)
     }
 
     // MARK: Accessibility

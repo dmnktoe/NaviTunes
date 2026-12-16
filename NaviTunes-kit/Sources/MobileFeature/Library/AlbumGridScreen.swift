@@ -34,7 +34,7 @@ struct AlbumGridScreen: View {
     let title: String
     let scope: Scope
 
-    @AppStorage("mobileAlbumOrder", store: AppProfile.defaults) private var storedOrder = Order.artist.rawValue
+    @AppStorage("mobileAlbumOrder") private var storedOrder = Order.artist.rawValue
     @State private var albums: [AlbumRow] = []
     @State private var isReady = false
 

@@ -16,8 +16,8 @@ struct CoverFlowView: View {
     @Binding var target: String?
     let onReveal: (BrowserSelection) -> Void
 
-    @AppStorage(SettingsKey.coverFlowHeight, store: AppProfile.defaults) private var stageHeight = StageHeight.standard
-    @AppStorage(SettingsKey.coverFlowAlbum, store: AppProfile.defaults) private var storedAlbum = ""
+    @AppStorage(SettingsKey.coverFlowHeight) private var stageHeight = StageHeight.standard
+    @AppStorage(SettingsKey.coverFlowAlbum) private var storedAlbum = ""
 
     /// Position in the row of albums; whole numbers are albums, in between is flipping.
     @State private var position = 0.0

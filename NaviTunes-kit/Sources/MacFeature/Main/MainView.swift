@@ -7,7 +7,7 @@ import SwiftUI
 /// What the window shows, depending on the state of the app.
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @AppStorage(SettingsKey.syncOnActivate, store: AppProfile.defaults) private var syncOnActivate = true
+    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {

@@ -107,10 +107,10 @@ final class ViewOptionsPresenter {
 
 /// View Options as in iTunes (⌘J): rows and columns of the song lists.
 struct ViewOptionsView: View {
-    @AppStorage(SettingsKey.trackRowDensity, store: AppProfile.defaults) private var density = RowDensity.standard
-    @AppStorage(SettingsKey.trackTextSize, store: AppProfile.defaults) private var textSize = RowTextSize.standard
-    @AppStorage(SettingsKey.trackRowStripes, store: AppProfile.defaults) private var stripes = true
-    @AppStorage(SettingsKey.trackRowLines, store: AppProfile.defaults) private var lines = false
+    @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
+    @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
+    @AppStorage(SettingsKey.trackRowStripes) private var stripes = true
+    @AppStorage(SettingsKey.trackRowLines) private var lines = false
 
     private let presenter = ViewOptionsPresenter.shared
     private let columns = TrackColumn.all.map(\.field).filter { $0 != .title }
