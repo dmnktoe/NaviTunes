@@ -1,0 +1,4 @@
+#include "Shared.xcconfig"
+
+// iPhone and iPad.
+TARGETED_DEVICE_FAMILY = 1,2

@@ -43,16 +43,13 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Package tests
-        run: |
-          for package in NavidromeKit LibraryStore AudioEngine NaviTunesUI; do
-            swift test --package-path "Packages/$package"
-          done
+      - name: Kit tests
+        run: scripts/test.sh
 
       - name: Generate project
         run: |
           brew install xcodegen
-          xcodegen generate
+          scripts/generate.sh
 
       - name: Set up Developer ID certificate
         if: env.DEVELOPER_ID_NAME != ''
@@ -77,7 +74,7 @@ jobs:
           if [ -n "$DEVELOPER_ID_NAME" ]; then
             signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$DEVELOPER_ID_NAME" ENABLE_HARDENED_RUNTIME=YES "OTHER_CODE_SIGN_FLAGS=--timestamp")
           fi
-          xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Release \
+          xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes-mac -configuration Release \
             -derivedDataPath build -destination 'generic/platform=macOS' \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             SPARKLE_FEED_URL="$FEED_URL" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \

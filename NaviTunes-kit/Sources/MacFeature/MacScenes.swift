@@ -1,0 +1,102 @@
+#if os(macOS)
+import NaviTunesCore
+import SwiftUI
+
+/// Every window and menu of the Mac app. The app target owns the model and the delegate and only
+/// hands the model in here.
+public struct MacScenes: Scene {
+    let app: AppModel
+
+    public init(app: AppModel) {
+        self.app = app
+    }
+
+    public var body: some Scene {
+        // A single window as in iTunes, no tabs.
+        Window("NaviTunes", id: "main") {
+            RootView()
+                .environment(app)
+                // The app color, even when a fixed accent color is chosen in System Settings.
+                .tint(Color("AccentColor"))
+        }
+        .defaultSize(width: 1120, height: 720)
+        .commands {
+            PlaylistCommands(app: app)
+            SearchCommands()
+            // In the Window menu, the block named last appears on top.
+            EqualizerCommands()
+            UpdateCommands()
+            MiniPlayerCommands()
+            MusicViewCommands()
+            TrackCommands()
+            PlaybackCommands(app: app)
+            LibraryCommands(app: app)
+        }
+
+        Window("MiniPlayer", id: "mini") {
+            MiniPlayerView()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
+        // Whether it comes back at launch is remembered by the app itself (per profile).
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .defaultPosition(.topTrailing)
+        // The app provides its own Window menu item (with show and hide).
+        .commandsRemoved()
+
+        Window("Equalizer", id: "equalizer") {
+            EqualizerView()
+                .environment(app)
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .defaultPosition(.center)
+        .commandsRemoved()
+
+        Settings {
+            SettingsView()
+                .environment(app)
+        }
+    }
+}
+
+/// The Library menu: the four views (⌘1 to ⌘4) and syncing with the server.
+struct LibraryCommands: Commands {
+    let app: AppModel
+
+    @Environment(\.openWindow) private var openWindow
+
+    private static let views: [(title: String, item: SidebarItem, key: KeyEquivalent)] = [
+        (String(localized: "Songs"), .music, "1"), (String(localized: "Artists"), .artists, "2"),
+        (String(localized: "Albums"), .albums, "3"), (String(localized: "Genres"), .genres, "4"),
+    ]
+
+    var body: some Commands {
+        CommandMenu("Library") {
+            ForEach(Self.views, id: \.title) { view in
+                Button(view.title) {
+                    app.session?.playlists.selection = view.item
+                    // From the MiniPlayer, the main window comes along.
+                    openWindow(id: "main")
+                }
+                .keyboardShortcut(view.key)
+                .disabled(app.session == nil)
+            }
+
+            Divider()
+
+            Button("Sync Library") { app.refresh() }
+                .keyboardShortcut("r")
+                .disabled(app.session == nil || app.isSynchronizing)
+            Button("Reload Entire Library") { app.refresh(mode: .full) }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(app.session == nil || app.isSynchronizing)
+        }
+    }
+}
+#endif

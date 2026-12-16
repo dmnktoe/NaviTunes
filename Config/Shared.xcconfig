@@ -1,0 +1,24 @@
+// Build settings shared by the Mac and the iOS app. Target specifics live in Mac.xcconfig and
+// iOS.xcconfig, which include this file. project.yml only names the files and the targets.
+
+// Version and build number. The release workflow overrides both from the tag.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// One product on two platforms: the same identifier for both apps.
+PRODUCT_NAME = NaviTunes
+PRODUCT_BUNDLE_IDENTIFIER = local.navitunes.NaviTunes
+
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+// The app targets run on the main actor unless a declaration says otherwise; NaviTunes-kit sets
+// the same for its app layers (NaviTunesCore, MacFeature, MobileFeature).
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+
+// The app's own accent color (NaviTunes/Assets.xcassets/AccentColor) and the Icon Composer icon.
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+
+CODE_SIGN_STYLE = Automatic
+ENABLE_USER_SCRIPT_SANDBOXING = YES

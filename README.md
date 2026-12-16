@@ -68,53 +68,60 @@ You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xco
 
 ```bash
 brew install xcodegen
-xcodegen generate
+scripts/generate.sh
 open NaviTunes.xcodeproj
 ```
 
-The project has two schemes: `NaviTunes` (macOS) and `NaviTunesMobile` (iOS). From the command line:
+The project has two schemes: `NaviTunes-mac` (macOS) and `NaviTunes` (iPhone and iPad). From the command line:
 
 ```bash
-xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Debug \
+xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes-mac -configuration Debug \
   -derivedDataPath build -destination 'platform=macOS' build
 
-xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunesMobile -configuration Debug \
+xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes -configuration Debug \
   -derivedDataPath build -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-To run on a real iPhone, pick your development team for the `NaviTunesMobile` target in Xcode. The bundle identifier prefix in `project.yml` (`local.navitunes`) is a placeholder; change it before you distribute anything.
+To run on a real iPhone, pick your development team for the `NaviTunes` target in Xcode. The bundle identifier in `Config/Shared.xcconfig` (`local.navitunes.NaviTunes`) is a placeholder; change it before you distribute anything.
 
 Plain `http://` is allowed for addresses on the local network only. A server on the internet needs HTTPS.
 
 ## How the code is organised
 
+The app folders are thin: each holds an entry point and its `Info.plist`. Every line of real code lives in one local Swift package, `NaviTunes-kit`, split into modules that depend on each other in one direction only.
+
 ```mermaid
 graph TD
-  Mac["App/ · NaviTunes for Mac"] --> Shared
-  Mobile["Mobile/ · NaviTunes for iPhone and iPad"] --> Shared
-  Mac --> UI[NaviTunesUI]
-  Mobile --> UI
-  Shared["Shared/Model"] --> LibraryStore
-  Shared --> AudioEngine
-  UI --> DesignTokens
-  UI --> LibraryStore
+  MacApp["NaviTunes-mac/"] --> MacFeature
+  iOSApp["NaviTunes/"] --> MobileFeature
+  MacFeature --> Core[NaviTunesCore]
+  MobileFeature --> Core
+  MacFeature --> DesignSystem
+  MobileFeature --> DesignSystem
+  Core --> LibraryStore
+  Core --> AudioEngine
+  DesignSystem --> Tokens
+  DesignSystem --> LibraryStore
   LibraryStore --> NavidromeKit
 ```
 
 | Path | Contents |
 |---|---|
-| `App/` | The Mac app: windows, sidebar, toolbar, track table (`NSTableView`), column browser, album grid, Cover Flow, mini player, equalizer window, menus, settings, Sparkle |
-| `Mobile/` | The iOS app: tabs, library screens, search, playlists, player, queue, settings, audio-session interruptions |
-| `Shared/Model` | What both apps run on: account and session (`AppModel`), the library in memory (`LibraryContent`), playback and queue (`Playback`), playlists, smart lists, Now Playing info |
-| `Shared/AppIcon.icon` | The app icon as an Icon Composer document: four Liquid Glass layers (tonearm, label, record, platter) on a blue gradient. `docs/icon.png` is a flat preview; the system renders the real icon from the layers |
-| `Packages/NavidromeKit` | Subsonic and OpenSubsonic client: authentication, endpoints, models, errors, password storage in the keychain |
-| `Packages/LibraryStore` | The local mirror in SwiftData, sync, cover cache, plain value rows for the views with sorting, search and filtering, ratings, favourites, playlist edits |
-| `Packages/AudioEngine` | Progressive download, decoding through Core Audio, a mixer for gapless and crossfade, the player on `AVAudioEngine` with equalizer and levelling, the play queue |
-| `Packages/DesignTokens` | Spacing, corner radii, cover sizes, shadows and animation timings used by both apps |
-| `Packages/NaviTunesUI` | Views shared by both apps: cover image, album tile, track row, play and shuffle buttons, number and time formats |
-| `DevServer/` | A local Navidrome with generated test music |
+| `NaviTunes/` | The iPhone and iPad app's entry point, plus what both apps share: the app icon, colours and the String Catalogs |
+| `NaviTunes/AppIcon.icon` | The app icon as an Icon Composer document: four Liquid Glass layers (tonearm, label, record, platter) on a blue gradient. `docs/icon.png` is a flat preview; the system renders the real icon from the layers |
+| `NaviTunes-mac/` | The Mac app's entry point: it owns the model and installs the app delegate |
+| `NaviTunes-kit/Sources/MacFeature` | The Mac app: windows, sidebar, toolbar, track table (`NSTableView`), column browser, album grid, Cover Flow, mini player, equalizer window, menus, settings, Dock menu, Sparkle |
+| `NaviTunes-kit/Sources/MobileFeature` | The iOS app: tabs, library screens, search, playlists, player, queue, settings, audio-session interruptions |
+| `NaviTunes-kit/Sources/NaviTunesCore` | What both apps run on: account and session (`AppModel`), the library in memory (`LibraryContent`), playback and queue (`Playback`), playlists, smart lists, Now Playing info |
+| `NaviTunes-kit/Sources/NavidromeKit` | Subsonic and OpenSubsonic client: authentication, endpoints, models, errors, password storage in the keychain |
+| `NaviTunes-kit/Sources/LibraryStore` | The local mirror in SwiftData, sync, cover cache, plain value rows for the views with sorting, search and filtering, ratings, favourites, playlist edits, scrobbles kept while offline |
+| `NaviTunes-kit/Sources/AudioEngine` | Progressive download, decoding through Core Audio, a mixer for gapless and crossfade, the player on `AVAudioEngine` with equalizer and levelling, the play queue |
+| `NaviTunes-kit/Sources/Tokens` | Spacing, corner radii, cover sizes, shadows and animation timings used by both apps |
+| `NaviTunes-kit/Sources/DesignSystem` | Views shared by both apps: cover image, album tile, track row, play and shuffle buttons, number and time formats |
+| `Config/` | Build settings as xcconfig files: shared, Mac, iOS |
+| `scripts/` | `generate.sh` (Xcode project) and `test.sh` (kit tests) |
 
-The packages have no dependency on either app and can be built and tested on their own.
+`MacFeature` and `MobileFeature` are wrapped in `#if os(macOS)` and `#if os(iOS)`, so the whole package builds and tests on a Mac with `swift test`.
 
 ### The library mirror
 
@@ -145,50 +152,40 @@ These numbers are from the Mac. The iOS app uses the same code but has not been 
 - Each loaded track gets a **deck**: its download, its decoder and a thread that decodes up to 15 seconds ahead. That is how the end of a track is known before it is heard.
 - **`Mixdown`** turns the current and the announced next track into one continuous stream at the output device's sample rate. It is pure computation without an audio device, so the tests check it sample by sample.
 - **`AudioPlayer`** is an actor around one `AVAudioEngine`: player node → `AVAudioUnitEQ` → volume. A feeder thread keeps about 1.5 seconds queued at the node. When the output device changes, playback is set up again at the same position with the new sample rate.
-- **`Playback`** (in `Shared/Model`) owns the queue and the state the interface shows. Thirty seconds before a track ends it tells the player what comes next, and keeps that up to date when the queue, shuffle, repeat or settings change.
+- **`Playback`** (in `NaviTunesCore`) owns the queue and the state the interface shows. Thirty seconds before a track ends it tells the player what comes next, and keeps that up to date when the queue, shuffle, repeat or settings change.
 
 ## Development
 
 ```bash
-brew install xcodegen navidrome ffmpeg
-DevServer/run.sh    # test server on http://127.0.0.1:45330, generates music and credentials
+brew install xcodegen
+scripts/generate.sh
 ```
 
-Tests that need no network (recorded responses and a simulated server):
+Tests need no network: they run against recorded server responses and a simulated server.
 
 ```bash
-for package in NavidromeKit LibraryStore AudioEngine NaviTunesUI; do
-  swift test --package-path "Packages/$package"
-done
-```
-
-Against the running test server as well:
-
-```bash
-set -a; source DevServer/dev.env; set +a
-swift test --package-path Packages/NavidromeKit
+scripts/test.sh
 ```
 
 The player tests play silently through the real output device and only run on request (about a minute):
 
 ```bash
-NAVITUNES_AUDIO_DEVICE_TESTS=1 swift test --package-path Packages/AudioEngine --filter PlayerTests
+NAVITUNES_AUDIO_DEVICE_TESTS=1 scripts/test.sh --filter PlayerTests
 ```
 
 Timing with 50,000 generated tracks (about a minute):
 
 ```bash
-NAVITUNES_PERF=1 swift test --package-path Packages/LibraryStore --filter PerformanceTests
+NAVITUNES_PERF=1 scripts/test.sh --filter PerformanceTests
 ```
 
-To start the Mac app against the test server without touching your own account, give it a profile. A profile has its own settings and keychain entry, and the sign-in fields are filled in:
+To try the Mac app against a test server without touching your own account, give it a profile. A profile has its own settings and keychain entry, and the sign-in fields are filled in:
 
 ```bash
-set -a; source DevServer/dev.env; set +a
 open -g -n --env NAVITUNES_PROFILE=dev \
-  --env NAVIDROME_TEST_URL="$NAVIDROME_TEST_URL" \
-  --env NAVIDROME_TEST_USER="$NAVIDROME_TEST_USER" \
-  --env NAVIDROME_TEST_PASSWORD="$NAVIDROME_TEST_PASSWORD" \
+  --env NAVIDROME_TEST_URL=http://127.0.0.1:4533 \
+  --env NAVIDROME_TEST_USER=admin \
+  --env NAVIDROME_TEST_PASSWORD=… \
   build/Build/Products/Debug/NaviTunes.app
 ```
 
@@ -203,9 +200,7 @@ More switches for the same call (debug builds only):
 
 Read the log with `/usr/bin/log show --last 5m --info --predicate 'subsystem == "local.navitunes.NaviTunes"'`.
 
-After a Navidrome update, record the test fixtures again with `DevServer/record-fixtures.py`.
-
-Code, comments and interface strings are in English. Translations live in String Catalogs: `Shared/Localizable.xcstrings` for both apps, `Shared/InfoPlist.xcstrings` for the permission texts, and one `Resources/Localizable.xcstrings` in each package that shows text (`NavidromeKit`, `AudioEngine`, `NaviTunesUI`). Add a language there; stored keys and identifiers are never translated.
+Code, comments and interface strings are in English. Translations live in String Catalogs: `NaviTunes/Localizable.xcstrings` for both apps (including `NaviTunesCore`, `MacFeature` and `MobileFeature`, which look their strings up in the app bundle), `NaviTunes/InfoPlist.xcstrings` for the permission texts, and one `Resources/Localizable.xcstrings` in each kit module that ships its own text (`NavidromeKit`, `AudioEngine`, `DesignSystem`). Add a language there; stored keys and identifiers are never translated.
 
 ## Releases and updates
 

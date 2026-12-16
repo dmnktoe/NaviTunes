@@ -1,0 +1,10 @@
+#include "Shared.xcconfig"
+
+// Ad-hoc signed and not sandboxed for now; the release workflow notarizes nothing yet.
+CODE_SIGN_IDENTITY = -
+ENABLE_HARDENED_RUNTIME = NO
+ENABLE_APP_SANDBOX = NO
+
+// Sparkle updates. The release workflow sets both; empty (local build) means no update checks.
+SPARKLE_FEED_URL =
+SPARKLE_PUBLIC_KEY =
