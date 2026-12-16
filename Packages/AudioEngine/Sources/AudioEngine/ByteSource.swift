@@ -1,52 +1,52 @@
 import Foundation
 
-/// Warum eine Audioquelle keine Daten liefert.
+/// Why an audio source delivers no data.
 public enum AudioSourceError: Error, Sendable, Equatable, LocalizedError {
-    /// Die Wiedergabe dieses Titels wurde abgebrochen (anderer Titel, Stopp).
+    /// Playback of this song was canceled (another song, stop).
     case cancelled
     case http(statusCode: Int)
-    /// Der Server hat statt Audio eine Fehlermeldung geschickt.
+    /// The server sent an error message instead of audio.
     case server(String)
     case network(URLError.Code)
-    /// Lesen oder Schreiben der Zwischendatei ist fehlgeschlagen (`errno`).
+    /// Reading or writing the temporary file failed (`errno`).
     case io(Int32)
 
     public var errorDescription: String? {
         switch self {
-        case .cancelled: "Abgebrochen."
-        case .http(let statusCode): "Der Server antwortet mit HTTP \(statusCode)."
-        case .server(let message): "Der Server meldet: \(message)"
+        case .cancelled: String(localized: "Canceled.", bundle: .module)
+        case .http(let statusCode): String(localized: "The server responded with HTTP \(statusCode).", bundle: .module)
+        case .server(let message): String(localized: "The server reports: \(message)", bundle: .module)
         case .network(let code):
             switch code {
             case .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost:
-                "Der Server ist nicht erreichbar."
+                String(localized: "The server can’t be reached.", bundle: .module)
             default:
-                "Netzwerkfehler (\(code.rawValue))."
+                String(localized: "Network error (\(code.rawValue)).", bundle: .module)
             }
-        case .io(let code): "Die Zwischendatei ist nicht benutzbar (Fehler \(code))."
+        case .io(let code): String(localized: "The temporary file can’t be used (error \(Int(code))).", bundle: .module)
         }
     }
 }
 
-/// Die Bytes einer Audiodatei, die vielleicht noch nicht vollständig da sind.
+/// The bytes of an audio file that may not have fully arrived yet.
 ///
-/// Der Decoder liest daraus wie aus einer Datei. Fehlt ein Stück noch, wartet `read`, bis es geladen ist.
-/// Beide Methoden blockieren und gehören deshalb auf einen eigenen Thread, nie in eine Swift-Task.
+/// The decoder reads from it as from a file. If a piece is still missing, `read` waits until it has loaded.
+/// Both methods block and therefore belong on a dedicated thread, never in a Swift task.
 public protocol AudioByteSource: AnyObject, Sendable {
-    /// Gesamtgröße in Bytes. Wartet, bis sie feststeht.
+    /// Total size in bytes. Waits until it is known.
     func size() throws -> Int64
 
-    /// Liest bis zu `count` Bytes ab `offset`. Liefert weniger nur am Ende der Daten.
+    /// Reads up to `count` bytes from `offset`. Returns fewer only at the end of the data.
     func read(at offset: Int64, into buffer: UnsafeMutableRawPointer, count: Int) throws -> Int
 
-    /// Beendet das Laden und weckt wartende Leser; sie bekommen `AudioSourceError.cancelled`.
+    /// Stops loading and wakes waiting readers; they get `AudioSourceError.cancelled`.
     func cancel()
 
-    /// Anteil der Daten, der schon da ist (0 bis 1); `nil`, solange die Gesamtgröße unbekannt ist.
+    /// Fraction of the data that has arrived (0 to 1); `nil` while the total size is unknown.
     var availableFraction: Double? { get }
 }
 
-/// Eine vollständige Datei auf der Platte.
+/// A complete file on disk.
 public final class FileByteSource: AudioByteSource, @unchecked Sendable {
     private let descriptor: Int32
     private let length: Int64
@@ -84,7 +84,7 @@ public final class FileByteSource: AudioByteSource, @unchecked Sendable {
     public var availableFraction: Double? { 1 }
 }
 
-/// Liest mit `pread`, bis `count` Bytes da sind oder die Datei endet.
+/// Reads with `pread` until `count` bytes have been read or the file ends.
 func readFully(_ descriptor: Int32, at offset: Int64, into buffer: UnsafeMutableRawPointer, count: Int) throws -> Int {
     var done = 0
     while done < count {

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AudioEngine
 
-/// Sammelt die Meldungen eines Players.
+/// Collects a player's events.
 final class EventLog: @unchecked Sendable {
     private let lock = NSLock()
     private var events: [AudioPlayer.Event] = []
@@ -25,8 +25,8 @@ final class EventLog: @unchecked Sendable {
     }
 }
 
-/// Diese Tests spielen wirklich über das Ausgabegerät, aber mit Lautstärke null. Sie laufen nur mit
-/// `NAVITUNES_AUDIO_DEVICE_TESTS=1`, damit ein normaler Testlauf das Gerät nicht anfasst.
+/// These tests really play through the output device, but at zero volume. They only run with
+/// `NAVITUNES_AUDIO_DEVICE_TESTS=1`, so that a normal test run doesn't touch the device.
 @Suite("Player", .serialized, .enabled(if: ProcessInfo.processInfo.environment["NAVITUNES_AUDIO_DEVICE_TESTS"] == "1"))
 struct PlayerTests {
     private func makePlayer() async -> (AudioPlayer, EventLog) {
@@ -40,7 +40,7 @@ struct PlayerTests {
         AudioPlayer.Item(source: .file(Fixture.url(name)), fileExtension: URL(filePath: name).pathExtension)
     }
 
-    @Test("Spielt eine Datei bis zum Ende und meldet es", arguments: ["tone.flac", "tone.mp3", "tone.m4a", "tone.wav"])
+    @Test("Plays a file to the end and reports it", arguments: ["tone.flac", "tone.mp3", "tone.m4a", "tone.wav"])
     func playsToEnd(name: String) async throws {
         let (player, log) = await makePlayer()
         let clock = ContinuousClock()
@@ -57,15 +57,15 @@ struct PlayerTests {
             peak = max(peak, snapshot.peak ?? 0)
             positions.append(snapshot.position)
         }
-        // Die Testtöne haben einen Ausschlag von 0,0625.
-        #expect(peak > 0.03 && peak < 0.1, "es fließt kein Ton durch den Player")
+        // The test tones have an amplitude of 0.0625.
+        #expect(peak > 0.03 && peak < 0.1, "no sound flows through the player")
         #expect(positions == positions.sorted())
         #expect((positions.last ?? 0) > 0.5)
 
         #expect(await eventually { log.contains(.finished(token: 7)) })
         let total = clock.now - start
-        print("ZEIT \(name): Start nach \(startup), Ende nach \(total)")
-        // Zwei Sekunden Musik: Das Ende darf nicht lange auf sich warten lassen.
+        print("TIMING \(name): start after \(startup), end after \(total)")
+        // Two seconds of music: the end must not take long to arrive.
         #expect(total < .seconds(3.5))
         let end = await player.snapshot()
         #expect(end.phase == .idle)
@@ -74,7 +74,7 @@ struct PlayerTests {
         await player.stop()
     }
 
-    @Test("Pause hält die Stelle, Fortsetzen macht dort weiter")
+    @Test("Pause keeps the position, resume continues there")
     func pauseAndResume() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("long.flac"), token: 1)
@@ -91,12 +91,12 @@ struct PlayerTests {
         try await Task.sleep(for: .milliseconds(500))
         let resumed = await player.snapshot().position
         #expect(resumed > paused.position + 0.3)
-        #expect(resumed < paused.position + 0.9, "die Pause darf nicht mitgezählt werden")
+        #expect(resumed < paused.position + 0.9, "the pause must not be counted")
         #expect(log.failure == nil)
         await player.stop()
     }
 
-    @Test("Spulen springt an die Stelle, auch in der Pause und über das Ende hinaus")
+    @Test("Seeking jumps to the position, also while paused and past the end")
     func seeking() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("long.mp3"), token: 2)
@@ -108,7 +108,7 @@ struct PlayerTests {
         let position = await player.snapshot().position
         #expect(position > 12.2 && position < 13)
 
-        // In der Pause: Die Stelle gilt sofort, gespielt wird erst nach dem Fortsetzen.
+        // While paused: the position applies at once, playback starts only after resuming.
         await player.pause()
         await player.seek(to: 3)
         try await Task.sleep(for: .milliseconds(300))
@@ -119,19 +119,19 @@ struct PlayerTests {
         #expect(await eventually { await player.snapshot().position > 3.2 })
         #expect(await player.snapshot().position < 4.5)
 
-        // Zurück an den Anfang.
+        // Back to the start.
         await player.seek(to: 0)
         try await Task.sleep(for: .milliseconds(400))
         #expect(await player.snapshot().position < 1)
 
-        // Hinter das Ende: Der Titel ist vorbei.
+        // Past the end: the song is over.
         await player.seek(to: 500)
         #expect(await eventually { log.contains(.finished(token: 2)) })
         #expect(log.failure == nil)
         await player.stop()
     }
 
-    @Test("Lädt an einer Stelle, ohne loszuspielen")
+    @Test("Loads at a position without starting playback")
     func loadsPaused() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("long.flac"), token: 3, at: 8, playing: false)
@@ -148,7 +148,7 @@ struct PlayerTests {
         #expect(await player.snapshot() == .init(token: nil, phase: .idle, position: 0, downloaded: nil, peak: 0))
     }
 
-    @Test("Ein neuer Titel ersetzt den laufenden, ohne dass der alte nachklingt")
+    @Test("A new song replaces the current one without the old one lingering")
     func replacesTrack() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("long.flac"), token: 10)
@@ -161,19 +161,19 @@ struct PlayerTests {
         await player.stop()
     }
 
-    @Test("Spielt vom Server, während die Datei noch lädt, und wartet bei langsamem Netz")
+    @Test("Plays from the server while the file is still loading, and waits on a slow network")
     func playsWhileDownloading() async throws {
         let (player, log) = await makePlayer()
-        // 20 Sekunden Musik, die in etwa 3 Sekunden eintreffen.
+        // 20 seconds of music that arrive in about 3 seconds.
         let data = try Fixture.data("long.flac")
         let url = StubServer.serve(.init(data: data, chunk: 4_096, delay: 0.04))
         await player.load(.init(source: .remote(URLRequest(url: url)), fileExtension: "flac"), token: 4)
 
         #expect(await eventually(within: .seconds(2)) { await player.snapshot().phase == .playing })
         let early = await player.snapshot()
-        #expect((early.downloaded ?? 1) < 0.6, "gespielt wird, bevor alles da ist")
+        #expect((early.downloaded ?? 1) < 0.6, "playback starts before everything has arrived")
 
-        // Weit nach vorn: Dort ist noch nichts geladen.
+        // Far ahead: nothing has loaded there yet.
         await player.seek(to: 18)
         #expect(await eventually(within: .seconds(6)) { log.contains(.finished(token: 4)) })
         #expect(abs(await player.snapshot().position - 20) < 0.3)
@@ -181,7 +181,7 @@ struct PlayerTests {
         await player.stop()
     }
 
-    @Test("Meldet Titel, die sich nicht abspielen lassen")
+    @Test("Reports songs that can't be played")
     func failures() async throws {
         let (player, log) = await makePlayer()
         let noise = Data((0..<50_000).map { UInt8(truncatingIfNeeded: $0 &* 197 &+ 3) })
@@ -199,9 +199,9 @@ struct PlayerTests {
         #expect(secondLog.contains(.failed(token: 6, .init(message: AudioSourceError.http(statusCode: 404).localizedDescription, isUnsupportedFormat: false))))
     }
 
-    // MARK: - Übergänge
+    // MARK: - Transitions
 
-    @Test("Der angekündigte nächste Titel schließt ohne Pause an")
+    @Test("The announced next song follows without a pause")
     func gaplessTransition() async throws {
         let (player, log) = await makePlayer()
         let clock = ContinuousClock()
@@ -220,8 +220,8 @@ struct PlayerTests {
 
         #expect(await eventually(within: .seconds(5)) { log.contains(.finished(token: 2)) })
         let total = clock.now - start
-        print("ZEIT lückenlos: Start nach \(startup), Wechsel nach \(advanced), Ende nach \(total)")
-        // Zweimal drei Sekunden, ohne Pause dazwischen.
+        print("TIMING gapless: start after \(startup), change after \(advanced), end after \(total)")
+        // Twice three seconds, without a pause in between.
         #expect(advanced - startup > .seconds(2.7) && advanced - startup < .seconds(3.4))
         #expect(total - startup > .seconds(5.7) && total - startup < .seconds(6.5))
         #expect(!log.contains(.finished(token: 1)))
@@ -230,7 +230,7 @@ struct PlayerTests {
         await player.stop()
     }
 
-    @Test("Überblenden: Der nächste Titel beginnt, bevor der laufende zu Ende ist")
+    @Test("Crossfade: the next song begins before the current one has ended")
     func crossfadeTransition() async throws {
         let (player, log) = await makePlayer()
         let clock = ContinuousClock()
@@ -243,15 +243,15 @@ struct PlayerTests {
         let advanced = clock.now - start
         #expect(await eventually(within: .seconds(5)) { log.contains(.finished(token: 2)) })
         let total = clock.now - start
-        print("ZEIT Überblenden: Wechsel nach \(advanced), Ende nach \(total)")
-        // Der Wechsel gilt ab dem Beginn der Blende, eine Sekunde vor dem Ende des ersten Titels.
+        print("TIMING crossfade: change after \(advanced), end after \(total)")
+        // The change counts from the start of the fade, one second before the end of the first song.
         #expect(advanced > .seconds(1.7) && advanced < .seconds(2.4))
         #expect(total > .seconds(4.7) && total < .seconds(5.5))
         #expect(log.failure == nil)
         await player.stop()
     }
 
-    @Test("Eine zurückgenommene Ankündigung gilt nicht mehr; Spulen behält sie")
+    @Test("A withdrawn announcement no longer applies; seeking keeps it")
     func withdrawAndSeekWithNext() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("gap-a.flac"), token: 1)
@@ -268,7 +268,7 @@ struct PlayerTests {
         await second.seek(to: 2.4)
         #expect(await eventually(within: .seconds(3)) { secondLog.contains(.advanced(token: 4)) })
         #expect(await second.snapshot().position < 0.5)
-        // Zurückspulen im neuen Titel bleibt im neuen Titel.
+        // Seeking back in the new song stays in the new song.
         await second.seek(to: 2.5)
         #expect(await eventually(within: .seconds(3)) { secondLog.contains(.finished(token: 4)) })
         #expect(!secondLog.contains(.finished(token: 3)))
@@ -277,12 +277,12 @@ struct PlayerTests {
         await second.stop()
     }
 
-    @Test("Kurz vor dem Wechsel noch umentscheiden: Es kommt der zuletzt angekündigte Titel")
+    @Test("Changing your mind just before the change: the last announced song plays")
     func replaceNextLate() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("gap-a.flac"), token: 1)
         await player.setNext(file("gap-b.flac"), token: 2)
-        // Zu diesem Zeitpunkt ist der Übergang schon gemischt, aber noch nicht zu hören.
+        // At this point the transition is already mixed but not audible yet.
         #expect(await eventually { await player.snapshot().position > 2.2 })
         await player.setNext(file("tone.flac"), token: 3)
         #expect(await eventually(within: .seconds(4)) { log.contains(.advanced(token: 3)) })
@@ -292,7 +292,7 @@ struct PlayerTests {
         await player.stop()
     }
 
-    @Test("Weiterschalten zum vorgeladenen Titel beginnt ihn von vorn")
+    @Test("Skipping to the preloaded song starts it from the beginning")
     func skipsToPreloaded() async throws {
         let (player, log) = await makePlayer()
         await player.load(file("long.flac"), token: 1)
@@ -309,7 +309,7 @@ struct PlayerTests {
         await player.stop()
     }
 
-    @Test("Lässt sich der nächste Titel nicht lesen, läuft der jetzige ungestört zu Ende")
+    @Test("If the next song can't be read, the current one plays to the end undisturbed")
     func brokenNext() async throws {
         let (player, log) = await makePlayer()
         let noise = Data((0..<50_000).map { UInt8(truncatingIfNeeded: $0 &* 197 &+ 3) })
@@ -323,9 +323,9 @@ struct PlayerTests {
         await player.stop()
     }
 
-    // MARK: - Klang
+    // MARK: - Sound
 
-    /// Höchster Pegel über eine halbe Sekunde.
+    /// Highest level over half a second.
     private func peak(of player: AudioPlayer) async throws -> Float {
         _ = await player.snapshot()
         var peak: Float = 0
@@ -336,10 +336,10 @@ struct PlayerTests {
         return peak
     }
 
-    @Test("Lautstärkeanpassung und Equalizer verändern den Pegel")
+    @Test("Sound Check and equalizer change the level")
     func gainAndEqualizer() async throws {
         let (player, log) = await makePlayer()
-        // Der Testton hat einen Ausschlag von 0,25.
+        // The test tone has an amplitude of 0.25.
         await player.load(.init(source: .file(Fixture.url("gap-full.flac")), fileExtension: "flac", gain: 0.5), token: 1)
         #expect(await eventually { await player.snapshot().phase == .playing })
         let halved = try await peak(of: player)
@@ -350,7 +350,7 @@ struct PlayerTests {
         let plain = try await peak(of: player)
         #expect(abs(plain - 0.25) < 0.02)
 
-        // Vorverstärker auf −12 dB: ein Viertel.
+        // Preamp at −12 dB: a quarter.
         await player.setEqualizer(Equalizer(isEnabled: true, preamp: -12))
         try await Task.sleep(for: .milliseconds(300))
         let lowered = try await peak(of: player)
@@ -360,7 +360,7 @@ struct PlayerTests {
         try await Task.sleep(for: .milliseconds(300))
         let restored = try await peak(of: player)
         #expect(abs(restored - 0.25) < 0.02)
-        print("PEGEL halb \(halved), voll \(plain), Equalizer \(lowered), wieder aus \(restored)")
+        print("LEVEL half \(halved), full \(plain), equalizer \(lowered), off again \(restored)")
         #expect(log.failure == nil)
         await player.stop()
     }

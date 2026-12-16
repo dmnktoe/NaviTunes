@@ -18,7 +18,7 @@ struct DownloadTests {
         }
     }
 
-    @Test("Liefert den Anfang, während der Rest noch lädt")
+    @Test("Delivers the beginning while the rest is still loading")
     func deliversWhileLoading() async throws {
         let data = bytes(200_000)
         let url = StubServer.serve(.init(data: data, delay: 0.01))
@@ -27,20 +27,20 @@ struct DownloadTests {
         #expect(try await read(source, at: 0, count: 4_096) == data.prefix(4_096))
         #expect(try await onThread { try source.size() } == 200_000)
         let fraction = try #require(source.availableFraction)
-        #expect(fraction < 1, "der Download dauert rund eine halbe Sekunde")
+        #expect(fraction < 1, "the download takes about half a second")
 
-        // Am Ende ist alles da und stimmt.
+        // In the end everything has arrived and is correct.
         #expect(try await read(source, at: 150_000, count: 50_000) == data.suffix(50_000))
         #expect(await eventually { source.availableFraction == 1 })
-        // Über das Ende hinaus gibt es nur, was da ist.
+        // Past the end there is only what exists.
         #expect(try await read(source, at: 199_990, count: 100).count == 10)
         #expect(try await read(source, at: 200_000, count: 100).isEmpty)
     }
 
-    @Test("Holt eine weit entfernte Stelle mit einem Teilabruf, statt auf alles zu warten")
+    @Test("Fetches a distant position with a range request instead of waiting for everything")
     func fetchesAhead() async throws {
         let data = bytes(400_000)
-        // Der Hauptdownload braucht rund zwei Sekunden.
+        // The main download takes about two seconds.
         let url = StubServer.serve(.init(data: data, delay: 0.02))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, skipThreshold: 16_000)
 
@@ -51,18 +51,18 @@ struct DownloadTests {
         #expect(clock.now - start < .seconds(1))
         #expect(StubServer.ranges(for: url) == [nil, "bytes=399872-"])
 
-        // Spulen in die Mitte: neuer Teilabruf, danach wird von dort fortlaufend gelesen.
+        // Seeking to the middle: a new range request, then reading continues sequentially from there.
         #expect(try await read(source, at: 250_000, count: 8_192) == data[250_000..<258_192])
         #expect(try await read(source, at: 258_192, count: 8_192) == data[258_192..<266_384])
         #expect(clock.now - start < .seconds(1.5))
         #expect(StubServer.ranges(for: url).count == 3)
 
-        // Der Anfang kommt weiter aus dem Hauptdownload.
+        // The beginning still comes from the main download.
         #expect(try await read(source, at: 0, count: 1_000) == data.prefix(1_000))
         source.cancel()
     }
 
-    @Test("Nahe Stellen warten auf den Hauptdownload")
+    @Test("Nearby positions wait for the main download")
     func nearbyReadsWait() async throws {
         let data = bytes(60_000)
         let url = StubServer.serve(.init(data: data, delay: 0.002))
@@ -71,18 +71,18 @@ struct DownloadTests {
         #expect(StubServer.ranges(for: url) == [nil])
     }
 
-    @Test("Kommt auch mit einem Server zurecht, der keine Teilabrufe kann")
+    @Test("Also copes with a server that doesn't support range requests")
     func serverWithoutRanges() async throws {
         let data = bytes(120_000)
         let url = StubServer.serve(.init(data: data, supportsRanges: false, delay: 0.002))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session, skipThreshold: 8_000)
         #expect(try await read(source, at: 119_000, count: 1_000) == data.suffix(1_000))
         #expect(try await read(source, at: 60_000, count: 1_000) == data[60_000..<61_000])
-        // Genau ein Versuch; danach fragt er nicht wieder.
+        // Exactly one attempt; after that it doesn't ask again.
         #expect(StubServer.ranges(for: url).count == 2)
     }
 
-    @Test("Ohne genannte Größe steht sie erst am Ende fest")
+    @Test("Without a stated size, the size is known only at the end")
     func unknownLength() async throws {
         let data = bytes(50_000)
         let url = StubServer.serve(.init(data: data, announcesLength: false, delay: 0.005))
@@ -94,7 +94,7 @@ struct DownloadTests {
         #expect(StubServer.ranges(for: url) == [nil])
     }
 
-    @Test("Meldet HTTP-Fehler")
+    @Test("Reports HTTP errors")
     func httpError() async throws {
         let url = StubServer.serve(.init(data: Data("nope".utf8), status: 404, contentType: "text/plain"))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session)
@@ -103,7 +103,7 @@ struct DownloadTests {
         }
     }
 
-    @Test("Liest die Fehlermeldung des Servers statt sie als Musik zu behandeln")
+    @Test("Reads the server's error message instead of treating it as music")
     func subsonicError() async throws {
         let body = #"{"subsonic-response":{"status":"failed","error":{"code":70,"message":"Song not found"}}}"#
         let url = StubServer.serve(.init(data: Data(body.utf8), contentType: "application/json"))
@@ -113,19 +113,19 @@ struct DownloadTests {
         }
     }
 
-    @Test("Bemerkt eine abgerissene Verbindung")
+    @Test("Notices a dropped connection")
     func truncated() async throws {
         let data = bytes(40_000)
         let url = StubServer.serve(.init(data: data, truncatedAt: 10_000))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session)
-        // Was ankam, ist lesbar.
+        // What arrived is readable.
         #expect(try await read(source, at: 0, count: 10_000) == data.prefix(10_000))
         await #expect(throws: AudioSourceError.network(.networkConnectionLost)) {
             _ = try await read(source, at: 10_000, count: 100)
         }
     }
 
-    @Test("Abbrechen weckt wartende Leser")
+    @Test("Canceling wakes waiting readers")
     func cancel() async throws {
         let url = StubServer.serve(.init(data: bytes(100_000), delay: 0.05))
         let source = try ProgressiveDownload(request: URLRequest(url: url), session: session)
@@ -135,7 +135,7 @@ struct DownloadTests {
         await #expect(throws: AudioSourceError.cancelled) { _ = try await reader.value }
     }
 
-    @Test("Decoder und Download zusammen: gleiche Musik wie aus der Datei", arguments: ["long.flac", "long.mp3", "long.m4a", "long-alac.m4a"])
+    @Test("Decoder and download together: same music as from the file", arguments: ["long.flac", "long.mp3", "long.m4a", "long-alac.m4a"])
     func decodesWhileDownloading(file: String) async throws {
         let ext = URL(filePath: file).pathExtension
         let expected = try decodeAll(AudioDecoder(source: FileByteSource(url: Fixture.url(file)), fileExtension: ext))

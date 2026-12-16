@@ -1,18 +1,18 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// Spielt Titel über `AVAudioEngine`, lückenlos oder mit Überblenden.
+/// Plays songs through `AVAudioEngine`, gaplessly or with a crossfade.
 ///
-/// Der Player kennt den laufenden Titel und, wenn man ihn ihm nennt (`setNext`), den nächsten. Welcher das
-/// ist, entscheidet, wer den Player benutzt; der Player meldet über `events`, wenn er zum nächsten
-/// übergegangen oder am Ende angekommen ist.
+/// The player knows the current song and, if it is told (`setNext`), the next one. Which one that is
+/// is decided by whoever uses the player; the player reports through `events` when it has moved on to the
+/// next song or reached the end.
 ///
-/// Zu jedem Titel gehört ein `Deck` (Download, Decoder, Vorrat). Ein Mischpult (`Mixdown`) macht daraus
-/// einen durchgehenden Audiostrom in der Abtastrate des Ausgabegeräts, den ein eigener Thread dem
-/// Wiedergabeknoten übergibt. Dahinter liegen Equalizer und Lautstärke.
+/// Each song has a `Deck` (download, decoder, buffer). A mixer (`Mixdown`) turns them into one continuous
+/// audio stream in the output device's sample rate, which a dedicated thread hands to the player node.
+/// Behind it are the equalizer and the volume.
 public actor AudioPlayer {
     public enum Source: Sendable {
-        /// Vom Server; gespielt wird schon während des Ladens.
+        /// From the server; playback starts while it is still loading.
         case remote(URLRequest)
         case file(URL)
         case custom(any AudioByteSource)
@@ -20,9 +20,9 @@ public actor AudioPlayer {
 
     public struct Item: Sendable {
         public var source: Source
-        /// Dateiendung als Hinweis auf das Format, z. B. `flac`.
+        /// File extension as a hint to the format, e.g. `flac`.
         public var fileExtension: String
-        /// Verstärkung als Faktor (1 = unverändert), etwa aus `VolumeAdjustment.factor`.
+        /// Gain as a factor (1 = unchanged), for example from `VolumeAdjustment.factor`.
         public var gain: Float
 
         public init(source: Source, fileExtension: String, gain: Float = 1) {
@@ -32,52 +32,52 @@ public actor AudioPlayer {
         }
     }
 
-    /// Wie der nächste Titel an den laufenden anschließt.
+    /// How the next song follows the current one.
     public enum Transition: Sendable, Equatable {
-        /// Ohne Pause und ohne Überlappung.
+        /// Without a pause and without overlap.
         case gapless
-        /// Der laufende Titel blendet über so viele Sekunden aus, während der nächste einblendet.
+        /// The current song fades out over this many seconds while the next one fades in.
         case crossfade(TimeInterval)
     }
 
     public enum Phase: Sendable, Equatable {
-        /// Kein Titel geladen oder der geladene ist zu Ende.
+        /// No song loaded, or the loaded one has ended.
         case idle
-        /// Soll spielen, aber es ist noch kein Audio da (Titel lädt, Spulen, Netz zu langsam).
+        /// Should play, but there is no audio yet (song loading, seeking, network too slow).
         case loading
         case playing
         case paused
     }
 
     public struct Snapshot: Sendable, Equatable {
-        /// Kennung des laufenden Titels, wie bei `load` oder `setNext` übergeben.
+        /// Identifier of the current song, as passed to `load` or `setNext`.
         public var token: Int?
         public var phase: Phase
-        /// Sekunden seit Titelanfang.
+        /// Seconds since the start of the song.
         public var position: TimeInterval
-        /// Anteil des Titels, der schon geladen ist; `nil`, wenn unbekannt.
+        /// Fraction of the song already loaded; `nil` if unknown.
         public var downloaded: Double?
-        /// Höchster Pegel seit der letzten Abfrage (0 bis 1), nur mit `setMetering(true)`.
+        /// Highest level since the last query (0 to 1), only with `setMetering(true)`.
         public var peak: Float?
     }
 
     public struct Failure: Sendable, Equatable {
         public var message: String
-        /// Das Format ist das Problem; eine vom Server umgewandelte Fassung könnte gehen.
+        /// The format is the problem; a version transcoded by the server might work.
         public var isUnsupportedFormat: Bool
     }
 
     public enum Event: Sendable, Equatable {
-        /// Der Zustand hat sich geändert; `snapshot()` liefert den neuen.
+        /// The state has changed; `snapshot()` returns the new one.
         case changed
-        /// Der mit `setNext` angekündigte Titel läuft jetzt.
+        /// The song announced with `setNext` is playing now.
         case advanced(token: Int)
-        /// Der Titel ist zu Ende und es kam keiner nach.
+        /// The song has ended and none followed.
         case finished(token: Int)
         case failed(token: Int, Failure)
     }
 
-    /// Meldungen des Players. Für genau einen Empfänger.
+    /// The player's events. For exactly one receiver.
     public nonisolated let events: AsyncStream<Event>
 
     private let continuation: AsyncStream<Event>.Continuation
@@ -90,18 +90,18 @@ public actor AudioPlayer {
     private var current: Deck?
     private var next: Deck?
     private var nextTransition: Transition = .gapless
-    /// Abgelöste Titel, deren Rest gerade noch ausblendet.
+    /// Replaced songs whose remainder is still fading out.
     private var retiring: [Int: Deck] = [:]
-    /// Titel, die das Mischpult schon aufgebraucht hat, während ihr Ende noch zu hören ist.
+    /// Songs the mixer has already used up while their end can still be heard.
     private var exhausted: Set<Int> = []
-    /// Zählt die Neuanfänge (Laden, Spulen); Meldungen von davor zählen nicht mehr.
+    /// Counts the restarts (load, seek); signals from before no longer count.
     private var generation = 0
     private var wantsToPlay = false
-    /// Der Knoten hat Audio vorliegen.
+    /// The node has audio queued.
     private var isAudioReady = false
     private var isFinished = false
     private var lastPosition: TimeInterval = 0
-    /// Format des Audiostroms; `nil`, solange die Knoten nicht verbunden sind.
+    /// Format of the audio stream; `nil` while the nodes are not connected.
     private var streamFormat: AVAudioFormat?
     private var volume: Float = 1
     private var equalizer = Equalizer()
@@ -129,14 +129,14 @@ public actor AudioPlayer {
         feeder.cancel()
     }
 
-    // MARK: - Steuerung
+    // MARK: - Control
 
-    /// Lädt einen Titel und ersetzt alles Bisherige.
+    /// Loads a song and replaces everything before it.
     /// - Parameters:
-    ///   - token: Kennung, mit der Meldungen und `snapshot()` diesen Titel benennen. Ist es die des mit
-    ///     `setNext` angekündigten Titels, wird dessen schon geladener Stand weiterbenutzt.
-    ///   - position: Startposition in Sekunden.
-    ///   - playing: `false` lädt den Titel, ohne ihn zu starten.
+    ///   - token: Identifier by which events and `snapshot()` refer to this song. If it is the one of the
+    ///     song announced with `setNext`, what has already been loaded for it is reused.
+    ///   - position: Start position in seconds.
+    ///   - playing: `false` loads the song without starting it.
     public func load(_ item: Item, token: Int, at position: TimeInterval = 0, playing: Bool = true) {
         observeConfigurationChanges()
         listen()
@@ -153,7 +153,7 @@ public actor AudioPlayer {
         guard prepareGraph() else {
             reused?.cancel()
             feeder.configure { $0?.reset(main: nil) }
-            report(token, "Die Audioausgabe nimmt dieses Format nicht an.")
+            report(token, String(localized: "The audio output doesn’t accept this format.", bundle: .module))
             return
         }
         let deck: Deck
@@ -168,7 +168,7 @@ public actor AudioPlayer {
         }
         current = deck
         feeder.configure { mixdown in
-            // Das vorgeladene Deck kann schon angezapft sein: sicher wieder von vorn.
+            // The preloaded deck may already have been tapped: start over from the beginning to be safe.
             if reused != nil { deck.seek(to: 0) }
             mixdown?.reset(main: deck)
         }
@@ -178,14 +178,14 @@ public actor AudioPlayer {
         continuation.yield(.changed)
     }
 
-    /// Kündigt an, was nach dem laufenden Titel kommt; `nil` nimmt die Ankündigung zurück.
-    /// Der Titel wird sofort geladen. Sobald er läuft, meldet der Player `.advanced`.
+    /// Announces what comes after the current song; `nil` withdraws the announcement.
+    /// The song is loaded immediately. As soon as it plays, the player reports `.advanced`.
     public func setNext(_ item: Item?, token: Int, transition: Transition = .gapless) {
         guard let current, !isFinished else { return }
         let previous = next
         let deck = item.flatMap { makeDeck($0, token: token, at: 0) }
 
-        // Solange der bisherige Nachfolger noch nicht in den Strom eingegangen ist, genügt der Tausch.
+        // As long as the previous successor hasn't entered the stream yet, swapping it is enough.
         var isReplaced = false
         feeder.configure { mixdown in
             guard let mixdown, previous == nil || mixdown.pendingNextToken == previous?.token else { return }
@@ -196,14 +196,14 @@ public actor AudioPlayer {
         next = deck
         nextTransition = transition
         if !isReplaced {
-            // Der Übergang ist schon gemischt, aber noch nicht zu hören: an der jetzigen Stelle neu ansetzen.
+            // The transition is already mixed but not audible yet: restart at the current position.
             rebuild(current, at: position())
         }
         deck?.start()
         feeder.wake()
     }
 
-    /// Ändert die Verstärkung eines geladenen Titels. Wirkt nach etwa einer Sekunde.
+    /// Changes the gain of a loaded song. Takes effect after about a second.
     public func setGain(_ gain: Float, token: Int) {
         for deck in [current, next] where deck?.token == token {
             deck?.gain = gain
@@ -215,7 +215,7 @@ public actor AudioPlayer {
         lastPosition = position()
         wantsToPlay = false
         if node.isPlaying { node.pause() }
-        // Eine laufende Engine hält das Ausgabegerät wach, auch wenn nichts zu hören ist.
+        // A running engine keeps the output device awake even when nothing can be heard.
         engine.pause()
         continuation.yield(.changed)
     }
@@ -227,14 +227,14 @@ public actor AudioPlayer {
         continuation.yield(.changed)
     }
 
-    /// Springt im laufenden Titel an eine Stelle (Sekunden).
+    /// Jumps to a position in the current song (seconds).
     public func seek(to seconds: TimeInterval) {
         guard let current else { return }
         rebuild(current, at: max(0, seconds))
         continuation.yield(.changed)
     }
 
-    /// Beendet die Wiedergabe und gibt alle Titel frei.
+    /// Stops playback and releases all songs.
     public func stop() {
         generation = feeder.flush { node.stop() }
         discardDecks()
@@ -247,7 +247,7 @@ public actor AudioPlayer {
         continuation.yield(.changed)
     }
 
-    /// Lautstärke von 0 bis 1.
+    /// Volume from 0 to 1.
     public func setVolume(_ value: Float) {
         volume = min(max(value, 0), 1)
         engine.mainMixerNode.outputVolume = volume
@@ -258,8 +258,8 @@ public actor AudioPlayer {
         equalizer.apply(to: equalizerUnit)
     }
 
-    /// Misst den Pegel hinter dem Equalizer und vor dem Lautstärkeregler. So lässt sich prüfen, ob
-    /// wirklich Audio fließt, auch wenn stumm geschaltet ist.
+    /// Measures the level after the equalizer and before the volume control. This makes it possible to check
+    /// that audio really flows, even when muted.
     public func setMetering(_ enabled: Bool) {
         meter = enabled ? Meter() : nil
         installMeterTap()
@@ -277,7 +277,7 @@ public actor AudioPlayer {
         )
     }
 
-    // MARK: - Ablauf
+    // MARK: - Flow
 
     private func listen() {
         guard !isListening else { return }
@@ -299,7 +299,7 @@ public actor AudioPlayer {
             continuation.yield(.changed)
 
         case .starved(let generation):
-            // Der Vorrat ist aufgebraucht, bevor Nachschub da war: anhalten, bis `ready` wiederkommt.
+            // The buffer ran out before more arrived: pause until `ready` comes again.
             guard generation == self.generation else { return }
             lastPosition = position()
             isAudioReady = false
@@ -376,8 +376,8 @@ public actor AudioPlayer {
 
     private func startNode() {
         #if os(iOS)
-        // Ohne aktive Sitzung bleibt die Ausgabe auf iOS stumm. Gibt das System sie gerade nicht her
-        // (Anruf), ist das kein Fehler des Titels: Er bleibt geladen und angehalten.
+        // Without an active session the output stays silent on iOS. If the system won't grant it right now
+        // (phone call), that is not an error of the song: it stays loaded and paused.
         do {
             try PlaybackSession.activate()
         } catch {
@@ -395,12 +395,12 @@ public actor AudioPlayer {
             discardDecks()
             feeder.configure { $0?.reset(main: nil) }
             isAudioReady = false
-            report(token, "Die Audioausgabe lässt sich nicht starten.")
+            report(token, String(localized: "The audio output can’t be started.", bundle: .module))
         }
     }
 
-    /// Verwirft, was der Knoten vorliegen hat, und setzt den Strom mit `deck` an `position` neu auf.
-    /// Der angekündigte Nachfolger bleibt und beginnt wieder von vorn.
+    /// Discards what the node has queued and rebuilds the stream with `deck` at `position`.
+    /// The announced successor stays and starts over from the beginning.
     private func rebuild(_ deck: Deck, at position: TimeInterval, reconnecting: Bool = false) {
         generation = feeder.flush { node.stop() }
         isAudioReady = false
@@ -414,7 +414,7 @@ public actor AudioPlayer {
                 let token = deck.token
                 discardDecks()
                 feeder.configure { $0?.reset(main: nil) }
-                report(token, "Die Audioausgabe nimmt dieses Format nicht an.")
+                report(token, String(localized: "The audio output doesn’t accept this format.", bundle: .module))
                 return
             }
         }
@@ -438,8 +438,8 @@ public actor AudioPlayer {
         exhausted = []
     }
 
-    /// Verbindet Wiedergabeknoten, Equalizer und Ausgang im Format des Audiostroms: Stereo in der
-    /// Abtastrate des Ausgabegeräts. Nur aufrufen, während der Zubringer angehalten ist.
+    /// Connects the player node, equalizer and output in the format of the audio stream: stereo in the
+    /// output device's sample rate. Only call while the feeder is on hold.
     private func prepareGraph() -> Bool {
         let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         guard let format = AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : 44_100, channels: 2) else {
@@ -475,7 +475,7 @@ public actor AudioPlayer {
         return lastPosition
     }
 
-    // MARK: - Ausgabegerät
+    // MARK: - Output device
 
     private func observeConfigurationChanges() {
         guard !isObserving else { return }
@@ -487,8 +487,8 @@ public actor AudioPlayer {
         }
     }
 
-    /// Anderes Ausgabegerät (Kopfhörer eingesteckt, Gerät gewechselt): Die Engine hat angehalten und ihre
-    /// Verbindungen verworfen. Neu verbinden und an derselben Stelle weiterspielen.
+    /// Different output device (headphones plugged in, device switched): the engine has stopped and dropped
+    /// its connections. Reconnect and continue playing at the same position.
     private func configurationChanged() {
         guard let current, !isFinished else {
             streamFormat = nil
@@ -501,14 +501,14 @@ public actor AudioPlayer {
     private func installMeterTap() {
         equalizerUnit.removeTap(onBus: 0)
         guard let meter, let format = streamFormat else { return }
-        // Der Pegel dient nur der Kontrolle; ohne ihn läuft die Wiedergabe genauso.
+        // The level is only for checking; playback works the same without it.
         try? equalizerUnit.installAudioTap(onBus: 0, bufferSize: AVAudioFrameCount(format.sampleRate / 5), format: nil) { buffer, _ in
             meter.record(buffer)
         }
     }
 }
 
-// MARK: - Pegel
+// MARK: - Level
 
 private final class Meter: @unchecked Sendable {
     private let lock = NSLock()
@@ -531,20 +531,20 @@ private final class Meter: @unchecked Sendable {
     }
 }
 
-// MARK: - Zubringer
+// MARK: - Feeder
 
-/// Holt den Audiostrom häppchenweise vom Mischpult und übergibt ihn dem Wiedergabeknoten, immer rund
-/// anderthalb Sekunden im Voraus. Führt Buch darüber, welcher Titel an welcher Stelle des Stroms läuft.
+/// Fetches the audio stream piece by piece from the mixer and hands it to the player node, always about
+/// one and a half seconds ahead. Keeps track of which song plays at which point of the stream.
 private final class Feeder: @unchecked Sendable {
     enum Signal: Sendable {
-        /// Der Knoten hat (wieder) Audio vorliegen.
+        /// The node has audio queued (again).
         case ready(Int)
         case starved(Int)
-        /// Alles gespielt, nichts kommt nach.
+        /// Everything played, nothing follows.
         case ended(Int)
-        /// Der angekündigte Titel ist jetzt zu hören.
+        /// The announced song can be heard now.
         case advanced(Int, token: Int)
-        /// Das Mischpult braucht diesen Titel nicht mehr.
+        /// The mixer no longer needs this song.
         case retired(Int, token: Int)
         case failed(token: Int, AudioPlayer.Failure, wasInStream: Bool)
     }
@@ -553,24 +553,24 @@ private final class Feeder: @unchecked Sendable {
     private let continuation: AsyncStream<Signal>.Continuation
     private let node: AVAudioPlayerNode
 
-    /// So viele Puffer von höchstens einer Viertelsekunde liegen beim Knoten.
+    /// This many buffers of at most a quarter second each are queued at the node.
     private static let queueLimit = 6
 
-    /// Schützt das Übergeben an den Knoten: Wer es hält, kann sicher sein, dass der Thread gerade nichts
-    /// übergibt. Die Rückrufe des Knotens brauchen es nie; so kann `node.stop()` darunter laufen, ohne
-    /// dass sich beide gegenseitig blockieren.
+    /// Guards handing buffers to the node: whoever holds it can be sure the thread isn't handing anything
+    /// over right now. The node's callbacks never need it, so `node.stop()` can run under it without the
+    /// two blocking each other.
     private let handover = NSLock()
     private let mixLock = NSLock()
-    /// Nur unter `mixLock`.
+    /// Only under `mixLock`.
     private var mixdown: Mixdown?
 
     private let condition = NSCondition()
-    // Alles Folgende nur unter `condition`.
+    // Everything below only under `condition`.
     private var isCancelled = false
     private var isStarted = false
-    /// Der Player baut gerade um; solange wird nichts geholt und nichts übergeben.
+    /// The player is rebuilding; meanwhile nothing is fetched and nothing handed over.
     private var isHolding = true
-    /// Das Mischpult hatte zuletzt nichts mehr; weiter erst, wenn sich etwas tut.
+    /// The mixer had nothing left last time; continue only once something happens.
     private var isIdle = false
     private var hasNews = false
     private var generation = 0
@@ -581,7 +581,7 @@ private final class Feeder: @unchecked Sendable {
     private var sampleRate: Double = 44_100
     private var scheduledFrames: Int64 = 0
     private var playedFrames: Int64 = 0
-    /// Ab welchem Frame des Stroms welcher Titel läuft, und an welcher Stelle er dort ist.
+    /// From which frame of the stream which song plays, and at which position it is there.
     private var timeline: [(frame: Int64, token: Int, position: TimeInterval)] = []
     private var announced = 1
 
@@ -590,7 +590,7 @@ private final class Feeder: @unchecked Sendable {
         (signals, continuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
     }
 
-    // MARK: Vom Player aus
+    // MARK: Called by the player
 
     func start() {
         condition.lock()
@@ -599,13 +599,13 @@ private final class Feeder: @unchecked Sendable {
         condition.unlock()
         guard shouldStart else { return }
         let thread = Thread { [self] in run() }
-        thread.name = "NaviTunes Mischpult"
+        thread.name = "NaviTunes Mixdown"
         thread.qualityOfService = .userInitiated
         thread.start()
     }
 
-    /// Erster Schritt bei jedem Umbau: Ab jetzt wird nichts mehr übergeben, und `stop` leert den Knoten.
-    /// Danach folgen `configure` und `endFlush`. Liefert die neue Generation.
+    /// First step of every rebuild: from now on nothing is handed over, and `stop` empties the node.
+    /// `configure` and `endFlush` follow. Returns the new generation.
     func flush(stopping stop: () -> Void) -> Int {
         handover.lock()
         defer { handover.unlock() }
@@ -626,7 +626,7 @@ private final class Feeder: @unchecked Sendable {
         return generation
     }
 
-    /// Greift auf das Mischpult zu, während der Thread gerade nicht rechnet.
+    /// Accesses the mixer while the thread isn't rendering.
     func configure(_ body: (inout Mixdown?) -> Void) {
         mixLock.lock()
         body(&mixdown)
@@ -646,7 +646,7 @@ private final class Feeder: @unchecked Sendable {
         condition.unlock()
     }
 
-    /// Es gibt etwas Neues (ein Deck hat dekodiert, ein Nachfolger wurde angekündigt).
+    /// There is something new (a deck has decoded, a successor was announced).
     func wake() {
         condition.lock()
         hasNews = true
@@ -664,7 +664,7 @@ private final class Feeder: @unchecked Sendable {
         continuation.finish()
     }
 
-    /// Welcher Titel an diesem Frame des Stroms läuft, und an welcher Stelle (Sekunden).
+    /// Which song plays at this frame of the stream, and at which position (seconds).
     func audible(atFrame frame: Int64) -> (token: Int, position: TimeInterval)? {
         condition.lock()
         defer { condition.unlock() }
@@ -689,7 +689,7 @@ private final class Feeder: @unchecked Sendable {
             let frames = Int(max(1_024, sampleRate / 4))
             condition.unlock()
 
-            // Wurde inzwischen umgebaut, darf diese Runde den Decks nichts mehr wegnehmen.
+            // If a rebuild happened in the meantime, this round must not take anything from the decks.
             mixLock.lock()
             let isStale = condition.withLock { generation != self.generation || isHolding }
             let output = isStale ? nil : mixdown?.render(frames: frames)
@@ -704,7 +704,7 @@ private final class Feeder: @unchecked Sendable {
                 handover.unlock()
                 return
             }
-            // Inzwischen wurde umgebaut: Dieses Stück gehört zum alten Stand.
+            // A rebuild happened in the meantime: this piece belongs to the old state.
             guard generation == self.generation, !isHolding, let output else {
                 if !hasMixdown { isIdle = true }
                 condition.unlock()
@@ -722,7 +722,7 @@ private final class Feeder: @unchecked Sendable {
             for mark in output.marks {
                 timeline.append((base + Int64(mark.frame), mark.token, mark.position))
             }
-            // An jedem Titelwechsel endet ein Puffer, damit dessen Rückruf den Wechsel pünktlich meldet.
+            // A buffer ends at every song change so that its callback reports the change on time.
             var pieces: [(buffer: AVAudioPCMBuffer, end: Int64)] = []
             if let buffer = output.buffer {
                 let length = Int(buffer.frameLength)
@@ -786,7 +786,7 @@ private final class Feeder: @unchecked Sendable {
         condition.broadcast()
     }
 
-    /// Meldet jeden Titelwechsel, dessen Stelle im Strom inzwischen gespielt ist. Unter `condition`.
+    /// Reports every song change whose point in the stream has been played by now. Under `condition`.
     private func announceAdvances(_ generation: Int) {
         while announced < timeline.count, timeline[announced].frame <= playedFrames {
             continuation.yield(.advanced(generation, token: timeline[announced].token))
@@ -794,7 +794,7 @@ private final class Feeder: @unchecked Sendable {
         }
     }
 
-    /// Unter `condition`.
+    /// Under `condition`.
     private func reportEndIfDone(_ generation: Int) {
         guard hasEnded, queued == 0, !didReportEnd else { return }
         didReportEnd = true

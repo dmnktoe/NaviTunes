@@ -1,9 +1,9 @@
-/// Die Warteschlange: welche Titel in welcher Reihenfolge gespielt werden.
+/// The queue: which songs play in which order.
 ///
-/// Reine Logik ohne Audio. Die Liste hat immer zwei Reihenfolgen: die der Quelle (`list`, so wie die
-/// Titel hineinkamen) und die Abspielreihenfolge (`order`). Ohne Zufallswiedergabe sind beide gleich.
+/// Pure logic without audio. The list always has two orders: the source order (`list`, as the songs were
+/// added) and the playback order (`order`). Without shuffle both are the same.
 public struct PlayQueue: Sendable, Equatable {
-    /// Ein Platz in der Warteschlange. Derselbe Titel darf mehrfach vorkommen, deshalb die eigene Kennung.
+    /// A slot in the queue. The same song may appear more than once, hence its own identifier.
     public struct Entry: Sendable, Hashable, Identifiable {
         public let id: Int
         public let trackID: String
@@ -11,20 +11,20 @@ public struct PlayQueue: Sendable, Equatable {
 
     public enum RepeatMode: String, Sendable, CaseIterable, Codable {
         case off
-        /// Nach dem letzten Titel beginnt die Warteschlange von vorn.
+        /// After the last song the queue starts over.
         case all
-        /// Der laufende Titel wiederholt sich, bis man weiterschaltet.
+        /// The current song repeats until you skip.
         case one
     }
 
     private var list: [Entry] = []
-    /// Abspielreihenfolge.
+    /// Playback order.
     public private(set) var order: [Entry] = [] {
         didSet { nextRound = nil }
     }
-    /// Die schon ausgeloste Folge der nächsten Runde (nur bei „Alle wiederholen“ mit Zufallswiedergabe).
+    /// The already drawn order of the next round (only with "Repeat All" and shuffle).
     private var nextRound: [Entry]?
-    /// Platz des laufenden Titels in `order`.
+    /// Index of the current song in `order`.
     public private(set) var currentIndex: Int?
     public var repeatMode: RepeatMode = .off
     public private(set) var isShuffled = false
@@ -39,16 +39,16 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex.map { order[$0] }
     }
 
-    /// Was nach dem laufenden Titel kommt (ohne Wiederholung von vorn).
+    /// What comes after the current song (without repeating from the start).
     public var upcoming: ArraySlice<Entry> {
         guard let currentIndex else { return order[...] }
         return order[(currentIndex + 1)...]
     }
 
-    // MARK: - Füllen
+    // MARK: - Filling
 
-    /// Ersetzt die Warteschlange.
-    /// - Parameter index: dieser Titel läuft zuerst; `nil` beginnt vorn (bei Zufallswiedergabe mit irgendeinem).
+    /// Replaces the queue.
+    /// - Parameter index: this song plays first; `nil` starts at the beginning (with shuffle, with any song).
     public mutating func replace(with trackIDs: [String], startAt index: Int? = nil) {
         var generator = SystemRandomNumberGenerator()
         replace(with: trackIDs, startAt: index, using: &generator)
@@ -73,7 +73,7 @@ public struct PlayQueue: Sendable, Equatable {
         }
     }
 
-    /// Fügt Titel direkt hinter dem laufenden ein. Liefert die neuen Plätze.
+    /// Inserts songs right after the current one. Returns the new slots.
     @discardableResult
     public mutating func insertNext(_ trackIDs: [String]) -> [Entry] {
         let entries = makeEntries(trackIDs)
@@ -89,7 +89,7 @@ public struct PlayQueue: Sendable, Equatable {
         return entries
     }
 
-    /// Hängt Titel ans Ende.
+    /// Appends songs at the end.
     @discardableResult
     public mutating func append(_ trackIDs: [String]) -> [Entry] {
         let entries = makeEntries(trackIDs)
@@ -98,7 +98,7 @@ public struct PlayQueue: Sendable, Equatable {
         return entries
     }
 
-    /// Entfernt Plätze. Der laufende Titel bleibt, auch wenn er genannt ist.
+    /// Removes slots. The current song stays, even if it is included.
     public mutating func remove(_ ids: Set<Int>) {
         let current = current
         let doomed = ids.subtracting(current.map { [$0.id] } ?? [])
@@ -108,7 +108,7 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex = current.flatMap { order.firstIndex(of: $0) }
     }
 
-    /// Entfernt alles, was nach dem laufenden Titel käme.
+    /// Removes everything that would come after the current song.
     public mutating func removeUpcoming() {
         remove(Set(upcoming.map(\.id)))
     }
@@ -119,15 +119,15 @@ public struct PlayQueue: Sendable, Equatable {
         currentIndex = nil
     }
 
-    // MARK: - Reihenfolge
+    // MARK: - Order
 
     public mutating func setShuffled(_ shuffled: Bool) {
         var generator = SystemRandomNumberGenerator()
         setShuffled(shuffled, using: &generator)
     }
 
-    /// Schaltet die Zufallswiedergabe um. Der laufende Titel läuft weiter: Beim Einschalten kommt alles andere
-    /// in zufälliger Folge danach, beim Ausschalten geht es in der Reihenfolge der Quelle weiter.
+    /// Toggles shuffle. The current song keeps playing: turning it on puts everything else after it in
+    /// random order, turning it off continues in the source order.
     public mutating func setShuffled(_ shuffled: Bool, using generator: inout some RandomNumberGenerator) {
         guard shuffled != isShuffled else { return }
         isShuffled = shuffled
@@ -153,9 +153,9 @@ public struct PlayQueue: Sendable, Equatable {
         }
     }
 
-    // MARK: - Weiterschalten
+    // MARK: - Advancing
 
-    /// Beginnt vorn, wenn noch nichts läuft.
+    /// Starts at the beginning if nothing is playing yet.
     @discardableResult
     public mutating func start() -> Entry? {
         if currentIndex == nil, !order.isEmpty { currentIndex = 0 }
@@ -168,10 +168,10 @@ public struct PlayQueue: Sendable, Equatable {
         return advance(manually: manually, using: &generator)
     }
 
-    /// Schaltet zum nächsten Titel.
-    /// - Parameter manually: `true` für die Taste „Weiter“, `false` am Ende eines Titels. „Titel wiederholen“
-    ///   gilt nur am Ende eines Titels; wer weiterschaltet, will weiter.
-    /// - Returns: was jetzt läuft; `nil` am Ende der Warteschlange.
+    /// Advances to the next song.
+    /// - Parameter manually: `true` for the Next button, `false` at the end of a song. "Repeat One" only
+    ///   applies at the end of a song; whoever skips wants to move on.
+    /// - Returns: what is playing now; `nil` at the end of the queue.
     @discardableResult
     public mutating func advance(manually: Bool, using generator: inout some RandomNumberGenerator) -> Entry? {
         guard let index = currentIndex else { return nil }
@@ -194,9 +194,9 @@ public struct PlayQueue: Sendable, Equatable {
         return peekNext(using: &generator)
     }
 
-    /// Was am Ende des laufenden Titels von selbst als Nächstes käme, ohne weiterzuschalten.
-    /// Beginnt danach eine neue Runde mit Zufallswiedergabe, wird deren Folge hier schon ausgelost,
-    /// damit `advance` später genau diesen Titel liefert.
+    /// What would come next by itself at the end of the current song, without advancing.
+    /// If a new shuffled round begins after it, that round's order is drawn here already, so that
+    /// `advance` later returns exactly this song.
     public mutating func peekNext(using generator: inout some RandomNumberGenerator) -> Entry? {
         guard let index = currentIndex else { return nil }
         if repeatMode == .one { return order[index] }
@@ -209,7 +209,7 @@ public struct PlayQueue: Sendable, Equatable {
         if let nextRound { return nextRound }
         var round = order
         if isShuffled, round.count > 1, let last = order.last {
-            // Neue Runde, neue Folge; nur nicht gleich wieder derselbe Titel.
+            // New round, new order; just not the same song again right away.
             round.shuffle(using: &generator)
             if round[0] == last {
                 round.swapAt(0, Int.random(in: 1..<round.count, using: &generator))
@@ -219,7 +219,7 @@ public struct PlayQueue: Sendable, Equatable {
         return round
     }
 
-    /// Schaltet zum vorigen Titel. Am Anfang bleibt es beim ersten, außer die Warteschlange wiederholt sich.
+    /// Goes back to the previous song. At the start it stays on the first one, unless the queue repeats.
     @discardableResult
     public mutating func goBack() -> Entry? {
         guard let index = currentIndex else { return nil }
@@ -231,7 +231,7 @@ public struct PlayQueue: Sendable, Equatable {
         return current
     }
 
-    /// Springt zu einem Platz der Warteschlange.
+    /// Jumps to a slot of the queue.
     @discardableResult
     public mutating func jump(to id: Int) -> Entry? {
         guard let index = order.firstIndex(where: { $0.id == id }) else { return nil }
@@ -239,7 +239,7 @@ public struct PlayQueue: Sendable, Equatable {
         return current
     }
 
-    /// `true`, wenn „Weiter“ noch etwas zu spielen fände.
+    /// `true` if Next would still find something to play.
     public var hasNext: Bool {
         guard let currentIndex else { return false }
         return currentIndex + 1 < order.count || repeatMode == .all

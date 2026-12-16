@@ -1,19 +1,19 @@
 #if os(iOS)
 import AVFAudio
 
-/// iOS teilt die Audiohardware zwischen allen Apps über die `AVAudioSession`. Auf macOS gibt es sie nicht.
+/// iOS shares the audio hardware between all apps through `AVAudioSession`. macOS has no such thing.
 ///
-/// Die Kategorie „Wiedergabe“ lässt die Musik bei gesperrtem Bildschirm und stummgeschaltetem Gerät
-/// weiterlaufen; „lange Inhalte“ erlaubt dem System, AirPlay und Kopfhörer wie bei einer Musik-App zu
-/// behandeln. Unterbrechungen (Anruf, Wecker) und abgezogene Kopfhörer meldet die Sitzung als
-/// Mitteilungen; darauf reagiert die App, nicht der Player.
+/// The "playback" category keeps the music going while the screen is locked and the device is muted;
+/// "long-form audio" lets the system treat AirPlay and headphones as it does for a music app. The session
+/// posts interruptions (call, alarm) and unplugged headphones as notifications; the app reacts to them,
+/// not the player.
 public enum PlaybackSession {
-    /// Stellt die Kategorie ein. Einmal beim Start der App aufzurufen, bevor etwas spielt.
+    /// Sets the category. Call once at app launch, before anything plays.
     public static func configure() throws {
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
     }
 
-    /// Übernimmt die Audioausgabe. Vor jedem Start der Engine aufzurufen; mehrfach schadet nicht.
+    /// Takes over the audio output. Call before every start of the engine; calling it repeatedly is harmless.
     public static func activate() throws {
         let session = AVAudioSession.sharedInstance()
         if session.category != .playback {
@@ -22,7 +22,7 @@ public enum PlaybackSession {
         try session.setActive(true)
     }
 
-    /// Gibt die Audioausgabe zurück, damit unterbrochene Apps weiterspielen können.
+    /// Releases the audio output so that interrupted apps can resume.
     public static func deactivate() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }

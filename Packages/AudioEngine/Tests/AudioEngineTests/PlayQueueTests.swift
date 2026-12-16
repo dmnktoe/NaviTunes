@@ -1,7 +1,7 @@
 import Testing
 @testable import AudioEngine
 
-/// Zufall mit festem Ausgang, damit die Tests jedes Mal dasselbe prüfen.
+/// Randomness with a fixed outcome, so that the tests check the same thing every time.
 struct FixedRandom: RandomNumberGenerator {
     var state: UInt64
 
@@ -16,13 +16,13 @@ struct FixedRandom: RandomNumberGenerator {
     }
 }
 
-@Suite("Warteschlange")
+@Suite("Queue")
 struct PlayQueueTests {
     private let ids = ["a", "b", "c", "d", "e"]
 
     private func tracks(_ queue: PlayQueue) -> [String] { queue.order.map(\.trackID) }
 
-    @Test("Beginnt beim gewählten Titel und spielt die Liste durch")
+    @Test("Starts at the chosen song and plays through the list")
     func playsThrough() {
         var queue = PlayQueue()
         queue.replace(with: ids, startAt: 2)
@@ -33,18 +33,18 @@ struct PlayQueueTests {
         #expect(queue.hasNext == false)
         #expect(queue.advance(manually: false) == nil)
         #expect(queue.current == nil)
-        // Die Titel bleiben stehen; nur läuft keiner mehr.
+        // The songs stay; only none is playing anymore.
         #expect(queue.count == 5)
     }
 
-    @Test("Ein ungültiger Startplatz beginnt vorn")
+    @Test("An invalid start index starts at the beginning")
     func invalidStart() {
         var queue = PlayQueue()
         queue.replace(with: ids, startAt: 17)
         #expect(queue.current?.trackID == "a")
     }
 
-    @Test("Leere Warteschlange spielt nichts")
+    @Test("An empty queue plays nothing")
     func empty() {
         var queue = PlayQueue()
         #expect(queue.start() == nil)
@@ -55,7 +55,7 @@ struct PlayQueueTests {
         #expect(queue.isEmpty)
     }
 
-    @Test("Alle wiederholen beginnt nach dem letzten Titel von vorn")
+    @Test("Repeat All starts over after the last song")
     func repeatAll() {
         var queue = PlayQueue()
         queue.repeatMode = .all
@@ -65,7 +65,7 @@ struct PlayQueueTests {
         #expect(queue.goBack()?.trackID == "e")
     }
 
-    @Test("Titel wiederholen gilt am Titelende, nicht für die Taste Weiter")
+    @Test("Repeat One applies at the end of a song, not to the Next button")
     func repeatOne() {
         var queue = PlayQueue()
         queue.repeatMode = .one
@@ -75,7 +75,7 @@ struct PlayQueueTests {
         #expect(queue.advance(manually: true)?.trackID == "c")
     }
 
-    @Test("Zurück bleibt am Anfang beim ersten Titel")
+    @Test("Previous stays on the first song at the start")
     func goBack() {
         var queue = PlayQueue()
         queue.replace(with: ids, startAt: 1)
@@ -83,7 +83,7 @@ struct PlayQueueTests {
         #expect(queue.goBack()?.trackID == "a")
     }
 
-    @Test("Zufall: der laufende Titel bleibt, alle anderen kommen genau einmal")
+    @Test("Shuffle: the current song stays, all others come exactly once")
     func shuffleKeepsCurrent() {
         var random = FixedRandom(seed: 7)
         var queue = PlayQueue()
@@ -93,9 +93,9 @@ struct PlayQueueTests {
         #expect(queue.current?.trackID == "d")
         #expect(queue.currentIndex == 0)
         #expect(tracks(queue).sorted() == ids)
-        #expect(tracks(queue) != ["d", "a", "b", "c", "e"], "mit diesem Startwert muss gemischt sein")
+        #expect(tracks(queue) != ["d", "a", "b", "c", "e"], "with this seed the order must be shuffled")
 
-        // Ausschalten: weiter in der Reihenfolge der Quelle, ab dem laufenden Titel.
+        // Turning it off: continue in the source order, from the current song.
         queue.advance(manually: true, using: &random)
         let playing = queue.current
         queue.setShuffled(false, using: &random)
@@ -103,7 +103,7 @@ struct PlayQueueTests {
         #expect(queue.current == playing)
     }
 
-    @Test("Neue Liste bei eingeschaltetem Zufall beginnt mit dem gewählten Titel")
+    @Test("A new list with shuffle on starts with the chosen song")
     func replaceWhileShuffled() {
         var random = FixedRandom(seed: 3)
         var queue = PlayQueue()
@@ -114,7 +114,7 @@ struct PlayQueueTests {
         #expect(tracks(queue).sorted() == ids)
     }
 
-    @Test("Zufall mit Wiederholen mischt jede Runde neu und beginnt nicht mit dem letzten Titel", arguments: 1...20)
+    @Test("Shuffle with repeat reshuffles every round and doesn't start with the last song", arguments: 1...20)
     func shuffledRounds(seed: Int) {
         var random = FixedRandom(seed: UInt64(seed))
         var queue = PlayQueue()
@@ -130,7 +130,7 @@ struct PlayQueueTests {
         #expect(tracks(queue).sorted() == ids)
     }
 
-    @Test("Als Nächstes spielen fügt hinter dem laufenden Titel ein")
+    @Test("Play Next inserts after the current song")
     func insertNext() {
         var queue = PlayQueue()
         queue.replace(with: ids, startAt: 1)
@@ -140,7 +140,7 @@ struct PlayQueueTests {
         #expect(queue.advance(manually: false)?.trackID == "x")
     }
 
-    @Test("Als Nächstes spielen gilt auch bei Zufall und bleibt nach dem Ausschalten an seinem Platz")
+    @Test("Play Next also works with shuffle and keeps its place after turning shuffle off")
     func insertNextWhileShuffled() {
         var random = FixedRandom(seed: 11)
         var queue = PlayQueue()
@@ -152,7 +152,7 @@ struct PlayQueueTests {
         #expect(tracks(queue) == ["a", "b", "c", "x", "d", "e"])
     }
 
-    @Test("Anhängen und in leere Warteschlange einfügen")
+    @Test("Appending and inserting into an empty queue")
     func appendAndInsertIntoEmpty() {
         var queue = PlayQueue()
         queue.insertNext(["a"])
@@ -162,7 +162,7 @@ struct PlayQueueTests {
         #expect(queue.upcoming.map(\.trackID) == ["b"])
     }
 
-    @Test("Derselbe Titel darf mehrfach in der Warteschlange stehen")
+    @Test("The same song may appear in the queue more than once")
     func duplicates() {
         var queue = PlayQueue()
         queue.replace(with: ["a", "a", "b"])
@@ -171,7 +171,7 @@ struct PlayQueueTests {
         #expect(queue.currentIndex == 1)
     }
 
-    @Test("Entfernen lässt den laufenden Titel stehen und hält den Platz richtig")
+    @Test("Removing keeps the current song and its index correct")
     func remove() {
         var queue = PlayQueue()
         queue.replace(with: ids, startAt: 2)
@@ -187,7 +187,7 @@ struct PlayQueueTests {
         #expect(queue.currentIndex == 0)
     }
 
-    @Test("Kommende Titel entfernen und springen")
+    @Test("Removing upcoming songs and jumping")
     func removeUpcomingAndJump() {
         var queue = PlayQueue()
         queue.replace(with: ids)
@@ -202,7 +202,7 @@ struct PlayQueueTests {
         #expect(queue.current == nil)
     }
 
-    @Test("Vorschau auf den nächsten Titel stimmt mit dem Weiterschalten überein")
+    @Test("The preview of the next song matches advancing")
     func peekMatchesAdvance() {
         var queue = PlayQueue()
         #expect(queue.peekNext() == nil)
@@ -219,7 +219,7 @@ struct PlayQueueTests {
         #expect(queue.advance(manually: false)?.trackID == "e")
     }
 
-    @Test("Vorschau über das Ende einer zufälligen Runde hinaus legt die nächste Runde fest")
+    @Test("A preview past the end of a shuffled round fixes the next round")
     func peekAcrossShuffledRounds() {
         for seed in UInt64(1)...40 {
             var generator = FixedRandom(seed: seed)
@@ -232,18 +232,18 @@ struct PlayQueueTests {
             let before = queue.order
 
             let peeked = queue.peekNext(using: &generator)
-            // Nur geschaut: Es läuft noch derselbe Titel in derselben Folge.
+            // Only looked: the same song is still playing in the same order.
             #expect(queue.current == last)
             #expect(queue.order == before)
             #expect(peeked != nil && peeked != last)
-            // Mehrmals schauen ändert nichts mehr.
+            // Looking several times changes nothing further.
             #expect(queue.peekNext(using: &generator) == peeked)
             #expect(queue.advance(manually: false, using: &generator) == peeked)
             #expect(Set(queue.order) == Set(before))
         }
     }
 
-    @Test("Ändert sich die Warteschlange, gilt eine frühere Vorschau nicht mehr")
+    @Test("When the queue changes, an earlier preview no longer applies")
     func peekFollowsChanges() {
         var generator = FixedRandom(seed: 5)
         var queue = PlayQueue()
@@ -256,7 +256,7 @@ struct PlayQueueTests {
         queue.insertNext(["x"])
         #expect(queue.peekNext(using: &generator)?.trackID == "x")
         #expect(queue.advance(manually: false, using: &generator)?.trackID == "x")
-        // Danach beginnt die neue Runde, und zwar mit allen sechs Titeln.
+        // Then the new round begins, with all six songs.
         let next = queue.peekNext(using: &generator)
         #expect(queue.advance(manually: false, using: &generator) == next)
         #expect(queue.count == 6)

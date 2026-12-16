@@ -12,22 +12,22 @@ enum Fixture {
     }
 }
 
-/// Eine Quelle, deren Bytes erst nach und nach eintreffen, wie bei einem Download.
-/// Merkt sich außerdem, welche Stellen gelesen wurden.
+/// A source whose bytes arrive bit by bit, as with a download.
+/// Also remembers which positions were read.
 final class TrickleSource: AudioByteSource, @unchecked Sendable {
     private let data: Data
     private let announcesSize: Bool
     private let condition = NSCondition()
     private var available: Int
-    /// Ab dieser Stelle sind die Bytes ebenfalls schon da (wie nach einem Teilabruf des Dateiendes).
+    /// From this position on the bytes have arrived as well (as after a range request for the end of the file).
     private let tailStart: Int
     private var isCancelled = false
     private(set) var requests: [Range<Int64>] = []
 
     /// - Parameters:
-    ///   - initiallyAvailable: so viele Bytes sind sofort da; der Rest kommt mit `deliver`.
-    ///   - tailAvailable: so viele Bytes am Dateiende sind ebenfalls sofort da.
-    ///   - announcesSize: `false` ahmt einen Server nach, der die Gesamtgröße nicht nennt.
+    ///   - initiallyAvailable: this many bytes are available at once; the rest comes with `deliver`.
+    ///   - tailAvailable: this many bytes at the end of the file are available at once as well.
+    ///   - announcesSize: `false` imitates a server that doesn't state the total size.
     init(data: Data, initiallyAvailable: Int = 0, tailAvailable: Int = 0, announcesSize: Bool = true) {
         self.data = data
         self.announcesSize = announcesSize
@@ -58,7 +58,7 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
         deliver(data.count)
     }
 
-    /// Liefert den Rest in Portionen auf einem eigenen Thread.
+    /// Delivers the rest in portions on a dedicated thread.
     func deliverGradually(chunk: Int, every interval: TimeInterval) {
         Thread.detachNewThread { [self] in
             while availableBytes < data.count {
@@ -102,7 +102,7 @@ final class TrickleSource: AudioByteSource, @unchecked Sendable {
     }
 }
 
-/// Alles, was ein Decoder liefert, als eine Folge von Abtastwerten des ersten Kanals.
+/// Everything a decoder delivers, as a sequence of samples of the first channel.
 func decodeAll(_ decoder: AudioDecoder, chunk: AVAudioFrameCount = 4096) throws -> [Float] {
     var samples: [Float] = []
     while let buffer = try decoder.read(frames: chunk) {
@@ -117,7 +117,7 @@ func rms(_ samples: some Collection<Float>) -> Float {
     return (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
 }
 
-/// Führt blockierende Arbeit auf einem eigenen Thread aus, damit Tests nicht den Swift-Pool belegen.
+/// Runs blocking work on a dedicated thread so that tests don't tie up the Swift pool.
 func onThread<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
     try await withCheckedThrowingContinuation { continuation in
         Thread.detachNewThread {
@@ -126,7 +126,7 @@ func onThread<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async thr
     }
 }
 
-/// Wartet, bis `condition` zutrifft, höchstens `timeout` lang. Liefert, ob es zutraf.
+/// Waits until `condition` holds, for at most `timeout`. Returns whether it held.
 func eventually(within timeout: Duration = .seconds(5), _ condition: @Sendable () async -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
@@ -136,20 +136,20 @@ func eventually(within timeout: Duration = .seconds(5), _ condition: @Sendable (
     return await condition()
 }
 
-/// Ein Server zum Ausdenken: beantwortet Abrufe an `stub.test` aus dem Speicher, auf Wunsch langsam,
-/// mit oder ohne Teilabrufe, und merkt sich, was gefragt wurde.
+/// A made-up server: answers requests to `stub.test` from memory, slowly if asked, with or without range
+/// requests, and remembers what was requested.
 final class StubServer: URLProtocol, @unchecked Sendable {
     struct Route: Sendable {
         var data = Data()
         var status = 200
         var contentType = "audio/flac"
-        /// `false`: Der Server nennt die Größe nicht (wie beim Umwandeln).
+        /// `false`: the server doesn't state the size (as when transcoding).
         var announcesLength = true
         var supportsRanges = true
         var chunk = 4_096
-        /// Pause zwischen zwei Portionen.
+        /// Pause between two portions.
         var delay: TimeInterval = 0
-        /// Die Verbindung endet nach so vielen Bytes, obwohl mehr angekündigt war.
+        /// The connection ends after this many bytes, although more was announced.
         var truncatedAt: Int?
     }
 
@@ -163,14 +163,14 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         return configuration
     }
 
-    /// Legt eine Adresse an, unter der `route` antwortet.
+    /// Creates an address at which `route` answers.
     static func serve(_ route: Route) -> URL {
         let path = "/" + UUID().uuidString
         lock.withLock { routes[path] = route }
         return URL(string: "https://stub.test" + path)!
     }
 
-    /// Die `Range`-Angaben aller Abrufe dieser Adresse, in der Reihenfolge ihres Eintreffens.
+    /// The `Range` headers of all requests to this address, in the order they arrived.
     static func ranges(for url: URL) -> [String?] {
         lock.withLock { rangeLog[url.path] ?? [] }
     }
