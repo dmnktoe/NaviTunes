@@ -1,20 +1,20 @@
 import Foundation
 
-/// Alles, was bei einer Anfrage an den Server schiefgehen kann.
+/// Everything that can go wrong with a request to the server.
 public enum NavidromeError: Error, Sendable, Hashable {
-    /// Der Server hat geantwortet, aber einen Subsonic-Fehler gemeldet.
+    /// The server answered but reported a Subsonic error.
     case api(SubsonicAPIError)
-    /// HTTP-Status außerhalb von 2xx (z. B. Reverse-Proxy-Fehler).
+    /// HTTP status outside 2xx (for example a reverse proxy error).
     case http(statusCode: Int)
-    /// Keine Verbindung, Zeitüberschreitung, TLS-Problem usw.
+    /// No connection, timeout, TLS problem and so on.
     case transport(URLError.Code)
-    /// Die Antwort war kein gültiges Subsonic-JSON.
+    /// The response was not valid Subsonic JSON.
     case decoding(endpoint: String, description: String)
-    /// Die Antwort war in Ordnung, enthielt aber die erwarteten Daten nicht.
+    /// The response was fine but did not contain the expected data.
     case missingPayload(endpoint: String)
 }
 
-/// Fehler aus dem `error`-Feld einer Subsonic-Antwort.
+/// Error from the `error` field of a Subsonic response.
 public struct SubsonicAPIError: Error, Sendable, Hashable, Decodable {
     public enum Kind: Sendable, Hashable {
         case generic
@@ -68,13 +68,13 @@ public struct SubsonicAPIError: Error, Sendable, Hashable, Decodable {
 }
 
 extension NavidromeError {
-    /// `true`, wenn Benutzername, Passwort oder API-Schlüssel abgelehnt wurden.
+    /// `true` if the user name, password or API key was rejected.
     public var isAuthenticationFailure: Bool {
         guard case .api(let error) = self else { return false }
         return error.kind == .wrongCredentials || error.kind == .invalidAPIKey
     }
 
-    /// `true`, wenn der Server gerade nicht erreichbar ist (im Unterschied zu einer falschen Anfrage).
+    /// `true` if the server cannot be reached right now (as opposed to a bad request).
     public var isConnectivityProblem: Bool {
         switch self {
         case .transport: true
@@ -89,30 +89,33 @@ extension NavidromeError: LocalizedError {
         switch self {
         case .api(let error):
             switch error.kind {
-            case .wrongCredentials: "Benutzername oder Passwort ist falsch."
-            case .invalidAPIKey: "Der API-Schlüssel ist ungültig."
-            case .notAuthorized: "Dein Benutzer darf das nicht."
-            case .notFound: "Nicht gefunden: \(error.message)"
-            default: "Der Server meldet einen Fehler (\(error.code)): \(error.message)"
+            case .wrongCredentials: String(localized: "The user name or password is incorrect.", bundle: .module)
+            case .invalidAPIKey: String(localized: "The API key is invalid.", bundle: .module)
+            case .notAuthorized: String(localized: "Your user is not allowed to do this.", bundle: .module)
+            case .notFound: String(localized: "Not found: \(error.message)", bundle: .module)
+            default: String(localized: "The server reported an error (\(error.code)): \(error.message)", bundle: .module)
             }
         case .http(let statusCode):
-            "Der Server hat mit HTTP-Status \(statusCode) geantwortet."
+            String(localized: "The server responded with HTTP status \(statusCode).", bundle: .module)
         case .transport(let code):
             switch code {
-            case .notConnectedToInternet, .networkConnectionLost: "Keine Netzwerkverbindung."
-            case .timedOut: "Der Server antwortet nicht (Zeitüberschreitung)."
-            case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed: "Der Server ist nicht erreichbar."
+            case .notConnectedToInternet, .networkConnectionLost:
+                String(localized: "No network connection.", bundle: .module)
+            case .timedOut:
+                String(localized: "The server is not responding (timed out).", bundle: .module)
+            case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
+                String(localized: "The server cannot be reached.", bundle: .module)
             case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
                  .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
-                "Die sichere Verbindung zum Server ist fehlgeschlagen."
+                String(localized: "The secure connection to the server failed.", bundle: .module)
             case .appTransportSecurityRequiresSecureConnection:
-                "Unverschlüsselte Verbindungen (http) sind nur im lokalen Netzwerk erlaubt."
-            default: "Verbindungsfehler (\(code.rawValue))."
+                String(localized: "Unencrypted connections (http) are only allowed on the local network.", bundle: .module)
+            default: String(localized: "Connection error (\(code.rawValue)).", bundle: .module)
             }
         case .decoding(let endpoint, _):
-            "Die Antwort des Servers auf „\(endpoint)“ war nicht lesbar. Ist das ein Navidrome-Server?"
+            String(localized: "The server’s response to “\(endpoint)” could not be read. Is this a Navidrome server?", bundle: .module)
         case .missingPayload(let endpoint):
-            "Die Antwort des Servers auf „\(endpoint)“ war unvollständig."
+            String(localized: "The server’s response to “\(endpoint)” was incomplete.", bundle: .module)
         }
     }
 }

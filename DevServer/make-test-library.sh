@@ -1,14 +1,16 @@
 #!/bin/bash
-# Erzeugt eine kleine Test-Mediathek aus Sinustönen in DevServer/music.
-# Deckt ab: FLAC, MP3, AAC, Opus, Sampler, mehrere CDs, Sonderzeichen,
-# ReplayGain-Tags und ein lückenlos geschnittenes Album.
+# Generates a small test library of sine tones in DevServer/music.
+# Covers: FLAC, MP3, AAC, Opus, a compilation, multiple discs, special characters,
+# ReplayGain tags and a gaplessly cut album.
+# The artist, album and song names are deliberately German with umlauts: the fixtures
+# and tests depend on them, so they are test data, not text to translate.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 MUSIC="music"
 
 if [ -d "$MUSIC" ] && [ "${1:-}" != "--force" ]; then
-  echo "DevServer/music existiert bereits (mit --force neu erzeugen)."
+  echo "DevServer/music already exists (use --force to regenerate it)."
   exit 0
 fi
 rm -rf "$MUSIC"
@@ -16,14 +18,14 @@ mkdir -p "$MUSIC"
 
 FF="ffmpeg -hide_banner -loglevel error -y"
 
-# cover <ordner> <farbe1> <farbe2>
+# cover <folder> <color1> <color2>
 cover() {
   $FF -f lavfi -i "gradients=s=600x600:c0=$2:c1=$3:x0=0:y0=0:x1=600:y1=600" \
     -frames:v 1 -update 1 "$1/cover.jpg"
 }
 
-# track <ordner> <endung> <nr> <von> <titel> <interpret> <album> <albuminterpret> \
-#       <jahr> <genre> <frequenz> <dauer> [cd] [cds] [sampler] [replaygain]
+# track <folder> <extension> <number> <of> <title> <artist> <album> <album artist> \
+#       <year> <genre> <frequency> <duration> [disc] [discs] [compilation] [replaygain]
 track() {
   local dir="$1" ext="$2" nr="$3" total="$4" title="$5" artist="$6" album="$7"
   local albumartist="$8" year="$9" genre="${10}" freq="${11}" dur="${12}"
@@ -53,9 +55,9 @@ track() {
     -ac 2 "${codec[@]}" "${meta[@]}" "$file"
 }
 
-echo "Erzeuge Testmusik ..."
+echo "Generating test music ..."
 
-# 1) FLAC-Album mit ReplayGain
+# 1) FLAC album with ReplayGain
 A="$MUSIC/Die Sinuswellen/Erste Schwingung"
 track "$A" flac 1 5 "Kammerton"        "Die Sinuswellen" "Erste Schwingung" "Die Sinuswellen" 2009 "Electronic" 440 8 1 1 0 "-6.50"
 track "$A" flac 2 5 "Oktave"           "Die Sinuswellen" "Erste Schwingung" "Die Sinuswellen" 2009 "Electronic" 880 7 1 1 0 "-7.10"
@@ -64,7 +66,7 @@ track "$A" flac 4 5 "Terz"             "Die Sinuswellen" "Erste Schwingung" "Die
 track "$A" flac 5 5 "Grundton"         "Die Sinuswellen" "Erste Schwingung" "Die Sinuswellen" 2009 "Electronic" 220 10 1 1 0 "-4.20"
 cover "$A" "0x1d3557" "0x457b9d"
 
-# 2) MP3-Album desselben Interpreten
+# 2) MP3 album by the same artist
 A="$MUSIC/Die Sinuswellen/Zweite Schwingung"
 track "$A" mp3 1 4 "Sägezahn"          "Die Sinuswellen" "Zweite Schwingung" "Die Sinuswellen" 2011 "Electronic" 330 8
 track "$A" mp3 2 4 "Rechteck"          "Die Sinuswellen" "Zweite Schwingung" "Die Sinuswellen" 2011 "Electronic" 392 7
@@ -72,7 +74,7 @@ track "$A" mp3 3 4 "Dreieck"           "Die Sinuswellen" "Zweite Schwingung" "Di
 track "$A" mp3 4 4 "Rauschen (Outro)"  "Die Sinuswellen" "Zweite Schwingung" "Die Sinuswellen" 2011 "Electronic" 262 6
 cover "$A" "0xe63946" "0xf1faee"
 
-# 3) AAC-Album
+# 3) AAC album
 A="$MUSIC/Anna Log/Bandsalat"
 track "$A" m4a 1 5 "Vorspulen"         "Anna Log" "Bandsalat" "Anna Log" 1998 "Rock" 294 8
 track "$A" m4a 2 5 "Zurückspulen"      "Anna Log" "Bandsalat" "Anna Log" 1998 "Rock" 349 7
@@ -81,7 +83,7 @@ track "$A" m4a 4 5 "Chromdioxid"       "Anna Log" "Bandsalat" "Anna Log" 1998 "R
 track "$A" m4a 5 5 "Bandende"          "Anna Log" "Bandsalat" "Anna Log" 1998 "Rock" 523 8
 cover "$A" "0x2a9d8f" "0xe9c46a"
 
-# 4) Opus-Album (von Apples Decodern nicht direkt abspielbar)
+# 4) Opus album (not directly playable by Apple's decoders)
 A="$MUSIC/Kollektiv Rauschen/Weisses Album"
 track "$A" opus 1 4 "Stille I"         "Kollektiv Rauschen" "Weißes Album" "Kollektiv Rauschen" 2020 "Ambient" 110 9
 track "$A" opus 2 4 "Stille II"        "Kollektiv Rauschen" "Weißes Album" "Kollektiv Rauschen" 2020 "Ambient" 165 8
@@ -89,7 +91,7 @@ track "$A" opus 3 4 "Stille III"       "Kollektiv Rauschen" "Weißes Album" "Kol
 track "$A" opus 4 4 "Stille IV"        "Kollektiv Rauschen" "Weißes Album" "Kollektiv Rauschen" 2020 "Ambient" 147 10
 cover "$A" "0xf8f9fa" "0xadb5bd"
 
-# 5) Sampler mit verschiedenen Interpreten
+# 5) Compilation with various artists
 A="$MUSIC/Sampler/Testbild Hits"
 track "$A" mp3 1 4 "Farbbalken"        "Die Sinuswellen"    "Testbild Hits" "Various Artists" 2015 "Pop" 587 7 1 1 1
 track "$A" mp3 2 4 "Sendeschluss"      "Anna Log"           "Testbild Hits" "Various Artists" 2015 "Pop" 698 8 1 1 1
@@ -97,7 +99,7 @@ track "$A" mp3 3 4 "Pausenzeichen"     "Kollektiv Rauschen" "Testbild Hits" "Var
 track "$A" mp3 4 4 "Störung"           "Frau Frequenz"      "Testbild Hits" "Various Artists" 2015 "Pop" 932 9 1 1 1
 cover "$A" "0xffbe0b" "0xfb5607"
 
-# 6) Sonderzeichen und zwei CDs
+# 6) Special characters and two discs
 A="$MUSIC/Uenicoede Aerger/Groesse und Masse"
 track "$A" flac 1 2 "Straße & Weg"     "Ünïcödé Ärger" "Größe & Maße +1" "Ünïcödé Ärger" 2003 "Hip-Hop/Rap" 311 7 1 2
 track "$A" flac 2 2 "100% Öl?"         "Ünïcödé Ärger" "Größe & Maße +1" "Ünïcödé Ärger" 2003 "Hip-Hop/Rap" 370 8 1 2
@@ -105,7 +107,7 @@ track "$A" flac 1 2 "C++ (Remix)"      "Ünïcödé Ärger" "Größe & Maße +1"
 track "$A" flac 2 2 "Ende; Aus"        "Ünïcödé Ärger" "Größe & Maße +1" "Ünïcödé Ärger" 2003 "Hip-Hop/Rap" 233 9 2 2
 cover "$A" "0x8338ec" "0x3a86ff"
 
-# 7) Lückenloses Album: ein durchgehender Ton-Sweep, samplegenau in vier Titel geschnitten
+# 7) Gapless album: one continuous tone sweep, cut sample-accurately into four songs
 A="$MUSIC/Die Sinuswellen/Ohne Pause"
 mkdir -p "$A"
 SWEEP="$A/_sweep.wav"
@@ -122,4 +124,4 @@ rm "$SWEEP"
 cover "$A" "0x06d6a0" "0x118ab2"
 
 count=$(find "$MUSIC" -type f \( -name '*.flac' -o -name '*.mp3' -o -name '*.m4a' -o -name '*.opus' \) | wc -l | tr -d ' ')
-echo "Fertig: $count Titel in DevServer/$MUSIC"
+echo "Done: $count songs in DevServer/$MUSIC"

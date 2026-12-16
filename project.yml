@@ -1,4 +1,4 @@
-# Xcode-Projekt wird mit `xcodegen generate` aus dieser Datei erzeugt.
+# The Xcode project is generated from this file with `xcodegen generate`.
 name: NaviTunes
 options:
   bundleIdPrefix: local.navitunes
@@ -6,7 +6,7 @@ options:
     macOS: "27.0"
     iOS: "27.0"
   createIntermediateGroups: true
-  developmentLanguage: de
+  developmentLanguage: en
 
 packages:
   NavidromeKit:
@@ -15,13 +15,13 @@ packages:
     path: Packages/LibraryStore
   AudioEngine:
     path: Packages/AudioEngine
-  # Maße, Radien, Schatten und Bewegungen, die beide Apps teilen.
+  # Measurements, radii, shadows and motion shared by both apps.
   DesignTokens:
     path: Packages/DesignTokens
-  # Bausteine der Oberfläche für macOS und iOS (Cover, Albumkachel, Titelzeile, Formate).
+  # Interface building blocks for macOS and iOS (cover, album tile, song row, formats).
   NaviTunesUI:
     path: Packages/NaviTunesUI
-  # Updates. Sparkle prüft jedes Update gegen den öffentlichen Schlüssel (SUPublicEDKey).
+  # Updates. Sparkle checks every update against the public key (SUPublicEDKey).
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.6.0"
@@ -34,7 +34,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
-  # Die Mac-App.
+  # The Mac app.
   NaviTunes:
     type: application
     platform: macOS
@@ -42,11 +42,12 @@ targets:
       - path: App
         excludes:
           - Info.plist
-      # Modell und Ressourcen, die beide Apps teilen.
+      # Model and resources shared by both apps (including the string catalogs
+      # Localizable.xcstrings and InfoPlist.xcstrings).
       - path: Shared
         excludes:
           - AppIcon.icon
-      # Das App-Icon aus Icon Composer: ein Ordner, den Xcode als eine Datei behandelt.
+      # The app icon from Icon Composer: a folder that Xcode treats as one file.
       - path: Shared/AppIcon.icon
         type: file
         buildPhase: resources
@@ -61,22 +62,22 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: NaviTunes
-        # Version und Build-Nummer kommen aus den Build-Einstellungen; die Release-CI setzt sie aus dem Tag.
+        # Version and build number come from the build settings; the release CI sets them from the tag.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
-        NSLocalNetworkUsageDescription: NaviTunes verbindet sich mit deinem Navidrome-Server im lokalen Netzwerk.
-        # Kennung für Titel, die innerhalb der App gezogen werden (Titelliste → Wiedergabeliste).
+        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        # Type for songs dragged within the app (song list → playlist).
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: local.navitunes.track
-            UTTypeDescription: NaviTunes-Titel
+            UTTypeDescription: NaviTunes Song
             UTTypeConformsTo: [public.data]
-        # Updates: Beide Werte kommen aus den Build-Einstellungen. Leer (lokaler Build) heißt: keine Updates.
+        # Updates: both values come from the build settings. Empty (local build) means no updates.
         SUFeedURL: $(SPARKLE_FEED_URL)
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
         SUEnableAutomaticChecks: true
         NSAppTransportSecurity:
-          # Erlaubt http:// nur für lokale Adressen (Heimserver, Testserver).
+          # Allows http:// only for local addresses (home server, test server).
           NSAllowsLocalNetworking: true
     settings:
       base:
@@ -88,15 +89,15 @@ targets:
         ENABLE_APP_SANDBOX: NO
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_APPROACHABLE_CONCURRENCY: YES
-        # Eigene Akzentfarbe der App (Assets.xcassets/AccentColor).
+        # The app's own accent color (Assets.xcassets/AccentColor).
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: YES
-        # Die Release-CI setzt beide; siehe .github/workflows/release.yml.
+        # The release CI sets both; see .github/workflows/release.yml.
         SPARKLE_FEED_URL: ""
         SPARKLE_PUBLIC_KEY: ""
 
-  # Die App für iPhone und iPad. Sie teilt sich Modell, Pakete, Icon und Farben mit der Mac-App.
+  # The app for iPhone and iPad. It shares model, packages, icon and colors with the Mac app.
   NaviTunesMobile:
     type: application
     platform: iOS
@@ -123,11 +124,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
-        NSLocalNetworkUsageDescription: NaviTunes verbindet sich mit deinem Navidrome-Server im lokalen Netzwerk.
+        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
         NSAppTransportSecurity:
-          # Erlaubt http:// nur für lokale Adressen (Heimserver, Testserver).
+          # Allows http:// only for local addresses (home server, test server).
           NSAllowsLocalNetworking: true
-        # Die Musik läuft weiter, wenn die App im Hintergrund ist oder das Gerät gesperrt wird.
+        # Music keeps playing when the app is in the background or the device is locked.
         UIBackgroundModes: [audio]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
@@ -139,15 +140,15 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        # Die App nutzt nur die Verschlüsselung des Systems (HTTPS, Schlüsselbund).
+        # The app only uses the system's encryption (HTTPS, keychain).
         ITSAppUsesNonExemptEncryption: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: local.navitunes.track
-            UTTypeDescription: NaviTunes-Titel
+            UTTypeDescription: NaviTunes Song
             UTTypeConformsTo: [public.data]
     settings:
       base:
-        # Dieselbe Kennung wie die Mac-App: ein Produkt auf zwei Plattformen.
+        # Same identifier as the Mac app: one product on two platforms.
         PRODUCT_BUNDLE_IDENTIFIER: local.navitunes.NaviTunes
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic

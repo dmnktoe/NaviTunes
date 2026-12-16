@@ -1,12 +1,12 @@
 #!/bin/bash
-# Startet einen lokalen Navidrome-Testserver (nur auf 127.0.0.1 erreichbar).
-# Beim ersten Start werden Testmusik und Zugangsdaten (DevServer/dev.env) erzeugt.
+# Starts a local Navidrome test server (reachable on 127.0.0.1 only).
+# On the first start, test music and credentials (DevServer/dev.env) are generated.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 if ! command -v navidrome >/dev/null; then
-  echo "Navidrome fehlt: brew install navidrome" >&2
+  echo "Navidrome is missing: brew install navidrome" >&2
   exit 1
 fi
 
@@ -20,7 +20,7 @@ NAVIDROME_TEST_USER=admin
 NAVIDROME_TEST_PASSWORD=$password
 EOF
   chmod 600 dev.env
-  echo "Zugangsdaten für den Testserver in DevServer/dev.env angelegt."
+  echo "Created credentials for the test server in DevServer/dev.env."
 fi
 
 set -a
@@ -35,9 +35,9 @@ export ND_DATAFOLDER="$PWD/data"
 export ND_ADDRESS="127.0.0.1"
 export ND_PORT="45330"
 export ND_LOGLEVEL="info"
-# Legt beim ersten Start den Benutzer "admin" an.
+# Creates the user "admin" on the first start.
 export ND_DEVAUTOCREATEADMINPASSWORD="$NAVIDROME_TEST_PASSWORD"
-# Der Testserver soll nichts nach außen schicken.
+# The test server must not send anything to the outside.
 export ND_ENABLEINSIGHTSCOLLECTOR="false"
 export ND_ENABLEEXTERNALSERVICES="false"
 export ND_SCANNER_SCANONSTARTUP="true"

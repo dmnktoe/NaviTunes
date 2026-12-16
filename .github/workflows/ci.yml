@@ -1,11 +1,11 @@
-# Lässt die Tests der Pakete laufen und baut beide Apps (macOS und iOS) – bei jedem Push auf main
-# und in jedem Pull Request. Die Jobs laufen nebeneinander; fällt einer, zeigen die anderen trotzdem
-# ihr Ergebnis.
+# Runs the package tests and builds both apps (macOS and iOS) on every push to main
+# and in every pull request. The jobs run side by side; if one fails, the others still
+# report their result.
 name: CI
 
 on:
   push:
-    # Der zweite Eintrag ist vorübergehend: Er prüft den Arbeitszweig, solange es noch keinen Pull Request gibt.
+    # The second entry is temporary: it checks the working branch as long as there is no pull request yet.
     branches: [main, claude/serene-ramanujan-6f6jy1]
   pull_request:
 
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   packages:
     name: Tests (${{ matrix.package }})
-    # GitHubs Image mit Xcode 27 auf macOS 27 (nur Apple Silicon).
+    # GitHub's image with Xcode 27 on macOS 27 (Apple silicon only).
     runs-on: xcode-27
     timeout-minutes: 30
     strategy:
@@ -37,24 +37,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Mac-App
+          - name: Mac App
             scheme: NaviTunes
             destination: platform=macOS
             options: ""
-          # Für den Simulator und ohne Signatur: Ein Entwicklerteam gibt es in der CI nicht.
-          - name: iOS-App
+          # For the simulator and without signing: there is no development team in CI.
+          - name: iOS App
             scheme: NaviTunesMobile
             destination: generic/platform=iOS Simulator
             options: CODE_SIGNING_ALLOWED=NO
     steps:
       - uses: actions/checkout@v4
 
-      - name: Projekt erzeugen
+      - name: Generate project
         run: |
           brew install xcodegen
           xcodegen generate
 
-      - name: App bauen
+      - name: Build app
         run: |
           xcodebuild -project NaviTunes.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Debug \
             -derivedDataPath build -destination "${{ matrix.destination }}" ${{ matrix.options }} build

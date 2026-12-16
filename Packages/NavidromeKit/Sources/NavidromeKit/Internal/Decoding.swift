@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - Antwort-Umschlag
+// MARK: - Response envelope
 
 /// `{"subsonic-response": {...}}`
 struct ResponseEnvelope<Payload: Decodable>: Decodable {
@@ -11,8 +11,8 @@ struct ResponseEnvelope<Payload: Decodable>: Decodable {
     }
 }
 
-/// Inhalt von `subsonic-response`. Die eigentlichen Daten liegen unter einem Schlüssel,
-/// der vom Endpunkt abhängt (`album`, `searchResult3`, …) und über `userInfo` hereingereicht wird.
+/// Contents of `subsonic-response`. The actual data sits under a key that depends
+/// on the endpoint (`album`, `searchResult3`, …) and is passed in through `userInfo`.
 struct ResponseBody<Payload: Decodable>: Decodable {
     let info: ServerInfo
     let isOK: Bool
@@ -32,7 +32,7 @@ struct ResponseBody<Payload: Decodable>: Decodable {
     }
 }
 
-/// Platzhalter für Endpunkte ohne Daten (`ping`, `star`, …).
+/// Placeholder for endpoints without data (`ping`, `star`, …).
 struct NoPayload: Decodable {}
 
 extension CodingUserInfoKey {
@@ -49,18 +49,18 @@ struct AnyKey: CodingKey, ExpressibleByStringLiteral {
     init?(intValue: Int) { nil }
 }
 
-// MARK: - Nachsichtiges Dekodieren
+// MARK: - Lenient decoding
 
-/// Navidrome schickt für „kein Wert“ je nach Feld gar nichts, `""`, `0` oder `{}`.
-/// Diese Helfer bringen das auf einheitliche Optionals.
+/// For "no value" Navidrome sends nothing, `""`, `0` or `{}`, depending on the field.
+/// These helpers turn all of that into plain optionals.
 extension KeyedDecodingContainer where Key == AnyKey {
-    /// Fehlend oder leer wird zu `nil`.
+    /// Missing or empty becomes `nil`.
     func string(_ key: Key) throws -> String? {
         guard let value = try decodeIfPresent(String.self, forKey: key), !value.isEmpty else { return nil }
         return value
     }
 
-    /// Akzeptiert Zeichenkette oder Zahl (IDs sind je nach Server mal das eine, mal das andere).
+    /// Accepts a string or a number (depending on the server, IDs are one or the other).
     func identifier(_ key: Key) throws -> String? {
         if let string = try? decodeIfPresent(String.self, forKey: key) {
             return string.isEmpty ? nil : string
@@ -75,7 +75,7 @@ extension KeyedDecodingContainer where Key == AnyKey {
         try decodeIfPresent(Int.self, forKey: key)
     }
 
-    /// Fehlend oder `0` wird zu `nil` (Jahr, Bewertung, BPM, Bittiefe …).
+    /// Missing or `0` becomes `nil` (year, rating, BPM, bit depth …).
     func positiveInt(_ key: Key) throws -> Int? {
         guard let value = try decodeIfPresent(Int.self, forKey: key), value > 0 else { return nil }
         return value
@@ -94,21 +94,21 @@ extension KeyedDecodingContainer where Key == AnyKey {
         return SubsonicDate.parse(text)
     }
 
-    /// Fehlende Listen sind leere Listen.
+    /// Missing lists are empty lists.
     func array<Element: Decodable>(_ key: Key, of type: Element.Type = Element.self) throws -> [Element] {
         try decodeIfPresent([Element].self, forKey: key) ?? []
     }
 }
 
-// MARK: - Datum
+// MARK: - Dates
 
 enum SubsonicDate {
-    /// Liest ISO-8601-Zeitstempel mit beliebig vielen Nachkommastellen und `Z` oder `±hh:mm`.
+    /// Reads ISO 8601 timestamps with any number of fractional digits and `Z` or `±hh:mm`.
     static func parse(_ text: String) -> Date? {
         var text = text
         var fraction: TimeInterval = 0
 
-        // Nachkommastellen herauslösen: Go schreibt zwischen 1 und 9 Stellen.
+        // Take out the fractional seconds: Go writes between 1 and 9 digits.
         if let dot = text.firstIndex(of: ".") {
             let afterDot = text.index(after: dot)
             let end = text[afterDot...].firstIndex { !$0.isASCII || !$0.isNumber } ?? text.endIndex
@@ -135,7 +135,7 @@ extension JSONDecoder {
             let container = try decoder.singleValueContainer()
             let text = try container.decode(String.self)
             guard let date = SubsonicDate.parse(text) else {
-                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Kein gültiges Datum: \(text)")
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not a valid date: \(text)")
             }
             return date
         }

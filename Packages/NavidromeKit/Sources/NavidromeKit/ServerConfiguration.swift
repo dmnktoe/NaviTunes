@@ -1,18 +1,18 @@
 import Foundation
 
-/// Verbindung zu einem Navidrome-Server: Adresse und Zugangsdaten.
+/// Connection to a Navidrome server: address and credentials.
 public struct ServerConfiguration: Sendable {
     public enum Credentials: Sendable {
-        /// Klassische Subsonic-Anmeldung. Das Passwort verlässt den Rechner nie im Klartext,
-        /// gesendet wird nur `md5(passwort + salt)`.
+        /// Classic Subsonic login. The password never leaves the device in clear text;
+        /// only `md5(password + salt)` is sent.
         case password(username: String, password: String)
-        /// OpenSubsonic-Erweiterung `apiKeyAuthentication`.
+        /// OpenSubsonic extension `apiKeyAuthentication`.
         case apiKey(String)
     }
 
     public var baseURL: URL
     public var credentials: Credentials
-    /// Name, unter dem sich die App beim Server meldet (Parameter `c`).
+    /// Name the app reports to the server (parameter `c`).
     public var clientName: String
 
     public init(baseURL: URL, credentials: Credentials, clientName: String = "NaviTunes") {
@@ -29,10 +29,10 @@ public struct ServerConfiguration: Sendable {
         )
     }
 
-    /// Macht aus einer Benutzereingabe eine brauchbare Server-Adresse.
+    /// Turns user input into a usable server address.
     ///
-    /// Ergänzt ein fehlendes Schema (`http` für lokale Adressen, sonst `https`) und entfernt
-    /// Dinge, die Leute aus der Adresszeile des Browsers mitkopieren (`/app/…`, `/rest`, `#/album`).
+    /// Adds a missing scheme (`http` for local addresses, otherwise `https`) and removes
+    /// things people copy along from the browser's address bar (`/app/…`, `/rest`, `#/album`).
     public static func normalizedBaseURL(from input: String) -> URL? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }

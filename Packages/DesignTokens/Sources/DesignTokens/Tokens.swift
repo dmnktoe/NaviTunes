@@ -1,10 +1,10 @@
 import SwiftUI
 
-// Die Maße und Bewegungen, aus denen die Oberflächen gebaut sind: eine Quelle für beide Apps.
-// Hier stehen nur Werte, keine Ansichten und kein Wissen über Musik. Was daraus gebaut wird, liegt
+// The measurements and motions the interfaces are built from: one source for both apps.
+// Only values live here, no views and no knowledge of music. What is built from them lives
 // in `NaviTunesUI`.
 
-/// Abstände in Punkt, auf einem Raster von 4.
+/// Spacing in points, on a grid of 4.
 public enum Spacing {
     public static let xxs: CGFloat = 2
     public static let xs: CGFloat = 4
@@ -15,34 +15,34 @@ public enum Spacing {
     public static let xxl: CGFloat = 32
 }
 
-/// Eckenradien in Punkt.
+/// Corner radii in points.
 public enum Radius {
-    /// Cover in Listenzeilen.
+    /// Covers in list rows.
     public static let thumbnail: CGFloat = 6
-    /// Cover in Rastern und Kacheln.
+    /// Covers in grids and tiles.
     public static let tile: CGFloat = 10
-    /// Große Cover („Jetzt läuft“, Kopf eines Albums).
+    /// Large covers (Now Playing, album header).
     public static let artwork: CGFloat = 16
 }
 
-/// Kantenlängen von Covern in Punkt.
+/// Edge lengths of covers in points.
 public enum CoverMetric {
-    /// Mini-Player in der Reiterleiste.
+    /// Mini player in the tab bar.
     public static let accessory: CGFloat = 30
-    /// Zeile einer Titelliste.
+    /// Row of a song list.
     public static let row: CGFloat = 44
-    /// Zeile einer Wiedergabeliste.
+    /// Row of a playlist list.
     public static let listItem: CGFloat = 52
-    /// Kleinste und größte Breite einer Albumkachel; das Raster füllt dazwischen auf.
+    /// Smallest and largest width of an album tile; the grid fills in between.
     public static let tileMinimum: CGFloat = 150
     public static let tileMaximum: CGFloat = 220
-    /// Kacheln in einer waagerechten Leiste.
+    /// Tiles in a horizontal shelf.
     public static let shelf: CGFloat = 140
-    /// Kopf eines Albums und „Jetzt läuft“.
+    /// Album header and Now Playing.
     public static let heroMaximum: CGFloat = 340
 }
 
-/// Schatten unter Covern.
+/// Shadows under covers.
 public struct Elevation: Sendable {
     public var color: Color
     public var radius: CGFloat
@@ -52,14 +52,14 @@ public struct Elevation: Sendable {
     public static let artwork = Elevation(color: .black.opacity(0.35), radius: 24, y: 12)
 }
 
-/// Bewegungen. Kurz und ohne Nachfedern, wo etwas dem Finger folgt.
+/// Motion. Short and without overshoot where something follows the finger.
 public enum Motion {
     public static let quick: Animation = .snappy(duration: 0.2)
     public static let standard: Animation = .smooth(duration: 0.35)
 }
 
 extension View {
-    /// Schatten nach einer `Elevation`.
+    /// Shadow from an `Elevation`.
     public func elevation(_ elevation: Elevation) -> some View {
         shadow(color: elevation.color, radius: elevation.radius, y: elevation.y)
     }

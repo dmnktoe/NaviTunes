@@ -2,14 +2,14 @@ import Foundation
 import Testing
 @testable import NavidromeKit
 
-@Suite("Anmeldung und URLs")
+@Suite("Authentication and URLs")
 struct RequestTests {
-    @Test("Token entspricht dem Beispiel aus der Subsonic-Dokumentation")
+    @Test("Token matches the example from the Subsonic documentation")
     func tokenVector() {
         #expect(Authentication.token(password: "sesame", salt: "c19b2d") == "26719a1196d2a940705a59634eb18eab")
     }
 
-    @Test("Salt ist zufällig und hexadezimal")
+    @Test("Salt is random and hexadecimal")
     func salt() {
         let first = Authentication.makeSalt()
         #expect(first.count == 12)
@@ -18,7 +18,7 @@ struct RequestTests {
         #expect(first != Authentication.makeSalt())
     }
 
-    @Test("Jede Anfrage trägt Anmeldung, Version, Client und Format, aber nie das Passwort")
+    @Test("Every request carries authentication, version, client and format, but never the password")
     func commonParameters() async throws {
         let (client, transport) = try TestServer.client(fixture: "ping")
         try await client.ping()
@@ -36,51 +36,51 @@ struct RequestTests {
         #expect(request.url?.absoluteString.contains("sesame") == false)
     }
 
-    @Test("API-Schlüssel ersetzt Benutzer, Token und Salt")
+    @Test("API key replaces user, token and salt")
     func apiKey() async throws {
         let configuration = ServerConfiguration(
-            baseURL: URL(string: "https://musik.example.com")!,
-            credentials: .apiKey("geheim-123")
+            baseURL: URL(string: "https://music.example.com")!,
+            credentials: .apiKey("secret-123")
         )
         let data = try Fixture.data("ping")
         let (client, transport) = TestServer.client(configuration: configuration) { _ in .init(data: data) }
         try await client.ping()
 
         let parameters = try #require(transport.recorded.first).parameters
-        #expect(parameters["apiKey"] == ["geheim-123"])
+        #expect(parameters["apiKey"] == ["secret-123"])
         #expect(parameters["u"] == nil)
         #expect(parameters["t"] == nil)
         #expect(parameters["s"] == nil)
     }
 
-    @Test("Ein Pfad in der Server-Adresse bleibt erhalten")
+    @Test("A path in the server address is kept")
     func basePath() {
         let configuration = ServerConfiguration(
-            baseURL: URL(string: "https://example.com/musik")!, username: "a", password: "b"
+            baseURL: URL(string: "https://example.com/music")!, username: "a", password: "b"
         )
         let client = SubsonicClient(configuration: configuration)
-        #expect(client.coverArtURL(id: "al-1").path() == "/musik/rest/getCoverArt.view")
+        #expect(client.coverArtURL(id: "al-1").path() == "/music/rest/getCoverArt.view")
     }
 
-    @Test("Sonderzeichen im Suchtext kommen unverändert beim Server an")
+    @Test("Special characters in the search text reach the server unchanged")
     func specialCharacters() async throws {
         let (client, transport) = try TestServer.client(fixture: "search3-empty")
-        _ = try await client.search("C++ & Öl=100%; ja?")
+        _ = try await client.search("C++ & Café=100%; yes?")
 
         let request = try #require(transport.recorded.first)
-        #expect(request.parameters["query"] == ["C++ & Öl=100%; ja?"])
+        #expect(request.parameters["query"] == ["C++ & Café=100%; yes?"])
         let raw = try #require(request.url?.absoluteString)
-        #expect(raw.contains("query=C%2B%2B%20%26%20%C3%96l%3D100%25%3B%20ja%3F"))
+        #expect(raw.contains("query=C%2B%2B%20%26%20Caf%C3%A9%3D100%25%3B%20yes%3F"))
     }
 
-    @Test("Cover- und Stream-URLs sind innerhalb einer Sitzung stabil")
+    @Test("Cover and stream URLs are stable within a session")
     func stableMediaURLs() {
         let client = SubsonicClient(configuration: TestServer.configuration)
         #expect(client.coverArtURL(id: "al-1", size: 300) == client.coverArtURL(id: "al-1", size: 300))
         #expect(client.streamURL(songID: "1") == client.streamURL(songID: "1"))
     }
 
-    @Test("Stream-URL: Original und umgewandelt")
+    @Test("Stream URL: original and transcoded")
     func streamURLs() throws {
         let (client, _) = TestServer.client { _ in .init(data: Data()) }
 
@@ -102,22 +102,22 @@ struct RequestTests {
         #expect(cover.parameters["size"] == ["600"])
     }
 
-    @Test("Lange Titellisten gehen per POST im Rumpf, nicht in der URL")
+    @Test("Long song lists go by POST in the body, not in the URL")
     func formPost() async throws {
         let (client, transport) = try TestServer.client(fixture: "getPlaylist")
-        let ids = (1...2000).map { "titel-\($0)" }
-        try await client.createPlaylist(name: "Groß & lang", songIDs: ids)
+        let ids = (1...2000).map { "song-\($0)" }
+        try await client.createPlaylist(name: "Café & more", songIDs: ids)
 
         let request = try #require(transport.recorded.first)
         #expect(request.httpMethod == "POST")
         #expect(request.url?.query() == nil)
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded")
-        #expect(request.parameters["name"] == ["Groß & lang"])
+        #expect(request.parameters["name"] == ["Café & more"])
         #expect(request.parameters["songId"] == ids)
         #expect(request.parameters["u"] == ["anna"])
     }
 
-    @Test("Parameter der einzelnen Endpunkte")
+    @Test("Parameters of the individual endpoints")
     func endpointParameters() async throws {
         let ok = try Fixture.data("ping")
         let (client, transport) = TestServer.client { _ in .init(data: ok) }
@@ -127,7 +127,7 @@ struct RequestTests {
         try await client.star(songIDs: ["s1", "s2"], albumIDs: ["a1"], artistIDs: ["k1"])
         try await client.setRating(id: "s1", rating: 9)
         try await client.scrobble(songID: "s1", at: Date(timeIntervalSince1970: 1_700_000_000), submission: false)
-        try await client.updatePlaylist(id: "p1", name: "Neu", isPublic: true, addingSongIDs: ["s3"], removingIndexes: [0, 4])
+        try await client.updatePlaylist(id: "p1", name: "New", isPublic: true, addingSongIDs: ["s3"], removingIndexes: [0, 4])
         try await client.savePlayQueue(songIDs: ["s1", "s2"], currentSongID: "s2", positionMilliseconds: 61_500)
 
         let requests = transport.recorded
@@ -150,13 +150,13 @@ struct RequestTests {
         #expect(requests[2].parameters["albumId"] == ["a1"])
         #expect(requests[2].parameters["artistId"] == ["k1"])
 
-        #expect(requests[3].parameters["rating"] == ["5"], "Bewertung wird auf 0…5 begrenzt")
+        #expect(requests[3].parameters["rating"] == ["5"], "Rating is clamped to 0…5")
 
         #expect(requests[4].parameters["time"] == ["1700000000000"])
         #expect(requests[4].parameters["submission"] == ["false"])
 
         #expect(requests[5].parameters["playlistId"] == ["p1"])
-        #expect(requests[5].parameters["name"] == ["Neu"])
+        #expect(requests[5].parameters["name"] == ["New"])
         #expect(requests[5].parameters["public"] == ["true"])
         #expect(requests[5].parameters["comment"] == nil)
         #expect(requests[5].parameters["songIdToAdd"] == ["s3"])
@@ -167,10 +167,10 @@ struct RequestTests {
         #expect(requests[6].parameters["position"] == ["61500"])
     }
 
-    @Test("Server-Adresse aus Benutzereingabe", arguments: [
-        ("musik.example.com", "https://musik.example.com"),
-        ("  https://musik.example.com/  ", "https://musik.example.com"),
-        ("https://musik.example.com/app/#/album", "https://musik.example.com"),
+    @Test("Server address from user input", arguments: [
+        ("music.example.com", "https://music.example.com"),
+        ("  https://music.example.com/  ", "https://music.example.com"),
+        ("https://music.example.com/app/#/album", "https://music.example.com"),
         ("https://example.com/navidrome/app/", "https://example.com/navidrome"),
         ("https://example.com/navidrome/rest", "https://example.com/navidrome"),
         ("192.168.1.20:4533", "http://192.168.1.20:4533"),
@@ -184,7 +184,7 @@ struct RequestTests {
         #expect(ServerConfiguration.normalizedBaseURL(from: input)?.absoluteString == expected)
     }
 
-    @Test("Unbrauchbare Server-Adressen werden abgelehnt", arguments: ["", "   ", "ftp://example.com", "https://"])
+    @Test("Unusable server addresses are rejected", arguments: ["", "   ", "ftp://example.com", "https://"])
     func invalidBaseURL(input: String) {
         #expect(ServerConfiguration.normalizedBaseURL(from: input) == nil)
     }

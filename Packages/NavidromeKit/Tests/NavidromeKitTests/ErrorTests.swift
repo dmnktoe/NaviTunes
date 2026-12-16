@@ -2,24 +2,24 @@ import Foundation
 import Testing
 @testable import NavidromeKit
 
-@Suite("Fehlerbehandlung")
+@Suite("Error handling")
 struct ErrorTests {
-    @Test("Falsches Passwort")
+    @Test("Wrong password")
     func wrongPassword() async throws {
         let (client, _) = try TestServer.client(fixture: "error-wrong-password")
         let error = try await #require(throws: NavidromeError.self) { try await client.ping() }
         guard case .api(let apiError) = error else {
-            Issue.record("Erwartet: .api, bekommen: \(error)")
+            Issue.record("Expected .api, got \(error)")
             return
         }
         #expect(apiError.code == 40)
         #expect(apiError.kind == .wrongCredentials)
         #expect(error.isAuthenticationFailure)
         #expect(!error.isConnectivityProblem)
-        #expect(error.errorDescription == "Benutzername oder Passwort ist falsch.")
+        #expect(error.errorDescription == "The user name or password is incorrect.")
     }
 
-    @Test("Album nicht gefunden")
+    @Test("Album not found")
     func notFound() async throws {
         let (client, _) = try TestServer.client(fixture: "error-not-found")
         let error = try await #require(throws: NavidromeError.self) { try await client.album(id: "x") }
@@ -27,7 +27,7 @@ struct ErrorTests {
         #expect(!error.isAuthenticationFailure)
     }
 
-    @Test("Proxy-Fehler ohne Subsonic-Antwort")
+    @Test("Proxy error without a Subsonic response")
     func httpError() async throws {
         let (client, _) = TestServer.client { _ in
             .init(data: Data("<html>Bad Gateway</html>".utf8), status: 502, contentType: "text/html")
@@ -37,7 +37,7 @@ struct ErrorTests {
         #expect(error.isConnectivityProblem)
     }
 
-    @Test("Subsonic-Fehler hat Vorrang vor dem HTTP-Status")
+    @Test("Subsonic error takes precedence over the HTTP status")
     func apiErrorWithHTTPStatus() async throws {
         let data = try Fixture.data("error-wrong-password")
         let (client, _) = TestServer.client { _ in .init(data: data, status: 401) }
@@ -45,20 +45,20 @@ struct ErrorTests {
         #expect(error.isAuthenticationFailure)
     }
 
-    @Test("Kein Navidrome-Server (HTML mit Status 200)")
+    @Test("Not a Navidrome server (HTML with status 200)")
     func notASubsonicServer() async throws {
         let (client, _) = TestServer.client { _ in
-            .init(data: Data("<html>Willkommen</html>".utf8), contentType: "text/html")
+            .init(data: Data("<html>Welcome</html>".utf8), contentType: "text/html")
         }
         let error = try await #require(throws: NavidromeError.self) { try await client.ping() }
         guard case .decoding(let endpoint, _) = error else {
-            Issue.record("Erwartet: .decoding, bekommen: \(error)")
+            Issue.record("Expected .decoding, got \(error)")
             return
         }
         #expect(endpoint == "ping")
     }
 
-    @Test("Zeitüberschreitung")
+    @Test("Timeout")
     func timeout() async throws {
         let (client, _) = TestServer.client { _ in throw URLError(.timedOut) }
         let error = try await #require(throws: NavidromeError.self) { try await client.ping() }
@@ -66,20 +66,20 @@ struct ErrorTests {
         #expect(error.isConnectivityProblem)
     }
 
-    @Test("Abbruch wird als CancellationError gemeldet, nicht als Netzwerkfehler")
+    @Test("Cancellation is reported as CancellationError, not as a network error")
     func cancellation() async throws {
         let (client, _) = TestServer.client { _ in throw URLError(.cancelled) }
         await #expect(throws: CancellationError.self) { try await client.ping() }
     }
 
-    @Test("Antwort ohne die erwarteten Daten")
+    @Test("Response without the expected data")
     func missingPayload() async throws {
         let (client, _) = try TestServer.client(fixture: "ping")
         let error = try await #require(throws: NavidromeError.self) { try await client.album(id: "x") }
         #expect(error == .missingPayload(endpoint: "getAlbum"))
     }
 
-    @Test("Cover: Bilddaten werden durchgereicht")
+    @Test("Cover: image data is passed through")
     func coverArt() async throws {
         let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0])
         let (client, transport) = TestServer.client { _ in .init(data: jpeg, contentType: "image/jpeg") }
@@ -87,11 +87,11 @@ struct ErrorTests {
         #expect(transport.recorded.first?.url?.lastPathComponent == "getCoverArt.view")
     }
 
-    @Test("Cover: Fehler kommt als JSON statt als Bild")
+    @Test("Cover: error arrives as JSON instead of an image")
     func coverArtError() async throws {
         let data = try Fixture.data("error-not-found")
         let (client, _) = TestServer.client { _ in .init(data: data) }
-        let error = try await #require(throws: NavidromeError.self) { try await client.coverArt(id: "gibt-es-nicht") }
+        let error = try await #require(throws: NavidromeError.self) { try await client.coverArt(id: "does-not-exist") }
         #expect(error == .api(SubsonicAPIError(code: 70, message: "Album not found")))
     }
 }

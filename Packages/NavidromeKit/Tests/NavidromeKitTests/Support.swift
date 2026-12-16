@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 @testable import NavidromeKit
 
-/// Ersetzt das Netzwerk: liefert vorbereitete Antworten und merkt sich die Anfragen.
+/// Replaces the network: returns prepared responses and records the requests.
 final class MockTransport: HTTPTransport {
     struct Stub: Sendable {
         var data: Data
@@ -43,12 +43,12 @@ enum Fixture {
 
 enum TestServer {
     static let configuration = ServerConfiguration(
-        baseURL: URL(string: "https://musik.example.com")!,
+        baseURL: URL(string: "https://music.example.com")!,
         username: "anna",
         password: "sesame"
     )
 
-    /// Client, der auf jede Anfrage mit der genannten Fixture antwortet.
+    /// Client that answers every request with the named fixture.
     static func client(fixture name: String) throws -> (SubsonicClient, MockTransport) {
         let data = try Fixture.data(name)
         return client { _ in .init(data: data) }
@@ -64,7 +64,7 @@ enum TestServer {
 }
 
 extension URLRequest {
-    /// Parameter der Anfrage, egal ob in der URL (GET) oder im Rumpf (POST).
+    /// Parameters of the request, whether in the URL (GET) or in the body (POST).
     var parameters: [String: [String]] {
         var encoded = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.percentEncodedQuery } ?? ""
         if let body = httpBody, let text = String(data: body, encoding: .utf8) {

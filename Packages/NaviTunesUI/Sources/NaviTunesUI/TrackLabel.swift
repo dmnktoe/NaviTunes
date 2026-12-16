@@ -2,15 +2,15 @@ import DesignTokens
 import LibraryStore
 import SwiftUI
 
-/// Eine Zeile einer Titelliste: vorn Cover oder Titelnummer, dann Titel und Interpret, hinten die Dauer.
+/// One row of a song list: cover or track number in front, then title and artist, the duration at the end.
 ///
-/// Die Ansicht weiß nichts von der Wiedergabe; ob der Titel gerade läuft, sagt ihr der Aufrufer.
+/// The view knows nothing about playback; the caller tells it whether the song is currently playing.
 public struct TrackLabel: View {
-    /// Was vor dem Titel steht.
+    /// What comes before the title.
     public enum Leading: Sendable {
-        /// Das Cover des Albums (gemischte Listen).
+        /// The album cover (mixed lists).
         case artwork
-        /// Die Titelnummer (innerhalb eines Albums); `0` bedeutet unbekannt.
+        /// The track number (within an album); `0` means unknown.
         case number(Int)
     }
 
@@ -63,7 +63,7 @@ public struct TrackLabel: View {
                 Image(systemName: "heart.fill")
                     .font(.caption)
                     .foregroundStyle(.tint)
-                    .accessibilityLabel("Favorit")
+                    .accessibilityLabel(Text("Favorite", bundle: .module))
             }
             Text(Formats.trackTime(seconds: track.duration))
                 .font(.subheadline)
@@ -75,7 +75,7 @@ public struct TrackLabel: View {
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
 
-    /// Im Album genügt der Interpret; in gemischten Listen steht das Album dabei.
+    /// Within an album the artist is enough; in mixed lists the album is added.
     private var subtitle: String {
         switch leading {
         case .number: track.artist

@@ -1,7 +1,7 @@
 import LibraryStore
 import SwiftUI
 
-/// Quadratisches Cover aus dem Cache; zeigt bis zum Laden einen Platzhalter.
+/// Square cover from the cache; shows a placeholder until it has loaded.
 public struct CoverView: View {
     let id: String?
     let size: CoverSize
@@ -36,7 +36,7 @@ public struct CoverView: View {
                 image = nil
                 return
             }
-            // Schon im Speicher: ohne Umweg und ohne Flackern anzeigen.
+            // Already in memory: show it directly and without flicker.
             image = covers.cachedImage(id: id, size: size)
             if image == nil {
                 image = try? await covers.image(id: id, size: size)

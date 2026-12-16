@@ -1,20 +1,20 @@
 import Foundation
 
-/// Spricht die Subsonic-/OpenSubsonic-API eines Navidrome-Servers.
+/// Talks to the Subsonic / OpenSubsonic API of a Navidrome server.
 ///
-/// Der Client hält keinen Zustand außer der Konfiguration und kann von beliebigen Tasks
-/// gleichzeitig benutzt werden.
+/// The client holds no state besides its configuration and can be used from any number
+/// of tasks at the same time.
 public final class SubsonicClient: Sendable {
-    /// Subsonic-API-Version, die der Client spricht.
+    /// Subsonic API version the client speaks.
     public static let apiVersion = "1.16.1"
 
     public let configuration: ServerConfiguration
     let transport: any HTTPTransport
-    /// Ein Salt pro Client: so bleiben Cover- und Stream-URLs innerhalb einer Sitzung stabil
-    /// (wichtig für Caches), ohne das Passwort preiszugeben.
+    /// One salt per client: this keeps cover and stream URLs stable within a session
+    /// (important for caches) without revealing the password.
     private let salt: String
 
-    /// Eigene Sitzung ohne HTTP-Cache: API-Antworten sollen immer frisch sein.
+    /// Dedicated session without an HTTP cache: API responses should always be fresh.
     public static let defaultSession: URLSession = {
         let configuration = URLSessionConfiguration.default
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -58,7 +58,7 @@ public final class SubsonicClient: Sendable {
         configuration.baseURL.appending(path: "rest/\(endpoint).view")
     }
 
-    /// Vollständige URL samt Anmeldung, z. B. für Streams und Cover.
+    /// Complete URL including authentication, for example for streams and covers.
     func url(_ endpoint: String, _ query: Query = Query()) -> URL {
         let base = endpointURL(endpoint)
         guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return base }
@@ -66,12 +66,12 @@ public final class SubsonicClient: Sendable {
         return components.url ?? base
     }
 
-    // MARK: - Anfragen
+    // MARK: - Requests
 
     enum Method { case get, post }
 
-    /// Führt eine Anfrage aus und liefert die Daten unter `payloadKey` (oder `nil`, wenn der Server
-    /// den Schlüssel weglässt, was Navidrome bei leeren Ergebnissen tut).
+    /// Performs a request and returns the data under `payloadKey` (or `nil` if the server
+    /// omits the key, which Navidrome does for empty results).
     func request<Payload: Decodable>(
         _ endpoint: String,
         _ query: Query = Query(),
@@ -84,7 +84,7 @@ public final class SubsonicClient: Sendable {
         case .get:
             request = URLRequest(url: url(endpoint, query))
         case .post:
-            // OpenSubsonic `formPost`: Parameter im Rumpf, damit lange Titellisten nicht an der URL-Länge scheitern.
+            // OpenSubsonic `formPost`: parameters in the body so long song lists do not hit the URL length limit.
             request = URLRequest(url: endpointURL(endpoint))
             request.httpMethod = "POST"
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -101,8 +101,8 @@ public final class SubsonicClient: Sendable {
             throw NavidromeError.transport(error.code)
         }
 
-        // Navidrome meldet Fehler mit Status 200 im JSON. Andere Statuscodes kommen meist von einem Proxy davor;
-        // ist trotzdem eine Subsonic-Antwort dabei, ist die aussagekräftiger.
+        // Navidrome reports errors with status 200 in the JSON. Other status codes usually come from a proxy
+        // in front of it; if a Subsonic response is included anyway, it is more informative.
         let body: ResponseBody<Payload>
         do {
             body = try JSONDecoder.subsonic(payloadKey: payloadKey)
@@ -119,12 +119,12 @@ public final class SubsonicClient: Sendable {
             throw NavidromeError.api(error)
         }
         guard body.isOK else {
-            throw NavidromeError.api(SubsonicAPIError(code: 0, message: "Unbekannter Fehler"))
+            throw NavidromeError.api(SubsonicAPIError(code: 0, message: String(localized: "Unknown error", bundle: .module)))
         }
         return (body.payload, body.info)
     }
 
-    /// Anfrage, deren Daten vorhanden sein müssen.
+    /// Request whose data must be present.
     func require<Payload: Decodable>(
         _ endpoint: String,
         _ query: Query = Query(),
@@ -137,7 +137,7 @@ public final class SubsonicClient: Sendable {
         return payload
     }
 
-    /// Anfrage ohne Rückgabedaten.
+    /// Request without response data.
     func perform(_ endpoint: String, _ query: Query = Query(), method: Method = .get) async throws {
         _ = try await request(endpoint, query, payloadKey: nil, method: method, as: NoPayload.self)
     }

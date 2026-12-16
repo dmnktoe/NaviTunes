@@ -1,21 +1,21 @@
 import Foundation
 
-/// Einheitliche Schreibweisen für Dauer, Größe und Anzahl.
+/// Consistent notation for durations, sizes and counts.
 public enum Formats {
-    /// „+3,5 dB“, „0 dB“, „−12 dB“.
+    /// "+3.5 dB", "0 dB", "−12 dB".
     public static func decibel(_ value: Float) -> String {
         if abs(value) < 0.05 { return "0 dB" }
         let number = abs(value).formatted(.number.precision(.fractionLength(0...1)))
         return "\(value > 0 ? "+" : "−")\(number) dB"
     }
 
-    /// Gesamtdauer in Worten, z. B. „4 Minuten“ oder „2 Tage, 3 Stunden“.
+    /// Total duration in words, for example "4 minutes" or "2 days, 3 hours".
     public static func totalDuration(seconds: Int) -> String {
         let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.days, .hours, .minutes]
         return Duration.seconds(max(seconds, 0)).formatted(.units(allowed: units, width: .wide, maximumUnitCount: 2))
     }
 
-    /// Dauer eines Titels, z. B. „3:07“ oder „1:02:45“.
+    /// Duration of a song, for example "3:07" or "1:02:45".
     public static func trackTime(seconds: Int) -> String {
         let seconds = max(seconds, 0)
         let (hours, minutes, rest) = (seconds / 3600, seconds / 60 % 60, seconds % 60)
@@ -24,7 +24,7 @@ public enum Formats {
             : String(format: "%d:%02d", minutes, rest)
     }
 
-    /// Datum in Kurzform, z. B. „11.12.26“; leer, wenn unbekannt.
+    /// Short date, for example "12/11/26"; empty if unknown.
     public static func date(_ date: Date?) -> String {
         date?.formatted(date: .numeric, time: .omitted) ?? ""
     }
@@ -37,9 +37,18 @@ public enum Formats {
         value == 1 ? "1 \(one)" : "\(value.formatted()) \(many)"
     }
 
-    /// Statuszeile wie in iTunes: „30 Titel, 4 Minuten, 7 MB“.
+    /// Status line as in iTunes: "30 songs, 4 minutes, 7 MB".
     public static func summary(tracks: Int, seconds: Int, bytes: Int) -> String {
-        [count(tracks, one: "Titel", many: "Titel"), totalDuration(seconds: seconds), size(bytes: bytes)]
+        [songCount(tracks), totalDuration(seconds: seconds), size(bytes: bytes)]
             .joined(separator: ", ")
+    }
+
+    /// "1 song", "30 songs", localized.
+    static func songCount(_ value: Int) -> String {
+        if value == 1 {
+            return String(localized: "1 song", bundle: .module)
+        }
+        let number = value.formatted()
+        return String(localized: "\(number) songs", bundle: .module)
     }
 }

@@ -2,7 +2,7 @@ import Foundation
 import Security
 import Synchronization
 
-/// Wozu ein gespeichertes Passwort gehört: ein Benutzer auf einem Server.
+/// What a stored password belongs to: one user on one server.
 public struct CredentialKey: Sendable, Hashable {
     public var baseURL: URL
     public var username: String
@@ -15,35 +15,35 @@ public struct CredentialKey: Sendable, Hashable {
     var account: String { "\(username)@\(baseURL.absoluteString)" }
 }
 
-/// Bewahrt Passwörter auf. Die App benutzt den Schlüsselbund, Tests einen Speicher im Arbeitsspeicher.
+/// Keeps passwords. The app uses the keychain, tests an in-memory store.
 public protocol CredentialStore: Sendable {
-    /// Das gespeicherte Passwort, oder `nil`, wenn keines hinterlegt ist.
+    /// The stored password, or `nil` if there is none.
     func password(for key: CredentialKey) throws -> String?
-    /// Speichert das Passwort und ersetzt ein vorhandenes.
+    /// Stores the password, replacing an existing one.
     func setPassword(_ password: String, for key: CredentialKey) throws
-    /// Löscht das Passwort. Kein Fehler, wenn keines hinterlegt war.
+    /// Deletes the password. Not an error if there was none.
     func removePassword(for key: CredentialKey) throws
 }
 
 public enum CredentialStoreError: Error, Sendable, Hashable, LocalizedError {
-    /// Der Zugriff wurde verweigert oder der Schlüsselbund ist gesperrt.
+    /// Access was denied or the keychain is locked.
     case accessDenied
-    /// Der Eintrag enthält keinen lesbaren Text.
+    /// The item does not contain readable text.
     case invalidData
     case unexpected(status: Int32)
 
     public var errorDescription: String? {
         switch self {
-        case .accessDenied: "Der Zugriff auf den Schlüsselbund wurde nicht erlaubt."
-        case .invalidData: "Der Eintrag im Schlüsselbund ist nicht lesbar."
-        case .unexpected(let status): "Der Schlüsselbund meldet einen Fehler (\(status))."
+        case .accessDenied: String(localized: "Access to the keychain was not allowed.", bundle: .module)
+        case .invalidData: String(localized: "The keychain item cannot be read.", bundle: .module)
+        case .unexpected(let status): String(localized: "The keychain reported an error (\(Int(status))).", bundle: .module)
         }
     }
 }
 
-/// Passwörter im Anmelde-Schlüsselbund des Benutzers, ein Eintrag je Server und Benutzer.
+/// Passwords in the user’s login keychain, one item per server and user.
 public struct KeychainCredentialStore: CredentialStore {
-    /// Unter diesem Namen erscheinen die Einträge in der Schlüsselbundverwaltung.
+    /// The name under which the items appear in Keychain Access.
     public let service: String
 
     public init(service: String) {
@@ -79,8 +79,8 @@ public struct KeychainCredentialStore: CredentialStore {
     }
 
     public func setPassword(_ password: String, for key: CredentialKey) throws {
-        // Erst löschen, dann neu anlegen: Ändern würde Zugriff auf den alten Eintrag verlangen
-        // und nach jedem neuen Build der App nachfragen.
+        // Delete first, then add: updating would need access to the old item
+        // and would prompt after every new build of the app.
         try removePassword(for: key)
 
         var attributes = query(for: key)
@@ -103,7 +103,7 @@ public struct KeychainCredentialStore: CredentialStore {
     }
 }
 
-/// Speicher im Arbeitsspeicher, für Tests und Vorschauen.
+/// In-memory store for tests and previews.
 public final class InMemoryCredentialStore: CredentialStore {
     private let passwords = Mutex<[CredentialKey: String]>([:])
 

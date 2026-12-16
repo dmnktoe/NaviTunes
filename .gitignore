@@ -11,13 +11,13 @@ build/
 # macOS
 .DS_Store
 
-# Lokaler Testserver: Musik, Datenbank und Zugangsdaten werden generiert
+# Local test server: music, database and credentials are generated
 DevServer/music/
 DevServer/data/
 DevServer/dev.env
 DevServer/navidrome.log
 build-check/
 
-# Icon-Entwürfe (Arbeitsmaterial)
+# Icon drafts (working material)
 docs/icon-entwuerfe*.png
 docs/icon-varianten.png

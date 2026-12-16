@@ -1,7 +1,7 @@
 import DesignTokens
 import SwiftUI
 
-/// „Wiedergeben“ und „Zufällig“ nebeneinander, als Liquid Glass über dem Inhalt.
+/// "Play" and "Shuffle" side by side, as Liquid Glass above the content.
 public struct PlayShuffleButtons: View {
     let play: () -> Void
     let shuffle: () -> Void
@@ -14,12 +14,12 @@ public struct PlayShuffleButtons: View {
     public var body: some View {
         HStack(spacing: Spacing.m) {
             Button(action: play) {
-                Label("Wiedergeben", systemImage: "play.fill")
+                Label(String(localized: "Play", bundle: .module), systemImage: "play.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
             Button(action: shuffle) {
-                Label("Zufällig", systemImage: "shuffle")
+                Label(String(localized: "Shuffle", bundle: .module), systemImage: "shuffle")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glass)

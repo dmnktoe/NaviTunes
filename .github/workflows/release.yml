@@ -1,14 +1,14 @@
-# Baut ein Release, sobald ein Tag wie v1.2.0 gepusht wird:
-# App bauen → als DMG (zum Laden) und ZIP (für Sparkle) packen → ZIP mit dem EdDSA-Schlüssel
-# unterschreiben → appcast.xml erzeugen → alles an ein GitHub-Release hängen.
+# Builds a release as soon as a tag like v1.2.0 is pushed:
+# build the app → package it as a DMG (for download) and a ZIP (for Sparkle) → sign the ZIP
+# with the EdDSA key → generate appcast.xml → attach everything to a GitHub release.
 #
-# Einmal einzurichten (Einstellungen des Repos → Secrets and variables → Actions):
-#   Secret   SPARKLE_PRIVATE_KEY  privater EdDSA-Schlüssel (aus `generate_keys -x`)
-#   Variable SPARKLE_PUBLIC_KEY   der zugehörige öffentliche Schlüssel
+# One-time setup (repository settings → Secrets and variables → Actions):
+#   Secret   SPARKLE_PRIVATE_KEY  private EdDSA key (from `generate_keys -x`)
+#   Variable SPARKLE_PUBLIC_KEY   the matching public key
 #
-# Später für Developer ID und Notarisierung (optional; ohne sie wird ad hoc signiert):
+# Later, for Developer ID and notarization (optional; without them the app is signed ad hoc):
 #   Secrets  DEVELOPER_ID_P12 (base64), DEVELOPER_ID_P12_PASSWORD, DEVELOPER_ID_NAME,
-#            NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD (app-spezifisches Passwort)
+#            NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD (app-specific password)
 name: Release
 
 on:
@@ -26,35 +26,35 @@ jobs:
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       DEVELOPER_ID_NAME: ${{ secrets.DEVELOPER_ID_NAME }}
-      # Sparkle liest den Feed immer vom neuesten Release.
+      # Sparkle always reads the feed from the latest release.
       FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
       DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/
     steps:
       - uses: actions/checkout@v4
 
-      - name: Version und Schlüssel prüfen
+      - name: Check version and keys
         run: |
           version="${GITHUB_REF_NAME#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-            echo "::error::Das Tag muss wie v1.2.0 aussehen, nicht $GITHUB_REF_NAME."; exit 1
+            echo "::error::The tag must look like v1.2.0, not $GITHUB_REF_NAME."; exit 1
           fi
           if [ -z "$SPARKLE_PRIVATE_KEY" ] || [ -z "$SPARKLE_PUBLIC_KEY" ]; then
-            echo "::error::SPARKLE_PRIVATE_KEY (Secret) und SPARKLE_PUBLIC_KEY (Variable) müssen gesetzt sein."; exit 1
+            echo "::error::SPARKLE_PRIVATE_KEY (secret) and SPARKLE_PUBLIC_KEY (variable) must be set."; exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Tests der Pakete
+      - name: Package tests
         run: |
           for package in NavidromeKit LibraryStore AudioEngine NaviTunesUI; do
             swift test --package-path "Packages/$package"
           done
 
-      - name: Projekt erzeugen
+      - name: Generate project
         run: |
           brew install xcodegen
           xcodegen generate
 
-      - name: Developer-ID-Zertifikat einrichten
+      - name: Set up Developer ID certificate
         if: env.DEVELOPER_ID_NAME != ''
         env:
           DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
@@ -71,7 +71,7 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/cert.p12"
 
-      - name: App bauen
+      - name: Build app
         run: |
           signing=(CODE_SIGN_IDENTITY=-)
           if [ -n "$DEVELOPER_ID_NAME" ]; then
@@ -83,7 +83,7 @@ jobs:
             SPARKLE_FEED_URL="$FEED_URL" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \
             "${signing[@]}" build
 
-      - name: Packen
+      - name: Package
         run: |
           app="build/Build/Products/Release/NaviTunes.app"
           mkdir -p dist/updates dist/dmg
@@ -92,7 +92,7 @@ jobs:
           ln -s /Applications dist/dmg/Applications
           hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
 
-      - name: Notarisieren
+      - name: Notarize
         if: env.DEVELOPER_ID_NAME != ''
         env:
           NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
@@ -103,24 +103,24 @@ jobs:
           xcrun notarytool submit "dist/updates/NaviTunes-$VERSION.zip" --wait \
             --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
           xcrun stapler staple "$app"
-          # Mit dem angehefteten Ticket neu packen.
+          # Package again with the stapled ticket.
           rm "dist/updates/NaviTunes-$VERSION.zip" "dist/NaviTunes-$VERSION.dmg"
           rm -rf dist/dmg/NaviTunes.app
           ditto -c -k --sequesterRsrc --keepParent "$app" "dist/updates/NaviTunes-$VERSION.zip"
           ditto "$app" dist/dmg/NaviTunes.app
           hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
 
-      - name: Update unterschreiben und Appcast erzeugen
+      - name: Sign update and generate appcast
         run: |
           tools="build/SourcePackages/artifacts/sparkle/Sparkle/bin"
-          # Der Schlüssel kommt über die Standardeingabe und landet nie in einer Datei oder im Protokoll.
+          # The key comes in through standard input and never ends up in a file or in the log.
           printf '%s' "$SPARKLE_PRIVATE_KEY" | "$tools/generate_appcast" --ed-key-file - \
             --download-url-prefix "$DOWNLOAD_PREFIX" \
             --link "https://github.com/$GITHUB_REPOSITORY" \
             -o dist/updates/appcast.xml dist/updates
           grep -q 'sparkle:edSignature' dist/updates/appcast.xml
 
-      - name: Release anlegen
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

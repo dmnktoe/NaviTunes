@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import NavidromeKit
 
-/// Dekodiert echte Antworten von Navidrome 0.65, aufgezeichnet mit `DevServer/record-fixtures.py`.
-@Suite("Antworten dekodieren")
+/// Decodes real responses from Navidrome 0.65, recorded with `DevServer/record-fixtures.py`.
+@Suite("Decoding responses")
 struct DecodingTests {
     @Test func ping() async throws {
         let (client, _) = try TestServer.client(fixture: "ping")
@@ -27,7 +27,7 @@ struct DecodingTests {
     @Test func musicFolders() async throws {
         let (client, _) = try TestServer.client(fixture: "getMusicFolders")
         let folders = try await client.musicFolders()
-        #expect(folders.map(\.id) == ["1"], "Zahlen-IDs werden zu Zeichenketten")
+        #expect(folders.map(\.id) == ["1"], "Numeric IDs become strings")
         #expect(folders.first?.name == "Music Library")
     }
 
@@ -53,7 +53,7 @@ struct DecodingTests {
         #expect(sinuswellen.isStarred)
         #expect(sinuswellen.isAlbumArtist)
         #expect(sinuswellen.sortName == "die sinuswellen")
-        #expect(sinuswellen.musicBrainzID == nil, "Leere Zeichenketten werden zu nil")
+        #expect(sinuswellen.musicBrainzID == nil, "Empty strings become nil")
     }
 
     @Test func artist() async throws {
@@ -79,9 +79,9 @@ struct DecodingTests {
         #expect(album.genres == ["Electronic"])
         #expect(album.coverArt?.hasPrefix("al-") == true)
         #expect(album.isStarred)
-        #expect(album.userRating == nil, "0 bedeutet: nicht bewertet")
+        #expect(album.userRating == nil, "0 means not rated")
         #expect(!album.isCompilation)
-        #expect(album.originalReleaseDate == nil, "{} wird zu nil")
+        #expect(album.originalReleaseDate == nil, "{} becomes nil")
         #expect(album.version == nil)
         #expect(album.created != nil)
 
@@ -111,7 +111,7 @@ struct DecodingTests {
         #expect(song.replayGain?.trackPeak == 0.988)
     }
 
-    @Test("Mehrere CDs, Sonderzeichen und geteilte Genres")
+    @Test("Multiple discs, special characters and split genres")
     func multiDiscAlbum() async throws {
         let (client, _) = try TestServer.client(fixture: "getAlbum-multidisc")
         let detail = try await client.album(id: "x")
@@ -120,7 +120,7 @@ struct DecodingTests {
         #expect(detail.album.genres == ["Hip-Hop", "Rap"])
         #expect(detail.songs.map(\.discNumber) == [1, 1, 2, 2])
         #expect(detail.songs.map(\.title) == ["Straße & Weg", "100% Öl?", "C++ (Remix)", "Ende; Aus"])
-        #expect(detail.songs.allSatisfy { $0.replayGain == nil }, "Leeres replayGain-Objekt wird zu nil")
+        #expect(detail.songs.allSatisfy { $0.replayGain == nil }, "Empty replayGain object becomes nil")
     }
 
     @Test func compilation() async throws {
@@ -150,7 +150,7 @@ struct DecodingTests {
         #expect(albums.map(\.songCount).reduce(0, +) == 30)
     }
 
-    @Test("Hinter der letzten Seite ist die Albumliste leer")
+    @Test("Past the last page the album list is empty")
     func albumListEnd() async throws {
         let (client, _) = try TestServer.client(fixture: "getAlbumList2-empty")
         #expect(try await client.albumList(.alphabeticalByName, offset: 500).isEmpty)
@@ -172,7 +172,7 @@ struct DecodingTests {
         #expect(!result.isEmpty)
     }
 
-    @Test("Leerer Suchtext liefert die ganze Mediathek")
+    @Test("Empty search text returns the whole library")
     func searchAllSongs() async throws {
         let (client, _) = try TestServer.client(fixture: "search3-all-songs")
         let result = try await client.search("", artistCount: 0, albumCount: 0, songCount: 500)
@@ -181,7 +181,7 @@ struct DecodingTests {
         #expect(Set(result.songs.map(\.id)).count == 30)
     }
 
-    @Test("Suche ohne Treffer")
+    @Test("Search without results")
     func searchEmpty() async throws {
         let (client, _) = try TestServer.client(fixture: "search3-empty")
         #expect(try await client.search("gibtesnicht").isEmpty)
@@ -234,13 +234,13 @@ struct DecodingTests {
         #expect(queue.changedBy == "NaviTunesFixtures")
     }
 
-    @Test("Keine gespeicherte Warteschlange")
+    @Test("No saved play queue")
     func noPlayQueue() async throws {
         let (client, _) = try TestServer.client(fixture: "ping")
         #expect(try await client.playQueue() == nil)
     }
 
-    @Test("Leere Listen: Liedtexte und Radiosender")
+    @Test("Empty lists: lyrics and radio stations")
     func emptyLists() async throws {
         let (lyrics, _) = try TestServer.client(fixture: "getLyricsBySongId")
         #expect(try await lyrics.lyrics(songID: "x").isEmpty)
@@ -249,13 +249,13 @@ struct DecodingTests {
         #expect(try await radio.internetRadioStations().isEmpty)
     }
 
-    @Test("Synchronisierte Liedtexte")
+    @Test("Synced lyrics")
     func syncedLyrics() async throws {
         let json = """
         {"subsonic-response": {"status": "ok", "version": "1.16.1", "lyricsList": {"structuredLyrics": [
           {"lang": "deu", "synced": true, "offset": -100, "displayTitle": "Kammerton",
            "line": [{"start": 0, "value": "La"}, {"start": 1500, "value": "Lala"}]},
-          {"lang": "xxx", "synced": false, "line": [{"value": "Ohne Zeit"}]}
+          {"lang": "xxx", "synced": false, "line": [{"value": "No timing"}]}
         ]}}}
         """
         let (client, _) = TestServer.client { _ in .init(data: Data(json.utf8)) }
@@ -265,11 +265,11 @@ struct DecodingTests {
         #expect(lyrics[0].offset == -100)
         #expect(lyrics[0].lines.map(\.start) == [0, 1500])
         #expect(lyrics[1].lines.first?.start == nil)
-        #expect(lyrics[1].lines.first?.value == "Ohne Zeit")
+        #expect(lyrics[1].lines.first?.value == "No timing")
     }
 }
 
-@Suite("Datum")
+@Suite("Dates")
 struct DateTests {
     private func utc(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int, _ second: Int) -> Date {
         var calendar = Calendar(identifier: .gregorian)
@@ -279,19 +279,19 @@ struct DateTests {
         ))!
     }
 
-    @Test("Mikrosekunden mit Zeitzonen-Versatz (Navidrome)")
+    @Test("Microseconds with time zone offset (Navidrome)")
     func microsecondsWithOffset() throws {
         let date = try #require(SubsonicDate.parse("2026-12-11T02:50:53.664398+01:00"))
         #expect(abs(date.timeIntervalSince(utc(2026, 12, 11, 1, 50, 53)) - 0.664398) < 0.0001)
     }
 
-    @Test("Ungerade Zahl von Nachkommastellen")
+    @Test("Odd number of fractional digits")
     func oddFractionDigits() throws {
         let date = try #require(SubsonicDate.parse("2026-12-11T02:51:34.59134+01:00"))
         #expect(abs(date.timeIntervalSince(utc(2026, 12, 11, 1, 51, 34)) - 0.59134) < 0.0001)
     }
 
-    @Test("UTC mit und ohne Nachkommastellen", arguments: [
+    @Test("UTC with and without fractional digits", arguments: [
         "2024-01-02T03:04:05Z",
         "2024-01-02T03:04:05.000Z",
         "2024-01-02T03:04:05.000000000Z",
@@ -303,13 +303,13 @@ struct DateTests {
         #expect(date == utc(2024, 1, 2, 3, 4, 5))
     }
 
-    @Test("Nanosekunden")
+    @Test("Nanoseconds")
     func nanoseconds() throws {
         let date = try #require(SubsonicDate.parse("2024-01-02T03:04:05.123456789Z"))
         #expect(abs(date.timeIntervalSince(utc(2024, 1, 2, 3, 4, 5)) - 0.123456789) < 0.0001)
     }
 
-    @Test("Unsinn ergibt nil", arguments: ["", "gestern", "2024-13-45", "12:00"])
+    @Test("Nonsense yields nil", arguments: ["", "yesterday", "2024-13-45", "12:00"])
     func invalid(text: String) {
         #expect(SubsonicDate.parse(text) == nil)
     }

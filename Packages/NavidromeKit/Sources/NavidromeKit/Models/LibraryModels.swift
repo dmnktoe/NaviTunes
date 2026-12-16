@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - Interpret
+// MARK: - Artist
 
 public struct Artist: Sendable, Hashable, Identifiable, Decodable {
     public let id: String
@@ -15,7 +15,7 @@ public struct Artist: Sendable, Hashable, Identifiable, Decodable {
     public let roles: [String]
 
     public var isStarred: Bool { starred != nil }
-    /// `true`, wenn der Interpret eigene Alben hat (und nicht nur als Mitwirkender auftaucht).
+    /// `true` if the artist has albums of their own (and does not only appear as a contributor).
     public var isAlbumArtist: Bool { roles.isEmpty || roles.contains("albumartist") }
 
     public init(from decoder: any Decoder) throws {
@@ -32,7 +32,7 @@ public struct Artist: Sendable, Hashable, Identifiable, Decodable {
     }
 }
 
-/// Verweis auf einen Interpreten innerhalb eines Albums oder Titels.
+/// Reference to an artist within an album or song.
 public struct ArtistReference: Sendable, Hashable, Identifiable, Decodable {
     public let id: String
     public let name: String
@@ -44,7 +44,7 @@ public struct ArtistReference: Sendable, Hashable, Identifiable, Decodable {
     }
 }
 
-/// Ergebnis von `getArtists`: Interpreten, vom Server nach Anfangsbuchstaben gruppiert.
+/// Result of `getArtists`: artists, grouped by initial letter by the server.
 public struct ArtistIndex: Sendable, Hashable, Decodable {
     public struct Section: Sendable, Hashable, Decodable {
         public let name: String
@@ -57,7 +57,7 @@ public struct ArtistIndex: Sendable, Hashable, Decodable {
         }
     }
 
-    /// Artikel, die der Server beim Sortieren ignoriert („The El La …“).
+    /// Articles the server ignores when sorting ("The El La …").
     public let ignoredArticles: [String]
     public let sections: [Section]
 
@@ -86,13 +86,13 @@ public struct Album: Sendable, Hashable, Identifiable, Decodable {
     public let id: String
     public let name: String
     public let sortName: String?
-    /// Anzeigename des Albuminterpreten.
+    /// Display name of the album artist.
     public let artist: String?
     public let artistID: String?
     public let artists: [ArtistReference]
     public let coverArt: String?
     public let songCount: Int
-    /// Gesamtdauer in Sekunden.
+    /// Total duration in seconds.
     public let duration: Int
     public let playCount: Int
     public let year: Int?
@@ -108,7 +108,7 @@ public struct Album: Sendable, Hashable, Identifiable, Decodable {
     public let discTitles: [DiscTitle]
     public let recordLabels: [String]
     public let releaseTypes: [String]
-    /// Zusatz wie „Deluxe Edition“.
+    /// Suffix such as "Deluxe Edition".
     public let version: String?
 
     public var isStarred: Bool { starred != nil }
@@ -142,7 +142,7 @@ public struct Album: Sendable, Hashable, Identifiable, Decodable {
         version = try c.string("version")
     }
 
-    /// OpenSubsonic liefert `genres: [{name}]`, ältere Server nur `genre`.
+    /// OpenSubsonic sends `genres: [{name}]`, older servers only `genre`.
     static func genres(from c: KeyedDecodingContainer<AnyKey>) throws -> [String] {
         let list = try c.array("genres", of: NamedItem.self).map(\.name).filter { !$0.isEmpty }
         if !list.isEmpty { return list }
@@ -160,7 +160,7 @@ public struct AlbumDetail: Sendable, Hashable, Decodable {
     }
 }
 
-/// Datum, von dem möglicherweise nur das Jahr bekannt ist.
+/// Date of which possibly only the year is known.
 public struct PartialDate: Sendable, Hashable, Decodable {
     public let year: Int?
     public let month: Int?
@@ -178,7 +178,7 @@ struct NamedItem: Decodable {
     let name: String
 }
 
-// MARK: - Titel
+// MARK: - Song
 
 public struct Song: Sendable, Hashable, Identifiable, Decodable {
     public let id: String
@@ -186,7 +186,7 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
     public let sortName: String?
     public let album: String?
     public let albumID: String?
-    /// Anzeigename des Interpreten.
+    /// Display name of the artist.
     public let artist: String?
     public let artistID: String?
     public let artists: [ArtistReference]
@@ -198,9 +198,9 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
     public let year: Int?
     public let genres: [String]
     public let coverArt: String?
-    /// Dauer in Sekunden.
+    /// Duration in seconds.
     public let duration: Int
-    /// Dateigröße in Bytes.
+    /// File size in bytes.
     public let size: Int64?
     public let suffix: String?
     public let contentType: String?
@@ -265,7 +265,7 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
     }
 }
 
-/// Lautstärkeanpassung in dB und Spitzenpegel (1.0 = Vollaussteuerung).
+/// Gain adjustment in dB and peak level (1.0 = full scale).
 public struct ReplayGain: Sendable, Hashable, Decodable {
     public let trackGain: Double?
     public let albumGain: Double?
@@ -297,9 +297,9 @@ public struct Genre: Sendable, Hashable, Identifiable, Decodable {
     }
 }
 
-// MARK: - Suche und Favoriten
+// MARK: - Search and favorites
 
-/// Ergebnis von `search3` und `getStarred2`.
+/// Result of `search3` and `getStarred2`.
 public struct SearchResult: Sendable, Hashable, Decodable {
     public let artists: [Artist]
     public let albums: [Album]
@@ -323,7 +323,7 @@ public struct SearchResult: Sendable, Hashable, Decodable {
     }
 }
 
-/// Sortierung bzw. Filter für `getAlbumList2`.
+/// Sort order or filter for `getAlbumList2`.
 public enum AlbumListType: Sendable, Hashable {
     case random
     case newest

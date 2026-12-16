@@ -2,11 +2,11 @@ import Foundation
 import Testing
 @testable import NavidromeKit
 
-/// Tests gegen den laufenden Testserver (`DevServer/run.sh`).
-/// Laufen nur, wenn die Variablen aus `DevServer/dev.env` gesetzt sind:
+/// Tests against the running test server (`DevServer/run.sh`).
+/// They only run when the variables from `DevServer/dev.env` are set:
 ///
 ///     set -a; source DevServer/dev.env; set +a; swift test --package-path Packages/NavidromeKit
-@Suite("Testserver", .serialized, .enabled(if: LiveServer.configuration != nil))
+@Suite("Test server", .serialized, .enabled(if: LiveServer.configuration != nil))
 struct LiveServerTests {
     let client: SubsonicClient
 
@@ -21,17 +21,17 @@ struct LiveServerTests {
         #expect(try await client.openSubsonicExtensions().supports("formPost"))
     }
 
-    @Test("Falsches Passwort wird erkannt")
+    @Test("Wrong password is detected")
     func wrongPassword() async throws {
         var configuration = try #require(LiveServer.configuration)
-        configuration.credentials = .password(username: "admin", password: "falsch")
+        configuration.credentials = .password(username: "admin", password: "wrong")
         let error = try await #require(throws: NavidromeError.self) {
             try await SubsonicClient(configuration: configuration).ping()
         }
         #expect(error.isAuthenticationFailure)
     }
 
-    @Test("Server nicht erreichbar")
+    @Test("Server unreachable")
     func unreachable() async throws {
         let configuration = ServerConfiguration(
             baseURL: URL(string: "http://127.0.0.1:9")!, username: "admin", password: "x"
@@ -42,7 +42,7 @@ struct LiveServerTests {
         #expect(error.isConnectivityProblem)
     }
 
-    @Test("Ganze Mediathek seitenweise laden")
+    @Test("Load the whole library page by page")
     func paging() async throws {
         var albums: [Album] = []
         while true {
@@ -66,14 +66,14 @@ struct LiveServerTests {
         #expect(artists.contains { $0.name == "Ünïcödé Ärger" })
     }
 
-    @Test("Suche mit Sonderzeichen")
+    @Test("Search with special characters")
     func searchSpecialCharacters() async throws {
         #expect(try await client.search("Straße & Weg").songs.map(\.title) == ["Straße & Weg"])
         #expect(try await client.search("C++").songs.map(\.title) == ["C++ (Remix)"])
         #expect(try await client.search("Größe").albums.map(\.name) == ["Größe & Maße +1"])
     }
 
-    @Test("Favorit setzen und entfernen, Bewertung setzen und entfernen")
+    @Test("Set and remove a favorite, set and remove a rating")
     func starAndRate() async throws {
         let song = try await song(titled: "Teil 4")
         #expect(!song.isStarred)
@@ -92,11 +92,11 @@ struct LiveServerTests {
         #expect(updated.userRating == nil)
     }
 
-    @Test("Wiedergabeliste anlegen, ändern, umsortieren, löschen")
+    @Test("Create, change, reorder and delete a playlist")
     func playlistLifecycle() async throws {
         let album = try await album(named: "Bandsalat")
         let ids = album.songs.map(\.id)
-        let name = "Live-Test \(UUID().uuidString.prefix(8))"
+        let name = "Live Test \(UUID().uuidString.prefix(8))"
 
         let created = try await client.createPlaylist(name: name, songIDs: Array(ids.prefix(3)))
         let id = created.playlist.id
@@ -104,12 +104,12 @@ struct LiveServerTests {
 
         do {
             try await client.updatePlaylist(
-                id: id, name: name + " (neu)", comment: "Kommentar & mehr",
+                id: id, name: name + " (new)", comment: "Comment & more",
                 addingSongIDs: [ids[3]], removingIndexes: [0]
             )
             var detail = try await client.playlist(id: id)
-            #expect(detail.playlist.name == name + " (neu)")
-            #expect(detail.playlist.comment == "Kommentar & mehr")
+            #expect(detail.playlist.name == name + " (new)")
+            #expect(detail.playlist.comment == "Comment & more")
             #expect(detail.songs.map(\.id) == [ids[1], ids[2], ids[3]])
 
             let reversed = Array(ids.reversed())
@@ -126,7 +126,7 @@ struct LiveServerTests {
         #expect(try await !client.playlists().contains { $0.id == id })
     }
 
-    @Test("Warteschlange speichern und lesen")
+    @Test("Save and read the play queue")
     func playQueueRoundTrip() async throws {
         let before = try await client.playQueue()
         let album = try await album(named: "Ohne Pause")
@@ -139,7 +139,7 @@ struct LiveServerTests {
         #expect(queue.positionMilliseconds == 4321)
         #expect(queue.changedBy == "NaviTunes")
 
-        // Ausgangszustand wiederherstellen, damit die Fixtures reproduzierbar bleiben.
+        // Restore the initial state so the fixtures stay reproducible.
         if let before {
             try await client.savePlayQueue(
                 songIDs: before.songs.map(\.id),
@@ -149,13 +149,13 @@ struct LiveServerTests {
         }
     }
 
-    @Test("„Läuft gerade“ melden")
+    @Test("Report \"now playing\"")
     func nowPlaying() async throws {
         let song = try await song(titled: "Teil 1")
         try await client.scrobble(songID: song.id, submission: false)
     }
 
-    @Test("Cover laden, in Originalgröße und verkleinert")
+    @Test("Load a cover, original size and scaled down")
     func coverArt() async throws {
         let album = try await album(named: "Bandsalat").album
         let coverID = try #require(album.coverArt)
@@ -166,16 +166,16 @@ struct LiveServerTests {
         #expect(small.count < original.count)
 
         let error = try await #require(throws: NavidromeError.self) {
-            try await client.coverArt(id: "al-gibt-es-nicht")
+            try await client.coverArt(id: "al-does-not-exist")
         }
         guard case .api(let apiError) = error else {
-            Issue.record("Erwartet: .api, bekommen: \(error)")
+            Issue.record("Expected .api, got \(error)")
             return
         }
         #expect(apiError.kind == .notFound)
     }
 
-    @Test("Originaldatei streamen (FLAC)")
+    @Test("Stream the original file (FLAC)")
     func streamOriginal() async throws {
         let song = try await song(titled: "Kammerton")
         let (data, response) = try await URLSession.shared.data(from: client.streamURL(songID: song.id))
@@ -184,7 +184,7 @@ struct LiveServerTests {
         #expect(Int64(data.count) == song.size)
     }
 
-    @Test("Teilabruf per Range (zum Spulen in der Originaldatei)")
+    @Test("Partial fetch by range (for seeking in the original file)")
     func streamRange() async throws {
         let song = try await song(titled: "Kammerton")
         var request = URLRequest(url: client.streamURL(songID: song.id))
@@ -194,7 +194,7 @@ struct LiveServerTests {
         #expect(data.count == 1000)
     }
 
-    @Test("Opus-Titel vom Server nach MP3 umwandeln lassen")
+    @Test("Have the server transcode an Opus song to MP3")
     func streamTranscoded() async throws {
         let song = try await song(titled: "Stille I")
         #expect(song.suffix == "opus")
@@ -206,7 +206,7 @@ struct LiveServerTests {
         #expect(data.count > 10_000)
     }
 
-    // MARK: - Helfer
+    // MARK: - Helpers
 
     private func song(titled title: String) async throws -> Song {
         try #require(try await client.search(title, artistCount: 0, albumCount: 0).songs.first { $0.title == title })

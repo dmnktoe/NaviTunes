@@ -2,11 +2,11 @@ import Foundation
 
 // MARK: - Server
 
-/// Angaben, die jede Antwort mitliefert.
+/// Information that comes with every response.
 public struct ServerInfo: Sendable, Hashable, Decodable {
-    /// Unterstützte Subsonic-API-Version, z. B. `1.16.1`.
+    /// Supported Subsonic API version, for example `1.16.1`.
     public let apiVersion: String
-    /// `navidrome` bei einem Navidrome-Server.
+    /// `navidrome` for a Navidrome server.
     public let type: String?
     public let serverVersion: String?
     public let isOpenSubsonic: Bool
@@ -46,10 +46,10 @@ public struct MusicFolder: Sendable, Hashable, Identifiable, Decodable {
 
 public struct ScanStatus: Sendable, Hashable, Decodable {
     public let isScanning: Bool
-    /// Anzahl der bisher erfassten Titel.
+    /// Number of songs scanned so far.
     public let count: Int
     public let folderCount: Int?
-    /// Zeitpunkt des letzten abgeschlossenen Scans. Ändert er sich, hat sich die Mediathek geändert.
+    /// Time of the last completed scan. If it changes, the library has changed.
     public let lastScan: Date?
 
     public init(from decoder: any Decoder) throws {
@@ -61,7 +61,7 @@ public struct ScanStatus: Sendable, Hashable, Decodable {
     }
 }
 
-// MARK: - Wiedergabelisten
+// MARK: - Playlists
 
 public struct Playlist: Sendable, Hashable, Identifiable, Decodable {
     public let id: String
@@ -69,10 +69,10 @@ public struct Playlist: Sendable, Hashable, Identifiable, Decodable {
     public let comment: String?
     public let owner: String?
     public let isPublic: Bool
-    /// Navidrome: `true` bei intelligenten Wiedergabelisten und fremden Listen.
+    /// Navidrome: `true` for smart playlists and other users' playlists.
     public let isReadOnly: Bool
     public let songCount: Int
-    /// Gesamtdauer in Sekunden.
+    /// Total duration in seconds.
     public let duration: Int
     public let created: Date?
     public let changed: Date?
@@ -104,17 +104,17 @@ public struct PlaylistDetail: Sendable, Hashable, Decodable {
     }
 }
 
-// MARK: - Warteschlange
+// MARK: - Play queue
 
-/// Auf dem Server gespeicherte Warteschlange, um auf einem anderen Gerät weiterzuhören.
+/// Play queue stored on the server, to continue listening on another device.
 public struct PlayQueue: Sendable, Hashable, Decodable {
     public let songs: [Song]
-    /// ID des aktuellen Titels.
+    /// ID of the current song.
     public let currentSongID: String?
-    /// Position im aktuellen Titel in Millisekunden.
+    /// Position in the current song in milliseconds.
     public let positionMilliseconds: Int
     public let changed: Date?
-    /// Name der App, die die Warteschlange zuletzt gespeichert hat.
+    /// Name of the app that last saved the queue.
     public let changedBy: String?
 
     public init(from decoder: any Decoder) throws {
@@ -127,18 +127,18 @@ public struct PlayQueue: Sendable, Hashable, Decodable {
     }
 }
 
-// MARK: - Liedtexte
+// MARK: - Lyrics
 
 public struct StructuredLyrics: Sendable, Hashable, Decodable {
     public struct Line: Sendable, Hashable, Decodable {
-        /// Startzeit in Millisekunden, nur bei synchronisierten Texten.
+        /// Start time in milliseconds, only for synced lyrics.
         public let start: Int?
         public let value: String
     }
 
     public let language: String
     public let isSynced: Bool
-    /// Verschiebung in Millisekunden, die auf alle Zeilen anzuwenden ist.
+    /// Offset in milliseconds to apply to all lines.
     public let offset: Int
     public let displayArtist: String?
     public let displayTitle: String?
@@ -155,7 +155,7 @@ public struct StructuredLyrics: Sendable, Hashable, Decodable {
     }
 }
 
-// MARK: - Internetradio
+// MARK: - Internet radio
 
 public struct InternetRadioStation: Sendable, Hashable, Identifiable, Decodable {
     public let id: String

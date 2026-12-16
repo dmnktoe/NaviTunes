@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Zeichnet Antworten des lokalen Testservers als JSON-Fixtures für NavidromeKit auf.
+"""Records responses of the local test server as JSON fixtures for NavidromeKit.
 
-Aufruf (Server muss laufen):  DevServer/record-fixtures.py
-Die Fixtures enthalten nur Antworten, keine Zugangsdaten.
+Usage (the server must be running):  DevServer/record-fixtures.py
+The fixtures contain only responses, no credentials.
+The German playlist name, comment and IDs below are test data the tests compare against.
 """
 import hashlib
 import json
@@ -44,7 +45,7 @@ def record(name, endpoint, params=(), **kwargs):
 
 OUT.mkdir(parents=True, exist_ok=True)
 
-# --- Ausgangszustand herstellen -------------------------------------------------
+# --- Set up the initial state ---------------------------------------------------
 albums = call("getAlbumList2", [("type", "alphabeticalByName"), ("size", 50)])["subsonic-response"]["albumList2"]["album"]
 by_name = {a["name"]: a for a in albums}
 flac_album = by_name["Erste Schwingung"]
@@ -62,7 +63,7 @@ call("updatePlaylist", [("playlistId", playlist_id), ("comment", "Für die Tests
 
 call("savePlayQueue", [("id", s["id"]) for s in songs[:3]] + [("current", songs[1]["id"]), ("position", 1234)])
 
-# --- Aufzeichnen ----------------------------------------------------------------
+# --- Record ----------------------------------------------------------------------
 record("ping", "ping")
 record("getOpenSubsonicExtensions", "getOpenSubsonicExtensions")
 record("getMusicFolders", "getMusicFolders")

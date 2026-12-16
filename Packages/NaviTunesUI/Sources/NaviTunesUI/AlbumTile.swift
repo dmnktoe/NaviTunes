@@ -2,7 +2,7 @@ import DesignTokens
 import LibraryStore
 import SwiftUI
 
-/// Ein Album als Kachel: Cover, darunter Name und Interpret. Für Raster und waagerechte Leisten.
+/// An album as a tile: cover, with name and artist below. For grids and horizontal shelves.
 public struct AlbumTile: View {
     let album: AlbumRow
     let covers: CoverArtCache
@@ -18,7 +18,7 @@ public struct AlbumTile: View {
                 .clipShape(.rect(cornerRadius: Radius.tile))
                 .elevation(.tile)
             VStack(alignment: .leading, spacing: 1) {
-                Text(album.name.isEmpty ? "Unbekanntes Album" : album.name)
+                Text(album.name.isEmpty ? String(localized: "Unknown Album", bundle: .module) : album.name)
                     .font(.subheadline.weight(.medium))
                 Text(album.artist)
                     .font(.footnote)
