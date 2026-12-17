@@ -4151,6 +4151,16 @@
         }
       }
     },
+    "Shows the whole biography" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die ganze Biografie"
+          }
+        }
+      }
+    },
     "Shuffle" : {
       "localizations" : {
         "de" : {

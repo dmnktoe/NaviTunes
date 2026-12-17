@@ -75,6 +75,32 @@ public struct ArtistDetail: Sendable, Hashable, Decodable {
     }
 }
 
+public struct ArtistInfo: Sendable, Hashable, Decodable {
+    public let biography: String?
+
+    public init(biography: String?) {
+        self.biography = biography
+    }
+
+    public var plainBiography: String? {
+        guard let biography else { return nil }
+        var text = biography
+        if let link = text.range(of: "<a ", options: .caseInsensitive) {
+            text = String(text[..<link.lowerBound])
+        }
+        text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        for (entity, character) in Self.entities {
+            text = text.replacingOccurrences(of: entity, with: character)
+        }
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    private static let entities = [
+        ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "), ("&amp;", "&")
+    ]
+}
+
 // MARK: - Album
 
 public struct Album: Sendable, Hashable, Identifiable, Decodable {
