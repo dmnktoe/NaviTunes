@@ -131,7 +131,7 @@ struct SettingsScreen: View {
             if let warning = app.credentialWarning {
                 Text(warning)
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Palette.warning)
             }
         }
     }
@@ -148,7 +148,7 @@ struct SettingsScreen: View {
             Text("Sign-In")
         } footer: {
             Text(passwordError ?? String(localized: "The server rejected the saved password."))
-                .foregroundStyle(passwordError == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
+                .foregroundStyle(passwordError == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.error))
         }
     }
 
@@ -163,7 +163,7 @@ struct SettingsScreen: View {
             Text("Sync")
         } footer: {
             if let error = app.syncError {
-                Text(error).foregroundStyle(.red)
+                Text(error).foregroundStyle(Palette.error)
             } else if let last = app.lastRefresh {
                 Text("Last synced: \(last.formatted(date: .abbreviated, time: .shortened))")
             }
@@ -177,13 +177,7 @@ struct SettingsScreen: View {
     }
 
     private var statusColor: Color {
-        if app.isSynchronizing { return .accentColor }
-        return switch app.connection {
-        case .online: .green
-        case .offline: .orange
-        case .unauthorized: .red
-        case .unknown: .gray
-        }
+        app.isSynchronizing ? .accentColor : app.connection.statusColor
     }
 
     private var status: String {

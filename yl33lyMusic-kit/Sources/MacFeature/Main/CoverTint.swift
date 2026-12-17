@@ -147,7 +147,7 @@ struct GlowOutline<S: InsettableShape>: View {
                 shape.stroke(gradient, lineWidth: 1.5)
                     .blur(radius: 5)
                     .opacity(0.22 * intensity)
-                shape.strokeBorder(gradient, lineWidth: 0.5)
+                shape.strokeBorder(gradient, lineWidth: Stroke.hairline)
                     .opacity(0.6)
             }
         }

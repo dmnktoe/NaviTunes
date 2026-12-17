@@ -458,13 +458,13 @@ struct LibraryHomeScreen: View {
                     }
                 } icon: {
                     Image(systemName: "wifi.slash")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.warning)
                 }
             }
         case .unauthorized:
             statusCard {
                 Label("The server rejected the password. Enter it again in Settings.", systemImage: "lock.trianglebadge.exclamationmark")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Palette.error)
             }
         case .unknown, .online:
             EmptyView()
@@ -472,7 +472,7 @@ struct LibraryHomeScreen: View {
         if let error = app.syncError {
             statusCard {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Palette.error)
             }
         }
     }
@@ -723,14 +723,14 @@ private struct ContinueListeningCard: View {
                 Text("Continue Listening")
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
-                    .opacity(Self.secondaryOpacity)
+                    .opacity(Emphasis.secondaryOnArtwork)
                 Text(verbatim: title)
                     .font(.title3.weight(.bold))
                     .tracking(-0.3)
                     .lineLimit(2)
                 Text(verbatim: artist)
                     .font(.subheadline.weight(.medium))
-                    .opacity(Self.secondaryOpacity)
+                    .opacity(Emphasis.secondaryOnArtwork)
                     .lineLimit(1)
             }
             .padding(.trailing, Self.playInset)
@@ -763,7 +763,6 @@ private struct ContinueListeningCard: View {
     private static let playInset: CGFloat = CoverPlayButton.large + Spacing.m
     private static let backdropBlur: CGFloat = 40
     private static let scrimOpacity = 0.3
-    private static let secondaryOpacity = 0.8
 }
 
 private enum LibraryHomeMetric {

@@ -116,7 +116,7 @@ struct FavoritesScreen: View {
                         Formats.totalDuration(seconds: arrangement.duration)
                     ].joined(separator: " · "))
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.white.opacity(Self.secondaryOpacity))
+                        .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
                 }
                 .accessibilityElement(children: .combine)
                 PlayShuffleButtons(
@@ -171,7 +171,6 @@ struct FavoritesScreen: View {
     private static let margin: CGFloat = Spacing.l + Spacing.xs
     private static let buttonsMaxWidth: CGFloat = 520
     private static let badgeSize: CGFloat = 56
-    private static let secondaryOpacity = 0.75
     private static let heroTitleThreshold: CGFloat = 0.7
     private static let minimumArtists = 3
 }

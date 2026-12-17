@@ -42,7 +42,6 @@ struct ArtistPageView: View {
     private static let biographyWidth: CGFloat = 640
     private static let popoverWidth: CGFloat = 440
     private static let popoverHeight: CGFloat = 420
-    private static let portraitShadowOpacity = 0.3
 
     private var playback: Playback { session.playback }
 
@@ -111,7 +110,7 @@ struct ArtistPageView: View {
         HStack(alignment: .bottom, spacing: Spacing.xl) {
             ArtistImage(id: coverID, size: .large, covers: session.covers)
                 .frame(width: CoverMetric.portrait, height: CoverMetric.portrait)
-                .shadow(color: .black.opacity(Self.portraitShadowOpacity), radius: Spacing.l, y: Spacing.s)
+                .elevation(.artwork)
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(name)
                     .font(.largeTitle.weight(.bold))

@@ -104,7 +104,7 @@ struct PlaylistDetailScreen: View {
         VStack(spacing: Spacing.l) {
             PlaylistArtwork(coverIDs: PlaylistArtwork.coverIDs(of: entries.lazy.map(\.row)), covers: session.covers)
                 .clipShape(.rect(cornerRadius: Radius.artwork))
-                .shadow(color: .black.opacity(0.22), radius: 15, x: 3, y: 5)
+                .elevation(.artwork)
                 .frame(maxWidth: Self.artworkWidth)
                 .padding(.top, Spacing.s)
             VStack(spacing: Spacing.xs) {

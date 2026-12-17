@@ -92,7 +92,7 @@ struct ServerSummaryView: View {
                     .help("Rename this server")
                 Text(verbatim: "\(session.account.username) · \(Self.address(session.account.baseURL))")
                     .font(.title3)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
@@ -139,24 +139,25 @@ struct ServerSummaryView: View {
 
     private var statusPill: some View {
         let status = connectionStatus
+        let color = app.connection.statusColor
         return pill {
             HStack(spacing: Spacing.xs + Spacing.xxs) {
                 Circle()
-                    .fill(status.color)
+                    .fill(color)
                     .frame(width: Self.statusDotSize, height: Self.statusDotSize)
-                    .shadow(color: status.color.opacity(0.8), radius: 4)
+                    .shadow(color: color.opacity(0.8), radius: 4)
                 Text(status.title)
             }
         }
         .help(status.detail ?? "")
     }
 
-    private var connectionStatus: (title: String, color: Color, detail: String?) {
+    private var connectionStatus: (title: String, detail: String?) {
         switch app.connection {
-        case .online: (String(localized: "Connected"), .green, nil)
-        case .offline(let reason): (String(localized: "Unreachable"), .orange, reason)
-        case .unauthorized: (String(localized: "Sign-in failed"), .orange, nil)
-        case .unknown: (String(localized: "Connecting…"), .gray, nil)
+        case .online: (String(localized: "Connected"), nil)
+        case .offline(let reason): (String(localized: "Unreachable"), reason)
+        case .unauthorized: (String(localized: "Sign-in failed"), nil)
+        case .unknown: (String(localized: "Connecting…"), nil)
         }
     }
 
@@ -174,7 +175,7 @@ struct ServerSummaryView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Label("Sign In Again", systemImage: "key.fill")
                 .font(.headline)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Palette.error)
             Text("The server rejected the saved password. Enter your current password.")
                 .foregroundStyle(.secondary)
             HStack(spacing: Spacing.s) {
@@ -188,10 +189,10 @@ struct ServerSummaryView: View {
                 if isSigningIn { ProgressView().controlSize(.small) }
             }
             if let signInError {
-                Text(signInError).foregroundStyle(.red).font(.callout)
+                Text(signInError).foregroundStyle(Palette.error).font(.callout)
             }
         }
-        .card(tint: .orange)
+        .card(tint: Palette.error)
     }
 
     private func signInAgain() {
@@ -289,12 +290,12 @@ struct ServerSummaryView: View {
                     .font(.callout)
                 } else if let error = app.syncError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.error)
                         .font(.callout)
                 }
                 if let warning = app.credentialWarning {
                     Label(warning, systemImage: "key.slash")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.warning)
                         .font(.callout)
                 }
             }

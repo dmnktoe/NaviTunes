@@ -1,5 +1,6 @@
 import LibraryStore
 import SwiftUI
+import Tokens
 
 public struct StorageSegment: Identifiable, Sendable {
     public let id: String
@@ -70,7 +71,7 @@ public struct StorageBar: View {
             .clipShape(.rect(cornerRadius: height * Self.roundness, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: height * Self.roundness, style: .continuous)
-                    .strokeBorder(.black.opacity(Self.rimOpacity), lineWidth: Self.rimWidth)
+                    .strokeBorder(.black.opacity(Self.rimOpacity), lineWidth: Stroke.hairline)
             }
         }
         .frame(height: height)
@@ -83,5 +84,4 @@ public struct StorageBar: View {
     private static let shineTop = 0.45
     private static let shineBottom = 0.08
     private static let rimOpacity = 0.25
-    private static let rimWidth: CGFloat = 0.5
 }

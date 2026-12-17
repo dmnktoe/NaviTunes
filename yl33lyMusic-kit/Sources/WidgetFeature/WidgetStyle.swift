@@ -44,7 +44,7 @@ struct LogoMark: View {
     var body: some View {
         ZStack {
             if isLayered {
-                ForEach(Array(Self.layers.enumerated()), id: \.offset) { _, layer in
+                ForEach(Array(BrandMark.layers.enumerated()), id: \.offset) { _, layer in
                     LogoGlyph(scale: layer.scale)
                         .opacity(layer.opacity)
                 }
@@ -55,8 +55,6 @@ struct LogoMark: View {
         .frame(width: height * LogoGlyph.aspect, height: height)
         .accessibilityHidden(true)
     }
-
-    private static let layers: [(scale: CGFloat, opacity: Double)] = [(1, 0.45), (0.69, 0.75), (0.39, 1)]
 }
 
 struct LogoGlyph: Shape {
@@ -115,7 +113,7 @@ struct WidgetCover: View {
                         }
                         .overlay {
                             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                                .strokeBorder(.white.opacity(Self.rimOpacity), lineWidth: Self.rimWidth)
+                                .strokeBorder(.white.opacity(Self.rimOpacity), lineWidth: Stroke.hairline)
                         }
                 }
             }
@@ -127,7 +125,6 @@ struct WidgetCover: View {
 
     private static let glyphShare: CGFloat = 0.42
     private static let rimOpacity = 0.12
-    private static let rimWidth: CGFloat = 0.5
 }
 
 struct LiveTag: View {

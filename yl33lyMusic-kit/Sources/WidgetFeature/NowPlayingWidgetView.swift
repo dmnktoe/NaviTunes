@@ -63,7 +63,7 @@ struct NowPlayingWidgetView: View {
             .frame(height: Self.largeCover)
             Rectangle()
                 .fill(WidgetText.separator)
-                .frame(height: Self.hairline)
+                .frame(height: Stroke.hairline)
             WidgetSectionHeader(title: String(localized: "Recently Played", bundle: .module))
             if entry.recentlyPlayed.isEmpty {
                 Text("Albums you play appear here.", bundle: .module)
@@ -173,7 +173,6 @@ struct NowPlayingWidgetView: View {
     private static let rowCover: CGFloat = CoverMetric.row
     private static let glyphHeight: CGFloat = 14
     private static let controlHeight: CGFloat = 28
-    private static let hairline: CGFloat = 0.5
 }
 
 #Preview("Small", as: .systemSmall) {

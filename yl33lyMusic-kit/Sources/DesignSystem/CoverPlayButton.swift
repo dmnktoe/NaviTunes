@@ -1,4 +1,5 @@
 import SwiftUI
+import Tokens
 
 public struct CoverPlayButton: View {
     let title: String
@@ -25,7 +26,7 @@ public struct CoverPlayButton: View {
         }
         .buttonStyle(.plain)
         .glassEffect(Self.glass.interactive(), in: .circle)
-        .shadow(color: .black.opacity(Self.shadowOpacity), radius: Self.shadowRadius, y: Self.shadowY)
+        .elevation(.control)
     }
 
     public static let regular: CGFloat = 36
@@ -33,7 +34,4 @@ public struct CoverPlayButton: View {
     public static let glass = Glass.clear.tint(.black.opacity(0.55))
 
     private static let symbolShare: CGFloat = 0.39
-    private static let shadowOpacity = 0.3
-    private static let shadowRadius: CGFloat = 6
-    private static let shadowY: CGFloat = 2
 }

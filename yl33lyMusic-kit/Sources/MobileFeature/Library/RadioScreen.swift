@@ -20,7 +20,7 @@ struct RadioScreen: View {
                 if let error = radio.error {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.warning)
                 }
                 if !radio.stations.isEmpty {
                     stations
