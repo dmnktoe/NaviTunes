@@ -11,6 +11,7 @@ struct PlaylistDetailScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [Entry] = []
+    @State private var editMode = EditMode.inactive
 
     private struct Entry: Identifiable {
         let position: Int
@@ -34,12 +35,9 @@ struct PlaylistDetailScreen: View {
         List {
             if !entries.isEmpty {
                 Section {
-                    PlayShuffleButtons(
-                        play: { playback.playInOrder(shownTrackIDs) },
-                        shuffle: { playback.playShuffled(shownTrackIDs) }
-                    )
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    header
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                 }
             }
             Section {
@@ -59,11 +57,12 @@ struct PlaylistDetailScreen: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(summary?.name ?? String(localized: "Playlist"))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .environment(\.editMode, $editMode)
         .toolbar {
             if isEditable, !entries.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { EditButton() }
+                ToolbarItem(placement: .topBarTrailing) { editButton }
             }
             ToolbarItem(placement: .topBarTrailing) { downloadButton }
         }
@@ -80,6 +79,43 @@ struct PlaylistDetailScreen: View {
         }
         .onChange(of: summary == nil) { _, isGone in
             if isGone { dismiss() }
+        }
+    }
+
+    private var title: String { summary?.name ?? String(localized: "Playlist") }
+
+    private var header: some View {
+        VStack(spacing: Spacing.l) {
+            PlaylistArtwork(coverIDs: PlaylistArtwork.coverIDs(of: entries.lazy.map(\.row)), covers: session.covers)
+                .clipShape(.rect(cornerRadius: Radius.artwork))
+                .shadow(color: .black.opacity(0.22), radius: 15, x: 3, y: 5)
+                .frame(maxWidth: Self.artworkWidth)
+                .padding(.top, Spacing.s)
+            VStack(spacing: Spacing.xs) {
+                Text(title)
+                    .font(.title2.weight(.semibold))
+                    .tracking(-0.4)
+                    .multilineTextAlignment(.center)
+                Text(Formats.count(entries.count, one: String(localized: "song"), many: String(localized: "songs")))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            PlayShuffleButtons(
+                play: { playback.playInOrder(shownTrackIDs) },
+                shuffle: { playback.playShuffled(shownTrackIDs) }
+            )
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, Spacing.s)
+    }
+
+    private static let artworkWidth: CGFloat = 248
+    private var editButton: some View {
+        Button(
+            editMode.isEditing ? String(localized: "Done") : String(localized: "Edit"),
+            systemImage: editMode.isEditing ? "checkmark" : "pencil"
+        ) {
+            withAnimation { editMode = editMode.isEditing ? .inactive : .active }
         }
     }
 
