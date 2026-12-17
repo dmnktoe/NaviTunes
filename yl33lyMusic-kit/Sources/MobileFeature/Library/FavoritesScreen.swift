@@ -59,10 +59,15 @@ struct FavoritesScreen: View {
         } action: { _, isPast in
             isPastHero = isPast
         }
-        .navigationTitle(rows.isEmpty || isPastHero ? String(localized: "Favorites") : "")
+        .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
         .toolbar {
+            if !rows.isEmpty {
+                ToolbarItem(placement: .principal) {
+                    HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
+                }
+            }
             if !rows.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Sort", systemImage: "arrow.up.arrow.down") {
