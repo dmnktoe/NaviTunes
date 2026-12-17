@@ -24,8 +24,6 @@ Your own library on the device: instant, offline, gapless.
 
 </div>
 
-![The Mac app showing Cover Flow above the tracks of the album in the centre](docs/mac-coverflow.png)
-
 A Navidrome client in the spirit of iTunes. The library's metadata is mirrored on the device, so browsing, sorting and searching stay instant and keep working when the server is out of reach; audio streams from the server through an engine of its own, gapless and crossfaded. On the Mac a full library manager: track table, column browser, album grid, Cover Flow, mini player and a menu bar player. On iPhone and iPad a player in the style of Music, with the artwork behind everything and the queue shared with the Mac.
 
 ## Screenshots
