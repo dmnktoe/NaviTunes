@@ -5,4 +5,5 @@ ENABLE_HARDENED_RUNTIME = NO
 ENABLE_APP_SANDBOX = NO
 
 SPARKLE_FEED_URL =
-SPARKLE_PUBLIC_KEY =
+SPARKLE_FEED_URL[config=Release] = https:/$()/github.com/dmnktoe/NaviTunes/releases/latest/download/appcast.xml
+SPARKLE_PUBLIC_KEY = gxNmaeCPi8fURiL6/sV9o66NstNRtjk9b2SIv2PiO94=
