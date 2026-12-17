@@ -81,9 +81,7 @@ public struct LiveLevelIndicator: View {
                 let gap = size.width * Self.gapShare
                 let width = (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
                 for index in 0..<count {
-                    let level = paused
-                        ? Self.restingLevels[index]
-                        : Self.floor + (1 - Self.floor) * abs(sin(time * Self.speeds[index] + Self.phases[index]))
+                    let level = paused ? Self.restingLevels[index] : Self.level(of: index, at: time)
                     let height = max(size.height * level, width)
                     let rect = CGRect(
                         x: CGFloat(index) * (width + gap), y: size.height - height,
@@ -96,10 +94,19 @@ public struct LiveLevelIndicator: View {
         .accessibilityHidden(true)
     }
 
-    private static let frameInterval: TimeInterval = 1.0 / 24
-    private static let speeds: [Double] = [5.1, 3.7, 6.3, 4.4]
+    private static func level(of index: Int, at time: TimeInterval) -> CGFloat {
+        let slow = sin(time * speeds[index] + phases[index])
+        let drift = sin(time * speeds[index] * driftRatio + phases[index] * 2)
+        let wave = (slow * (1 - driftShare) + drift * driftShare + 1) / 2
+        return floor + (1 - floor) * CGFloat(wave * wave * (3 - 2 * wave))
+    }
+
+    private static let frameInterval: TimeInterval = 1.0 / 60
+    private static let speeds: [Double] = [2.3, 1.7, 2.7, 2.0]
     private static let phases: [Double] = [0, 1.3, 2.1, 0.7]
+    private static let driftRatio = 0.43
+    private static let driftShare = 0.35
     private static let restingLevels: [CGFloat] = [0.35, 0.6, 0.45, 0.3]
-    private static let floor: CGFloat = 0.2
+    private static let floor: CGFloat = 0.28
     private static let gapShare: CGFloat = 0.14
 }

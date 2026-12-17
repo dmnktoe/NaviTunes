@@ -125,7 +125,7 @@ private struct RadioStationTile: View {
                         LiveLevelIndicator(isAnimating: radio.status == .playing)
                             .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
                             .foregroundStyle(.white)
-                            .padding(Spacing.s)
+                            .frame(width: Self.badgeDiameter, height: Self.badgeDiameter)
                             .glassEffect(CoverPlayButton.glass, in: .circle)
                             .padding(Spacing.xs)
                             .transition(.scale.combined(with: .opacity))
@@ -150,8 +150,9 @@ private struct RadioStationTile: View {
         return station.homePageURL?.host() ?? String(localized: "Internet Radio")
     }
 
-    private static let indicatorWidth: CGFloat = 14
-    private static let indicatorHeight: CGFloat = 11
+    private static let indicatorWidth: CGFloat = 11
+    private static let indicatorHeight: CGFloat = 9
+    private static let badgeDiameter: CGFloat = 27
 }
 
 extension RadioPlayer {
