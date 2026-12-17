@@ -2,18 +2,18 @@
 
 ## [1.1.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.2...v1.1.0) (2026-12-17)
 
+A redesigned server page on the Mac, a name for every server right at sign-in, and a calmer sidebar.
 
 ### What’s New
 
-* ask for an optional server name when signing in ([#76](https://github.com/dmnktoe/yl33ly-music-player/issues/76)) ([3df5f67](https://github.com/dmnktoe/yl33ly-music-player/commit/3df5f67fddd38cb1e057dea72716adafa91f77b7))
-* **mac:** give the server page a hero header and card layout ([#80](https://github.com/dmnktoe/yl33ly-music-player/issues/80)) ([c019ed2](https://github.com/dmnktoe/yl33ly-music-player/commit/c019ed200ff2fc28cc926aab24c5a0ef95f17b64))
-
+* **Mac:** the server page opens with a header over the covers of your newest albums, the library counts in cards, and sync in one place
+* Signing in asks for an optional name for the server, on the Mac, iPhone and iPad
 
 ### Fixes
 
-* **mac:** keep the sidebar scrollbar slim while Songs is scrolled out of view ([#82](https://github.com/dmnktoe/yl33ly-music-player/issues/82)) ([105df3f](https://github.com/dmnktoe/yl33ly-music-player/commit/105df3f93b98b4e28e63f58b68f016116d468781))
-* **mac:** move the Now Playing label with its bar when the artwork opens by mouse ([#81](https://github.com/dmnktoe/yl33ly-music-player/issues/81)) ([acf46f7](https://github.com/dmnktoe/yl33ly-music-player/commit/acf46f714fc608bb919e477eadefec4b7b358bb6))
-* **mac:** show the section chevron at all times and line the add button up with the counts ([#78](https://github.com/dmnktoe/yl33ly-music-player/issues/78)) ([8afe1fc](https://github.com/dmnktoe/yl33ly-music-player/commit/8afe1fc03ed9a3be33e0110447a0684d43cc77dd))
+* **Mac:** the Now Playing label moves with its bar when you open the artwork with the mouse
+* **Mac:** the sidebar scrollbar stays slim, also while Songs is scrolled out of view
+* **Mac:** the section arrows in the sidebar are always visible, and the add buttons line up with the counts
 
 ## [1.0.2](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.1...v1.0.2) (2026-12-17)
 
