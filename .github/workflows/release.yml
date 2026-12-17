@@ -18,7 +18,7 @@ jobs:
       FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
       DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check version and keys
         run: |

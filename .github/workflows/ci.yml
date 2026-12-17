@@ -15,7 +15,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tests
         run: scripts/test.sh
@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Player tests
         run: NAVITUNES_AUDIO_DEVICE_TESTS=1 swift test --package-path NaviTunes-kit --filter AudioEngineTests
@@ -48,7 +48,7 @@ jobs:
             destination: generic/platform=iOS Simulator
             options: CODE_SIGNING_ALLOWED=NO
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Generate project
         run: |
