@@ -56,7 +56,7 @@ struct IslandToastHost: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.top, island.hasIsland ? IslandGeometry.band + Spacing.xs : Spacing.m)
-        .padding(.bottom, Spacing.m + (island.hasIsland ? Spacing.xxs : 0))
+        .padding(.bottom, island.hasIsland ? Spacing.l + Spacing.xs : Spacing.m)
         .frame(width: island.toastWidth)
         .opacity(isExpanded ? 1 : 0)
         .blur(radius: isExpanded || reduceMotion ? 0 : Self.entryBlur)
