@@ -105,12 +105,34 @@ struct ArtistCreditTests {
             album: "Album", albumID: "al", albumArtist: "A", albumArtistID: "a"
         )
         #expect(credited.linkedArtists.map(\.key) == ["a", "b"])
-        #expect(credited.creditedArtistNames == "A, B")
+        #expect(credited.creditedArtistNames == "A & B")
         #expect(credited.involves(artistKey: "b"))
 
         let unknown = TrackRow(id: "t2", title: "Song", artist: "", album: "Album", albumID: "al", albumArtist: "A", albumArtistID: "a")
         #expect(unknown.artistCredits.isEmpty)
         #expect(unknown.linkedArtists.map(\.key) == ["a"])
+    }
+
+    @Test("A duo's album links each member in the order of the album artist")
+    func albumArtists() async throws {
+        var library = Self.library
+        library.artists.append(FakeArtist(id: "a9", name: "Kammerchor & Die Sinuswellen"))
+        library.albums.append(FakeAlbum(id: "al3", name: "Zwiegespräch", artistID: "a9"))
+        library.tracks.append(
+            FakeTrack(id: "t5", title: "Antwort", albumID: "al3", credits: [Self.sinuswellen, Self.kammerchor], track: 1)
+        )
+        let harness = try Harness(library)
+        try await harness.sync()
+        let tracks = try await harness.library.trackRows()
+        let albums = try await harness.library.albumRows()
+
+        let duo = try #require(albums.first { $0.id == "al3" })
+        let duoArtists = duo.linkedArtists(in: tracks.filter { $0.albumID == "al3" })
+        #expect(duoArtists.map(\.key) == ["a7", "a1"])
+        #expect(duoArtists.joinedNames == "Kammerchor & Die Sinuswellen")
+
+        let solo = try #require(albums.first { $0.id == "al1" })
+        #expect(solo.linkedArtists(in: tracks.filter { $0.albumID == "al1" }).map(\.key) == ["a1"])
     }
 
     @Test("Credits survive the round trip through the mirror's text field")

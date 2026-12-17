@@ -154,7 +154,21 @@ struct AlbumPageView: View {
 
     @ViewBuilder
     private var artistLink: some View {
-        if let artistKey {
+        let artists = page.album?.linkedArtists(in: page.tracks) ?? []
+        if artists.count > 1 {
+            HStack(spacing: 0) {
+                ForEach(Array(artists.enumerated()), id: \.element.key) { index, artist in
+                    if index > 0 {
+                        Text(verbatim: artists.nameSeparator)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(artist.name) { pages.open(.artist(artist.key)) }
+                        .buttonStyle(.accentLink)
+                        .help("Show Artist")
+                }
+            }
+            .font(.title2)
+        } else if let artistKey {
             Button {
                 pages.open(.artist(artistKey))
             } label: {
