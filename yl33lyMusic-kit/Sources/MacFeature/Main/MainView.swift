@@ -63,7 +63,6 @@ struct MainView: View {
     let session: AppModel.Session
 
     @State private var search = ""
-    @State private var isSearchPresented = false
     @State private var searchScope = SearchScope.all
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
@@ -87,7 +86,7 @@ struct MainView: View {
                 }
                 .toolbar(removing: .title)
         }
-        .searchable(text: $search, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
+        .searchable(text: $search, placement: .sidebar, prompt: "Search")
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("yl33ly Music")
@@ -110,12 +109,11 @@ struct MainView: View {
     }
 
     private var isSearchShown: Bool {
-        isSearchPresented || !search.trimmingCharacters(in: .whitespaces).isEmpty
+        !search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private func leaveSearch() {
         search = ""
-        isSearchPresented = false
     }
 
     @ViewBuilder

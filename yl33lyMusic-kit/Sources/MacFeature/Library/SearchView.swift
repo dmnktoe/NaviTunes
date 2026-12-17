@@ -50,12 +50,7 @@ struct SearchView: View {
 
     var body: some View {
         Group {
-            if trimmed.isEmpty {
-                ContentUnavailableView(
-                    "Search Your Library", systemImage: "magnifyingglass",
-                    description: Text("Find artists, albums and songs, even without a connection to the server.")
-                )
-            } else if !content.isLoaded {
+            if !content.isLoaded {
                 ProgressView("Loading Library…")
             } else {
                 VStack(spacing: 0) {
