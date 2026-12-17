@@ -31,8 +31,8 @@ NaviTunes mirrors the metadata of your [Navidrome](https://www.navidrome.org) li
     <th colspan="4">Mac</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/mac-grid.png" alt="The album grid with the current album in the sidebar"></td>
-    <td colspan="2" align="center"><img src="docs/mac-songs.png" alt="The song list with ratings and play counts"></td>
+    <td colspan="2" align="center" width="50%"><img src="docs/mac-grid.png" alt="The album grid with the current album in the sidebar"></td>
+    <td colspan="2" align="center" width="50%"><img src="docs/mac-songs.png" alt="The song list with ratings and play counts"></td>
   </tr>
   <tr>
     <td colspan="2" align="center">Album grid</td>
@@ -42,10 +42,10 @@ NaviTunes mirrors the metadata of your [Navidrome](https://www.navidrome.org) li
     <th colspan="4">iPhone</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/ios-home.jpg" alt="The library home with recently played and recently added albums"></td>
-    <td align="center"><img src="docs/ios-artist.jpg" alt="An artist page with a full-width image and biography"></td>
-    <td align="center"><img src="docs/ios-album.jpg" alt="An album with its tracks"></td>
-    <td align="center"><img src="docs/ios-player.jpg" alt="The full player"></td>
+    <td align="center" width="25%"><img src="docs/ios-home.jpg" width="200" alt="The library home with recently played and recently added albums"></td>
+    <td align="center" width="25%"><img src="docs/ios-artist.jpg" width="200" alt="An artist page with a full-width image and biography"></td>
+    <td align="center" width="25%"><img src="docs/ios-album.jpg" width="200" alt="An album with its tracks"></td>
+    <td align="center" width="25%"><img src="docs/ios-player.jpg" width="200" alt="The full player"></td>
   </tr>
   <tr>
     <td align="center">Library</td>
