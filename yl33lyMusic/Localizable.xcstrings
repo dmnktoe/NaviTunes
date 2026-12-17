@@ -3371,6 +3371,16 @@
         }
       }
     },
+    "play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe"
+          }
+        }
+      }
+    },
     "Play %@" : {
       "localizations" : {
         "de" : {
@@ -3582,6 +3592,16 @@
       }
     },
     "Plays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergaben"
+          }
+        }
+      }
+    },
+    "plays" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {

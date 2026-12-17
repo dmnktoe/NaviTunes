@@ -38,6 +38,8 @@ extension View {
                 AlbumGridScreen(session: session, title: name, scope: .genre(name))
             case .smartList(.favorites):
                 FavoritesScreen(session: session)
+            case .smartList(.mostPlayed):
+                TopSongsScreen(session: session, smartLists: smartLists)
             case .smartList(let list):
                 TrackListScreen(session: session, title: list.title, source: .smartList(list, smartLists))
             case .playlists:
