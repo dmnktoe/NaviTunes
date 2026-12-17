@@ -7,8 +7,8 @@ struct LetterHeader: View {
 
     var body: some View {
         Text(verbatim: letter)
-            .font(.headline)
-            .foregroundStyle(.tint)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
     }
 }

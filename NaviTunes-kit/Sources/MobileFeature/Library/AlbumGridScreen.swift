@@ -103,21 +103,10 @@ struct AlbumGridScreen: View {
                 .padding(.horizontal, Spacing.l)
                 .padding(.bottom, Spacing.s)
             }
-            LazyVGrid(columns: Self.columns, spacing: Spacing.xl, pinnedViews: .sectionHeaders) {
-                if sections.isEmpty {
-                    tiles(albums)
-                } else {
-                    ForEach(sections) { section in
-                        Section {
-                            tiles(section.items)
-                        } header: {
-                            LetterHeader(letter: section.letter)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, Spacing.xs)
-                                .background(Color(.systemBackground))
-                                .id(section.letter)
-                        }
-                    }
+            LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
+                ForEach(albums) { album in
+                    tile(album)
+                        .id(anchors[album.id] ?? album.id)
                 }
             }
             .padding(.leading, Spacing.l)
@@ -126,22 +115,26 @@ struct AlbumGridScreen: View {
         }
     }
 
-    private func tiles(_ albums: [AlbumRow]) -> some View {
-        ForEach(albums) { album in
-            NavigationLink(value: MobileRoute.album(album.id)) {
-                AlbumTile(album: album, covers: session.covers)
+    private var anchors: [String: String] {
+        Dictionary(uniqueKeysWithValues: sections.compactMap { section in
+            section.items.first.map { ($0.id, section.letter) }
+        })
+    }
+
+    private func tile(_ album: AlbumRow) -> some View {
+        NavigationLink(value: MobileRoute.album(album.id)) {
+            AlbumTile(album: album, covers: session.covers)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Play", systemImage: "play") {
+                playback.playInOrder(playback.albumTrackIDs(album.id))
             }
-            .buttonStyle(.plain)
-            .contextMenu {
-                Button("Play", systemImage: "play") {
-                    playback.playInOrder(playback.albumTrackIDs(album.id))
-                }
-                Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                    playback.playNext(playback.albumTrackIDs(album.id))
-                }
-                Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
-                    playback.enqueue(playback.albumTrackIDs(album.id))
-                }
+            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                playback.playNext(playback.albumTrackIDs(album.id))
+            }
+            Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
+                playback.enqueue(playback.albumTrackIDs(album.id))
             }
         }
     }
