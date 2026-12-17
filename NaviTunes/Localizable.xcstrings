@@ -256,7 +256,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge Titel über ihr Menü „Zu Wiedergabeliste hinzufügen“ hinzu."
+            "value" : "Füge Titel über ihr Menü „Zur Playlist hinzufügen“ hinzu."
           }
         }
       }
@@ -276,7 +276,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zur Wiedergabeliste hinzufügen"
+            "value" : "Zur Playlist hinzufügen"
           }
         }
       }
@@ -466,7 +466,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alben und Wiedergabelisten werden nicht mehr offline behalten. Die Musik auf dem Server bleibt unberührt."
+            "value" : "Alben und Playlists werden nicht mehr offline behalten. Die Musik auf dem Server bleibt unberührt."
           }
         }
       }
@@ -476,7 +476,17 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline behaltene Alben und Wiedergabelisten laden ihre neuen Titel nach jedem Abgleich, nur im WLAN, außer Mobilfunk ist erlaubt. Titel, die du selbst lädst, starten immer sofort."
+            "value" : "Offline behaltene Alben und Playlists laden ihre neuen Titel nach jedem Abgleich, nur im WLAN, außer Mobilfunk ist erlaubt. Titel, die du selbst lädst, starten immer sofort."
+          }
+        }
+      }
+    },
+    "Albums play without a break, with crossfade and ReplayGain if you like." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben laufen ohne Pause durch, auf Wunsch mit Überblendung und ReplayGain."
           }
         }
       }
@@ -597,6 +607,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeilen abwechselnd hinterlegen"
+          }
+        }
+      }
+    },
+    "Always at Hand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer zur Hand"
           }
         }
       }
@@ -851,6 +871,16 @@
         }
       }
     },
+    "Browse, sort and search without waiting, even when the server is out of reach." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blättern, sortieren und suchen ohne Wartezeit, auch wenn der Server nicht erreichbar ist."
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {
@@ -916,7 +946,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste ändern"
+            "value" : "Playlist ändern"
           }
         }
       }
@@ -1306,7 +1336,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste löschen"
+            "value" : "Playlist löschen"
           }
         }
       }
@@ -1316,7 +1346,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste „%@“ löschen?"
+            "value" : "Playlist „%@“ löschen?"
           }
         }
       }
@@ -1326,7 +1356,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die intelligente Wiedergabeliste „%@“ löschen?"
+            "value" : "Die intelligente Playlist „%@“ löschen?"
           }
         }
       }
@@ -1516,7 +1546,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geladene Titel spielen auch ohne Verbindung. Lade einen Titel über sein Menü oder ein ganzes Album oder eine Wiedergabeliste mit der Laden-Taste."
+            "value" : "Geladene Titel spielen auch ohne Verbindung. Lade einen Titel über sein Menü oder ein ganzes Album oder eine Playlist mit der Laden-Taste."
           }
         }
       }
@@ -1556,7 +1586,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehe Titel aus der Mediathek auf die Liste oder wähle „Zur Wiedergabeliste hinzufügen“."
+            "value" : "Ziehe Titel aus der Mediathek auf die Liste oder wähle „Zur Playlist hinzufügen“."
           }
         }
       }
@@ -1626,7 +1656,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intelligente Wiedergabeliste bearbeiten"
+            "value" : "Intelligente Playlist bearbeiten"
           }
         }
       }
@@ -1636,7 +1666,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intelligente Wiedergabeliste bearbeiten …"
+            "value" : "Intelligente Playlist bearbeiten …"
           }
         }
       }
@@ -1646,7 +1676,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leere Wiedergabeliste"
+            "value" : "Leere Playlist"
           }
         }
       }
@@ -1706,7 +1736,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als Wiedergabeliste exportieren …"
+            "value" : "Als Playlist exportieren …"
           }
         }
       }
@@ -1716,7 +1746,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste exportieren"
+            "value" : "Playlist exportieren"
           }
         }
       }
@@ -1726,7 +1756,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste exportieren …"
+            "value" : "Playlist exportieren …"
           }
         }
       }
@@ -1817,6 +1847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Gapless Playback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lückenlose Wiedergabe"
           }
         }
       }
@@ -1956,7 +1996,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste importieren"
+            "value" : "Playlist importieren"
           }
         }
       }
@@ -1966,7 +2006,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste importieren …"
+            "value" : "Playlist importieren …"
           }
         }
       }
@@ -2336,7 +2376,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lade Wiedergabelisten …"
+            "value" : "Lade Playlists …"
           }
         }
       }
@@ -2566,7 +2606,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Wiedergabeliste"
+            "value" : "Neue Playlist"
           }
         }
       }
@@ -2576,7 +2616,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Wiedergabeliste aus Auswahl"
+            "value" : "Neue Playlist aus Auswahl"
           }
         }
       }
@@ -2586,7 +2626,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue intelligente Wiedergabeliste"
+            "value" : "Neue intelligente Playlist"
           }
         }
       }
@@ -2596,7 +2636,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue intelligente Wiedergabeliste …"
+            "value" : "Neue intelligente Playlist …"
           }
         }
       }
@@ -2606,7 +2646,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Titel offline behaltener Alben und Wiedergabelisten warten auf WLAN."
+            "value" : "Neue Titel offline behaltener Alben und Playlists warten auf WLAN."
           }
         }
       }
@@ -2766,7 +2806,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Wiedergabelisten"
+            "value" : "Keine Playlists"
           }
         }
       }
@@ -2836,7 +2876,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Titel entsprechen den Regeln dieser intelligenten Wiedergabeliste."
+            "value" : "Keine Titel entsprechen den Regeln dieser intelligenten Playlist."
           }
         }
       }
@@ -3326,7 +3366,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste"
+            "value" : "Playlist"
           }
         }
       }
@@ -3336,7 +3376,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Name der Wiedergabeliste"
+            "value" : "Name der Playlist"
           }
         }
       }
@@ -3346,7 +3386,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reihenfolge der Wiedergabeliste"
+            "value" : "Reihenfolge der Playlist"
           }
         }
       }
@@ -3356,7 +3396,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabelisten"
+            "value" : "Playlists"
           }
         }
       }
@@ -3586,7 +3626,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Wiedergabeliste entfernen"
+            "value" : "Aus Playlist entfernen"
           }
         }
       }
@@ -3666,7 +3706,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste umbenennen"
+            "value" : "Playlist umbenennen"
           }
         }
       }
@@ -3676,7 +3716,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeliste neu ordnen"
+            "value" : "Playlist neu ordnen"
           }
         }
       }
@@ -3831,6 +3871,16 @@
         }
       }
     },
+    "Section Index" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abschnittsindex"
+          }
+        }
+      }
+    },
     "Selection" : {
       "localizations" : {
         "de" : {
@@ -3891,6 +3941,16 @@
         }
       }
     },
+    "Several Servers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Server"
+          }
+        }
+      }
+    },
     "Show" : {
       "localizations" : {
         "de" : {
@@ -3927,6 +3987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Album anzeigen"
+          }
+        }
+      }
+    },
+    "Show All" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anzeigen"
           }
         }
       }
@@ -4101,6 +4171,16 @@
         }
       }
     },
+    "Sign in to more than one server and switch between them at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich bei mehreren Servern an und wechsle jederzeit zwischen ihnen."
+          }
+        }
+      }
+    },
     "Sign in to your Navidrome server." : {
       "localizations" : {
         "de" : {
@@ -4266,7 +4346,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intelligente Wiedergabeliste nicht gesichert"
+            "value" : "Intelligente Playlist nicht gesichert"
           }
         }
       }
@@ -4276,7 +4356,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intelligente Listen"
+            "value" : "Intelligente Playlists"
           }
         }
       }
@@ -4286,7 +4366,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intelligente Wiedergabelisten werden nur auf diesem Gerät gesichert. Der Server und deine anderen Geräte sehen sie nicht."
+            "value" : "Intelligente Playlists werden nur auf diesem Gerät gesichert. Der Server und deine anderen Geräte sehen sie nicht."
           }
         }
       }
@@ -4806,7 +4886,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Wiedergabeliste konnte nicht geändert werden."
+            "value" : "Die Playlist konnte nicht geändert werden."
           }
         }
       }
@@ -4816,7 +4896,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Wiedergabeliste konnte nicht angelegt werden."
+            "value" : "Die Playlist konnte nicht angelegt werden."
           }
         }
       }
@@ -4826,7 +4906,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Wiedergabeliste konnte nicht gelöscht werden."
+            "value" : "Die Playlist konnte nicht gelöscht werden."
           }
         }
       }
@@ -4836,7 +4916,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Wiedergabeliste konnte nicht exportiert werden."
+            "value" : "Die Playlist konnte nicht exportiert werden."
           }
         }
       }
@@ -4846,7 +4926,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Wiedergabeliste konnte nicht umbenannt werden."
+            "value" : "Die Playlist konnte nicht umbenannt werden."
           }
         }
       }
@@ -4916,7 +4996,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die intelligenten Wiedergabelisten konnten auf diesem Gerät nicht gesichert werden."
+            "value" : "Die intelligenten Playlists konnten auf diesem Gerät nicht gesichert werden."
           }
         }
       }
@@ -4996,7 +5076,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Wiedergabeliste ist leer."
+            "value" : "Diese Playlist ist leer."
           }
         }
       }
@@ -5236,7 +5316,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unbenannte intelligente Wiedergabeliste"
+            "value" : "Unbenannte intelligente Playlist"
           }
         }
       }
@@ -5377,6 +5457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ja"
+          }
+        }
+      }
+    },
+    "Your music, from your own server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Musik, von deinem eigenen Server."
           }
         }
       }

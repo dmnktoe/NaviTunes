@@ -27,6 +27,15 @@ struct TrackListScreen: View {
             }
         }
 
+        nonisolated func letterKey(_ track: TrackRow) -> String? {
+            switch self {
+            case .title: track.sortTitle
+            case .artist: track.artistSort
+            case .album: track.albumSort
+            case .dateAdded, .playCount: nil
+            }
+        }
+
         var sort: TrackSort {
             switch self {
             case .title: TrackSort(.title)
@@ -44,6 +53,7 @@ struct TrackListScreen: View {
 
     @AppStorage("mobileTrackOrder") private var storedOrder = Order.title.rawValue
     @State private var rows: [TrackRow] = []
+    @State private var sections: [LetterSection<TrackRow>] = []
     @State private var isReady = false
 
     private struct Inputs: Equatable {
@@ -88,17 +98,32 @@ struct TrackListScreen: View {
                     .listRowBackground(Color.clear)
                 }
             }
-            Section {
-                TrackRows(rows: rows, session: session)
-            } footer: {
-                if !rows.isEmpty {
-                    Text(Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")))
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, Spacing.s)
+            if sections.isEmpty {
+                Section {
+                    TrackRows(rows: rows, session: session)
+                } footer: {
+                    if !rows.isEmpty {
+                        ListFooter(tracks: rows)
+                    }
+                }
+                .listSectionSeparator(.hidden, edges: .bottom)
+            } else {
+                ForEach(Array(zip(sections, sectionOffsets)), id: \.0.id) { section, offset in
+                    Section {
+                        TrackRows(rows: section.items, session: session, queue: rows, offset: offset)
+                    } header: {
+                        LetterHeader(letter: section.letter)
+                    }
+                    .sectionIndexLabel(section.letter)
+                }
+                Section {
+                } footer: {
+                    ListFooter(tracks: rows)
                 }
             }
         }
         .listStyle(.plain)
+        .listSectionIndexVisibility(.visible)
         .navigationTitle(shownTitle)
         .toolbar {
             if isLibrary {
@@ -134,11 +159,13 @@ struct TrackListScreen: View {
         switch source {
         case .library:
             let order = Order(rawValue: storedOrder) ?? .title
-            let sorted = await Self.sorted(session.content.tracks, by: order.sort)
+            let arranged = await Self.arranged(session.content.tracks, order: order)
             guard !Task.isCancelled else { return }
-            rows = sorted
+            rows = arranged.rows
+            sections = arranged.sections
         case .smartList, .smartPlaylist:
             rows = session.content.rows(for: smartTrackIDs)
+            sections = []
         }
         isReady = true
     }
@@ -158,9 +185,24 @@ struct TrackListScreen: View {
         }
     }
 
+    private var sectionOffsets: [Int] {
+        var offsets: [Int] = []
+        var running = 0
+        for section in sections {
+            offsets.append(running)
+            running += section.items.count
+        }
+        return offsets
+    }
+
     @concurrent
-    private nonisolated static func sorted(_ tracks: [TrackRow], by sort: TrackSort) async -> [TrackRow] {
-        tracks.sorted(using: sort)
+    private nonisolated static func arranged(
+        _ tracks: [TrackRow], order: Order
+    ) async -> (rows: [TrackRow], sections: [LetterSection<TrackRow>]) {
+        let sorted = tracks.sorted(using: order.sort)
+        guard let first = sorted.first, order.letterKey(first) != nil else { return (sorted, []) }
+        let sections = LetterIndex.sections(sorted) { order.letterKey($0) ?? "" }
+        return (sections.flatMap(\.items), sections)
     }
 }
 #endif

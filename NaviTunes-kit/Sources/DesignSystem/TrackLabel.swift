@@ -2,7 +2,7 @@ import Tokens
 import LibraryStore
 import SwiftUI
 
-public struct TrackLabel: View {
+public struct TrackLabel<Accessory: View>: View {
     public enum Leading: Sendable {
         case artwork
         case number(Int)
@@ -13,16 +13,18 @@ public struct TrackLabel: View {
     let leading: Leading
     let isCurrent: Bool
     let isDownloaded: Bool
+    let accessory: Accessory
 
     public init(
         track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false,
-        isDownloaded: Bool = false
+        isDownloaded: Bool = false, @ViewBuilder accessory: () -> Accessory
     ) {
         self.track = track
         self.covers = covers
         self.leading = leading
         self.isCurrent = isCurrent
         self.isDownloaded = isDownloaded
+        self.accessory = accessory()
     }
 
     public var body: some View {
@@ -70,6 +72,7 @@ public struct TrackLabel: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel(Text("Downloaded", bundle: .module))
             }
+            accessory
             Text(Formats.trackTime(seconds: track.duration))
                 .font(.subheadline)
                 .monospacedDigit()
@@ -88,3 +91,13 @@ public struct TrackLabel: View {
     }
 }
 
+extension TrackLabel where Accessory == EmptyView {
+    public init(
+        track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false,
+        isDownloaded: Bool = false
+    ) {
+        self.init(track: track, covers: covers, leading: leading, isCurrent: isCurrent, isDownloaded: isDownloaded) {
+            EmptyView()
+        }
+    }
+}

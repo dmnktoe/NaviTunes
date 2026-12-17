@@ -11,12 +11,13 @@ struct MainTabView: View {
     @Query(sort: [SortDescriptor(\LibraryPlaylist.sortName), SortDescriptor(\LibraryPlaylist.id)])
     private var playlists: [LibraryPlaylist]
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tab = Tabs.library
     @State private var smartLists = SmartLists()
     @State private var showsNowPlaying = false
 
     private enum Tabs: Hashable {
-        case library, playlists, settings, search
+        case library, playlists, radio, settings, search
         case albums, artists, songs, genres
         case playlist(String)
     }
@@ -74,38 +75,49 @@ struct MainTabView: View {
             Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
                 stack { PlaylistListScreen(session: session) }
             }
-            Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
-                NavigationStack {
-                    SettingsScreen(session: session)
-                }
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
+                stack { RadioScreen(session: session) }
             }
             Tab(value: Tabs.search, role: .search) {
                 stack { SearchScreen(session: session) }
             }
-            TabSection("Library") {
-                Tab("Albums", systemImage: "square.stack", value: Tabs.albums) {
-                    stack { AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all) }
-                }
-                Tab("Artists", systemImage: "music.mic", value: Tabs.artists) {
-                    stack { ArtistListScreen(session: session) }
-                }
-                Tab("Songs", systemImage: "music.note", value: Tabs.songs) {
-                    stack { TrackListScreen(session: session, title: String(localized: "Songs"), source: .library) }
-                }
-                Tab("Genres", systemImage: "guitars", value: Tabs.genres) {
-                    stack { GenreListScreen(session: session) }
-                }
+            if sizeClass == .regular {
+                sidebarSections
             }
-            .defaultVisibility(.hidden, for: .tabBar)
-            TabSection("Playlists") {
-                ForEach(session.playlists.all) { playlist in
-                    Tab(playlist.name, systemImage: "music.note.list", value: Tabs.playlist(playlist.id)) {
-                        stack { PlaylistDetailScreen(session: session, playlistID: playlist.id) }
-                    }
-                }
-            }
-            .defaultVisibility(.hidden, for: .tabBar)
         }
+    }
+
+    @TabContentBuilder<Tabs>
+    private var sidebarSections: some TabContent<Tabs> {
+        TabSection("Library") {
+            Tab("Albums", systemImage: "square.stack", value: Tabs.albums) {
+                stack { AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all) }
+            }
+            Tab("Artists", systemImage: "music.mic", value: Tabs.artists) {
+                stack { ArtistListScreen(session: session) }
+            }
+            Tab("Songs", systemImage: "music.note", value: Tabs.songs) {
+                stack { TrackListScreen(session: session, title: String(localized: "Songs"), source: .library) }
+            }
+            Tab("Genres", systemImage: "guitars", value: Tabs.genres) {
+                stack { GenreListScreen(session: session) }
+            }
+        }
+        .defaultVisibility(.hidden, for: .tabBar)
+        TabSection("Playlists") {
+            ForEach(session.playlists.all) { playlist in
+                Tab(playlist.name, systemImage: "music.note.list", value: Tabs.playlist(playlist.id)) {
+                    stack { PlaylistDetailScreen(session: session, playlistID: playlist.id) }
+                }
+            }
+        }
+        .defaultVisibility(.hidden, for: .tabBar)
+        Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
+            NavigationStack {
+                SettingsScreen(session: session)
+            }
+        }
+        .defaultVisibility(.hidden, for: .tabBar)
     }
 
     private func stack<Root: View>(@ViewBuilder _ root: () -> Root) -> TabStack<Root> {

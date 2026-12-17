@@ -6,31 +6,41 @@ import SwiftUI
 struct ArtistListScreen: View {
     let session: AppModel.Session
 
-    @State private var artists: [ColumnBrowser.Artist] = []
+    @State private var sections: [LetterSection<ColumnBrowser.Artist>] = []
     @State private var isReady = false
 
     var body: some View {
-        List(artists) { artist in
-            NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
-                Text(artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name)
+        List {
+            ForEach(sections) { section in
+                Section {
+                    ForEach(section.items) { artist in
+                        NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
+                            Text(artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name)
+                        }
+                    }
+                } header: {
+                    LetterHeader(letter: section.letter)
+                }
+                .sectionIndexLabel(section.letter)
             }
         }
         .listStyle(.plain)
+        .listSectionIndexVisibility(.visible)
         .navigationTitle("Artists")
         .task(id: session.content.revision) {
-            artists = await Self.load(session.content.browser)
+            sections = await Self.load(session.content.browser)
             isReady = true
         }
         .overlay {
-            if isReady, artists.isEmpty {
+            if isReady, sections.isEmpty {
                 ContentUnavailableView("No Artists", systemImage: "music.mic")
             }
         }
     }
 
     @concurrent
-    private nonisolated static func load(_ browser: ColumnBrowser) async -> [ColumnBrowser.Artist] {
-        browser.artists(genre: nil)
+    private nonisolated static func load(_ browser: ColumnBrowser) async -> [LetterSection<ColumnBrowser.Artist>] {
+        LetterIndex.sections(browser.artists(genre: nil)) { $0.sortName }
     }
 }
 

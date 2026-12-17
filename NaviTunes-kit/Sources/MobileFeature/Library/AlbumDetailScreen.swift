@@ -10,6 +10,7 @@ struct AlbumDetailScreen: View {
     let albumID: String
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(Navigator.self) private var navigator: Navigator?
     @State private var lines: [Line] = []
     @State private var isReady = false
 
@@ -88,14 +89,10 @@ struct AlbumDetailScreen: View {
                 }
             } footer: {
                 if !tracks.isEmpty {
-                    Text(Formats.summary(
-                        tracks: tracks.count, seconds: tracks.reduce(0) { $0 + $1.duration },
-                        bytes: tracks.reduce(0) { $0 + $1.size }
-                    ))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Spacing.s)
+                    ListFooter(tracks: tracks)
                 }
             }
+            .listSectionSeparator(.hidden, edges: .bottom)
         }
         .listStyle(.plain)
     }
@@ -111,13 +108,17 @@ struct AlbumDetailScreen: View {
 
             VStack(spacing: Spacing.xs) {
                 Text(album?.name ?? "")
-                    .font(.title2.weight(.bold))
+                    .font(.title2.weight(.semibold))
+                    .tracking(-0.4)
                     .multilineTextAlignment(.center)
                 if let album {
-                    NavigationLink(value: MobileRoute.artist(key: album.artistKey, name: album.artist)) {
+                    Button {
+                        navigator?.show(.artist(key: album.artistKey, name: album.artist))
+                    } label: {
                         Text(album.artist)
                             .font(.title3)
                             .foregroundStyle(.tint)
+                            .multilineTextAlignment(.center)
                     }
                     .buttonStyle(.plain)
                     Text(details(of: album))
