@@ -16,8 +16,6 @@ struct NowPlayingScreen: View {
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
-    @State private var dragOffset: CGFloat = 0
-    @State private var screenHeight: CGFloat = 900
 
     private var playback: Playback { session.playback }
 
@@ -33,16 +31,6 @@ struct NowPlayingScreen: View {
         }
         .background { ArtworkBackground(palette: palette) }
         .overlay(alignment: .top) { grabber }
-        .mask {
-            RoundedRectangle(cornerRadius: dragCornerRadius, style: .continuous)
-                .ignoresSafeArea()
-        }
-        .contentShape(.rect)
-        .offset(y: dragOffset)
-        .gesture(dismissDrag)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
-        .interactiveDismissDisabled()
-        .presentationBackground(.clear)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
@@ -82,41 +70,6 @@ struct NowPlayingScreen: View {
                 .padding(.horizontal, Spacing.xl)
                 .padding(.bottom, Spacing.l)
             }
-        }
-    }
-
-    private var dragCornerRadius: CGFloat {
-        dragOffset > 0 ? min(dragOffset, Self.sheetCornerRadius) : 0
-    }
-
-    private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: Self.dragSlop, coordinateSpace: .global)
-            .onChanged { value in
-                guard value.translation.height > abs(value.translation.width) || dragOffset > 0 else { return }
-                dragOffset = max(value.translation.height, 0)
-            }
-            .onEnded { value in
-                let velocity = value.velocity.height
-                if dragOffset > Self.dismissDistance || velocity > Self.dismissVelocity {
-                    slideOut(velocity: velocity)
-                } else {
-                    let remaining = max(dragOffset, 1)
-                    withAnimation(.interpolatingSpring(duration: 0.4, bounce: 0.15, initialVelocity: -velocity / remaining)) {
-                        dragOffset = 0
-                    }
-                }
-            }
-    }
-
-    private func slideOut(velocity: CGFloat) {
-        let remaining = max(screenHeight - dragOffset, 1)
-        let animation = Animation.interpolatingSpring(duration: 0.35, bounce: 0, initialVelocity: max(velocity, 0) / remaining)
-        withAnimation(animation, completionCriteria: .logicallyComplete) {
-            dragOffset = screenHeight
-        } completion: {
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { dismiss() }
         }
     }
 
@@ -289,10 +242,6 @@ struct NowPlayingScreen: View {
     }
 
     private static let fadeStart = 0.6
-    private static let dragSlop: CGFloat = 12
-    private static let dismissDistance: CGFloat = 140
-    private static let dismissVelocity: CGFloat = 600
-    private static let sheetCornerRadius: CGFloat = 44
     private static let grabberWidth: CGFloat = 36
     private static let grabberHeight: CGFloat = 5
     private static let grabberHitSide: CGFloat = 64
