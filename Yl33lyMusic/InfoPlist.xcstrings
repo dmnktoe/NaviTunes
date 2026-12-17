@@ -1,0 +1,26 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yl33ly Music verbindet sich mit deinem Navidrome-Server im lokalen Netzwerk."
+          }
+        }
+      }
+    },
+    "yl33ly Music Song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yl33ly-Music-Titel"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,4 +1,4 @@
-name: NaviTunes
+name: Yl33lyMusic
 options:
   deploymentTarget:
     macOS: "27.0"
@@ -11,8 +11,8 @@ options:
       buildPhase: resources
 
 packages:
-  NaviTunes-kit:
-    path: NaviTunes-kit
+  Yl33lyMusic-kit:
+    path: Yl33lyMusic-kit
 
 fileGroups:
   - Config
@@ -20,20 +20,20 @@ fileGroups:
   - CLAUDE.md
 
 targets:
-  NaviTunes:
+  Yl33lyMusic:
     type: application
     scheme: {}
     platform: iOS
     sources:
-      - path: NaviTunes
+      - path: Yl33lyMusic
         excludes:
           - Info.plist
     dependencies:
-      - package: NaviTunes-kit
-        product: NaviTunesCore
-      - package: NaviTunes-kit
+      - package: Yl33lyMusic-kit
+        product: Yl33lyMusicCore
+      - package: Yl33lyMusic-kit
         product: MobileFeature
-      - target: NaviTunesWidgets
+      - target: Yl33lyMusicWidgets
         embed: true
     configFiles:
       Debug: Config/iOS.xcconfig
@@ -42,17 +42,17 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
     info:
-      path: NaviTunes/Info.plist
+      path: Yl33lyMusic/Info.plist
       properties:
-        CFBundleDisplayName: NaviTunes
+        CFBundleDisplayName: yl33ly Music
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
-        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        NSLocalNetworkUsageDescription: yl33ly Music connects to your Navidrome server on your local network.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         UIBackgroundModes: [audio, fetch]
-        BGTaskSchedulerPermittedIdentifiers: [dev.yl33ly.NaviTunes.refresh]
+        BGTaskSchedulerPermittedIdentifiers: [dev.yl33ly.Music.refresh]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -72,20 +72,20 @@ targets:
                 UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: MobileFeature.CarPlaySceneDelegate
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: dev.yl33ly.NaviTunes.track
-            UTTypeDescription: NaviTunes Song
+          - UTTypeIdentifier: dev.yl33ly.Music.track
+            UTTypeDescription: yl33ly Music Song
             UTTypeConformsTo: [public.data]
 
-  NaviTunesWidgets:
+  Yl33lyMusicWidgets:
     type: app-extension
     scheme: {}
     platform: iOS
     sources:
-      - path: NaviTunes-widgets
+      - path: Yl33lyMusic-widgets
         excludes:
           - Info.plist
     dependencies:
-      - package: NaviTunes-kit
+      - package: Yl33lyMusic-kit
         product: WidgetFeature
     configFiles:
       Debug: Config/Widgets.xcconfig
@@ -94,49 +94,49 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
     info:
-      path: NaviTunes-widgets/Info.plist
+      path: Yl33lyMusic-widgets/Info.plist
       properties:
-        CFBundleDisplayName: NaviTunes
+        CFBundleDisplayName: yl33ly Music
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
-  NaviTunes-mac:
+  Yl33lyMusic-mac:
     type: application
     scheme: {}
     platform: macOS
     sources:
-      - path: NaviTunes-mac
+      - path: Yl33lyMusic-mac
         excludes:
           - Info.plist
-      - path: NaviTunes/AppIcon.icon
-      - path: NaviTunes/Assets.xcassets
-      - path: NaviTunes/Localizable.xcstrings
-      - path: NaviTunes/InfoPlist.xcstrings
+      - path: Yl33lyMusic/AppIcon.icon
+      - path: Yl33lyMusic/Assets.xcassets
+      - path: Yl33lyMusic/Localizable.xcstrings
+      - path: Yl33lyMusic/InfoPlist.xcstrings
     dependencies:
-      - package: NaviTunes-kit
-        product: NaviTunesCore
-      - package: NaviTunes-kit
+      - package: Yl33lyMusic-kit
+        product: Yl33lyMusicCore
+      - package: Yl33lyMusic-kit
         product: MacFeature
     configFiles:
       Debug: Config/Mac.xcconfig
       Release: Config/Mac.xcconfig
     settings:
       base:
-        PRODUCT_NAME: NaviTunes
+        PRODUCT_NAME: "yl33ly Music"
         CODE_SIGN_IDENTITY: "-"
     info:
-      path: NaviTunes-mac/Info.plist
+      path: Yl33lyMusic-mac/Info.plist
       properties:
-        CFBundleDisplayName: NaviTunes
+        CFBundleDisplayName: yl33ly Music
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
-        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        NSLocalNetworkUsageDescription: yl33ly Music connects to your Navidrome server on your local network.
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: dev.yl33ly.NaviTunes.track
-            UTTypeDescription: NaviTunes Song
+          - UTTypeIdentifier: dev.yl33ly.Music.track
+            UTTypeDescription: yl33ly Music Song
             UTTypeConformsTo: [public.data]
         SUFeedURL: $(SPARKLE_FEED_URL)
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)

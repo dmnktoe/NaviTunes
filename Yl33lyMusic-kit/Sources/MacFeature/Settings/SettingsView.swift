@@ -1,0 +1,244 @@
+#if os(macOS)
+import AudioEngine
+import DesignSystem
+import LibraryStore
+import Yl33lyMusicCore
+import SwiftUI
+
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            Tab("General", systemImage: "gearshape") {
+                GeneralSettings()
+            }
+            Tab("Playback", systemImage: "play.circle") {
+                PlaybackSettings()
+            }
+            Tab("Server", systemImage: "server.rack") {
+                ServerSettings()
+            }
+            Tab("Storage", systemImage: "internaldrive") {
+                StorageSettings()
+            }
+        }
+        .scenePadding()
+        .frame(width: 480)
+    }
+}
+
+private struct GeneralSettings: View {
+    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
+    @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
+    @State private var updater = AppUpdater.shared
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Check for changes when switching to yl33ly Music", isOn: $syncOnActivate)
+            } footer: {
+                Text("At most every five minutes. yl33ly Music always syncs at launch.")
+            }
+            Section {
+                Toggle("Show in menu bar", isOn: $showsMenuBarPlayer)
+            } footer: {
+                Text("A small player with the current song, the controls and the next songs.")
+            }
+            Section("Updates") {
+                if updater.isAvailable {
+                    Toggle("Automatically check for updates", isOn: $updater.checksAutomatically)
+                    LabeledContent("Version \(AppProfile.version)") {
+                        Button("Check Now…") { updater.checkForUpdates() }
+                            .disabled(!updater.canCheck)
+                    }
+                } else {
+                    LabeledContent("Version \(AppProfile.version)") {
+                        Text("This build does not check for updates.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Link("Release Notes", destination: AppProfile.releaseNotesURL)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct PlaybackSettings: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage(SettingsKey.crossfade) private var crossfade = false
+    @AppStorage(SettingsKey.crossfadeSeconds)
+    private var crossfadeSeconds = SettingsKey.defaultCrossfadeSeconds
+    @AppStorage(SettingsKey.volumeAdjustment)
+    private var volumeAdjustment = VolumeAdjustment.Mode.off.rawValue
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Crossfade songs", isOn: $crossfade)
+                LabeledContent("Duration") {
+                    HStack {
+                        Slider(value: $crossfadeSeconds, in: 1...12, step: 1)
+                            .accessibilityLabel("Crossfade duration")
+                        Text("\(Int(crossfadeSeconds)) s")
+                            .monospacedDigit()
+                            .frame(width: 34, alignment: .trailing)
+                    }
+                }
+                .disabled(!crossfade)
+            } footer: {
+                Text("Consecutive songs from the same album are never crossfaded; they play without a gap.")
+            }
+            Section {
+                Picker("Adjust volume", selection: $volumeAdjustment) {
+                    Text("Off").tag(VolumeAdjustment.Mode.off.rawValue)
+                    Text("Per Song").tag(VolumeAdjustment.Mode.track.rawValue)
+                    Text("Per Album").tag(VolumeAdjustment.Mode.album.rawValue)
+                }
+            } footer: {
+                Text("Evens out loudness differences using the ReplayGain information in the files. “Per Album” keeps the differences within an album. Songs without this information stay unchanged.")
+            }
+            StreamingQualitySection()
+        }
+        .formStyle(.grouped)
+        .onChange(of: crossfade) { app.session?.playback.playbackSettingsChanged() }
+        .onChange(of: crossfadeSeconds) { app.session?.playback.playbackSettingsChanged() }
+        .onChange(of: volumeAdjustment) { app.session?.playback.playbackSettingsChanged() }
+    }
+}
+
+private struct ServerSettings: View {
+    @Environment(AppModel.self) private var app
+    @State private var isConfirmingSignOut = false
+    @State private var servers = ServerManagement()
+
+    var body: some View {
+        Form {
+            if let account = app.session?.account {
+                Section {
+                    LabeledContent("Address", value: account.baseURL.absoluteString)
+                    LabeledContent("Username", value: account.username)
+                    LabeledContent("Status", value: status)
+                }
+                Section {
+                    HStack {
+                        Button("Sync Now") { app.refresh() }
+                        Button("Reload Entire Library") { app.refresh(mode: .full) }
+                        Spacer()
+                        Button("Sign Out…") { isConfirmingSignOut = true }
+                    }
+                    .disabled(app.isSynchronizing)
+                }
+                ServerListSection(management: servers)
+            } else {
+                Section {
+                    Text("No server is set up. Sign in from the main window.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .serverManagement(servers)
+        .confirmationDialog("Sign out of the server?", isPresented: $isConfirmingSignOut) {
+            Button("Sign Out") {
+                Task { await app.signOut(deletingData: false) }
+            }
+            Button("Sign Out and Delete Local Data", role: .destructive) {
+                Task { await app.signOut(deletingData: true) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The password is removed from the keychain. The music on the server is not affected.")
+        }
+    }
+
+    private var status: String {
+        if app.isSynchronizing { return String(localized: "Syncing…") }
+        return switch app.connection {
+        case .online: String(localized: "Connected")
+        case .offline: String(localized: "Unreachable")
+        case .unauthorized: String(localized: "Sign-in failed")
+        case .unknown: String(localized: "Connecting…")
+        }
+    }
+}
+
+private struct StorageSettings: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage(SettingsKey.coverCacheLimit)
+    private var coverCacheLimit = SettingsKey.defaultCoverCacheLimit
+
+    @AppStorage(SettingsKey.prefetchCovers) private var prefetchCovers = true
+
+    @State private var coverBytes: Int?
+    @State private var databaseBytes: Int?
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Library database", value: databaseBytes.map(Formats.size) ?? "–")
+                LabeledContent("Artwork", value: coverBytes.map(Formats.size) ?? "–")
+            } footer: {
+                Text("Both are copies from the server and are downloaded again when needed.")
+            }
+            Section {
+                Toggle("Download album artwork in advance", isOn: $prefetchCovers)
+                LabeledContent {
+                    Button("Download Now") { app.prefetchCovers(manual: true) }
+                        .disabled(app.session == nil || app.coverPrefetch != nil)
+                } label: {
+                    if let progress = app.coverPrefetch {
+                        ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
+                            Text("Artwork for \(progress.done.formatted()) of \(progress.total.formatted()) albums")
+                        }
+                    } else {
+                        Text("All album artwork")
+                    }
+                }
+            } footer: {
+                Text(app.coverPrefetchNote ?? String(localized: "After every sync, yl33ly Music downloads the artwork of all albums instead of waiting until you browse. The album grid and Cover Flow are complete right away, even without a connection."))
+            }
+            Section {
+                Picker("Artwork cache limit", selection: $coverCacheLimit) {
+                    Text("250 MB").tag(250)
+                    Text("500 MB").tag(500)
+                    Text("1 GB").tag(1000)
+                    Text("2 GB").tag(2000)
+                    Text("Unlimited").tag(0)
+                }
+                Button("Clear Artwork Cache") {
+                    Task {
+                        await app.session?.covers.removeAll()
+                        await measure()
+                    }
+                }
+                .disabled(app.session == nil || coverBytes == 0)
+            }
+            DownloadStorageSection()
+        }
+        .formStyle(.grouped)
+        .task(id: app.session?.library.location) { await measure() }
+        .onChange(of: prefetchCovers) { app.prefetchCovers() }
+        .onChange(of: app.coverPrefetch == nil) {
+            Task { await measure() }
+        }
+        .onChange(of: coverCacheLimit) {
+            app.pruneCoverCache()
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                await measure()
+            }
+        }
+    }
+
+    private func measure() async {
+        guard let session = app.session else {
+            coverBytes = nil
+            databaseBytes = nil
+            return
+        }
+        coverBytes = await session.covers.diskUsage()
+        databaseBytes = session.library.databaseSize()
+    }
+}
+#endif
+
