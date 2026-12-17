@@ -1,8 +1,10 @@
 #if os(macOS)
+import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftData
 import SwiftUI
+import Tokens
 
 struct ServerSummaryView: View {
     let session: AppModel.Session
@@ -10,6 +12,7 @@ struct ServerSummaryView: View {
     @Environment(AppModel.self) private var app
     @Query private var states: [LibraryState]
     @Query private var playlists: [LibraryPlaylist]
+    @Query(Self.newestAlbums) private var recentAlbums: [LibraryAlbum]
 
     @State private var isConfirmingSignOut = false
     @State private var newPassword = ""
@@ -20,26 +23,33 @@ struct ServerSummaryView: View {
 
     private var state: LibraryState? { states.first }
 
+    private static var newestAlbums: FetchDescriptor<LibraryAlbum> {
+        var descriptor = FetchDescriptor<LibraryAlbum>(sortBy: [SortDescriptor(\.dateAdded, order: .reverse)])
+        descriptor.fetchLimit = mosaicCount
+        return descriptor
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                hero
                 if app.connection == .unauthorized {
-                    passwordBox
+                    passwordCard
                 }
-                syncBox
-                libraryBox
+                librarySection
+                syncSection
+                accountSection
             }
-            .padding(24)
-            .frame(maxWidth: 720, alignment: .leading)
+            .padding(Spacing.xxl)
+            .frame(maxWidth: Self.contentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Divider()
                 CapacityBar(formats: state?.formats ?? [])
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, Spacing.xl)
+                    .padding(.vertical, Spacing.m)
             }
             .background(.bar)
         }
@@ -61,93 +71,127 @@ struct ServerSummaryView: View {
         }
     }
 
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(alignment: .top, spacing: 20) {
-            Image(systemName: "server.rack")
-                .font(.system(size: 44))
-                .foregroundStyle(.secondary)
-                .frame(width: 96, height: 96)
-                .background(.quaternary, in: .rect(cornerRadius: 18))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text(verbatim: title)
-                    .font(.title2.weight(.semibold))
-                    .textSelection(.enabled)
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
-                    GridRow {
-                        Text("Name").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-                        TextField("Name", text: $name, prompt: Text(verbatim: session.account.displayName))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: 260)
-                    }
-                    row("Address", session.account.baseURL.absoluteString)
-                    row("Username", session.account.username)
-                    row("Software", state?.serverVersion.map { "Navidrome \($0)" } ?? "–")
-                    GridRow {
-                        Text("Status").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-                        connectionLabel
-                    }
-                }
-                .font(.callout)
-            }
-            Spacer(minLength: 0)
-            Menu("Servers") {
-                ServerMenuItems(management: servers)
-            }
-            .fixedSize()
-            .help("Switch to another server, add one or remove one")
-        }
-    }
-
     private var title: String { app.accountList.title(for: session.account) }
 
-    private func row(_ label: LocalizedStringKey, _ value: String) -> some View {
-        GridRow {
-            Text(label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-            Text(value).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+    // MARK: - Hero
+
+    private var hero: some View {
+        HStack(alignment: .center, spacing: Spacing.xl) {
+            Image(systemName: "server.rack")
+                .font(.system(size: Self.heroSymbolSize, weight: .light))
+                .foregroundStyle(.white)
+                .frame(width: Self.heroTileSize, height: Self.heroTileSize)
+                .glassEffect(.regular.tint(.white.opacity(0.08)), in: .rect(cornerRadius: Self.heroTileRadius))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                TextField("Name", text: $name, prompt: Text(verbatim: session.account.displayName).foregroundStyle(.white))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: Self.titleSize, weight: .bold))
+                    .tracking(-0.4)
+                    .help("Rename this server")
+                Text(verbatim: "\(session.account.username) · \(Self.address(session.account.baseURL))")
+                    .font(.title3)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                HStack(spacing: Spacing.s) {
+                    statusPill
+                    if let version = state?.serverVersion {
+                        pill {
+                            Label {
+                                Text(verbatim: "Navidrome \(version)")
+                            } icon: {
+                                Image(systemName: "shippingbox.fill")
+                            }
+                        }
+                    }
+                }
+                .padding(.top, Spacing.xs)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Spacing.xl)
+        .frame(maxWidth: .infinity, minHeight: Self.heroHeight, alignment: .leading)
+        .background { HeroBackdrop(albums: recentAlbums.map(\.coverArt), covers: session.covers) }
+        .clipShape(.rect(cornerRadius: Self.cardRadius, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            Menu {
+                ServerMenuItems(management: servers)
+            } label: {
+                Label("Servers", systemImage: "server.rack")
+            }
+            .menuStyle(.button)
+            .buttonStyle(.glass)
+            .fixedSize()
+            .padding(Spacing.l)
+            .help("Switch to another server, add one or remove one")
+        }
+        .environment(\.colorScheme, .dark)
+        .elevation(.artwork)
+    }
+
+    private static func address(_ url: URL) -> String {
+        guard let host = url.host() else { return url.absoluteString }
+        return url.port.map { "\(host):\($0)" } ?? host
+    }
+
+    private var statusPill: some View {
+        let status = connectionStatus
+        return pill {
+            HStack(spacing: Spacing.xs + Spacing.xxs) {
+                Circle()
+                    .fill(status.color)
+                    .frame(width: Self.statusDotSize, height: Self.statusDotSize)
+                    .shadow(color: status.color.opacity(0.8), radius: 4)
+                Text(status.title)
+            }
+        }
+        .help(status.detail ?? "")
+    }
+
+    private var connectionStatus: (title: String, color: Color, detail: String?) {
+        switch app.connection {
+        case .online: (String(localized: "Connected"), .green, nil)
+        case .offline(let reason): (String(localized: "Unreachable"), .orange, reason)
+        case .unauthorized: (String(localized: "Sign-in failed"), .orange, nil)
+        case .unknown: (String(localized: "Connecting…"), .gray, nil)
         }
     }
 
-    @ViewBuilder
-    private var connectionLabel: some View {
-        switch app.connection {
-        case .online:
-            Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-        case .offline(let reason):
-            Label("Unreachable", systemImage: "wifi.slash").foregroundStyle(.orange).help(reason)
-        case .unauthorized:
-            Label("Sign-in failed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        case .unknown:
-            Label("Connecting…", systemImage: "ellipsis.circle").foregroundStyle(.secondary)
-        }
+    private func pill(@ViewBuilder content: () -> some View) -> some View {
+        content()
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.xs + Spacing.xxs)
+            .glassEffect(.regular, in: .capsule)
     }
 
     // MARK: - Renew password
 
-    private var passwordBox: some View {
-        GroupBox("Sign-In") {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("The server rejected the saved password. Enter your current password.")
-                    .foregroundStyle(.secondary)
-                HStack {
-                    SecureField("Password", text: $newPassword)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 260)
-                        .onSubmit(signInAgain)
-                    Button("Sign In", action: signInAgain)
-                        .disabled(newPassword.isEmpty || isSigningIn)
-                    if isSigningIn { ProgressView().controlSize(.small) }
-                }
-                if let signInError {
-                    Text(signInError).foregroundStyle(.red).font(.callout)
-                }
+    private var passwordCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Label("Sign In Again", systemImage: "key.fill")
+                .font(.headline)
+                .foregroundStyle(.orange)
+            Text("The server rejected the saved password. Enter your current password.")
+                .foregroundStyle(.secondary)
+            HStack(spacing: Spacing.s) {
+                SecureField("Password", text: $newPassword)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: Self.passwordWidth)
+                    .onSubmit(signInAgain)
+                Button("Sign In", action: signInAgain)
+                    .buttonStyle(.glassProminent)
+                    .disabled(newPassword.isEmpty || isSigningIn)
+                if isSigningIn { ProgressView().controlSize(.small) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            if let signInError {
+                Text(signInError).foregroundStyle(.red).font(.callout)
+            }
         }
+        .card(tint: .orange)
     }
 
     private func signInAgain() {
@@ -165,19 +209,80 @@ struct ServerSummaryView: View {
         }
     }
 
+    // MARK: - Library
+
+    private var librarySection: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            sectionTitle("Library", detail: libraryDetail)
+            HStack(spacing: Spacing.m) {
+                figure(state?.trackCount, "Songs", symbol: "music.note", tint: .pink)
+                figure(state?.albumCount, "Albums", symbol: "square.stack.fill", tint: .orange)
+                figure(state?.artistCount, "Artists", symbol: "music.mic", tint: .purple)
+                figure(playlists.count, "Playlists", symbol: "music.note.list", tint: .blue)
+            }
+        }
+    }
+
+    private var libraryDetail: String? {
+        guard let state, state.trackCount > 0 else { return nil }
+        return [Formats.totalDuration(seconds: state.totalDuration), Formats.size(bytes: state.totalSize)]
+            .joined(separator: " · ")
+    }
+
+    private func figure(_ value: Int?, _ label: LocalizedStringKey, symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .font(.system(size: Self.figureSymbolSize, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: Self.figureBadgeSize, height: Self.figureBadgeSize)
+                .background(tint.gradient, in: .rect(cornerRadius: Radius.thumbnail + Spacing.xxs, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(value.map { $0.formatted() } ?? "–")
+                    .font(.system(size: Self.figureSize, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text(label)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+
     // MARK: - Sync
 
-    private var syncBox: some View {
-        GroupBox("Sync") {
-            VStack(alignment: .leading, spacing: 12) {
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
-                    row("Last synced", state?.lastSync.map(Self.relative) ?? String(localized: "Never"))
-                    row("Last server scan", state?.lastScan.map(Self.relative) ?? String(localized: "Unknown"))
+    private var syncSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            sectionTitle("Sync", detail: nil)
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                HStack(spacing: Spacing.l) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: Self.figureSymbolSize, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .symbolEffect(.rotate, isActive: app.isSynchronizing)
+                        .frame(width: Self.figureBadgeSize, height: Self.figureBadgeSize)
+                        .background(Color.accentColor.gradient, in: .circle)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        timestamp("Last synced", state?.lastSync, fallback: String(localized: "Never"))
+                        timestamp("Last server scan", state?.lastScan, fallback: String(localized: "Unknown"))
+                    }
+                    Spacer(minLength: Spacing.l)
+                    Button("Reload Entire Library") { app.refresh(mode: .full) }
+                        .buttonStyle(.bordered)
+                        .help("Downloads the entire library again, including ratings and play counts from other devices")
+                    Button("Sync Now") { app.refresh() }
+                        .buttonStyle(.glassProminent)
+                        .help("Downloads changes if the server has scanned since the last sync")
                 }
-                .font(.callout)
+                .controlSize(.large)
+                .disabled(app.isSynchronizing)
 
                 if let progress = app.syncProgress {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.s) {
                         ProgressView().controlSize(.small)
                         Text(progress.label).foregroundStyle(.secondary).monospacedDigit()
                     }
@@ -192,58 +297,145 @@ struct ServerSummaryView: View {
                         .foregroundStyle(.orange)
                         .font(.callout)
                 }
-
-                HStack {
-                    Button("Sync Now") { app.refresh() }
-                        .help("Downloads changes if the server has scanned since the last sync")
-                    Button("Reload Entire Library") { app.refresh(mode: .full) }
-                        .help("Downloads the entire library again, including ratings and play counts from other devices")
-                    Spacer()
-                    Button("Sign Out…") { isConfirmingSignOut = true }
-                }
-                .disabled(app.isSynchronizing)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            .card()
+        }
+    }
+
+    private func timestamp(_ label: LocalizedStringKey, _ date: Date?, fallback: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + Spacing.xxs) {
+            Text(label).foregroundStyle(.secondary)
+            Text(date.map(Self.relative) ?? fallback)
+                .fontWeight(.medium)
+                .help(date?.formatted(date: .complete, time: .shortened) ?? "")
         }
     }
 
     private static func relative(_ date: Date) -> String {
         abs(date.timeIntervalSinceNow) < 60
             ? String(localized: "Just now")
-            : date.formatted(.relative(presentation: .named)) + " (" + date.formatted(date: .abbreviated, time: .shortened) + ")"
+            : date.formatted(.relative(presentation: .named))
     }
 
-    // MARK: - Library
+    // MARK: - Account
 
-    private var libraryBox: some View {
-        GroupBox("Library") {
-            HStack(spacing: 0) {
-                figure(state?.trackCount, "Songs")
-                Divider()
-                figure(state?.albumCount, "Albums")
-                Divider()
-                figure(state?.artistCount, "Artists")
-                Divider()
-                figure(playlists.count, "Playlists")
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-        }
-    }
-
-    private func figure(_ value: Int?, _ label: LocalizedStringKey) -> some View {
-        VStack(spacing: 2) {
-            Text(value.map { $0.formatted() } ?? "–")
-                .font(.title2.weight(.medium))
-                .monospacedDigit()
-            Text(label)
-                .font(.callout)
+    private var accountSection: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: "key.fill")
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("The password is stored in the keychain.")
+                .foregroundStyle(.secondary)
+            Spacer(minLength: Spacing.l)
+            Button("Sign Out…") { isConfirmingSignOut = true }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.red)
+                .disabled(app.isSynchronizing)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .font(.callout)
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private func sectionTitle(_ title: LocalizedStringKey, detail: String?) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.title3.weight(.semibold))
+            Spacer(minLength: Spacing.m)
+            if let detail {
+                Text(verbatim: detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private static let contentWidth: CGFloat = 860
+    private static let mosaicCount = 12
+    private static let heroHeight: CGFloat = 200
+    private static let heroTileSize: CGFloat = 112
+    private static let heroTileRadius: CGFloat = 26
+    private static let heroSymbolSize: CGFloat = 46
+    private static let titleSize: CGFloat = 30
+    private static let statusDotSize: CGFloat = 8
+    private static let cardRadius: CGFloat = 22
+    private static let figureBadgeSize: CGFloat = 34
+    private static let figureSymbolSize: CGFloat = 16
+    private static let figureSize: CGFloat = 30
+    private static let passwordWidth: CGFloat = 260
+}
+
+private struct HeroBackdrop: View {
+    let albums: [String?]
+    let covers: CoverArtCache
+
+    var body: some View {
+        GeometryReader { proxy in
+            let columns = Self.columns
+            let side = proxy.size.width / CGFloat(columns)
+            ZStack {
+                LinearGradient(colors: [Color.accentColor.opacity(0.9), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+                VStack(spacing: 0) {
+                    ForEach(Array(stride(from: 0, to: albums.count, by: columns)), id: \.self) { start in
+                        HStack(spacing: 0) {
+                            ForEach(start..<min(start + columns, albums.count), id: \.self) { index in
+                                CoverView(id: albums[index], size: .grid, covers: covers)
+                                    .frame(width: side, height: side)
+                            }
+                        }
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .center)
+                .compositingGroup()
+                .blur(radius: Self.blur, opaque: true)
+                .saturation(Self.saturation)
+                LinearGradient(
+                    colors: [.black.opacity(0.25), .black.opacity(0.65)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                LinearGradient(
+                    colors: [.black.opacity(0.35), .clear],
+                    startPoint: .leading, endPoint: .trailing
+                )
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static let columns = 6
+    private static let blur: CGFloat = 36
+    private static let saturation = 1.4
+}
+
+private struct Card: ViewModifier {
+    var tint: Color?
+
+    func body(content: Content) -> some View {
+        content
+            .padding(Spacing.l + Spacing.xxs)
+            .background {
+                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                    .fill(.background.secondary)
+                    .overlay {
+                        if let tint {
+                            RoundedRectangle(cornerRadius: Self.radius, style: .continuous).fill(tint.opacity(0.08))
+                        }
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                            .strokeBorder((tint ?? .primary).opacity(tint == nil ? 0.08 : 0.35), lineWidth: 1)
+                    }
+            }
+            .elevation(.tile)
+    }
+
+    private static let radius: CGFloat = 18
+}
+
+private extension View {
+    func card(tint: Color? = nil) -> some View {
+        modifier(Card(tint: tint))
     }
 }
 #endif
-
