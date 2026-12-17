@@ -2,6 +2,7 @@
 import LibraryStore
 import NaviTunesCore
 import SwiftUI
+import Tokens
 
 enum MusicViewMode: String, CaseIterable, Identifiable {
     case list
@@ -39,12 +40,13 @@ struct ViewModeSwitch: View {
     @State private var hovered: MusicViewMode?
 
     private static let segment: CGFloat = 32
-    private static let inset: CGFloat = 2
+    private static let gap = Spacing.s
+    private static let edge = Spacing.xs
     private static let hoverFill = 0.08
-    static let width = (segment + inset) * CGFloat(MusicViewMode.allCases.count) + inset
+    static let width = (segment + gap) * CGFloat(MusicViewMode.allCases.count) - gap + edge * 2
 
     var body: some View {
-        HStack(spacing: Self.inset) {
+        HStack(spacing: Self.gap) {
             ForEach(MusicViewMode.allCases) { item in
                 let isSelected = item == mode
                 Button {
@@ -72,7 +74,7 @@ struct ViewModeSwitch: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(.horizontal, Self.inset)
+        .padding(.horizontal, Self.edge)
         .animation(.snappy(duration: 0.28), value: mode)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("View")
