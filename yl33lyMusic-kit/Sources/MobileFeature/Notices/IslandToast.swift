@@ -47,9 +47,7 @@ struct IslandToastHost: View {
     private func toast(_ notice: Notice, island: IslandGeometry) -> some View {
         let morphs = island.hasIsland && !reduceMotion
         let open = isExpanded || !morphs
-        let shape = island.hasIsland
-            ? AnyShape(RoundedRectangle(cornerRadius: Self.islandRadius, style: .continuous))
-            : AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: true))
+        let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: true)
         return NoticeLabel(
             systemImage: notice.systemImage, title: notice.title, message: notice.message,
             tint: notice.severity.tint, actionTitle: notice.action?.title
@@ -153,7 +151,6 @@ struct IslandToastHost: View {
         AccessibilityNotification.Announcement(text).post()
     }
 
-    private static let islandRadius: CGFloat = 32
     private static let entryBlur: CGFloat = 8
     private static let entryScale: CGFloat = 0.86
     private static let offscreen: CGFloat = 220
