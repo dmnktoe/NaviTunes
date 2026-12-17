@@ -69,6 +69,7 @@ struct RadioNowPlayingScreen: View {
         titleRow
         liveTimeline
         transport
+        VolumeSlider()
         bottomRow
     }
 
