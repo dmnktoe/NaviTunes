@@ -17,6 +17,14 @@ struct AlbumGridScreen: View {
 
         var id: String { rawValue }
 
+        nonisolated func letterKey(_ album: AlbumRow) -> String? {
+            switch self {
+            case .artist: album.artistSort
+            case .name: album.sortName
+            case .year, .dateAdded: nil
+            }
+        }
+
         var title: String {
             switch self {
             case .artist: String(localized: "Artist")
@@ -33,6 +41,7 @@ struct AlbumGridScreen: View {
 
     @AppStorage("mobileAlbumOrder") private var storedOrder = Order.artist.rawValue
     @State private var albums: [AlbumRow] = []
+    @State private var sections: [LetterSection<AlbumRow>] = []
     @State private var isReady = false
 
     private struct Inputs: Equatable {
@@ -48,36 +57,16 @@ struct AlbumGridScreen: View {
     ]
 
     var body: some View {
-        ScrollView {
-            if scope != .all, !albums.isEmpty {
-                PlayShuffleButtons(
-                    play: { playback.playInOrder(scopeTrackIDs()) },
-                    shuffle: { playback.playShuffled(scopeTrackIDs()) }
-                )
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.s)
-            }
-            LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
-                ForEach(albums) { album in
-                    NavigationLink(value: MobileRoute.album(album.id)) {
-                        AlbumTile(album: album, covers: session.covers)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button("Play", systemImage: "play") {
-                            playback.playInOrder(playback.albumTrackIDs(album.id))
+        ScrollViewReader { proxy in
+            grid
+                .overlay(alignment: .trailing) {
+                    if sections.count > 1 {
+                        LetterScrubber(letters: sections.map(\.letter)) { letter in
+                            proxy.scrollTo(letter, anchor: .top)
                         }
-                        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                            playback.playNext(playback.albumTrackIDs(album.id))
-                        }
-                        Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
-                            playback.enqueue(playback.albumTrackIDs(album.id))
-                        }
+                        .padding(.trailing, Spacing.xxs)
                     }
                 }
-            }
-            .padding(.horizontal, Spacing.l)
-            .padding(.bottom, Spacing.xl)
         }
         .navigationTitle(title)
         .toolbar {
@@ -92,12 +81,67 @@ struct AlbumGridScreen: View {
             }
         }
         .task(id: Inputs(revision: session.content.revision, order: storedOrder)) {
-            albums = await Self.arrange(session.content.albums, scope: scope, order: order)
+            let arranged = await Self.arrange(session.content.albums, scope: scope, order: order)
+            albums = arranged.albums
+            sections = arranged.sections
             isReady = true
         }
         .overlay {
             if isReady, albums.isEmpty {
                 ContentUnavailableView("No Albums", systemImage: "square.stack")
+            }
+        }
+    }
+
+    private var grid: some View {
+        ScrollView {
+            if scope != .all, !albums.isEmpty {
+                PlayShuffleButtons(
+                    play: { playback.playInOrder(scopeTrackIDs()) },
+                    shuffle: { playback.playShuffled(scopeTrackIDs()) }
+                )
+                .padding(.horizontal, Spacing.l)
+                .padding(.bottom, Spacing.s)
+            }
+            LazyVGrid(columns: Self.columns, spacing: Spacing.xl, pinnedViews: .sectionHeaders) {
+                if sections.isEmpty {
+                    tiles(albums)
+                } else {
+                    ForEach(sections) { section in
+                        Section {
+                            tiles(section.items)
+                        } header: {
+                            LetterHeader(letter: section.letter)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, Spacing.xs)
+                                .background(Color(.systemBackground))
+                                .id(section.letter)
+                        }
+                    }
+                }
+            }
+            .padding(.leading, Spacing.l)
+            .padding(.trailing, sections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
+            .padding(.bottom, Spacing.xl)
+        }
+    }
+
+    private func tiles(_ albums: [AlbumRow]) -> some View {
+        ForEach(albums) { album in
+            NavigationLink(value: MobileRoute.album(album.id)) {
+                AlbumTile(album: album, covers: session.covers)
+            }
+            .buttonStyle(.plain)
+            .contextMenu {
+                Button("Play", systemImage: "play") {
+                    playback.playInOrder(playback.albumTrackIDs(album.id))
+                }
+                Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                    playback.playNext(playback.albumTrackIDs(album.id))
+                }
+                Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
+                    playback.enqueue(playback.albumTrackIDs(album.id))
+                }
             }
         }
     }
@@ -113,7 +157,16 @@ struct AlbumGridScreen: View {
     }
 
     @concurrent
-    private nonisolated static func arrange(_ albums: [AlbumRow], scope: Scope, order: Order) async -> [AlbumRow] {
+    private nonisolated static func arrange(
+        _ albums: [AlbumRow], scope: Scope, order: Order
+    ) async -> (albums: [AlbumRow], sections: [LetterSection<AlbumRow>]) {
+        let ordered = ordered(albums, scope: scope, order: order)
+        guard scope == .all, let first = ordered.first, order.letterKey(first) != nil else { return (ordered, []) }
+        let sections = LetterIndex.sections(ordered) { order.letterKey($0) ?? "" }
+        return (sections.flatMap(\.items), sections)
+    }
+
+    private nonisolated static func ordered(_ albums: [AlbumRow], scope: Scope, order: Order) -> [AlbumRow] {
         let shown: [AlbumRow]
         switch scope {
         case .all: shown = albums

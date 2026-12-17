@@ -17,11 +17,25 @@ struct TrackRowView: View {
             leading: number.map { .number($0) } ?? .artwork,
             isCurrent: session.playback.track?.id == track.id,
             isDownloaded: isDownloaded
-        )
+        ) {
+            Menu {
+                TrackMenu(track: track, session: session)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .frame(width: Self.menuSize, height: Self.menuSize)
+                    .contentShape(.rect)
+            }
+            .menuIndicator(.hidden)
+            .accessibilityLabel(Text("More"))
+        }
         .opacity(isUnavailable ? 0.4 : 1)
     }
 
     private var isDownloaded: Bool { session.downloads.isDownloaded(track.id) }
+
+    private static let menuSize: CGFloat = 32
 
     private var isUnavailable: Bool {
         guard case .offline = app.connection else { return false }
@@ -33,12 +47,14 @@ struct TrackRows: View {
     let rows: [TrackRow]
     let session: AppModel.Session
     var numbered = false
+    var queue: [TrackRow]?
+    var offset = 0
 
     var body: some View {
         ForEach(rows.indices, id: \.self) { index in
             let track = rows[index]
             Button {
-                session.playback.play(trackIDs: rows.map(\.id), startAt: index)
+                session.playback.play(trackIDs: (queue ?? rows).map(\.id), startAt: offset + index)
             } label: {
                 TrackRowView(track: track, session: session, number: numbered ? track.trackNumber : nil)
             }
