@@ -2,7 +2,7 @@
 
 ## 1.0.0 (2026-12-17)
 
-The first release of NaviTunes, a native Navidrome client for the Mac.
+The first release of yl33ly Music (then still called NaviTunes), a native Navidrome client for the Mac.
 
 ### Features
 
