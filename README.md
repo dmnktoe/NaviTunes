@@ -1,21 +1,39 @@
-<p align="center">
-  <img src="docs/icon.png" width="128" alt="NaviTunes icon">
-</p>
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/icon-dark.png">
+  <img src="docs/icon.png" width="144" alt="NaviTunes icon">
+</picture>
 
 # NaviTunes
 
-A native music player and library manager for your own [Navidrome](https://www.navidrome.org) server, on the Mac, iPhone and iPad. It mirrors the library's metadata on the device, so browsing, sorting and searching stay fast and keep working offline, and plays through its own audio engine.
+**A native Navidrome client for Mac, iPhone and iPad.**<br>
+Your own music library: fast, offline and gapless.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/dmnktoe/NaviTunes/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/dmnktoe/NaviTunes/actions/workflows/ci.yml)
+[![Platforms](https://img.shields.io/badge/macOS%2027%20%C2%B7%20iOS%2027-05858F?style=flat-square&logo=apple&logoColor=white)](#building)
+[![Swift](https://img.shields.io/badge/Swift-6.2-05858F?style=flat-square&logo=swift&logoColor=white)](NaviTunes-kit/Package.swift)
+[![Navidrome](https://img.shields.io/badge/Navidrome-OpenSubsonic-05858F?style=flat-square)](https://www.navidrome.org)
+[![License](https://img.shields.io/badge/License-MIT-05858F?style=flat-square)](LICENSE)
+
+[Features](#features) · [Building](#building) · [Code](#code) · [Releases](#releases) · [Known limits](#known-limits)
+
+</div>
 
 ![The Mac app showing Cover Flow above the tracks of the album in the centre](docs/cover-flow.jpg)
 
+NaviTunes mirrors the metadata of your [Navidrome](https://www.navidrome.org) library on the device, so browsing, sorting and searching stay fast and keep working when the server is out of reach. Audio is streamed from the server and played through its own engine.
+
 ## Features
 
-- **Library**: local mirror with background sync, search that ignores case and accents, ratings, favourites, playlists, smart playlists with rules, several servers, offline downloads, undo.
-- **Playback**: gapless, crossfade, ReplayGain, ten-band equalizer, queue shared with the server, lyrics, internet radio, similar-song mixes, scrobbling to Navidrome.
-- **Mac**: track table, column browser, album grid, Cover Flow, mini player, menu bar player, Get Info, duplicate and gap checks, a shortcut for everything, updates through [Sparkle](https://sparkle-project.org).
-- **iPhone and iPad**: library, search, playlists, full player, background audio, AirPlay, CarPlay and a Now Playing widget. Not part of a release yet.
+| | |
+|---|---|
+| **Library** | Local mirror with background sync, search that ignores case and accents, ratings, favourites, playlists, smart playlists with rules, several servers, offline downloads, undo |
+| **Playback** | Gapless, crossfade, ReplayGain, ten-band equalizer, queue shared with the server, lyrics, internet radio, similar-song mixes, scrobbling to Navidrome |
+| **Mac** | Track table, column browser, album grid, Cover Flow, mini player, menu bar player, Get Info, duplicate and gap checks, a shortcut for everything, updates through [Sparkle](https://sparkle-project.org) |
+| **iPhone and iPad** | Library, search, playlists, full player, background audio, AirPlay, CarPlay and a Now Playing widget. Not part of a release yet |
 
-Needs macOS 27 or iOS 27. English, with a German translation.
+English, with a German translation.
 
 ## Building
 
