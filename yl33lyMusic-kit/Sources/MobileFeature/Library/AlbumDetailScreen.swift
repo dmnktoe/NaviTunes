@@ -14,6 +14,7 @@ struct AlbumDetailScreen: View {
     @Environment(Navigator.self) private var navigator: Navigator?
     @State private var lines: [Line] = []
     @State private var isReady = false
+    @State private var coverAccent: Color?
 
     nonisolated struct Line: Sendable {
         var track: TrackRow
@@ -137,6 +138,15 @@ struct AlbumDetailScreen: View {
             .disabled(tracks.isEmpty)
         }
         .padding(.bottom, Spacing.s)
+        .tint(coverAccent ?? Palette.accent)
+        .animation(Motion.standard, value: coverAccent)
+        .task(id: album?.coverArt) {
+            guard let id = album?.coverArt,
+                  let image = try? await session.covers.image(id: id, size: .large) else { return }
+            let accent = await CoverAccent.extract(from: image)
+            guard !Task.isCancelled else { return }
+            coverAccent = accent
+        }
     }
 
     private var downloadButton: some View {
