@@ -7,31 +7,34 @@ import SwiftUI
 struct PlaylistArtwork: View {
     let coverIDs: [String]
     let covers: CoverArtCache
+    var isThumbnail = false
 
     @Environment(\.redactionReasons) private var redactionReasons
+
+    private var tileSize: CoverSize { isThumbnail ? .thumbnail : .grid }
 
     var body: some View {
         Group {
             if coverIDs.count == 4 {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
-                        CoverView(id: coverIDs[0], size: .grid, covers: covers)
-                        CoverView(id: coverIDs[1], size: .grid, covers: covers)
+                        CoverView(id: coverIDs[0], size: tileSize, covers: covers)
+                        CoverView(id: coverIDs[1], size: tileSize, covers: covers)
                     }
                     GridRow {
-                        CoverView(id: coverIDs[2], size: .grid, covers: covers)
-                        CoverView(id: coverIDs[3], size: .grid, covers: covers)
+                        CoverView(id: coverIDs[2], size: tileSize, covers: covers)
+                        CoverView(id: coverIDs[3], size: tileSize, covers: covers)
                     }
                 }
             } else if let first = coverIDs.first {
-                CoverView(id: first, size: .large, covers: covers)
+                CoverView(id: first, size: isThumbnail ? .grid : .large, covers: covers)
             } else {
                 Rectangle()
                     .fill(.quaternary)
                     .overlay {
                         if redactionReasons.isEmpty {
                             Image(systemName: "music.note.list")
-                                .font(.largeTitle)
+                                .font(isThumbnail ? .title3 : .largeTitle)
                                 .foregroundStyle(.secondary)
                         }
                     }

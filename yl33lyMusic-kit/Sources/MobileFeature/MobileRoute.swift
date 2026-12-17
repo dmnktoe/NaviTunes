@@ -12,6 +12,7 @@ enum MobileRoute: Hashable {
     case artist(key: String, name: String)
     case genre(String)
     case smartList(SmartList)
+    case playlists
     case playlist(String)
     case radio
     case smartPlaylist(String)
@@ -37,6 +38,8 @@ extension View {
                 AlbumGridScreen(session: session, title: name, scope: .genre(name))
             case .smartList(let list):
                 TrackListScreen(session: session, title: list.title, source: .smartList(list, smartLists))
+            case .playlists:
+                PlaylistListScreen(session: session, smartLists: smartLists)
             case .playlist(let id):
                 PlaylistDetailScreen(session: session, playlistID: id)
             case .radio:

@@ -248,9 +248,7 @@ struct LibraryHomeScreen: View {
         if isPlaceholder || !playlists.all.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 header("Playlists") {
-                    NavigationLink {
-                        PlaylistListScreen(session: session)
-                    } label: {
+                    NavigationLink(value: MobileRoute.playlists) {
                         HStack(spacing: Spacing.xxs) {
                             Text("Show All")
                             Image(systemName: "chevron.forward")

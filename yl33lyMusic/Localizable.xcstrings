@@ -2021,6 +2021,16 @@
         }
       }
     },
+    "Grid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster"
+          }
+        }
+      }
+    },
     "Hide Artwork" : {
       "localizations" : {
         "de" : {
@@ -2367,6 +2377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anzahl der Titel begrenzen auf"
+          }
+        }
+      }
+    },
+    "List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste"
           }
         }
       }
@@ -3491,6 +3511,16 @@
         }
       }
     },
+    "playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist"
+          }
+        }
+      }
+    },
     "Playlist Name" : {
       "localizations" : {
         "de" : {
@@ -3512,6 +3542,16 @@
       }
     },
     "Playlists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlists"
+          }
+        }
+      }
+    },
+    "playlists" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
