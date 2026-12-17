@@ -233,6 +233,7 @@ struct TrackTable: NSViewRepresentable {
         private var layout = -1
         private var mark: NowPlayingMark?
         private var isUpdating = false
+        private var hasFittedColumns = false
         weak var table: TrackTableView?
         weak var headerMenu: NSMenu?
         var openPage: OpenLibraryPageAction?
@@ -406,7 +407,15 @@ struct TrackTable: NSViewRepresentable {
         }
 
         @objc private func trimColumns() {
-            table?.trimOverflow()
+            guard let table else { return }
+            if !hasFittedColumns, let clip = table.enclosingScrollView?.contentView, clip.bounds.width > 0 {
+                hasFittedColumns = true
+                table.fitColumns()
+                clip.scroll(to: NSPoint(x: 0, y: clip.bounds.minY))
+                table.enclosingScrollView?.reflectScrolledClipView(clip)
+                return
+            }
+            table.trimOverflow()
         }
 
         func observeLayout(of scroll: NSScrollView) {
@@ -490,7 +499,10 @@ struct TrackTable: NSViewRepresentable {
                 table.selectRowIndexes(indexes, byExtendingSelection: false)
             }
             if scroll {
-                table.scrollRowToVisible(indexes.first ?? 0)
+                var rect = table.rect(ofRow: indexes.first ?? 0)
+                rect.origin.x = table.visibleRect.minX
+                rect.size.width = 1
+                table.scrollToVisible(rect)
             }
             if indexes.count != ids.count {
                 let visible = Set(tracks(in: indexes).map { key($0) })
