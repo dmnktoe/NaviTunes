@@ -32,7 +32,7 @@ Dependency direction is one-way: `Tokens` and `NavidromeKit` are leaves; `Librar
 
 No umbrella re-exports: a file imports the modules it names. Reading the import block tells you which layers it touches.
 
-The app folders (`yl33lyMusic/`, `yl33lyMusic-mac/`) hold an `@main` struct, `Info.plist` and resources, nothing else. `yl33lyMusic/` also holds what both apps share: `AppIcon.icon`, `Assets.xcassets` and the String Catalogs.
+The app folders (`yl33lyMusic/`, `yl33lyMusic-mac/`) hold an `@main` struct, `Info.plist` and resources, nothing else. `yl33lyMusic/` also holds what both apps share: `Assets.xcassets` and the String Catalogs. Each app folder has its own `AppIcon.icon`: pink on iPhone and iPad, white on the Mac, both with a dark variant.
 
 **Platforms.** `MacFeature` files sit inside `#if os(macOS)`, `MobileFeature` files inside `#if os(iOS)`, so `swift test --package-path yl33lyMusic-kit` builds the whole package on a Mac. Everything below the features compiles for both.
 
