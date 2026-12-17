@@ -19,6 +19,7 @@ struct LibraryHomeScreen: View {
     @State private var isArranged = false
     @State private var artistCount = 0
     @State private var syncPill: SyncStatus?
+    @State private var isBadgeShown = false
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -58,18 +59,26 @@ struct LibraryHomeScreen: View {
                 }
             } else if syncPill == .done {
                 ToolbarItem(placement: .topBarLeading) {
-                    SyncBadge(systemImage: "checkmark", tint: Palette.success)
-                        .accessibilityLabel(Text("Up to Date"))
+                    GlassEffectContainer {
+                        if isBadgeShown {
+                            SyncBadge(systemImage: "checkmark", tint: Palette.success)
+                                .accessibilityLabel(Text("Up to Date"))
+                        }
+                    }
                 }
                 .sharedBackgroundVisibility(.hidden)
             } else if syncPill == .failed {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { app.refresh() } label: {
-                        SyncBadge(systemImage: "exclamationmark", tint: Palette.error)
+                    GlassEffectContainer {
+                        if isBadgeShown {
+                            Button { app.refresh() } label: {
+                                SyncBadge(systemImage: "exclamationmark", tint: Palette.error)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Sync Failed"))
+                            .accessibilityHint(Text("Try Again"))
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Sync Failed"))
-                    .accessibilityHint(Text("Try Again"))
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -118,8 +127,11 @@ struct LibraryHomeScreen: View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
             recentlyPlayed
-            libraryList
-                .padding(.vertical, -Spacing.m)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                header("Browse")
+                libraryList
+            }
+            .padding(.bottom, -Spacing.m)
             recentlyAdded
             playlistShelf
             smartPlaylistShelf
@@ -138,16 +150,27 @@ struct LibraryHomeScreen: View {
             if app.isSynchronizing {
                 try? await Task.sleep(for: Self.pillDelay)
                 guard !Task.isCancelled, let progress = app.syncProgress else { return }
+                isBadgeShown = false
                 withAnimation(Motion.standard) { syncPill = .syncing(progress) }
             } else if app.syncError != nil {
-                withAnimation(Motion.standard) { syncPill = .failed }
+                syncPill = .failed
+                await morphBadge(in: true)
             } else if syncPill != nil {
-                withAnimation(Motion.standard) { syncPill = .done }
+                syncPill = .done
+                await morphBadge(in: true)
                 try? await Task.sleep(for: Self.pillLinger)
                 guard !Task.isCancelled else { return }
-                withAnimation(Motion.standard) { syncPill = nil }
+                await morphBadge(in: false)
+                guard !Task.isCancelled else { return }
+                syncPill = nil
             }
         }
+    }
+
+    private func morphBadge(in isShown: Bool) async {
+        if isShown { try? await Task.sleep(for: Self.badgeSettle) }
+        withAnimation(Self.badgeMorph) { isBadgeShown = isShown }
+        if !isShown { try? await Task.sleep(for: Self.badgeMorphDuration) }
     }
 
     // MARK: Menu
@@ -220,7 +243,7 @@ struct LibraryHomeScreen: View {
     @ViewBuilder
     private var recentlyPlayed: some View {
         if isPlaceholder || !played.isEmpty {
-            VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
                 continueListening
                 let earlier = Array(played.dropFirst().prefix(Self.pinnedCount - 1))
                 if isPlaceholder || !earlier.isEmpty {
@@ -508,6 +531,9 @@ struct LibraryHomeScreen: View {
     private static let refreshHold: Duration = .milliseconds(700)
     private static let pillDelay: Duration = .milliseconds(600)
     private static let pillLinger: Duration = .seconds(3)
+    private static let badgeSettle: Duration = .milliseconds(50)
+    private static let badgeMorphDuration: Duration = .milliseconds(500)
+    private static let badgeMorph: Animation = .bouncy(duration: 0.5)
     private static let pinnedCount = 6
     private static let minimumSpotlight = 3
     private static let recentCount = 8
@@ -555,7 +581,7 @@ private struct SyncBadge: View {
             .background(tint, in: .circle)
             .frame(width: Self.side, height: Self.side)
             .glassEffect(.regular, in: .circle)
-            .transition(.symbolEffect(.appear))
+            .glassEffectTransition(.materialize)
     }
 
     private static let side: CGFloat = 44
@@ -741,25 +767,25 @@ private struct ContinueListeningCard: View {
                 Text("Continue Listening")
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
-                    .opacity(Emphasis.secondaryOnArtwork)
+                    .foregroundStyle(.secondary)
                 Text(verbatim: title)
                     .font(.title3.weight(.bold))
                     .tracking(-0.3)
                     .lineLimit(2)
                 Text(verbatim: artist)
                     .font(.subheadline.weight(.medium))
-                    .opacity(Emphasis.secondaryOnArtwork)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             .padding(.trailing, Self.playInset)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .padding(Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                Color.accentColor
+                Color(.secondarySystemBackground)
                 GeometryReader { proxy in
                     let side = max(proxy.size.width, proxy.size.height)
                     CoverView(id: coverID, size: .grid, covers: covers)
@@ -767,11 +793,10 @@ private struct ContinueListeningCard: View {
                         .frame(width: proxy.size.width, height: proxy.size.height)
                 }
                 .blur(radius: Self.backdropBlur)
-                Color.black.opacity(Self.scrimOpacity)
+                .opacity(Self.tintOpacity)
             }
         }
         .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-        .elevation(.tile)
         .contentShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -780,7 +805,7 @@ private struct ContinueListeningCard: View {
     private static let coverSide: CGFloat = 112
     private static let playInset: CGFloat = CoverPlayButton.large + Spacing.m
     private static let backdropBlur: CGFloat = 40
-    private static let scrimOpacity = 0.3
+    private static let tintOpacity = 0.3
 }
 
 private enum LibraryHomeMetric {
