@@ -103,28 +103,37 @@ struct LibraryHomeScreen: View {
     // MARK: Shortcuts
 
     private var shortcuts: some View {
-        Grid(horizontalSpacing: Spacing.m, verticalSpacing: Spacing.m) {
-            GridRow {
-                NavigationLink(value: MobileRoute.albums) {
-                    Shortcut(title: "Albums", systemImage: "square.stack.fill", count: content.albums.count)
-                }
-                NavigationLink(value: MobileRoute.tracks) {
-                    Shortcut(title: "Songs", systemImage: "music.note", count: content.tracks.count)
-                }
+        HStack(spacing: 0) {
+            NavigationLink(value: MobileRoute.albums) {
+                Shortcut(title: "Albums", systemImage: "square.stack", count: content.albums.count)
             }
-            GridRow {
-                NavigationLink(value: MobileRoute.genres) {
-                    Shortcut(title: "Genres", systemImage: "guitars.fill", count: content.browser.genres.count)
-                }
-                NavigationLink {
-                    DownloadsScreen(session: session)
-                } label: {
-                    Shortcut(title: "Downloaded", systemImage: "arrow.down", count: session.downloads.downloadedIDs.count)
-                }
+            shortcutDivider
+            NavigationLink(value: MobileRoute.tracks) {
+                Shortcut(title: "Songs", systemImage: "music.note", count: content.tracks.count)
+            }
+            shortcutDivider
+            NavigationLink(value: MobileRoute.genres) {
+                Shortcut(title: "Genres", systemImage: "music.quarternote.3", count: content.browser.genres.count)
+            }
+            shortcutDivider
+            NavigationLink {
+                DownloadsScreen(session: session)
+            } label: {
+                Shortcut(title: "Downloaded", systemImage: "arrow.down.circle", count: session.downloads.downloadedIDs.count)
             }
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(RowStyle())
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardRadius, style: .continuous))
+        .clipShape(.rect(cornerRadius: Self.cardRadius, style: .continuous))
         .padding(.horizontal, Self.margin)
+    }
+
+    private var shortcutDivider: some View {
+        Rectangle()
+            .fill(Color(.separator))
+            .frame(width: 1 / 3)
+            .padding(.vertical, Spacing.l)
     }
 
     // MARK: Library
@@ -572,39 +581,32 @@ private struct Shortcut: View {
     let systemImage: String
     let count: Int
 
-    @Environment(\.redactionReasons) private var redactionReasons
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            HStack(alignment: .top) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .opacity(redactionReasons.isEmpty ? 1 : 0)
-                    .frame(width: Self.badge, height: Self.badge)
-                    .background(redactionReasons.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .circle)
-                Spacer(minLength: Spacing.s)
-                Text(count, format: .number)
-                    .font(.system(.title, design: .rounded, weight: .bold))
-                    .foregroundStyle(.primary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            }
+        VStack(spacing: Spacing.xs) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.tint)
+                .frame(height: Self.symbolHeight)
+            Text(count, format: .number)
+                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .foregroundStyle(.primary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .padding(.horizontal, Spacing.m)
-        .padding(.vertical, Spacing.m - Spacing.xxs)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.radius, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.l)
+        .padding(.horizontal, Spacing.xs)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 
-    static let badge: CGFloat = 32
-    static let radius: CGFloat = 14
+    private static let symbolHeight: CGFloat = 22
 }
 
 private struct ListRow: View {
