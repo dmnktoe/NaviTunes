@@ -4,6 +4,7 @@ import LibraryStore
 import yl33lyMusicCore
 import SwiftData
 import SwiftUI
+import Tokens
 
 struct AlbumGridView: View {
     let content: LibraryContent
@@ -13,17 +14,30 @@ struct AlbumGridView: View {
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
+    @Environment(AppModel.self) private var app
 
     @AppStorage(SettingsKey.albumGridCoverSize) private var coverSize = CoverSizes.gridStandard
 
-    @State private var width: CGFloat = 0
+    @State private var size: CGSize = .zero
 
     private static let spacing: CGFloat = 20
     private static let margin: CGFloat = 24
 
     private var columnCount: Int {
-        max(1, Int((width - Self.margin * 2 + Self.spacing) / (coverSize + Self.spacing)))
+        max(1, Int((size.width - Self.margin * 2 + Self.spacing) / (coverSize + Self.spacing)))
     }
+
+    private var skeletonCount: Int {
+        let count = CGFloat(columnCount)
+        let tile = (size.width - Self.margin * 2 - Self.spacing * (count - 1)) / count
+        let row = tile + AlbumCellMetric.textGap + AlbumCellMetric.captionHeight + Self.rowSpacing
+        guard row > 0 else { return 0 }
+        let rows = Int(((size.height - Self.margin) / row).rounded(.up))
+        return columnCount * min(max(rows, 1), Self.skeletonRowLimit)
+    }
+
+    private static let rowSpacing: CGFloat = spacing + 2
+    private static let skeletonRowLimit = 12
 
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(minimum: 40), spacing: Self.spacing, alignment: .top), count: columnCount)
@@ -33,10 +47,13 @@ struct AlbumGridView: View {
         let albums = filter.apply(to: content.albums)
         Group {
             if albums.isEmpty {
-                LibraryEmptyState(search: filter.search, isFiltered: !filter.isEmpty)
+                LibraryEmptyState(search: filter.search, isFiltered: !filter.isEmpty) {
+                    AlbumGridSkeleton(columns: columns, count: skeletonCount, spacing: Self.rowSpacing, margin: Self.margin)
+                        .opacity(size.width > 0 ? 1 : 0)
+                }
             } else {
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: Self.spacing + 2) {
+                    LazyVGrid(columns: columns, spacing: Self.rowSpacing) {
                         ForEach(albums) { album in
                             let isCurrent = playback.track?.albumID == album.id
                             AlbumCell(album: album, covers: covers, isCurrent: isCurrent, isPlaying: isCurrent && playback.isPlaying) {
@@ -63,12 +80,14 @@ struct AlbumGridView: View {
                     }
                     .padding(Self.margin)
                     .animation(.snappy(duration: 0.34), value: coverSize)
-                    .opacity(width > 0 ? 1 : 0)
+                    .opacity(size.width > 0 ? 1 : 0)
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .animation(Motion.standard, value: albums.isEmpty)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status(albums.count), tools: .albumGrid)
         }
@@ -83,7 +102,8 @@ struct AlbumGridView: View {
     }
 
     private func status(_ shown: Int) -> String {
-        guard content.isLoaded else { return "" }
+        guard content.isLoaded else { return String(localized: "Loading Library…") }
+        if shown == 0, let progress = app.syncProgress { return progress.label }
         let albums = shown == 1 ? String(localized: "1 album") : String(localized: "\(shown.formatted()) albums")
         guard filter.isEmpty else { return albums }
         return albums + ", " + Formats.summary(tracks: content.tracks.count, seconds: content.totalDuration, bytes: content.totalSize)
@@ -111,9 +131,9 @@ private struct AlbumCell: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: AlbumCellMetric.textGap) {
             CoverView(id: album.coverArt, size: .grid, covers: covers)
-                .clipShape(.rect(cornerRadius: 6, style: .continuous))
+                .clipShape(.rect(cornerRadius: AlbumCellMetric.coverRadius, style: .continuous))
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                 .overlay(alignment: .bottomLeading) {
                     if isCurrent {
@@ -141,7 +161,7 @@ private struct AlbumCell: View {
                 .animation(.spring(duration: 0.3), value: isCurrent)
                 .onHover { isHovered = $0 }
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: AlbumCellMetric.lineGap) {
                 Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
                     .font(.callout.weight(.semibold))
                     .lineLimit(1)
@@ -157,9 +177,59 @@ private struct AlbumCell: View {
     }
 }
 
-struct LibraryEmptyState: View {
+private enum AlbumCellMetric {
+    static let coverRadius: CGFloat = 6
+    static let textGap: CGFloat = 6
+    static let lineGap: CGFloat = 1
+    static let captionHeight: CGFloat = 34
+}
+
+private struct AlbumGridSkeleton: View {
+    let columns: [GridItem]
+    let count: Int
+    let spacing: CGFloat
+    let margin: CGFloat
+
+    var body: some View {
+        ScrollView {
+            grid
+                .padding(margin)
+        }
+        .scrollDisabled(true)
+        .skeletonShimmer()
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Loading Library…"))
+    }
+
+    private var grid: some View {
+        LazyVGrid(columns: columns, spacing: spacing) {
+            ForEach(0..<count, id: \.self) { index in
+                VStack(alignment: .leading, spacing: AlbumCellMetric.textGap) {
+                    RoundedRectangle(cornerRadius: AlbumCellMetric.coverRadius, style: .continuous)
+                        .fill(.quaternary)
+                        .aspectRatio(1, contentMode: .fit)
+                    VStack(alignment: .leading, spacing: AlbumCellMetric.lineGap) {
+                        Text(verbatim: Self.titles[index % Self.titles.count])
+                            .font(.callout.weight(.semibold))
+                        Text(verbatim: Self.artists[index % Self.artists.count])
+                            .font(.callout)
+                    }
+                    .lineLimit(1)
+                    .redacted(reason: .placeholder)
+                }
+            }
+        }
+    }
+
+    private static let titles = ["Album Title", "A Longer Album Name", "EP", "Self-Titled", "Live Session", "Greatest Hits", "Demos", "Second Record"]
+    private static let artists = ["Artist", "Some Band", "Producer", "The Duo", "Singer Name"]
+}
+
+struct LibraryEmptyState<Loading: View>: View {
     let search: String
     let isFiltered: Bool
+    @ViewBuilder let loading: Loading
 
     @Environment(AppModel.self) private var app
     @Query private var states: [LibraryState]
@@ -172,7 +242,7 @@ struct LibraryEmptyState: View {
         } else if app.session?.content.isLoaded == false, let error = app.session?.content.loadError {
             ContentUnavailableView("Can’t Read Library", systemImage: "externaldrive.badge.exclamationmark", description: Text(error))
         } else if app.session?.content.isLoaded == false {
-            ProgressView("Loading Library…")
+            loading
         } else if case .offline(let reason) = app.connection {
             ContentUnavailableView("Can’t Reach Server", systemImage: "wifi.slash", description: Text(reason))
         } else if app.connection == .unauthorized {
@@ -183,7 +253,7 @@ struct LibraryEmptyState: View {
         } else if let error = app.syncError {
             ContentUnavailableView("Sync Failed", systemImage: "exclamationmark.triangle", description: Text(error))
         } else if app.isSynchronizing || (states.first?.lastFullSync == nil && AppProfile.demoTrackCount == nil) {
-            ProgressView("Loading Library…")
+            loading
         } else {
             ContentUnavailableView(
                 "No Music", systemImage: "music.note",
@@ -192,5 +262,9 @@ struct LibraryEmptyState: View {
         }
     }
 }
+extension LibraryEmptyState where Loading == ProgressView<Text, EmptyView> {
+    init(search: String, isFiltered: Bool) {
+        self.init(search: search, isFiltered: isFiltered) { ProgressView("Loading Library…") }
+    }
+}
 #endif
-

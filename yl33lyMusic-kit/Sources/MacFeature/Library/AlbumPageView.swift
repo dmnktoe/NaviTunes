@@ -14,6 +14,7 @@ struct AlbumPageView: View {
     @State private var selection = Set<TrackRow.ID>()
 
     nonisolated struct Page: Sendable {
+        var id: String?
         var album: AlbumRow?
         var discs: [AlbumDisc] = []
         var tracks: [TrackRow] = []
@@ -29,14 +30,20 @@ struct AlbumPageView: View {
     }
 
     private static let coverSide: CGFloat = 232
+    private static let skeletonRows = 10
+    private static let summaryPlaceholder = "00 songs, 00 minutes"
 
     private var playback: Playback { session.playback }
 
     var body: some View {
         List(selection: $selection) {
             header
-            ForEach(page.discs) { disc in
-                discSection(disc)
+            if page.isReady {
+                ForEach(page.discs) { disc in
+                    discSection(disc)
+                }
+            } else {
+                skeletonSection
             }
             if !page.more.isEmpty {
                 moreSection
@@ -54,10 +61,13 @@ struct AlbumPageView: View {
             }
         }
         .task(id: Inputs(revision: session.content.revision, albumID: albumID)) {
+            if page.id != albumID {
+                page = Page(id: albumID, album: session.content.albums.first { $0.id == albumID })
+            }
             guard session.content.isLoaded else { return }
             let loaded = await Self.load(albumID: albumID, albums: session.content.albums, tracks: session.content.tracks)
             guard !Task.isCancelled else { return }
-            page = loaded
+            withAnimation(Motion.standard) { page = loaded }
         }
         .focusedSceneValue(\.trackMenu, menuContext)
     }
@@ -93,15 +103,27 @@ struct AlbumPageView: View {
         return songs + ", " + Formats.totalDuration(seconds: page.duration)
     }
 
+    private var isPlaceholder: Bool {
+        !page.isReady && page.album == nil
+    }
+
     private var header: some View {
         HStack(alignment: .bottom, spacing: Spacing.xl) {
-            CoverView(id: page.album?.coverArt ?? page.tracks.first?.coverArt, size: .large, covers: session.covers)
-                .frame(width: Self.coverSide, height: Self.coverSide)
-                .clipShape(.rect(cornerRadius: Radius.artwork))
-                .elevation(.artwork)
+            Group {
+                if isPlaceholder {
+                    RoundedRectangle(cornerRadius: Radius.artwork).fill(.quaternary)
+                } else {
+                    CoverView(id: page.album?.coverArt ?? page.tracks.first?.coverArt, size: .large, covers: session.covers)
+                        .clipShape(.rect(cornerRadius: Radius.artwork))
+                        .elevation(.artwork)
+                }
+            }
+            .frame(width: Self.coverSide, height: Self.coverSide)
             headerText
+                .redacted(reason: isPlaceholder ? .placeholder : [])
             Spacer(minLength: 0)
         }
+        .skeletonShimmer(isActive: isPlaceholder)
         .padding(.horizontal, Spacing.s)
         .padding(.vertical, Spacing.xl)
         .listRowSeparator(.hidden)
@@ -117,10 +139,9 @@ struct AlbumPageView: View {
                 Text(details)
                     .foregroundStyle(.secondary)
             }
-            if page.isReady {
-                Text(summary)
-                    .foregroundStyle(.secondary)
-            }
+            Text(page.isReady ? summary : Self.summaryPlaceholder)
+                .foregroundStyle(.secondary)
+                .redacted(reason: page.isReady ? [] : .placeholder)
             PlayShuffleButtons(
                 play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
                 shuffle: { PagePlayback.shuffle(page.tracks.map { $0.id }, with: playback) }
@@ -150,6 +171,17 @@ struct AlbumPageView: View {
     }
 
     // MARK: - Songs
+
+    private var skeletonSection: some View {
+        Section {
+            ForEach(0..<Self.skeletonRows, id: \.self) { index in
+                AlbumPageSkeletonRow(index: index)
+            }
+        }
+        .skeletonShimmer()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Loading Library…"))
+    }
 
     private func discSection(_ disc: AlbumDisc) -> some View {
         Section {
@@ -227,10 +259,36 @@ struct AlbumPageView: View {
         let duration = ordered.reduce(0) { $0 + $1.duration }
         let hasGuests = ordered.contains { !$0.artist.isEmpty && $0.artist != $0.albumArtist }
         return Page(
-            album: album, discs: discs, tracks: ordered, more: more, duration: duration,
+            id: albumID, album: album, discs: discs, tracks: ordered, more: more, duration: duration,
             hasGuests: hasGuests, isReady: true
         )
     }
+}
+
+private enum AlbumPageRowMetric {
+    static let numberWidth: CGFloat = 28
+    static let timeWidth: CGFloat = 52
+}
+
+private struct AlbumPageSkeletonRow: View {
+    let index: Int
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Text(verbatim: "00")
+                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
+            Text(verbatim: Self.titles[index % Self.titles.count])
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: "0:00")
+                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
+        }
+        .lineLimit(1)
+        .padding(.vertical, Spacing.xxs)
+        .redacted(reason: .placeholder)
+        .listRowSeparator(.hidden)
+    }
+
+    private static let titles = ["Opening Song", "A Much Longer Song Title", "Interlude", "Single", "Title Track Here", "Outro", "Another Song", "Short", "Track With a Feature", "Closing Song"]
 }
 
 private struct AlbumPageTrackRow: View {
@@ -245,7 +303,7 @@ private struct AlbumPageTrackRow: View {
     var body: some View {
         HStack(spacing: Spacing.m) {
             number
-                .frame(width: 28, alignment: .trailing)
+                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
             Text(track.title)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .lineLimit(1)
@@ -261,7 +319,7 @@ private struct AlbumPageTrackRow: View {
             Text(Formats.trackTime(seconds: track.duration))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .frame(width: 52, alignment: .trailing)
+                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
         }
         .padding(.vertical, Spacing.xxs)
     }
