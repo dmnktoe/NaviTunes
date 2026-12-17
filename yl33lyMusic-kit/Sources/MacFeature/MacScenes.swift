@@ -31,6 +31,7 @@ public struct MacScenes: Scene {
             TrackCommands(app: app)
             PlaybackCommands(app: app)
             LibraryCommands(app: app)
+            AboutCommands()
         }
 
         Window("MiniPlayer", id: "mini") {
@@ -99,6 +100,18 @@ public struct MacScenes: Scene {
         .defaultSize(width: 360, height: 520)
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("About yl33ly Music", id: AboutWindow.id) {
+            AboutWindow()
+                .tint(Palette.accent)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .defaultPosition(.center)
         .commandsRemoved()
 
         Settings {
