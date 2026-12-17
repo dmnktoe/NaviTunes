@@ -29,15 +29,16 @@ struct NowPlayingScreen: View {
             }
         }
         .background { ArtworkBackground(palette: palette) }
-        .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
         .sheet(isPresented: $showsQueue) {
             QueueScreen(session: session)
                 .presentationDetents([.medium, .large])
+                .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showsLyrics) {
             LyricsScreen(session: session)
+                .preferredColorScheme(.dark)
         }
         .task(id: playback.track?.coverArt) {
             guard let id = playback.track?.coverArt,
