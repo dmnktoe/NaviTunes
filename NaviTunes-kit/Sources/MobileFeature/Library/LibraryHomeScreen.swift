@@ -25,25 +25,25 @@ struct LibraryHomeScreen: View {
     private var content: LibraryContent { session.content }
     private var playlists: PlaylistsModel { session.playlists }
     private var isCompact: Bool { sizeClass != .regular }
-    private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && isArranged) }
+    private var isAwaitingFirstSync: Bool { content.tracks.isEmpty && app.lastRefresh == nil }
+    private var isPlaceholder: Bool {
+        content.loadError == nil && (!(content.isLoaded && isArranged) || isAwaitingFirstSync)
+    }
+    private var isEmptyLibrary: Bool {
+        content.isLoaded && content.tracks.isEmpty && !app.isSynchronizing && !isAwaitingFirstSync
+    }
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
-                statusCards
-                shortcuts
-                recentlyPlayed
-                recentlyAdded
-                playlistShelf
-                libraryList
-                smartPlaylistShelf
-                summary
+            if isEmptyLibrary {
+                ContentUnavailableView(
+                    "No Music Yet", systemImage: "music.note.house",
+                    description: Text("No songs were found on the server. Pull down to sync again.")
+                )
+                .containerRelativeFrame(.vertical)
+            } else {
+                sections
             }
-            .padding(.top, Spacing.s)
-            .padding(.bottom, Spacing.xxl)
-            .redacted(reason: isPlaceholder ? .placeholder : [])
-            .disabled(isPlaceholder)
-            .modifier(SkeletonPulse(isActive: isPlaceholder))
         }
         .scrollDisabled(isPlaceholder)
         .background(Color(.systemGroupedBackground))
@@ -91,13 +91,26 @@ struct LibraryHomeScreen: View {
                     "Library Unavailable", systemImage: "externaldrive.badge.exclamationmark",
                     description: Text("\(error) Pull down to try again.")
                 )
-            } else if content.isLoaded, content.tracks.isEmpty, !app.isSynchronizing {
-                ContentUnavailableView(
-                    "No Music Yet", systemImage: "music.note.house",
-                    description: Text("No songs were found on the server. Pull down to sync again.")
-                )
             }
         }
+    }
+
+    private var sections: some View {
+        LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            statusCards
+            shortcuts
+            recentlyPlayed
+            recentlyAdded
+            playlistShelf
+            libraryList
+            smartPlaylistShelf
+            summary
+        }
+        .padding(.top, Spacing.s)
+        .padding(.bottom, Spacing.xxl)
+        .redacted(reason: isPlaceholder ? .placeholder : [])
+        .disabled(isPlaceholder)
+        .modifier(SkeletonPulse(isActive: isPlaceholder))
     }
 
     // MARK: Shortcuts
