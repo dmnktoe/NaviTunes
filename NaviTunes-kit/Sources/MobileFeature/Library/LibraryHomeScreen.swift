@@ -489,9 +489,20 @@ private struct CoverCard: View {
     let coverID: String?
     let covers: CoverArtCache
 
+    @State private var panelHeight: CGFloat = 0
+
     var body: some View {
-        CoverView(id: coverID, size: .large, covers: covers)
+        Color(.secondarySystemGroupedBackground)
             .aspectRatio(1, contentMode: .fit)
+            .overlay(alignment: .top) {
+                CoverView(id: coverID, size: .large, covers: covers)
+                    .mask(alignment: .top) {
+                        GeometryReader { proxy in
+                            Rectangle()
+                                .frame(height: max(proxy.size.height - panelHeight, 0))
+                        }
+                    }
+            }
             .overlay(alignment: .bottom) {
                 HStack(alignment: .center, spacing: Spacing.m) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -508,7 +519,7 @@ private struct CoverCard: View {
                 }
                 .padding(.horizontal, CardMetric.padding)
                 .padding(.vertical, CardMetric.padding - Spacing.xs)
-                .background(Color(.secondarySystemGroupedBackground))
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
             }
             .clipShape(.rect(cornerRadius: CardMetric.radius, style: .continuous))
             .accessibilityElement(children: .combine)
