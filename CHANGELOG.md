@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.2...v1.1.0) (2026-12-17)
+
+A redesigned server page on the Mac, a name for every server right at sign-in, and a calmer sidebar.
+
+### What’s New
+
+* **Mac:** the server page opens with a header over the covers of your newest albums, the library counts in cards, and sync in one place
+* Signing in asks for an optional name for the server, on the Mac, iPhone and iPad
+
+### Fixes
+
+* **Mac:** the Now Playing label moves with its bar when you open the artwork with the mouse
+* **Mac:** the sidebar scrollbar stays slim, also while Songs is scrolled out of view
+* **Mac:** the section arrows in the sidebar are always visible, and the add buttons line up with the counts
+
 ## [1.0.2](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.1...v1.0.2) (2026-12-17)
 
 A small update, and the first one to arrive through **Check for Updates…** under the new name.
