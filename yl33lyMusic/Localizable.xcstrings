@@ -3851,6 +3851,16 @@
         }
       }
     },
+    "Rename this server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Server umbenennen"
+          }
+        }
+      }
+    },
     "Reorder Playlist" : {
       "localizations" : {
         "de" : {
@@ -5057,6 +5067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Passwort wird im Schlüsselbund gesichert."
+          }
+        }
+      }
+    },
+    "The password is stored in the keychain." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort liegt im Schlüsselbund."
           }
         }
       }
