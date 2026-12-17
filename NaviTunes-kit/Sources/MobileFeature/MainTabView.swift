@@ -16,11 +16,10 @@ struct MainTabView: View {
     @State private var smartLists = SmartLists()
     @State private var nowPlaying: NowPlayingKind?
     @State private var libraryNavigator = Navigator()
+    @Namespace private var playerTransition
 
-    private enum NowPlayingKind: Identifiable {
+    private enum NowPlayingKind: Hashable {
         case music, radio
-
-        var id: Self { self }
     }
 
     private enum Tabs: Hashable {
@@ -35,6 +34,15 @@ struct MainTabView: View {
         }
     }
 
+    private func presents(_ kind: NowPlayingKind) -> Binding<Bool> {
+        Binding(
+            get: { nowPlaying == kind },
+            set: { isPresented in
+                if !isPresented, nowPlaying == kind { nowPlaying = nil }
+            }
+        )
+    }
+
     var body: some View {
         let content = session.content
         let playlistsModel = session.playlists
@@ -46,18 +54,19 @@ struct MainTabView: View {
             MiniPlayerBar(session: session) {
                 nowPlaying = session.radio.isActive ? .radio : .music
             }
+            .matchedTransitionSource(id: NowPlayingKind.music, in: playerTransition)
         }
-        .sheet(item: $nowPlaying) { kind in
-            switch kind {
-            case .music:
-                NowPlayingScreen(session: session)
-                    .environment(Navigator { route in
-                        nowPlaying = nil
-                        tab = .library
-                        libraryNavigator.show(route)
-                    })
-            case .radio: RadioNowPlayingScreen(session: session)
-            }
+        .fullScreenCover(isPresented: presents(.music)) {
+            NowPlayingScreen(session: session)
+                .environment(Navigator { route in
+                    nowPlaying = nil
+                    tab = .library
+                    libraryNavigator.show(route)
+                })
+                .navigationTransition(.zoom(sourceID: NowPlayingKind.music, in: playerTransition))
+        }
+        .sheet(isPresented: presents(.radio)) {
+            RadioNowPlayingScreen(session: session)
         }
         .smartPlaylistSheets(session: session)
         .onChange(of: summaries, initial: true) { _, new in
