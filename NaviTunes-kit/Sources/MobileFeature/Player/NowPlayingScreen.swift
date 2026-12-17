@@ -79,6 +79,7 @@ struct NowPlayingScreen: View {
         titleRow
         PlaybackScrubber(playback: playback)
         transport
+        VolumeSlider()
         bottomRow
     }
 
