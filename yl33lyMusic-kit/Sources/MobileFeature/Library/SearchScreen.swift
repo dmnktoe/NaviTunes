@@ -168,6 +168,7 @@ private struct GenreTileView: View {
     static let palette: [Color] = [.pink, .orange, .indigo, .green, .red, .teal, .purple, .yellow, .blue, .mint, .brown, .cyan]
     private static let aspect: CGFloat = 1.5
     private static let shade = 0.35
+    private static let imageStrength = 0.5
 
     var body: some View {
         color
@@ -176,6 +177,7 @@ private struct GenreTileView: View {
                     CoverView(id: genre.coverArt, size: .grid, covers: covers)
                         .frame(width: proxy.size.width, height: proxy.size.width)
                         .frame(width: proxy.size.width, height: proxy.size.height)
+                        .opacity(Self.imageStrength)
                         .blendMode(.luminosity)
                 }
             }
