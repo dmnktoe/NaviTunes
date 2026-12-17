@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.1](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.2.0...v1.2.1) (2026-12-17)
+
+
+### Fixes
+
+* **ios:** keep Play and Shuffle close to the artist name when there is no biography ([#96](https://github.com/dmnktoe/yl33ly-music-player/issues/96)) ([9f0304e](https://github.com/dmnktoe/yl33ly-music-player/commit/9f0304eab6417094db5a81dd22717eec480a6dee))
+* **ios:** open Now Playing with nothing playing and quiet the volume slider ([ed6c0e7](https://github.com/dmnktoe/yl33ly-music-player/commit/ed6c0e7c9e4f81e2a9ad689408c822b1c2a03e43))
+* **ios:** rename a playlist from its own screen and tighten the Playlists summary ([#94](https://github.com/dmnktoe/yl33ly-music-player/issues/94)) ([d0014f7](https://github.com/dmnktoe/yl33ly-music-player/commit/d0014f7e02a7b2896fc4acf86f9c2b2d0219c97d))
+
 ## [1.2.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 
