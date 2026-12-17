@@ -11,8 +11,7 @@ struct SmartPlaylistSidebarRow: View {
     private var model: SmartPlaylists { session.smartPlaylists }
 
     var body: some View {
-        Label(playlist.name, systemImage: SmartPlaylists.systemImage)
-            .lineLimit(1)
+        SidebarRow(Text(playlist.name), systemImage: SmartPlaylists.systemImage, count: model.count(playlist.id))
             .contextMenu { menu }
     }
 
@@ -20,6 +19,8 @@ struct SmartPlaylistSidebarRow: View {
     private var menu: some View {
         let ids = model.trackIDs[playlist.id] ?? []
         Button("Play") { session.playback.play(trackIDs: ids, startAt: 0) }
+            .disabled(ids.isEmpty)
+        Button("Shuffle") { session.playback.playShuffled(ids) }
             .disabled(ids.isEmpty)
         Button("Play Next") { session.playback.playNext(ids) }
             .disabled(ids.isEmpty)

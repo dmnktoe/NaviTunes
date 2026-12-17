@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import DesignSystem
 import LibraryStore
 import NaviTunesCore
 import SwiftData
@@ -15,6 +16,8 @@ struct Sidebar: View {
     @State private var deleting: PlaylistsModel.Summary?
     @State private var servers = ServerManagement()
     @State private var artworkInset: CGFloat = 0
+    @AppStorage("sidebarShowsSmartPlaylists") private var showsSmartPlaylists = true
+    @AppStorage("sidebarShowsPlaylists") private var showsPlaylists = true
     @Environment(\.undoManager) private var undoManager
 
     private var model: PlaylistsModel { session.playlists }
@@ -30,67 +33,57 @@ struct Sidebar: View {
 
         List(selection: $model.selection) {
             Section("Library") {
-                Label("Songs", systemImage: "music.note")
+                SidebarRow(Text("Songs"), systemImage: "music.note")
                     .tag(SidebarItem.music)
-                Label("Artists", systemImage: "music.mic")
+                SidebarRow(Text("Artists"), systemImage: "music.mic")
                     .tag(SidebarItem.artists)
-                Label("Albums", systemImage: "square.stack")
+                SidebarRow(Text("Albums"), systemImage: "square.stack")
                     .tag(SidebarItem.albums)
-                Label("Genres", systemImage: "guitars")
+                SidebarRow(Text("Genres"), systemImage: "music.quarternote.3")
                     .tag(SidebarItem.genres)
-                Label("Radio", systemImage: "dot.radiowaves.left.and.right")
+                SidebarRow(Text("Radio"), systemImage: "dot.radiowaves.left.and.right")
                     .tag(SidebarItem.radio)
             }
 
-            Section("Server") {
-                HStack(spacing: 6) {
-                    Label(session.account.displayName, systemImage: "server.rack")
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    serverStatus
-                }
-                .tag(SidebarItem.server)
-                .contextMenu { ServerMenuItems(management: servers) }
-            }
-
-            Section {
+            Section(isExpanded: $showsSmartPlaylists) {
                 ForEach(SmartList.allCases) { list in
-                    Label(list.title, systemImage: list.systemImage)
-                        .badge(smartLists.count(list))
+                    SidebarRow(Text(list.title), systemImage: list.systemImage, count: smartLists.count(list))
                         .tag(SidebarItem.smart(list))
                         .contextMenu { smartMenu(list) }
                 }
                 ForEach(session.smartPlaylists.definitions) { playlist in
                     SmartPlaylistSidebarRow(playlist: playlist, session: session)
-                        .badge(session.smartPlaylists.count(playlist.id))
                         .tag(SidebarItem.smartPlaylist(playlist.id))
                 }
+            } header: {
+                SectionHeader(title: "Smart Playlists", addTitle: String(localized: "New Smart Playlist")) {
+                    session.smartPlaylists.createNew()
+                }
+            }
+
+            Section(isExpanded: $showsPlaylists) {
                 ForEach(model.all) { playlist in
                     PlaylistRow(playlist: playlist, session: session) { deleting = playlist }
-                        .badge(session.content.isLoaded ? playlist.trackIDs.count : 0)
                         .tag(SidebarItem.playlist(playlist.id))
                 }
             } header: {
-                HStack {
-                    Text("Playlists")
-                    Spacer()
-                    HeaderAddButton { model.create() }
-                        .padding(.trailing, 14)
-                        .accessibilityLabel("New Playlist")
-                        .help("New Playlist")
-                }
+                SectionHeader(title: "Playlists", addTitle: String(localized: "New Playlist")) { model.create() }
             }
         }
         .listStyle(.sidebar)
         .labelStyle(SidebarLabelStyle())
+        .tint(SidebarPalette.selection)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear
-                .frame(height: artworkInset)
+                .frame(height: artworkInset + SidebarAccountBar.height)
                 .allowsHitTesting(false)
         }
         .overlay(alignment: .bottom) {
-            SidebarArtwork(session: session, reserved: $artworkInset)
-                .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
+            VStack(spacing: 0) {
+                SidebarArtwork(session: session, reserved: $artworkInset)
+                SidebarAccountBar(session: session, servers: servers)
+            }
+            .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
         }
         .contextMenu {
             Button("New Playlist") { model.create() }
@@ -129,6 +122,8 @@ struct Sidebar: View {
         let ids = smartLists.trackIDs[list] ?? []
         Button("Play") { session.playback.play(trackIDs: ids, startAt: 0) }
             .disabled(ids.isEmpty)
+        Button("Shuffle") { session.playback.playShuffled(ids) }
+            .disabled(ids.isEmpty)
         Button("Play Next") { session.playback.playNext(ids) }
             .disabled(ids.isEmpty)
         Button("Add to Up Next") { session.playback.enqueue(ids) }
@@ -137,28 +132,25 @@ struct Sidebar: View {
         Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
     }
 
-    @ViewBuilder
-    private var serverStatus: some View {
-        if app.isSynchronizing {
-            SyncSpinner()
-                .frame(width: 14, height: 14)
-                .help("Syncing library")
-                .accessibilityLabel("Syncing library")
-        } else {
-            switch app.connection {
-            case .offline:
-                Image(systemName: "wifi.slash")
-                    .foregroundStyle(.secondary)
-                    .help("Server unreachable")
-            case .unauthorized:
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.yellow)
-                    .help("Sign-in failed")
-            case .online, .unknown:
-                EmptyView()
-            }
+}
+
+private struct SectionHeader: View {
+    let title: LocalizedStringKey
+    let addTitle: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            HeaderAddButton(action: action)
+                .padding(.trailing, Self.chevronClearance)
+                .accessibilityLabel(addTitle)
+                .help(addTitle)
         }
     }
+
+    private static let chevronClearance: CGFloat = 22
 }
 
 private struct HeaderAddButton: View {
@@ -193,25 +185,17 @@ private struct PlaylistRow: View {
     private var isRenaming: Bool { model.renaming == playlist.id }
 
     var body: some View {
-        Label {
-            if isRenaming {
-                TextField("Name", text: $name)
-                    .textFieldStyle(.plain)
-                    .focused($nameFocused)
-                    .onSubmit { commit() }
-                    .onExitCommand { model.renaming = nil }
-                    .onChange(of: nameFocused) { _, focused in
-                        if !focused, isRenaming { commit() }
-                    }
-            } else {
-                Text(playlist.name)
-                    .lineLimit(1)
+        HStack(spacing: 6) {
+            Label {
+                title
+            } icon: {
+                PlaylistThumbnail(coverIDs: coverIDs, covers: session.covers, isReadOnly: playlist.isReadOnly)
             }
-        } icon: {
-            Image(systemName: playlist.isReadOnly ? "gearshape" : "music.note.list")
+            Spacer(minLength: 4)
+            SidebarCount(value: session.content.isLoaded ? playlist.trackIDs.count : 0)
         }
         .listRowBackground(
-            isTargeted ? RoundedRectangle(cornerRadius: 6).fill(.tint.opacity(0.25)).padding(.horizontal, 4) : nil
+            isTargeted ? DropHighlight() : nil
         )
         .dropDestination(for: TrackSelection.self) { selections, _ in
             let ids = selections.flatMap { $0.trackIDs }
@@ -223,6 +207,7 @@ private struct PlaylistRow: View {
         }
         .contextMenu {
             Button("Play") { session.playback.play(trackIDs: known(model.tracks(of: playlist.id)), startAt: 0) }
+            Button("Shuffle") { session.playback.playShuffled(known(model.tracks(of: playlist.id))) }
             Button("Play Next") { session.playback.playNext(known(model.tracks(of: playlist.id))) }
             Button("Add to Up Next") { session.playback.enqueue(known(model.tracks(of: playlist.id))) }
             Divider()
@@ -238,6 +223,34 @@ private struct PlaylistRow: View {
             name = playlist.name
             nameFocused = true
         }
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        if isRenaming {
+            TextField("Name", text: $name)
+                .textFieldStyle(.plain)
+                .focused($nameFocused)
+                .onSubmit { commit() }
+                .onExitCommand { model.renaming = nil }
+                .onChange(of: nameFocused) { _, focused in
+                    if !focused, isRenaming { commit() }
+                }
+        } else {
+            Text(playlist.name)
+                .lineLimit(1)
+        }
+    }
+
+    private var coverIDs: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for row in session.content.rows(for: Array(playlist.trackIDs.prefix(40))) {
+            guard let id = row.coverArt, seen.insert(id).inserted else { continue }
+            result.append(id)
+            if result.count == 4 { break }
+        }
+        return result
     }
 
     private func commit() {
@@ -458,6 +471,212 @@ struct CoverArrival: ViewModifier {
 
     static var transition: AnyTransition {
         .modifier(active: CoverArrival(progress: 0), identity: CoverArrival(progress: 1))
+    }
+}
+
+extension Playback {
+    func playShuffled(_ trackIDs: [String]) {
+        setShuffled(true)
+        play(trackIDs: trackIDs)
+    }
+}
+
+enum SidebarPalette {
+    static let selection = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.04, green: 0.45, blue: 0.49, alpha: 1)
+            : NSColor(srgbRed: 0.02, green: 0.52, blue: 0.57, alpha: 1)
+    })
+}
+
+struct SidebarRow: View {
+    let title: Text
+    let systemImage: String
+    var count = 0
+
+    init(_ title: Text, systemImage: String, count: Int = 0) {
+        self.title = title
+        self.systemImage = systemImage
+        self.count = count
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Label {
+                title.lineLimit(1)
+            } icon: {
+                SidebarSymbol(systemImage: systemImage)
+            }
+            Spacer(minLength: 4)
+            SidebarCount(value: count)
+        }
+    }
+}
+
+struct SidebarSymbol: View {
+    let systemImage: String
+
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+    }
+}
+
+struct SidebarCount: View {
+    let value: Int
+
+    var body: some View {
+        if value > 0 {
+            Text(value, format: .number)
+                .font(.system(size: 11, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(.tertiary)
+        }
+    }
+}
+
+private struct PlaylistThumbnail: View {
+    let coverIDs: [String]
+    let covers: CoverArtCache
+    let isReadOnly: Bool
+
+    var body: some View {
+        Group {
+            if coverIDs.count == 4 {
+                Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                    GridRow {
+                        CoverView(id: coverIDs[0], size: .thumbnail, covers: covers)
+                        CoverView(id: coverIDs[1], size: .thumbnail, covers: covers)
+                    }
+                    GridRow {
+                        CoverView(id: coverIDs[2], size: .thumbnail, covers: covers)
+                        CoverView(id: coverIDs[3], size: .thumbnail, covers: covers)
+                    }
+                }
+            } else if let first = coverIDs.first {
+                CoverView(id: first, size: .thumbnail, covers: covers)
+            } else {
+                SidebarSymbol(systemImage: isReadOnly ? "gearshape" : "music.note.list")
+            }
+        }
+        .frame(width: Self.side, height: Self.side)
+        .clipShape(.rect(cornerRadius: Self.radius, style: .continuous))
+    }
+
+    private static let side: CGFloat = 20
+    private static let radius: CGFloat = 4
+}
+
+private struct DropHighlight: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(.tint.opacity(0.16))
+            .strokeBorder(.tint, lineWidth: 1.5)
+            .padding(.horizontal, 4)
+    }
+}
+
+private struct SidebarAccountBar: View {
+    let session: AppModel.Session
+    let servers: ServerManagement
+
+    @Environment(AppModel.self) private var app
+    @State private var isHovered = false
+
+    static let height: CGFloat = 54
+
+    private var isSelected: Bool { session.playlists.selection == .server }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 10) {
+                Button {
+                    session.playlists.selection = .server
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "server.rack")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 28, height: 28)
+                            .background(SidebarPalette.selection, in: .rect(cornerRadius: 7, style: .continuous))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(session.account.displayName)
+                                .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(statusColor)
+                                    .frame(width: 6, height: 6)
+                                Text(statusText)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Server Details"))
+
+                if app.isSynchronizing {
+                    SyncSpinner()
+                        .frame(width: 12, height: 12)
+                        .accessibilityLabel("Syncing library")
+                }
+
+                Menu {
+                    ServerMenuItems(management: servers)
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20, height: 20)
+                        .contentShape(.rect)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help(String(localized: "Server Options"))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(.quaternary.opacity(isSelected ? 1 : isHovered ? 0.6 : 0))
+            )
+            .padding(.horizontal, 8)
+            .frame(maxHeight: .infinity)
+            .onHover { isHovered = $0 }
+            .contextMenu { ServerMenuItems(management: servers) }
+        }
+        .frame(height: Self.height)
+        .background(.bar)
+        .allowsWindowActivationEvents(true)
+    }
+
+    private var statusColor: Color {
+        switch app.connection {
+        case .online: .green
+        case .offline: .orange
+        case .unauthorized: .red
+        case .unknown: .secondary
+        }
+    }
+
+    private var statusText: String {
+        if app.isSynchronizing { return String(localized: "Syncing library") }
+        return switch app.connection {
+        case .online: String(localized: "Connected")
+        case .offline: String(localized: "Server unreachable")
+        case .unauthorized: String(localized: "Sign-in failed")
+        case .unknown: String(localized: "Connecting…")
+        }
     }
 }
 
