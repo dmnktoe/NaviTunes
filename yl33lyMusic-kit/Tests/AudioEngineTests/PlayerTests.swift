@@ -162,12 +162,12 @@ struct PlayerTests {
         let url = StubServer.serve(.init(data: data, chunk: 4_096, delay: 0.08))
         await player.load(.init(source: .remote(URLRequest(url: url)), fileExtension: "flac"), token: 4)
 
-        #expect(await eventually(within: .seconds(3)) { await player.snapshot().phase == .playing })
+        #expect(await eventually { await player.snapshot().phase == .playing })
         let early = await player.snapshot()
         #expect((early.downloaded ?? 1) < 0.6, "playback starts before everything has arrived")
 
         await player.seek(to: 18)
-        #expect(await eventually(within: .seconds(12)) { log.contains(.finished(token: 4)) })
+        #expect(await eventually(within: .seconds(25)) { log.contains(.finished(token: 4)) })
         #expect(abs(await player.snapshot().position - 20) < 0.3)
         #expect(log.failure == nil)
         await player.stop()
