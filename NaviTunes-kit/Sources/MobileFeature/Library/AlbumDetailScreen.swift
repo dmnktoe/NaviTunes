@@ -10,6 +10,7 @@ struct AlbumDetailScreen: View {
     let albumID: String
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(Navigator.self) private var navigator: Navigator?
     @State private var lines: [Line] = []
     @State private var isReady = false
@@ -24,7 +25,9 @@ struct AlbumDetailScreen: View {
     private var playback: Playback { session.playback }
     private var album: AlbumRow? { session.content.albums.first { $0.id == albumID } }
 
-    private static let headerWidth = CoverMetric.heroMaximum + 2 * Spacing.xxl
+    private var coverMaximum: CGFloat {
+        verticalSizeClass == .compact ? CoverMetric.portrait : CoverMetric.heroMaximum
+    }
 
     var body: some View {
         layout
@@ -46,13 +49,13 @@ struct AlbumDetailScreen: View {
 
     @ViewBuilder
     private var layout: some View {
-        if sizeClass == .regular {
+        if sizeClass == .regular || verticalSizeClass == .compact {
             HStack(alignment: .top, spacing: 0) {
                 ScrollView {
                     header
                         .padding(.vertical, Spacing.l)
                 }
-                .frame(width: Self.headerWidth)
+                .frame(width: coverMaximum + 2 * Spacing.xxl)
                 trackList(showsHeader: false)
             }
         } else {
@@ -100,7 +103,7 @@ struct AlbumDetailScreen: View {
     private var header: some View {
         VStack(spacing: Spacing.m) {
             CoverView(id: album?.coverArt, size: .large, covers: session.covers)
-                .frame(maxWidth: CoverMetric.heroMaximum)
+                .frame(maxWidth: coverMaximum)
                 .clipShape(.rect(cornerRadius: Radius.artwork))
                 .elevation(.artwork)
                 .padding(.horizontal, Spacing.xxl)

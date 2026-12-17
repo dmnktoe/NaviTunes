@@ -11,6 +11,7 @@ struct NowPlayingScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showsQueue = false
     @State private var showsLyrics = false
 
@@ -20,7 +21,7 @@ struct NowPlayingScreen: View {
 
     var body: some View {
         Group {
-            if sizeClass == .regular {
+            if sizeClass == .regular || verticalSizeClass == .compact {
                 wideLayout
             } else {
                 narrowLayout
