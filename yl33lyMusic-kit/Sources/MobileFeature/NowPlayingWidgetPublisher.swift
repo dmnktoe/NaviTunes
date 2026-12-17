@@ -5,10 +5,13 @@ import LibraryStore
 import yl33lyMusicCore
 import NowPlayingShare
 import Observation
+import OSLog
 import WidgetKit
 
 final class NowPlayingWidgetPublisher {
     static let shared = NowPlayingWidgetPublisher()
+
+    private static let log = Logger(subsystem: AppProfile.bundleID, category: "Widgets")
 
     private struct Artwork: Equatable {
         var coverArt: String
@@ -68,6 +71,9 @@ final class NowPlayingWidgetPublisher {
         guard !isStarted else { return }
         isStarted = true
         self.app = app
+        if !NowPlayingShare.isAvailable {
+            Self.log.error("The app group container is missing; widgets get no data. Sign the app with its entitlements.")
+        }
         observe()
     }
 
