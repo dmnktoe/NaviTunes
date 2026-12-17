@@ -22,6 +22,7 @@ fileGroups:
 targets:
   NaviTunes:
     type: application
+    scheme: {}
     platform: iOS
     sources:
       - path: NaviTunes
@@ -77,6 +78,7 @@ targets:
 
   NaviTunesWidgets:
     type: app-extension
+    scheme: {}
     platform: iOS
     sources:
       - path: NaviTunes-widgets
@@ -102,6 +104,7 @@ targets:
 
   NaviTunes-mac:
     type: application
+    scheme: {}
     platform: macOS
     sources:
       - path: NaviTunes-mac

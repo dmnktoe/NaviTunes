@@ -1,8 +1,17 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.0.0
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -15,19 +24,25 @@ jobs:
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       DEVELOPER_ID_NAME: ${{ secrets.DEVELOPER_ID_NAME }}
+      TAG: ${{ inputs.tag }}
       FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
-      DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/
+      DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Check version and keys
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-            echo "::error::The tag must look like v1.2.0, not $GITHUB_REF_NAME."; exit 1
+            echo "::error::The tag must look like v1.2.0, not $TAG."; exit 1
           fi
           if [ -z "$SPARKLE_PRIVATE_KEY" ] || [ -z "$SPARKLE_PUBLIC_KEY" ]; then
-            echo "::error::SPARKLE_PRIVATE_KEY (secret) and SPARKLE_PUBLIC_KEY (variable) must be set."; exit 1
+            echo "::warning::SPARKLE_PRIVATE_KEY (secret) or SPARKLE_PUBLIC_KEY (variable) is missing: the app is built without update checks and no appcast is published."
+            echo "SPARKLE=0" >> "$GITHUB_ENV"
+          else
+            echo "SPARKLE=1" >> "$GITHUB_ENV"
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
@@ -65,7 +80,7 @@ jobs:
           xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes-mac -configuration Release \
             -derivedDataPath build -destination 'generic/platform=macOS' \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            SPARKLE_FEED_URL="$FEED_URL" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \
+            SPARKLE_FEED_URL="$( [ "$SPARKLE" = 1 ] && echo "$FEED_URL" )" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \
             "${signing[@]}" build
 
       - name: Package
@@ -95,17 +110,29 @@ jobs:
           hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
 
       - name: Sign update and generate appcast
+        if: env.SPARKLE == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           tools="build/SourcePackages/artifacts/sparkle/Sparkle/bin"
-          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$tools/generate_appcast" --ed-key-file - \
+          notes="$(gh release view "$TAG" --json body --jq .body 2>/dev/null || true)"
+          if [ -n "$notes" ]; then
+            gh api markdown -f text="$notes" -f mode=gfm > "dist/updates/NaviTunes-$VERSION.html"
+          fi
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$tools/generate_appcast" --ed-key-file - --embed-release-notes \
             --download-url-prefix "$DOWNLOAD_PREFIX" \
             --link "https://github.com/$GITHUB_REPOSITORY" \
             -o dist/updates/appcast.xml dist/updates
           grep -q 'sparkle:edSignature' dist/updates/appcast.xml
 
-      - name: Create release
+      - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "NaviTunes $VERSION" --generate-notes \
-            "dist/NaviTunes-$VERSION.dmg" "dist/updates/NaviTunes-$VERSION.zip" dist/updates/appcast.xml
+          assets=("dist/NaviTunes-$VERSION.dmg" "dist/updates/NaviTunes-$VERSION.zip")
+          if [ -f dist/updates/appcast.xml ]; then assets+=(dist/updates/appcast.xml); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" --title "NaviTunes $VERSION" --generate-notes "${assets[@]}"
+          fi
