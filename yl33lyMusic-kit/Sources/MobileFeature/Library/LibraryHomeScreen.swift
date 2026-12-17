@@ -432,14 +432,14 @@ struct LibraryHomeScreen: View {
                         smartCard(title: list.title, systemImage: list.systemImage, count: smartLists.count(list))
                     }
                     .buttonStyle(PressStyle())
-                    .containerRelativeFrame(.horizontal, count: isCompact ? 2 : 5, span: 1, spacing: Spacing.m)
+                    .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 5, span: isCompact ? 4 : 1, spacing: Spacing.m)
                 }
                 ForEach(session.smartPlaylists.definitions) { playlist in
                     NavigationLink(value: MobileRoute.smartPlaylist(playlist.id)) {
                         smartCard(title: playlist.name, systemImage: SmartPlaylists.systemImage, count: session.smartPlaylists.count(playlist.id))
                     }
                     .buttonStyle(PressStyle())
-                    .containerRelativeFrame(.horizontal, count: isCompact ? 2 : 5, span: 1, spacing: Spacing.m)
+                    .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 5, span: isCompact ? 4 : 1, spacing: Spacing.m)
                     .contextMenu {
                         Button("Edit", systemImage: "slider.horizontal.3") { session.smartPlaylists.edit(playlist.id) }
                         Button("Duplicate", systemImage: "plus.square.on.square") { _ = session.smartPlaylists.duplicate(playlist.id) }
@@ -450,7 +450,7 @@ struct LibraryHomeScreen: View {
                     SmartCard(eyebrow: nil, title: String(localized: "New Smart Playlist"), systemImage: "plus", action: "plus")
                 }
                 .buttonStyle(PressStyle())
-                .containerRelativeFrame(.horizontal, count: isCompact ? 2 : 5, span: 1, spacing: Spacing.m)
+                .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 5, span: isCompact ? 4 : 1, spacing: Spacing.m)
             }
         }
     }
