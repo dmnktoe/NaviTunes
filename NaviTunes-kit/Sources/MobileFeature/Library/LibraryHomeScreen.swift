@@ -15,7 +15,6 @@ struct LibraryHomeScreen: View {
     @State private var recent: [AlbumRow] = []
     @State private var played: [AlbumRow] = []
     @State private var playlistCovers: [String: [String]] = [:]
-    @State private var showsSettings = false
     @State private var isArranged = false
 
     private struct PlaylistInputs: Equatable {
@@ -47,7 +46,6 @@ struct LibraryHomeScreen: View {
             }
         }
         .scrollDisabled(isPlaceholder)
-        .background(Color(.systemGroupedBackground))
         .navigationTitle("Library")
         .toolbar {
             if app.isSynchronizing, !isPlaceholder {
@@ -57,18 +55,12 @@ struct LibraryHomeScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Settings", systemImage: "person.crop.circle") { showsSettings = true }
-            }
-        }
-        .sheet(isPresented: $showsSettings) {
-            NavigationStack {
-                SettingsScreen(session: session)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showsSettings = false }
-                        }
-                    }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Shuffle All", systemImage: "shuffle") {
+                    session.playback.playShuffled(content.tracks.map(\.id))
+                }
+                .disabled(content.tracks.isEmpty)
+                libraryMenu
             }
         }
         .refreshable { await app.refreshAndWait() }
@@ -99,11 +91,10 @@ struct LibraryHomeScreen: View {
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
-            shortcuts
             recentlyPlayed
+            libraryList
             recentlyAdded
             playlistShelf
-            libraryList
             smartPlaylistShelf
             summary
         }
@@ -114,74 +105,56 @@ struct LibraryHomeScreen: View {
         .modifier(SkeletonPulse(isActive: isPlaceholder))
     }
 
-    // MARK: Shortcuts
+    // MARK: Menu
 
-    private var shortcuts: some View {
-        HStack(spacing: 0) {
-            NavigationLink(value: MobileRoute.albums) {
-                Shortcut(title: "Albums", systemImage: "square.stack", count: content.albums.count)
-            }
-            shortcutDivider
-            NavigationLink(value: MobileRoute.tracks) {
-                Shortcut(title: "Songs", systemImage: "music.note", count: content.tracks.count)
-            }
-            shortcutDivider
-            NavigationLink(value: MobileRoute.genres) {
-                Shortcut(title: "Genres", systemImage: "music.quarternote.3", count: content.browser.genres.count)
-            }
-            shortcutDivider
-            NavigationLink {
-                DownloadsScreen(session: session)
-            } label: {
-                Shortcut(title: "Downloaded", systemImage: "arrow.down.circle", count: session.downloads.downloadedIDs.count)
+    private var libraryMenu: some View {
+        Menu("More", systemImage: "ellipsis") {
+            Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") { app.refresh() }
+                .disabled(app.isSynchronizing)
+            Button("New Playlist", systemImage: "music.note.list") { playlists.create() }
+            Button("New Smart Playlist", systemImage: "gearshape.2") { session.smartPlaylists.createNew() }
+            if app.accountList.accounts.count > 1 {
+                Section("Server") {
+                    ForEach(app.accountList.accounts, id: \.self) { account in
+                        Button {
+                            guard account != session.account else { return }
+                            Task { await app.switchTo(account) }
+                        } label: {
+                            if account == session.account {
+                                Label(app.accountList.title(for: account), systemImage: "checkmark")
+                            } else {
+                                Text(verbatim: app.accountList.title(for: account))
+                            }
+                        }
+                    }
+                }
             }
         }
-        .buttonStyle(RowStyle())
-        .fixedSize(horizontal: false, vertical: true)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardRadius, style: .continuous))
-        .clipShape(.rect(cornerRadius: Self.cardRadius, style: .continuous))
-        .padding(.horizontal, Self.margin)
-    }
-
-    private var shortcutDivider: some View {
-        Rectangle()
-            .fill(Color(.separator))
-            .frame(width: 1 / 3)
-            .padding(.vertical, Spacing.l)
     }
 
     // MARK: Library
 
     private var libraryList: some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            header("Library")
-            VStack(spacing: 0) {
-                NavigationLink(value: MobileRoute.albums) {
-                    ListRow(title: "Albums", systemImage: "square.stack", count: content.albums.count)
-                }
-                NavigationLink(value: MobileRoute.artists) {
-                    ListRow(title: "Artists", systemImage: "music.mic", count: nil)
-                }
-                NavigationLink(value: MobileRoute.tracks) {
-                    ListRow(title: "Songs", systemImage: "music.note", count: content.tracks.count)
-                }
-                NavigationLink(value: MobileRoute.genres) {
-                    ListRow(title: "Genres", systemImage: "guitars", count: content.browser.genres.count)
-                }
-                NavigationLink(value: MobileRoute.radio) {
-                    ListRow(title: "Radio", systemImage: "dot.radiowaves.left.and.right", count: nil)
-                }
-                NavigationLink {
-                    DownloadsScreen(session: session)
-                } label: {
-                    ListRow(title: "Downloaded", systemImage: "arrow.down.circle", count: session.downloads.downloadedIDs.count, isLast: true)
-                }
+        VStack(spacing: 0) {
+            NavigationLink(value: MobileRoute.artists) {
+                ListRow(title: "Artists", systemImage: "music.mic")
             }
-            .buttonStyle(RowStyle())
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardRadius, style: .continuous))
-            .clipShape(.rect(cornerRadius: Self.cardRadius, style: .continuous))
-            .padding(.horizontal, Self.margin)
+            NavigationLink(value: MobileRoute.albums) {
+                ListRow(title: "Albums", systemImage: "square.stack")
+            }
+            NavigationLink(value: MobileRoute.tracks) {
+                ListRow(title: "Songs", systemImage: "music.note")
+            }
+            NavigationLink(value: MobileRoute.genres) {
+                ListRow(title: "Genres", systemImage: "guitars")
+            }
+            NavigationLink {
+                DownloadsScreen(session: session)
+            } label: {
+                ListRow(title: "Downloaded", systemImage: "arrow.down.circle", isLast: true)
+            }
         }
+        .buttonStyle(RowStyle())
     }
 
     // MARK: Shelves
@@ -189,32 +162,28 @@ struct LibraryHomeScreen: View {
     @ViewBuilder
     private var recentlyPlayed: some View {
         if isPlaceholder || !played.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                header("Recently Played")
-                shelf {
-                    if isPlaceholder {
-                        ForEach(0..<Self.placeholderCount, id: \.self) { _ in
-                            CoverCard(
-                                eyebrow: Self.placeholderArtist, title: Self.placeholderAlbum, coverID: nil,
-                                covers: session.covers
-                            )
-                            .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 3, span: isCompact ? 3 : 1, spacing: Spacing.m)
-                        }
+            LazyVGrid(columns: columns(isCompact ? 3 : 6), alignment: .leading, spacing: Spacing.l) {
+                if isPlaceholder {
+                    ForEach(0..<Self.pinnedCount, id: \.self) { _ in
+                        PinnedTile(title: Self.placeholderAlbum, coverID: nil, covers: session.covers)
                     }
-                    ForEach(played) { album in
+                } else {
+                    ForEach(played.prefix(Self.pinnedCount)) { album in
                         NavigationLink(value: MobileRoute.album(album.id)) {
-                            CoverCard(
-                                eyebrow: album.artist,
+                            PinnedTile(
                                 title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
                                 coverID: album.coverArt,
                                 covers: session.covers
                             )
                         }
                         .buttonStyle(PressStyle())
-                        .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 3, span: isCompact ? 3 : 1, spacing: Spacing.m)
+                        .contextMenu { albumActions(album) }
                     }
                 }
             }
+            .padding(.horizontal, Self.margin)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Recently Played"))
         }
     }
 
@@ -223,23 +192,35 @@ struct LibraryHomeScreen: View {
         if isPlaceholder || !recent.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 header("Recently Added")
-                shelf {
+                LazyVGrid(columns: columns(isCompact ? 2 : 4), alignment: .leading, spacing: Spacing.xl) {
                     if isPlaceholder {
                         ForEach(0..<Self.placeholderCount, id: \.self) { _ in
                             TilePlaceholder(title: Self.placeholderAlbum, detail: Self.placeholderArtist, covers: session.covers)
-                                .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 6, span: isCompact ? 4 : 1, spacing: Spacing.m)
                         }
-                    }
-                    ForEach(recent) { album in
-                        NavigationLink(value: MobileRoute.album(album.id)) {
-                            AlbumTile(album: album, covers: session.covers)
+                    } else {
+                        ForEach(recent.prefix(isCompact ? Self.recentCount : Self.recentCount * 2)) { album in
+                            NavigationLink(value: MobileRoute.album(album.id)) {
+                                AlbumTile(album: album, covers: session.covers)
+                            }
+                            .buttonStyle(PressStyle())
+                            .contextMenu { albumActions(album) }
                         }
-                        .buttonStyle(PressStyle())
-                        .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 6, span: isCompact ? 4 : 1, spacing: Spacing.m)
                     }
                 }
+                .padding(.horizontal, Self.margin)
             }
         }
+    }
+
+    @ViewBuilder
+    private func albumActions(_ album: AlbumRow) -> some View {
+        let playback = session.playback
+        Button("Play", systemImage: "play") { playback.playInOrder(playback.albumTrackIDs(album.id)) }
+        Button("Shuffle", systemImage: "shuffle") { playback.playShuffled(playback.albumTrackIDs(album.id)) }
+    }
+
+    private func columns(_ count: Int) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.m, alignment: .top), count: count)
     }
 
     @ViewBuilder
@@ -409,7 +390,7 @@ struct LibraryHomeScreen: View {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardRadius, style: .continuous))
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: CardMetric.radius, style: .continuous))
             .padding(.horizontal, Self.margin)
     }
 
@@ -444,10 +425,11 @@ struct LibraryHomeScreen: View {
         return result
     }
 
-    private static let margin: CGFloat = Spacing.l
+    private static let margin = LibraryHomeMetric.margin
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
-    private static let cardRadius: CGFloat = 18
     private static let placeholderCount = 4
+    private static let pinnedCount = 6
+    private static let recentCount = 8
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"
     private static let placeholderPlaylist = "Playlist"
@@ -497,50 +479,6 @@ private struct TilePlaceholder: View {
 
 // MARK: - Cards
 
-private struct CoverCard: View {
-    let eyebrow: String
-    let title: String
-    let coverID: String?
-    let covers: CoverArtCache
-
-    @State private var panelHeight: CGFloat = 0
-
-    var body: some View {
-        Color(.secondarySystemGroupedBackground)
-            .aspectRatio(1, contentMode: .fit)
-            .overlay(alignment: .top) {
-                CoverView(id: coverID, size: .large, covers: covers)
-                    .mask(alignment: .top) {
-                        GeometryReader { proxy in
-                            Rectangle()
-                                .frame(height: max(proxy.size.height - panelHeight, 0))
-                        }
-                    }
-            }
-            .overlay(alignment: .bottom) {
-                HStack(alignment: .center, spacing: Spacing.m) {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(eyebrow)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(title)
-                            .font(.headline)
-                            .tracking(-0.2)
-                    }
-                    .lineLimit(1)
-                    Spacer(minLength: 0)
-                    ActionCircle(systemImage: "chevron.forward")
-                }
-                .padding(.horizontal, CardMetric.padding)
-                .padding(.vertical, CardMetric.padding - Spacing.xs)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
-            }
-            .clipShape(.rect(cornerRadius: CardMetric.radius, style: .continuous))
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-    }
-}
-
 private struct SmartCard: View {
     let eyebrow: String?
     let title: String
@@ -572,7 +510,7 @@ private struct SmartCard: View {
         .padding(CardMetric.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: CardMetric.smartHeight)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: CardMetric.radius, style: .continuous))
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: CardMetric.radius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -601,76 +539,67 @@ private enum CardMetric {
     static let smartHeight: CGFloat = 150
 }
 
-private struct Shortcut: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    let count: Int
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(Motion.quick, value: configuration.isPressed)
+    }
+}
+
+private struct PinnedTile: View {
+    let title: String
+    let coverID: String?
+    let covers: CoverArtCache
 
     var body: some View {
-        VStack(spacing: Spacing.xs) {
-            Image(systemName: systemImage)
-                .font(.body.weight(.medium))
-                .foregroundStyle(.tint)
-                .frame(height: Self.symbolHeight)
-            Text(count, format: .number)
-                .font(.system(.title3, design: .rounded, weight: .semibold))
-                .foregroundStyle(.primary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+        VStack(spacing: Spacing.s - Spacing.xxs) {
+            CoverView(id: coverID, size: .grid, covers: covers)
+                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
+                .elevation(.tile)
             Text(title)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.l)
-        .padding(.horizontal, Spacing.xs)
-        .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
-
-    private static let symbolHeight: CGFloat = 22
 }
 
 private struct ListRow: View {
     let title: LocalizedStringKey
     let systemImage: String
-    let count: Int?
     var isLast = false
 
     var body: some View {
-        HStack(spacing: Spacing.m + Spacing.xxs) {
+        HStack(spacing: Spacing.l) {
             Image(systemName: systemImage)
-                .font(.body)
+                .font(.title3)
                 .foregroundStyle(.tint)
                 .frame(width: Self.symbolWidth)
             HStack(spacing: Spacing.s) {
                 Text(title)
+                    .font(.title3)
                     .foregroundStyle(.primary)
                 Spacer(minLength: Spacing.s)
-                if let count {
-                    Text(count, format: .number)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
                 Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.trailing, Spacing.l)
+            .padding(.trailing, LibraryHomeMetric.margin)
             .frame(minHeight: Self.height)
             .overlay(alignment: .bottom) {
                 if !isLast { Divider() }
             }
         }
-        .padding(.leading, Spacing.l)
+        .padding(.leading, LibraryHomeMetric.margin)
         .contentShape(.rect)
     }
 
-    static let symbolWidth: CGFloat = 28
-    static let height: CGFloat = 50
+    private static let symbolWidth: CGFloat = 28
+    private static let height: CGFloat = 50
 }
 
 private struct RowStyle: ButtonStyle {
@@ -680,12 +609,8 @@ private struct RowStyle: ButtonStyle {
     }
 }
 
-struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(Motion.quick, value: configuration.isPressed)
-    }
+private enum LibraryHomeMetric {
+    static let margin: CGFloat = Spacing.l + Spacing.xs
 }
 
 private struct PlaylistCard: View {
