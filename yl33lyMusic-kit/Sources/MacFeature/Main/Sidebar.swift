@@ -337,7 +337,6 @@ private struct SidebarArtwork: View {
             }
             .buttonStyle(.plain)
             .background(.bar, ignoresSafeAreaEdges: .bottom)
-            .allowsWindowActivationEvents(true)
             .help(artworkToggleTitle)
             .accessibilityLabel(artworkToggleTitle)
 
