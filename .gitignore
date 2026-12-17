@@ -1,0 +1,16 @@
+*.xcodeproj
+!*.xcodeproj/project.xcworkspace/xcshareddata/
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcresult
+
+.DS_Store
+
+build-check/
+Config/Version.xcconfig
+
+docs/icon-entwuerfe*.png
+docs/icon-varianten.png

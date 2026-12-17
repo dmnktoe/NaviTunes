@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: Kit tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tests
+        run: scripts/test.sh
+
+  audio-device:
+    name: Player tests (audio device)
+    runs-on: xcode-27
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Player tests
+        run: NAVITUNES_AUDIO_DEVICE_TESTS=1 swift test --package-path NaviTunes-kit --filter AudioEngineTests
+
+  apps:
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Mac App
+            scheme: NaviTunes-mac
+            destination: platform=macOS
+            options: ""
+          - name: iOS App
+            scheme: NaviTunes
+            destination: generic/platform=iOS Simulator
+            options: CODE_SIGNING_ALLOWED=NO
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          scripts/generate.sh
+
+      - name: Build app
+        run: |
+          xcodebuild -project NaviTunes.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Debug \
+            -derivedDataPath build -destination "${{ matrix.destination }}" ${{ matrix.options }} build

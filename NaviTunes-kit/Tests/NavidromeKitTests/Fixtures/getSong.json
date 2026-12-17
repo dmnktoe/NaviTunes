@@ -1,0 +1,76 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "song": {
+      "id": "1pZZuqNqwEYl69i6kKClwR",
+      "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+      "isDir": false,
+      "title": "Kammerton",
+      "album": "Erste Schwingung",
+      "artist": "Die Sinuswellen",
+      "track": 1,
+      "year": 2009,
+      "genre": "Electronic",
+      "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+      "size": 401145,
+      "contentType": "audio/flac",
+      "suffix": "flac",
+      "starred": "2026-12-11T02:51:34.586653+01:00",
+      "duration": 8,
+      "bitRate": 393,
+      "path": "Die Sinuswellen/Erste Schwingung/01-01 - Kammerton.flac",
+      "discNumber": 1,
+      "created": "2026-12-11T02:50:53.645677+01:00",
+      "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+      "artistId": "0sws2AITGhyydK1xokU4sx",
+      "type": "music",
+      "userRating": 4,
+      "averageRating": 4,
+      "bpm": 0,
+      "comment": "",
+      "sortName": "kammerton",
+      "mediaType": "song",
+      "musicBrainzId": "",
+      "isrc": [],
+      "genres": [
+        {
+          "name": "Electronic"
+        }
+      ],
+      "replayGain": {
+        "trackGain": -6.5,
+        "albumGain": -5,
+        "trackPeak": 0.988,
+        "albumPeak": 0.99
+      },
+      "channelCount": 2,
+      "samplingRate": 44100,
+      "bitDepth": 24,
+      "moods": [],
+      "artists": [
+        {
+          "id": "0sws2AITGhyydK1xokU4sx",
+          "name": "Die Sinuswellen"
+        }
+      ],
+      "displayArtist": "Die Sinuswellen",
+      "albumArtists": [
+        {
+          "id": "0sws2AITGhyydK1xokU4sx",
+          "name": "Die Sinuswellen"
+        }
+      ],
+      "displayAlbumArtist": "Die Sinuswellen",
+      "contributors": [],
+      "displayComposer": "",
+      "explicitStatus": "",
+      "groupings": [],
+      "works": [],
+      "movements": []
+    }
+  }
+}

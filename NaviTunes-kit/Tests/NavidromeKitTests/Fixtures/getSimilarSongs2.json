@@ -1,0 +1,321 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "similarSongs2": {
+      "song": [
+        {
+          "id": "1pZZuqNqwEYl69i6kKClwR",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Kammerton",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 401145,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "starred": "2026-12-11T02:51:34.586653+01:00",
+          "duration": 8,
+          "bitRate": 393,
+          "path": "Die Sinuswellen/Erste Schwingung/01-01 - Kammerton.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.645677+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "userRating": 4,
+          "averageRating": 4,
+          "bpm": 0,
+          "comment": "",
+          "sortName": "kammerton",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -6.5,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "2kb2W9m9EQYCk5ZHQCQmN5",
+          "parent": "2McZgYBLhLYcBAQDcp5ZW9",
+          "isDir": false,
+          "title": "Teil 3",
+          "album": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "track": 3,
+          "year": 2013,
+          "genre": "Electronic",
+          "coverArt": "dc-2McZgYBLhLYcBAQDcp5ZW9:1",
+          "size": 141887,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 107,
+          "path": "Die Sinuswellen/Ohne Pause/01-03 - Teil 3.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.636713+01:00",
+          "albumId": "2McZgYBLhLYcBAQDcp5ZW9",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "teil 3",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "7rfqfVsqSwgSbd1zscCbAz",
+          "parent": "4ERBi8p6NVPxDcYfIq6hKn",
+          "isDir": false,
+          "title": "Rechteck",
+          "album": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 2,
+          "year": 2011,
+          "genre": "Electronic",
+          "coverArt": "dc-4ERBi8p6NVPxDcYfIq6hKn:1",
+          "size": 169488,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 7,
+          "bitRate": 193,
+          "path": "Die Sinuswellen/Zweite Schwingung/01-02 - Rechteck.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.639601+01:00",
+          "albumId": "4ERBi8p6NVPxDcYfIq6hKn",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "rechteck",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "34IW1eHMaXPG17UyGDwlsd",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Terz",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 4,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 306972,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 6,
+          "bitRate": 398,
+          "path": "Die Sinuswellen/Erste Schwingung/01-04 - Terz.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.644993+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "terz",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -6,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "7gS4QXKqkGqMs6Z3bAiIbn",
+          "parent": "4ERBi8p6NVPxDcYfIq6hKn",
+          "isDir": false,
+          "title": "Rauschen (Outro)",
+          "album": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 4,
+          "year": 2011,
+          "genre": "Electronic",
+          "coverArt": "dc-4ERBi8p6NVPxDcYfIq6hKn:1",
+          "size": 145672,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 6,
+          "bitRate": 193,
+          "path": "Die Sinuswellen/Zweite Schwingung/01-04 - Rauschen (Outro).mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.640266+01:00",
+          "albumId": "4ERBi8p6NVPxDcYfIq6hKn",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "rauschen (outro)",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        }
+      ]
+    }
+  }
+}

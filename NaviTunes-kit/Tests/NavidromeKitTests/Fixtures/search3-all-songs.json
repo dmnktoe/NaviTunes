@@ -1,0 +1,1825 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "searchResult3": {
+      "song": [
+        {
+          "id": "65cWoOmK9wX2JUILWGssbP",
+          "parent": "2McZgYBLhLYcBAQDcp5ZW9",
+          "isDir": false,
+          "title": "Teil 4",
+          "album": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "track": 4,
+          "year": 2013,
+          "genre": "Electronic",
+          "coverArt": "dc-2McZgYBLhLYcBAQDcp5ZW9:1",
+          "size": 147235,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 111,
+          "path": "Die Sinuswellen/Ohne Pause/01-04 - Teil 4.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.635578+01:00",
+          "albumId": "2McZgYBLhLYcBAQDcp5ZW9",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "teil 4",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "12A4VImQm5W5C1SIsjuK13",
+          "parent": "2McZgYBLhLYcBAQDcp5ZW9",
+          "isDir": false,
+          "title": "Teil 1",
+          "album": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2013,
+          "genre": "Electronic",
+          "coverArt": "dc-2McZgYBLhLYcBAQDcp5ZW9:1",
+          "size": 132529,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 99,
+          "path": "Die Sinuswellen/Ohne Pause/01-01 - Teil 1.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.63605+01:00",
+          "albumId": "2McZgYBLhLYcBAQDcp5ZW9",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "teil 1",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "2g3n5UV2eGQxvIfTm0BB0l",
+          "parent": "2McZgYBLhLYcBAQDcp5ZW9",
+          "isDir": false,
+          "title": "Teil 2",
+          "album": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "track": 2,
+          "year": 2013,
+          "genre": "Electronic",
+          "coverArt": "dc-2McZgYBLhLYcBAQDcp5ZW9:1",
+          "size": 135374,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 102,
+          "path": "Die Sinuswellen/Ohne Pause/01-02 - Teil 2.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.636393+01:00",
+          "albumId": "2McZgYBLhLYcBAQDcp5ZW9",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "teil 2",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "2kb2W9m9EQYCk5ZHQCQmN5",
+          "parent": "2McZgYBLhLYcBAQDcp5ZW9",
+          "isDir": false,
+          "title": "Teil 3",
+          "album": "Ohne Pause",
+          "artist": "Die Sinuswellen",
+          "track": 3,
+          "year": 2013,
+          "genre": "Electronic",
+          "coverArt": "dc-2McZgYBLhLYcBAQDcp5ZW9:1",
+          "size": 141887,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 107,
+          "path": "Die Sinuswellen/Ohne Pause/01-03 - Teil 3.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.636713+01:00",
+          "albumId": "2McZgYBLhLYcBAQDcp5ZW9",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "teil 3",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "6eaOCTh39hPBcpYBZVWTnf",
+          "parent": "4ERBi8p6NVPxDcYfIq6hKn",
+          "isDir": false,
+          "title": "Sägezahn",
+          "album": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2011,
+          "genre": "Electronic",
+          "coverArt": "dc-4ERBi8p6NVPxDcYfIq6hKn:1",
+          "size": 193950,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 8,
+          "bitRate": 193,
+          "path": "Die Sinuswellen/Zweite Schwingung/01-01 - Sägezahn.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.639145+01:00",
+          "albumId": "4ERBi8p6NVPxDcYfIq6hKn",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "sagezahn",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "7rfqfVsqSwgSbd1zscCbAz",
+          "parent": "4ERBi8p6NVPxDcYfIq6hKn",
+          "isDir": false,
+          "title": "Rechteck",
+          "album": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 2,
+          "year": 2011,
+          "genre": "Electronic",
+          "coverArt": "dc-4ERBi8p6NVPxDcYfIq6hKn:1",
+          "size": 169488,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 7,
+          "bitRate": 193,
+          "path": "Die Sinuswellen/Zweite Schwingung/01-02 - Rechteck.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.639601+01:00",
+          "albumId": "4ERBi8p6NVPxDcYfIq6hKn",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "rechteck",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "30oC9l7BXKpu67gELuMeWw",
+          "parent": "4ERBi8p6NVPxDcYfIq6hKn",
+          "isDir": false,
+          "title": "Dreieck",
+          "album": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 3,
+          "year": 2011,
+          "genre": "Electronic",
+          "coverArt": "dc-4ERBi8p6NVPxDcYfIq6hKn:1",
+          "size": 217761,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 9,
+          "bitRate": 193,
+          "path": "Die Sinuswellen/Zweite Schwingung/01-03 - Dreieck.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.63994+01:00",
+          "albumId": "4ERBi8p6NVPxDcYfIq6hKn",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "dreieck",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "7gS4QXKqkGqMs6Z3bAiIbn",
+          "parent": "4ERBi8p6NVPxDcYfIq6hKn",
+          "isDir": false,
+          "title": "Rauschen (Outro)",
+          "album": "Zweite Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 4,
+          "year": 2011,
+          "genre": "Electronic",
+          "coverArt": "dc-4ERBi8p6NVPxDcYfIq6hKn:1",
+          "size": 145672,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 6,
+          "bitRate": 193,
+          "path": "Die Sinuswellen/Zweite Schwingung/01-04 - Rauschen (Outro).mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.640266+01:00",
+          "albumId": "4ERBi8p6NVPxDcYfIq6hKn",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "rauschen (outro)",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "44Wou9SYfuKDei5L0m9tg8",
+          "parent": "4LZvJhklInL8yyAe5RZf7Y",
+          "isDir": false,
+          "title": "Stille I",
+          "album": "Weißes Album",
+          "artist": "Kollektiv Rauschen",
+          "track": 1,
+          "year": 2020,
+          "genre": "Ambient",
+          "coverArt": "dc-4LZvJhklInL8yyAe5RZf7Y:1",
+          "size": 135415,
+          "contentType": "audio/ogg",
+          "suffix": "opus",
+          "duration": 9,
+          "bitRate": 120,
+          "path": "Kollektiv Rauschen/Weißes Album/01-01 - Stille I.opus",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.642133+01:00",
+          "albumId": "4LZvJhklInL8yyAe5RZf7Y",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "stille i",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Ambient"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 48000,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayAlbumArtist": "Kollektiv Rauschen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "5ioJStUWf4KtvdIgXoUI3X",
+          "parent": "4LZvJhklInL8yyAe5RZf7Y",
+          "isDir": false,
+          "title": "Stille II",
+          "album": "Weißes Album",
+          "artist": "Kollektiv Rauschen",
+          "track": 2,
+          "year": 2020,
+          "genre": "Ambient",
+          "coverArt": "dc-4LZvJhklInL8yyAe5RZf7Y:1",
+          "size": 121347,
+          "contentType": "audio/ogg",
+          "suffix": "opus",
+          "duration": 8,
+          "bitRate": 121,
+          "path": "Kollektiv Rauschen/Weißes Album/01-02 - Stille II.opus",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.642679+01:00",
+          "albumId": "4LZvJhklInL8yyAe5RZf7Y",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "stille ii",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Ambient"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 48000,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayAlbumArtist": "Kollektiv Rauschen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "2S3wmX2Xy3unslbED8WVoL",
+          "parent": "4LZvJhklInL8yyAe5RZf7Y",
+          "isDir": false,
+          "title": "Stille III",
+          "album": "Weißes Album",
+          "artist": "Kollektiv Rauschen",
+          "track": 3,
+          "year": 2020,
+          "genre": "Ambient",
+          "coverArt": "dc-4LZvJhklInL8yyAe5RZf7Y:1",
+          "size": 138604,
+          "contentType": "audio/ogg",
+          "suffix": "opus",
+          "duration": 7,
+          "bitRate": 158,
+          "path": "Kollektiv Rauschen/Weißes Album/01-03 - Stille III.opus",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.643023+01:00",
+          "albumId": "4LZvJhklInL8yyAe5RZf7Y",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "stille iii",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Ambient"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 48000,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayAlbumArtist": "Kollektiv Rauschen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "31OdmFp5XyfqaPkuPoJhzT",
+          "parent": "4LZvJhklInL8yyAe5RZf7Y",
+          "isDir": false,
+          "title": "Stille IV",
+          "album": "Weißes Album",
+          "artist": "Kollektiv Rauschen",
+          "track": 4,
+          "year": 2020,
+          "genre": "Ambient",
+          "coverArt": "dc-4LZvJhklInL8yyAe5RZf7Y:1",
+          "size": 199491,
+          "contentType": "audio/ogg",
+          "suffix": "opus",
+          "duration": 10,
+          "bitRate": 159,
+          "path": "Kollektiv Rauschen/Weißes Album/01-04 - Stille IV.opus",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.643356+01:00",
+          "albumId": "4LZvJhklInL8yyAe5RZf7Y",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "stille iv",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Ambient"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 48000,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayAlbumArtist": "Kollektiv Rauschen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "34IW1eHMaXPG17UyGDwlsd",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Terz",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 4,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 306972,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 6,
+          "bitRate": 398,
+          "path": "Die Sinuswellen/Erste Schwingung/01-04 - Terz.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.644993+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "terz",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -6,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "59JBjQdBfKQxVzcbqKR5Ct",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Grundton",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 5,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 495989,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 390,
+          "path": "Die Sinuswellen/Erste Schwingung/01-05 - Grundton.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.645358+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "grundton",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -4.2,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "1pZZuqNqwEYl69i6kKClwR",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Kammerton",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 401145,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "starred": "2026-12-11T02:51:34.586653+01:00",
+          "duration": 8,
+          "bitRate": 393,
+          "path": "Die Sinuswellen/Erste Schwingung/01-01 - Kammerton.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.645677+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "userRating": 4,
+          "averageRating": 4,
+          "bpm": 0,
+          "comment": "",
+          "sortName": "kammerton",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -6.5,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3kFJNyzo30m6fQwYI19UMY",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Oktave",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 2,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 360533,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 7,
+          "bitRate": 402,
+          "path": "Die Sinuswellen/Erste Schwingung/01-02 - Oktave.flac",
+          "playCount": 1,
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.64599+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "played": "2026-12-11T02:51:34.588603+01:00",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "oktave",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -7.1,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4UYdgwKgc2E4yubJwygnTw",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Quinte",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 3,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 460096,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 9,
+          "bitRate": 401,
+          "path": "Die Sinuswellen/Erste Schwingung/01-03 - Quinte.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.646343+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "quinte",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -5.8,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4t0xSRT40t5om3yijAtcKE",
+          "parent": "3rdgCDfDBIvqpukPjccloD",
+          "isDir": false,
+          "title": "Vorspulen",
+          "album": "Bandsalat",
+          "artist": "Anna Log",
+          "track": 1,
+          "year": 1998,
+          "genre": "Rock",
+          "coverArt": "dc-3rdgCDfDBIvqpukPjccloD:1",
+          "size": 192770,
+          "contentType": "audio/mp4",
+          "suffix": "m4a",
+          "duration": 8,
+          "bitRate": 190,
+          "path": "Anna Log/Bandsalat/01-01 - Vorspulen.m4a",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.648023+01:00",
+          "albumId": "3rdgCDfDBIvqpukPjccloD",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "vorspulen",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayAlbumArtist": "Anna Log",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "44QGP0VPdNSM5j6L0YTPRg",
+          "parent": "3rdgCDfDBIvqpukPjccloD",
+          "isDir": false,
+          "title": "Zurückspulen",
+          "album": "Bandsalat",
+          "artist": "Anna Log",
+          "track": 2,
+          "year": 1998,
+          "genre": "Rock",
+          "coverArt": "dc-3rdgCDfDBIvqpukPjccloD:1",
+          "size": 170213,
+          "contentType": "audio/mp4",
+          "suffix": "m4a",
+          "duration": 7,
+          "bitRate": 191,
+          "path": "Anna Log/Bandsalat/01-02 - Zurückspulen.m4a",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.648368+01:00",
+          "albumId": "3rdgCDfDBIvqpukPjccloD",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "zuruckspulen",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayAlbumArtist": "Anna Log",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "1N7Exbmu7UIfUhVGF8E5m3",
+          "parent": "3rdgCDfDBIvqpukPjccloD",
+          "isDir": false,
+          "title": "Seite B",
+          "album": "Bandsalat",
+          "artist": "Anna Log",
+          "track": 3,
+          "year": 1998,
+          "genre": "Rock",
+          "coverArt": "dc-3rdgCDfDBIvqpukPjccloD:1",
+          "size": 218101,
+          "contentType": "audio/mp4",
+          "suffix": "m4a",
+          "duration": 9,
+          "bitRate": 191,
+          "path": "Anna Log/Bandsalat/01-03 - Seite B.m4a",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.648677+01:00",
+          "albumId": "3rdgCDfDBIvqpukPjccloD",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "seite b",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayAlbumArtist": "Anna Log",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4ewmZCRYt276URiKXlfl4G",
+          "parent": "3rdgCDfDBIvqpukPjccloD",
+          "isDir": false,
+          "title": "Chromdioxid",
+          "album": "Bandsalat",
+          "artist": "Anna Log",
+          "track": 4,
+          "year": 1998,
+          "genre": "Rock",
+          "coverArt": "dc-3rdgCDfDBIvqpukPjccloD:1",
+          "size": 145837,
+          "contentType": "audio/mp4",
+          "suffix": "m4a",
+          "duration": 6,
+          "bitRate": 190,
+          "path": "Anna Log/Bandsalat/01-04 - Chromdioxid.m4a",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.648995+01:00",
+          "albumId": "3rdgCDfDBIvqpukPjccloD",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "chromdioxid",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayAlbumArtist": "Anna Log",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "79G1cSZhkCKEiBqjDoUUsk",
+          "parent": "3rdgCDfDBIvqpukPjccloD",
+          "isDir": false,
+          "title": "Bandende",
+          "album": "Bandsalat",
+          "artist": "Anna Log",
+          "track": 5,
+          "year": 1998,
+          "genre": "Rock",
+          "coverArt": "dc-3rdgCDfDBIvqpukPjccloD:1",
+          "size": 194312,
+          "contentType": "audio/mp4",
+          "suffix": "m4a",
+          "duration": 8,
+          "bitRate": 191,
+          "path": "Anna Log/Bandsalat/01-05 - Bandende.m4a",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.649305+01:00",
+          "albumId": "3rdgCDfDBIvqpukPjccloD",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "bandende",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 16,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayAlbumArtist": "Anna Log",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "1afQkSoq96pRqA9Y5CLwTK",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Farbbalken",
+          "album": "Testbild Hits",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 169504,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 7,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-01 - Farbbalken.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.651665+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "farbbalken",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4rd0jLJocaW8B3tKFHYMyu",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Sendeschluss",
+          "album": "Testbild Hits",
+          "artist": "Anna Log",
+          "track": 2,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 193950,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 8,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-02 - Sendeschluss.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652026+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "0699JBHOEtBipnYkvrShoP",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "sendeschluss",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0699JBHOEtBipnYkvrShoP",
+              "name": "Anna Log"
+            }
+          ],
+          "displayArtist": "Anna Log",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3EirdNoDvOfxolCR0I6EST",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Pausenzeichen",
+          "album": "Testbild Hits",
+          "artist": "Kollektiv Rauschen",
+          "track": 3,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 145686,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 6,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-03 - Pausenzeichen.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652346+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "7at9Uhg0MB36BNXRkWTrVb",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "pausenzeichen",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "7at9Uhg0MB36BNXRkWTrVb",
+              "name": "Kollektiv Rauschen"
+            }
+          ],
+          "displayArtist": "Kollektiv Rauschen",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "02XpqZ4a5ehTau869EMo7C",
+          "parent": "3kbeGNm2iw5QNP18dc8UY3",
+          "isDir": false,
+          "title": "Störung",
+          "album": "Testbild Hits",
+          "artist": "Frau Frequenz",
+          "track": 4,
+          "year": 2015,
+          "genre": "Pop",
+          "coverArt": "dc-3kbeGNm2iw5QNP18dc8UY3:1",
+          "size": 217783,
+          "contentType": "audio/mpeg",
+          "suffix": "mp3",
+          "duration": 9,
+          "bitRate": 193,
+          "path": "Various Artists/Testbild Hits/01-04 - Störung.mp3",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.652664+01:00",
+          "albumId": "3kbeGNm2iw5QNP18dc8UY3",
+          "artistId": "6nEBg2mUupxtlAeCgTbZ2m",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "storung",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 0,
+          "moods": [],
+          "artists": [
+            {
+              "id": "6nEBg2mUupxtlAeCgTbZ2m",
+              "name": "Frau Frequenz"
+            }
+          ],
+          "displayArtist": "Frau Frequenz",
+          "albumArtists": [
+            {
+              "id": "63sqASlAfjbGMuLP4JhnZU",
+              "name": "Various Artists"
+            }
+          ],
+          "displayAlbumArtist": "Various Artists",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "6MVeuR6DqYZNu5BjzVSM7L",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "C++ (Remix)",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 1,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:2",
+          "size": 301429,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 6,
+          "bitRate": 391,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/02-01 - C++ (Remix).flac",
+          "discNumber": 2,
+          "created": "2026-12-11T02:50:53.654401+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "c++ (remix)",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3Zi5Yi3AfTRFMDEtjlbFxL",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "Ende; Aus",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 2,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:2",
+          "size": 445596,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 9,
+          "bitRate": 389,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/02-02 - Ende; Aus.flac",
+          "discNumber": 2,
+          "created": "2026-12-11T02:50:53.654763+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "ende; aus",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "18orgUGSlcOvBtEuz0N7QY",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "Straße & Weg",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 1,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:1",
+          "size": 348593,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 7,
+          "bitRate": 389,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/01-01 - Straße & Weg.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.655082+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "strasse & weg",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4Lj2wQIAtQWVjOnL3KFxVR",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "100% Öl?",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 2,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:1",
+          "size": 399443,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 8,
+          "bitRate": 391,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/01-02 - 100% Öl?.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.655408+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "100% ol?",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        }
+      ]
+    }
+  }
+}

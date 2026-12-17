@@ -1,0 +1,309 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "album": {
+      "id": "5LGEYO5dywW8cizDXWKc1a",
+      "name": "Größe & Maße +1",
+      "artist": "Ünïcödé Ärger",
+      "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+      "coverArt": "al-5LGEYO5dywW8cizDXWKc1a_9b087d9222ccc8b3",
+      "songCount": 4,
+      "duration": 30,
+      "created": "2026-12-11T02:50:53.653821+01:00",
+      "year": 2003,
+      "genre": "Hip-Hop",
+      "userRating": 0,
+      "genres": [
+        {
+          "name": "Hip-Hop"
+        },
+        {
+          "name": "Rap"
+        }
+      ],
+      "musicBrainzId": "",
+      "isCompilation": false,
+      "sortName": "grosse & masse +1",
+      "discTitles": [
+        {
+          "disc": 1,
+          "title": "",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:1"
+        },
+        {
+          "disc": 2,
+          "title": "",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:2"
+        }
+      ],
+      "originalReleaseDate": {},
+      "releaseDate": {},
+      "releaseTypes": [],
+      "recordLabels": [],
+      "moods": [],
+      "artists": [
+        {
+          "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "name": "Ünïcödé Ärger"
+        }
+      ],
+      "displayArtist": "Ünïcödé Ärger",
+      "explicitStatus": "",
+      "version": "",
+      "song": [
+        {
+          "id": "18orgUGSlcOvBtEuz0N7QY",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "Straße & Weg",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 1,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:1",
+          "size": 348593,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 7,
+          "bitRate": 389,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/01-01 - Straße & Weg.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.655082+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "strasse & weg",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4Lj2wQIAtQWVjOnL3KFxVR",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "100% Öl?",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 2,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:1",
+          "size": 399443,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 8,
+          "bitRate": 391,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/01-02 - 100% Öl?.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.655408+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "100% ol?",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "6MVeuR6DqYZNu5BjzVSM7L",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "C++ (Remix)",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 1,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:2",
+          "size": 301429,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 6,
+          "bitRate": 391,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/02-01 - C++ (Remix).flac",
+          "discNumber": 2,
+          "created": "2026-12-11T02:50:53.654401+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "c++ (remix)",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3Zi5Yi3AfTRFMDEtjlbFxL",
+          "parent": "5LGEYO5dywW8cizDXWKc1a",
+          "isDir": false,
+          "title": "Ende; Aus",
+          "album": "Größe & Maße +1",
+          "artist": "Ünïcödé Ärger",
+          "track": 2,
+          "year": 2003,
+          "genre": "Hip-Hop",
+          "coverArt": "dc-5LGEYO5dywW8cizDXWKc1a:2",
+          "size": 445596,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 9,
+          "bitRate": 389,
+          "path": "Ünïcödé Ärger/Größe & Maße +1/02-02 - Ende; Aus.flac",
+          "discNumber": 2,
+          "created": "2026-12-11T02:50:53.654763+01:00",
+          "albumId": "5LGEYO5dywW8cizDXWKc1a",
+          "artistId": "5kW4bUO3Nb6dyx0Vhkj6o9",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "ende; aus",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Hip-Hop"
+            },
+            {
+              "name": "Rap"
+            }
+          ],
+          "replayGain": {},
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayArtist": "Ünïcödé Ärger",
+          "albumArtists": [
+            {
+              "id": "5kW4bUO3Nb6dyx0Vhkj6o9",
+              "name": "Ünïcödé Ärger"
+            }
+          ],
+          "displayAlbumArtist": "Ünïcödé Ärger",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        }
+      ]
+    }
+  }
+}

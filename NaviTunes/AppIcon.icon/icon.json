@@ -1,0 +1,81 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.05490,0.47843,0.50980,1.00000",
+      "extended-srgb:0.01569,0.23529,0.27059,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Mark",
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "mark.svg",
+          "name": "mark",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": "none"
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "lighting": "individual",
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Cover",
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "cover.svg",
+          "name": "cover",
+          "opacity": 1
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "specular": true,
+      "lighting": "individual",
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "Back",
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "back.svg",
+          "name": "back",
+          "opacity": 0.5
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.3
+      },
+      "specular": true,
+      "lighting": "individual",
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

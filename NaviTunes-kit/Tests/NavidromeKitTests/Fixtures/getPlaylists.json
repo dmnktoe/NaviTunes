@@ -1,0 +1,25 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "playlists": {
+      "playlist": [
+        {
+          "id": "0hu0eoGqNWhY7SkABQOiuR",
+          "name": "Fixture-Liste",
+          "comment": "Für die Tests",
+          "songCount": 3,
+          "duration": 24,
+          "owner": "admin",
+          "created": "2026-12-11T02:51:34.589954+01:00",
+          "changed": "2026-12-11T02:51:34.59134+01:00",
+          "coverArt": "pl-0hu0eoGqNWhY7SkABQOiuR",
+          "readonly": false
+        }
+      ]
+    }
+  }
+}

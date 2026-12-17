@@ -1,0 +1,156 @@
+#if os(macOS)
+import NaviTunesCore
+import SwiftUI
+
+public struct MacScenes: Scene {
+    let app: AppModel
+
+    @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.miniPlayerFloats, store: AppProfile.defaults) private var miniPlayerFloats = true
+
+    public init(app: AppModel) {
+        self.app = app
+    }
+
+    public var body: some Scene {
+        Window("NaviTunes", id: "main") {
+            RootView()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .defaultSize(width: 1120, height: 720)
+        .commands {
+            PlaylistCommands(app: app)
+            SearchCommands()
+            EqualizerCommands()
+            UpdateCommands()
+            MiniPlayerCommands()
+            MusicViewCommands()
+            TrackCommands(app: app)
+            PlaybackCommands(app: app)
+            LibraryCommands(app: app)
+        }
+
+        Window("MiniPlayer", id: "mini") {
+            MiniPlayerView()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .windowLevel(miniPlayerFloats ? .floating : .normal)
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .defaultPosition(.topTrailing)
+        .commandsRemoved()
+
+        Window("Equalizer", id: "equalizer") {
+            EqualizerView()
+                .environment(app)
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .defaultPosition(.center)
+        .commandsRemoved()
+
+        Window("Song Info", id: LibraryTools.infoWindow) {
+            TrackInfoWindow()
+                .environment(app)
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("Duplicates", id: LibraryTools.duplicatesWindow) {
+            DuplicatesWindow()
+                .environment(app)
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("Gaps", id: LibraryTools.gapsWindow) {
+            GapsWindow()
+                .environment(app)
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Window("Lyrics", id: "lyrics") {
+            LyricsWindow()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .defaultAppStorage(AppProfile.defaults)
+        .defaultSize(width: 360, height: 520)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+
+        Settings {
+            SettingsView()
+                .environment(app)
+        }
+        .defaultAppStorage(AppProfile.defaults)
+
+        MenuBarExtra("NaviTunes", systemImage: "music.note", isInserted: $showsMenuBarPlayer) {
+            MenuBarPlayerView()
+                .environment(app)
+                .tint(Color("AccentColor"))
+        }
+        .menuBarExtraStyle(.window)
+        .defaultAppStorage(AppProfile.defaults)
+    }
+}
+
+struct LibraryCommands: Commands {
+    let app: AppModel
+
+    @Environment(\.openWindow) private var openWindow
+
+    private static let views: [(title: String, item: SidebarItem, key: KeyEquivalent)] = [
+        (String(localized: "Songs"), .music, "1"), (String(localized: "Artists"), .artists, "2"),
+        (String(localized: "Albums"), .albums, "3"), (String(localized: "Genres"), .genres, "4"),
+    ]
+
+    var body: some Commands {
+        CommandMenu("Library") {
+            let _ = (LibraryTools.shared.openWindow = { openWindow(id: $0) })
+            ForEach(Self.views, id: \.title) { view in
+                Button(view.title) {
+                    app.session?.playlists.selection = view.item
+                    openWindow(id: "main")
+                }
+                .keyboardShortcut(view.key)
+                .disabled(app.session == nil)
+            }
+
+            Divider()
+
+            Button("Sync Library") { app.refresh() }
+                .keyboardShortcut("r")
+                .disabled(app.session == nil || app.isSynchronizing)
+            Button("Reload Entire Library") { app.refresh(mode: .full) }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(app.session == nil || app.isSynchronizing)
+
+            Divider()
+
+            Button("Find Duplicates") { openWindow(id: LibraryTools.duplicatesWindow) }
+                .disabled(app.session == nil)
+            Button("Find Gaps") { openWindow(id: LibraryTools.gapsWindow) }
+                .disabled(app.session == nil)
+        }
+    }
+}
+#endif
+

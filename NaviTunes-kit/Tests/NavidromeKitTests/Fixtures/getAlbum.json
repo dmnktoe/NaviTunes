@@ -1,0 +1,375 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (source_archive)",
+    "openSubsonic": true,
+    "album": {
+      "id": "5bXQz1qvCOAt0dEcPGQ5u2",
+      "name": "Erste Schwingung",
+      "artist": "Die Sinuswellen",
+      "artistId": "0sws2AITGhyydK1xokU4sx",
+      "coverArt": "al-5bXQz1qvCOAt0dEcPGQ5u2_caee73334200bb85",
+      "songCount": 5,
+      "duration": 40,
+      "playCount": 1,
+      "created": "2026-12-11T02:50:53.644442+01:00",
+      "starred": "2026-12-11T02:51:34.586941+01:00",
+      "year": 2009,
+      "genre": "Electronic",
+      "played": "2026-12-11T02:51:34.588603+01:00",
+      "userRating": 0,
+      "genres": [
+        {
+          "name": "Electronic"
+        }
+      ],
+      "musicBrainzId": "",
+      "isCompilation": false,
+      "sortName": "erste schwingung",
+      "discTitles": [],
+      "originalReleaseDate": {},
+      "releaseDate": {},
+      "releaseTypes": [],
+      "recordLabels": [],
+      "moods": [],
+      "artists": [
+        {
+          "id": "0sws2AITGhyydK1xokU4sx",
+          "name": "Die Sinuswellen"
+        }
+      ],
+      "displayArtist": "Die Sinuswellen",
+      "explicitStatus": "",
+      "version": "",
+      "song": [
+        {
+          "id": "1pZZuqNqwEYl69i6kKClwR",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Kammerton",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 1,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 401145,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "starred": "2026-12-11T02:51:34.586653+01:00",
+          "duration": 8,
+          "bitRate": 393,
+          "path": "Die Sinuswellen/Erste Schwingung/01-01 - Kammerton.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.645677+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "userRating": 4,
+          "averageRating": 4,
+          "bpm": 0,
+          "comment": "",
+          "sortName": "kammerton",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -6.5,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "3kFJNyzo30m6fQwYI19UMY",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Oktave",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 2,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 360533,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 7,
+          "bitRate": 402,
+          "path": "Die Sinuswellen/Erste Schwingung/01-02 - Oktave.flac",
+          "playCount": 1,
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.64599+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "played": "2026-12-11T02:51:34.588603+01:00",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "oktave",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -7.1,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "4UYdgwKgc2E4yubJwygnTw",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Quinte",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 3,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 460096,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 9,
+          "bitRate": 401,
+          "path": "Die Sinuswellen/Erste Schwingung/01-03 - Quinte.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.646343+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "quinte",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -5.8,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "34IW1eHMaXPG17UyGDwlsd",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Terz",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 4,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 306972,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 6,
+          "bitRate": 398,
+          "path": "Die Sinuswellen/Erste Schwingung/01-04 - Terz.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.644993+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "terz",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -6,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        },
+        {
+          "id": "59JBjQdBfKQxVzcbqKR5Ct",
+          "parent": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "isDir": false,
+          "title": "Grundton",
+          "album": "Erste Schwingung",
+          "artist": "Die Sinuswellen",
+          "track": 5,
+          "year": 2009,
+          "genre": "Electronic",
+          "coverArt": "dc-5bXQz1qvCOAt0dEcPGQ5u2:1",
+          "size": 495989,
+          "contentType": "audio/flac",
+          "suffix": "flac",
+          "duration": 10,
+          "bitRate": 390,
+          "path": "Die Sinuswellen/Erste Schwingung/01-05 - Grundton.flac",
+          "discNumber": 1,
+          "created": "2026-12-11T02:50:53.645358+01:00",
+          "albumId": "5bXQz1qvCOAt0dEcPGQ5u2",
+          "artistId": "0sws2AITGhyydK1xokU4sx",
+          "type": "music",
+          "bpm": 0,
+          "comment": "",
+          "sortName": "grundton",
+          "mediaType": "song",
+          "musicBrainzId": "",
+          "isrc": [],
+          "genres": [
+            {
+              "name": "Electronic"
+            }
+          ],
+          "replayGain": {
+            "trackGain": -4.2,
+            "albumGain": -5,
+            "trackPeak": 0.988,
+            "albumPeak": 0.99
+          },
+          "channelCount": 2,
+          "samplingRate": 44100,
+          "bitDepth": 24,
+          "moods": [],
+          "artists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayArtist": "Die Sinuswellen",
+          "albumArtists": [
+            {
+              "id": "0sws2AITGhyydK1xokU4sx",
+              "name": "Die Sinuswellen"
+            }
+          ],
+          "displayAlbumArtist": "Die Sinuswellen",
+          "contributors": [],
+          "displayComposer": "",
+          "explicitStatus": "",
+          "groupings": [],
+          "works": [],
+          "movements": []
+        }
+      ]
+    }
+  }
+}

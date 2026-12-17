@@ -1,0 +1,138 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+      DEVELOPER_ID_NAME: ${{ secrets.DEVELOPER_ID_NAME }}
+      TAG: ${{ inputs.tag }}
+      FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
+      DOWNLOAD_PREFIX: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Check version and keys
+        run: |
+          version="${TAG#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::The tag must look like v1.2.0, not $TAG."; exit 1
+          fi
+          if [ -z "$SPARKLE_PRIVATE_KEY" ] || [ -z "$SPARKLE_PUBLIC_KEY" ]; then
+            echo "::warning::SPARKLE_PRIVATE_KEY (secret) or SPARKLE_PUBLIC_KEY (variable) is missing: the app is built without update checks and no appcast is published."
+            echo "SPARKLE=0" >> "$GITHUB_ENV"
+          else
+            echo "SPARKLE=1" >> "$GITHUB_ENV"
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Kit tests
+        run: scripts/test.sh
+
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          scripts/generate.sh
+
+      - name: Set up Developer ID certificate
+        if: env.DEVELOPER_ID_NAME != ''
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: Build app
+        run: |
+          signing=(CODE_SIGN_IDENTITY=-)
+          if [ -n "$DEVELOPER_ID_NAME" ]; then
+            signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$DEVELOPER_ID_NAME" ENABLE_HARDENED_RUNTIME=YES "OTHER_CODE_SIGN_FLAGS=--timestamp")
+          fi
+          xcodebuild -project NaviTunes.xcodeproj -scheme NaviTunes-mac -configuration Release \
+            -derivedDataPath build -destination 'generic/platform=macOS' \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            SPARKLE_FEED_URL="$( [ "$SPARKLE" = 1 ] && echo "$FEED_URL" )" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \
+            "${signing[@]}" build
+
+      - name: Package
+        run: |
+          app="build/Build/Products/Release/NaviTunes.app"
+          mkdir -p dist/updates dist/dmg
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/updates/NaviTunes-$VERSION.zip"
+          ditto "$app" dist/dmg/NaviTunes.app
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
+
+      - name: Notarize
+        if: env.DEVELOPER_ID_NAME != ''
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          app="build/Build/Products/Release/NaviTunes.app"
+          xcrun notarytool submit "dist/updates/NaviTunes-$VERSION.zip" --wait \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
+          xcrun stapler staple "$app"
+          rm "dist/updates/NaviTunes-$VERSION.zip" "dist/NaviTunes-$VERSION.dmg"
+          rm -rf dist/dmg/NaviTunes.app
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/updates/NaviTunes-$VERSION.zip"
+          ditto "$app" dist/dmg/NaviTunes.app
+          hdiutil create -volname NaviTunes -srcfolder dist/dmg -ov -format UDZO "dist/NaviTunes-$VERSION.dmg"
+
+      - name: Sign update and generate appcast
+        if: env.SPARKLE == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools="build/SourcePackages/artifacts/sparkle/Sparkle/bin"
+          notes="$(gh release view "$TAG" --json body --jq .body 2>/dev/null || true)"
+          if [ -n "$notes" ]; then
+            gh api markdown -f text="$notes" -f mode=gfm > "dist/updates/NaviTunes-$VERSION.html"
+          fi
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$tools/generate_appcast" --ed-key-file - --embed-release-notes \
+            --download-url-prefix "$DOWNLOAD_PREFIX" \
+            --link "https://github.com/$GITHUB_REPOSITORY" \
+            -o dist/updates/appcast.xml dist/updates
+          grep -q 'sparkle:edSignature' dist/updates/appcast.xml
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=("dist/NaviTunes-$VERSION.dmg" "dist/updates/NaviTunes-$VERSION.zip")
+          if [ -f dist/updates/appcast.xml ]; then assets+=(dist/updates/appcast.xml); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" --title "NaviTunes $VERSION" --generate-notes "${assets[@]}"
+          fi

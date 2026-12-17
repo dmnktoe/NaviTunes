@@ -1,0 +1,145 @@
+name: NaviTunes
+options:
+  deploymentTarget:
+    macOS: "27.0"
+    iOS: "27.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  fileTypes:
+    icon:
+      file: true
+      buildPhase: resources
+
+packages:
+  NaviTunes-kit:
+    path: NaviTunes-kit
+
+fileGroups:
+  - Config
+  - README.md
+  - CLAUDE.md
+
+targets:
+  NaviTunes:
+    type: application
+    scheme: {}
+    platform: iOS
+    sources:
+      - path: NaviTunes
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: NaviTunes-kit
+        product: NaviTunesCore
+      - package: NaviTunes-kit
+        product: MobileFeature
+      - target: NaviTunesWidgets
+        embed: true
+    configFiles:
+      Debug: Config/iOS.xcconfig
+      Release: Config/iOS.xcconfig
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: NaviTunes/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [dev.yl33ly.NaviTunes.refresh]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: MobileFeature.CarPlaySceneDelegate
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.yl33ly.NaviTunes.track
+            UTTypeDescription: NaviTunes Song
+            UTTypeConformsTo: [public.data]
+
+  NaviTunesWidgets:
+    type: app-extension
+    scheme: {}
+    platform: iOS
+    sources:
+      - path: NaviTunes-widgets
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: NaviTunes-kit
+        product: WidgetFeature
+    configFiles:
+      Debug: Config/Widgets.xcconfig
+      Release: Config/Widgets.xcconfig
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: NaviTunes-widgets/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  NaviTunes-mac:
+    type: application
+    scheme: {}
+    platform: macOS
+    sources:
+      - path: NaviTunes-mac
+        excludes:
+          - Info.plist
+      - path: NaviTunes/AppIcon.icon
+      - path: NaviTunes/Assets.xcassets
+      - path: NaviTunes/Localizable.xcstrings
+      - path: NaviTunes/InfoPlist.xcstrings
+    dependencies:
+      - package: NaviTunes-kit
+        product: NaviTunesCore
+      - package: NaviTunes-kit
+        product: MacFeature
+    configFiles:
+      Debug: Config/Mac.xcconfig
+      Release: Config/Mac.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: NaviTunes
+        CODE_SIGN_IDENTITY: "-"
+    info:
+      path: NaviTunes-mac/Info.plist
+      properties:
+        CFBundleDisplayName: NaviTunes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        NSLocalNetworkUsageDescription: NaviTunes connects to your Navidrome server on your local network.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.yl33ly.NaviTunes.track
+            UTTypeDescription: NaviTunes Song
+            UTTypeConformsTo: [public.data]
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

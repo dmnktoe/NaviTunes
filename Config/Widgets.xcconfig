@@ -1,0 +1,6 @@
+#include "Shared.xcconfig"
+
+PRODUCT_NAME = NaviTunesWidgets
+PRODUCT_BUNDLE_IDENTIFIER = dev.yl33ly.NaviTunes.Widgets
+
+TARGETED_DEVICE_FAMILY = 1,2
