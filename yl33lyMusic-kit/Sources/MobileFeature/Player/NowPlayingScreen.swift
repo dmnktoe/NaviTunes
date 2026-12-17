@@ -42,7 +42,7 @@ struct NowPlayingScreen: View {
         }
         .task(id: playback.track?.id) {
             guard let track = playback.track else { return }
-            await ArtistMenuIcon.preload(track.linkedArtists, in: session)
+            await MenuIcon.preload(track, in: session)
         }
         .task(id: playback.track?.coverArt) {
             guard let id = playback.track?.coverArt,
