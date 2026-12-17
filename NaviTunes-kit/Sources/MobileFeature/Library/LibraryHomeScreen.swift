@@ -89,19 +89,28 @@ struct LibraryHomeScreen: View {
     // MARK: Shortcuts
 
     private var shortcuts: some View {
-        HStack(alignment: .top, spacing: 0) {
-            NavigationLink(value: MobileRoute.albums) { Shortcut(title: "Albums", systemImage: "square.stack.fill") }
-            NavigationLink(value: MobileRoute.artists) { Shortcut(title: "Artists", systemImage: "music.mic") }
-            NavigationLink(value: MobileRoute.tracks) { Shortcut(title: "Songs", systemImage: "music.note") }
-            NavigationLink(value: MobileRoute.genres) { Shortcut(title: "Genres", systemImage: "guitars.fill") }
-            NavigationLink {
-                DownloadsScreen(session: session)
-            } label: {
-                Shortcut(title: "Downloaded", systemImage: "arrow.down")
+        Grid(horizontalSpacing: Spacing.m, verticalSpacing: Spacing.m) {
+            GridRow {
+                NavigationLink(value: MobileRoute.albums) {
+                    Shortcut(title: "Albums", systemImage: "square.stack.fill", count: content.albums.count)
+                }
+                NavigationLink(value: MobileRoute.tracks) {
+                    Shortcut(title: "Songs", systemImage: "music.note", count: content.tracks.count)
+                }
+            }
+            GridRow {
+                NavigationLink(value: MobileRoute.genres) {
+                    Shortcut(title: "Genres", systemImage: "guitars.fill", count: content.browser.genres.count)
+                }
+                NavigationLink {
+                    DownloadsScreen(session: session)
+                } label: {
+                    Shortcut(title: "Downloaded", systemImage: "arrow.down", count: session.downloads.downloadedIDs.count)
+                }
             }
         }
         .buttonStyle(PressStyle())
-        .padding(.horizontal, Self.margin - Spacing.xs)
+        .padding(.horizontal, Self.margin)
     }
 
     // MARK: Library
@@ -488,26 +497,38 @@ private enum CardMetric {
 private struct Shortcut: View {
     let title: LocalizedStringKey
     let systemImage: String
+    let count: Int
 
     var body: some View {
-        VStack(spacing: Spacing.s) {
-            Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.tint)
-                .frame(width: Self.size, height: Self.size)
-                .background(Color(.secondarySystemGroupedBackground), in: .circle)
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .top) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: Self.badge, height: Self.badge)
+                    .background(.tint, in: .circle)
+                Spacer(minLength: Spacing.s)
+                Text(count, format: .number)
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
             Text(title)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.primary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity)
-        .contentShape(.rect)
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, Spacing.m - Spacing.xxs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.radius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
-    static let size: CGFloat = 56
+    static let badge: CGFloat = 32
+    static let radius: CGFloat = 14
 }
 
 private struct ListRow: View {
