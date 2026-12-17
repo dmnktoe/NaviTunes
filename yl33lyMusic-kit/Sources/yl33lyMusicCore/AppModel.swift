@@ -102,8 +102,15 @@ public final class AppModel {
     private var coverPrefetchTask: Task<Void, Never>?
     private var prefetchedRevision: Int?
 
+    public static var defaultCredentials: any CredentialStore {
+        if let prefill = AppProfile.prefill {
+            return TestCredentialStore(password: prefill.password)
+        }
+        return KeychainCredentialStore(service: AppProfile.keychainService)
+    }
+
     public init(
-        credentials: any CredentialStore = KeychainCredentialStore(service: AppProfile.keychainService),
+        credentials: any CredentialStore = AppModel.defaultCredentials,
         defaults: UserDefaults = AppProfile.defaults
     ) {
         self.credentials = credentials
@@ -473,3 +480,12 @@ public final class AppModel {
     }
 }
 
+private nonisolated struct TestCredentialStore: CredentialStore {
+    let password: String
+
+    func password(for key: CredentialKey) -> String? { password }
+
+    func setPassword(_ password: String, for key: CredentialKey) {}
+
+    func removePassword(for key: CredentialKey) {}
+}
