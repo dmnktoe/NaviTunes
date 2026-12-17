@@ -1,23 +1,29 @@
 {
   "fill": {
     "linear-gradient": [
-      "extended-srgb:0.25000,0.49000,1.00000,1.00000",
-      "extended-srgb:0.04000,0.06000,0.36000,1.00000"
+      "extended-srgb:0.01569,0.47843,0.54118,1.00000",
+      "extended-srgb:0.00000,0.10196,0.13333,1.00000"
     ]
   },
   "groups": [
     {
-      "name": "Tonearm",
+      "name": "Mark",
       "layers": [
         {
           "glass": true,
-          "image-name": "tonearm.svg",
-          "name": "tonearm"
+          "image-name": "mark.svg",
+          "name": "mark",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": "none"
+            }
+          ]
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.45
+        "opacity": 0.5
       },
       "specular": true,
       "lighting": "individual",
@@ -27,66 +33,67 @@
       }
     },
     {
-      "name": "Label",
+      "name": "Cover",
       "layers": [
         {
           "glass": true,
-          "image-name": "label.svg",
-          "name": "label"
+          "image-name": "cover.svg",
+          "name": "cover",
+          "opacity": 0.72
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.35
+        "opacity": 0.6
       },
       "specular": true,
       "lighting": "individual",
       "translucency": {
         "enabled": true,
-        "value": 0.2
+        "value": 0.5
+      },
+      "blur-material": 0.15
+    },
+    {
+      "name": "Middle",
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "middle.svg",
+          "name": "middle",
+          "opacity": 0.7
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "lighting": "individual",
+      "translucency": {
+        "enabled": true,
+        "value": 0.45
       }
     },
     {
-      "name": "Record",
+      "name": "Back",
       "layers": [
         {
           "glass": true,
-          "image-name": "record.svg",
-          "name": "record",
-          "opacity": 0.36
+          "image-name": "back.svg",
+          "name": "back",
+          "opacity": 0.8
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.4
+        "opacity": 0.5
       },
       "specular": true,
       "lighting": "individual",
       "translucency": {
         "enabled": true,
-        "value": 0.55
-      },
-      "blur-material": 0.6
-    },
-    {
-      "name": "Platter",
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "platter.svg",
-          "name": "platter",
-          "opacity": 0.16
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.25
-      },
-      "specular": true,
-      "lighting": "individual",
-      "translucency": {
-        "enabled": true,
-        "value": 0.75
+        "value": 0.4
       }
     }
   ],
