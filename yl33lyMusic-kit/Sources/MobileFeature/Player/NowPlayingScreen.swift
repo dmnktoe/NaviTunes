@@ -91,7 +91,7 @@ struct NowPlayingScreen: View {
                 .clipShape(.rect(cornerRadius: Radius.artwork))
                 .elevation(.artwork)
                 .scaleEffect(playback.isPlaying ? 1 : Self.pausedScale)
-                .animation(Motion.standard, value: playback.isPlaying)
+                .animation(Motion.quick, value: playback.isPlaying)
                 .accessibilityHidden(true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(spacing: Spacing.xl) {
@@ -193,7 +193,7 @@ struct NowPlayingScreen: View {
             }
             .font(.system(size: Self.playSymbolSize))
             .frame(width: Self.playButtonSide, height: Self.playButtonSide)
-            .contentTransition(.symbolEffect(.replace))
+            .contentTransition(.symbolEffect(.replace, options: .speed(Self.playSymbolSpeed)))
             Spacer()
             Button("Next", systemImage: "forward.fill") { playback.next() }
                 .font(.title)
@@ -248,6 +248,7 @@ struct NowPlayingScreen: View {
     private static let grabberOpacity = 0.6
     private static let pausedScale = 0.86
     private static let playSymbolSize: CGFloat = 48
+    private static let playSymbolSpeed = 2.0
     private static let playButtonSide: CGFloat = 64
     private static let routeSide: CGFloat = 28
 }
