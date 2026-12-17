@@ -1,5 +1,6 @@
 #if os(iOS)
 import LibraryStore
+import LNPopupUI
 import yl33lyMusicCore
 import Observation
 import SwiftData
@@ -14,15 +15,9 @@ struct MainTabView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tab = Tabs.library
     @State private var smartLists = SmartLists()
-    @State private var nowPlaying: NowPlayingKind?
+    @State private var isPlayerOpen = false
     @State private var libraryNavigator = Navigator()
     @State private var searchActivation = 0
-    @Namespace private var playerTransition
-
-    private enum NowPlayingKind: Hashable {
-        case music, radio
-    }
-
     private enum Tabs: Hashable {
         case library, favorites, playlists, settings, search
         case albums, artists, songs, genres, radio
@@ -35,12 +30,10 @@ struct MainTabView: View {
         }
     }
 
-    private func presents(_ kind: NowPlayingKind) -> Binding<Bool> {
+    private var isPlayerBarPresented: Binding<Bool> {
         Binding(
-            get: { nowPlaying == kind },
-            set: { isPresented in
-                if !isPresented, nowPlaying == kind { nowPlaying = nil }
-            }
+            get: { session.playback.track != nil || session.radio.station != nil },
+            set: { _ in }
         )
     }
 
@@ -51,23 +44,18 @@ struct MainTabView: View {
         tabs
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory {
-            MiniPlayerBar(session: session) {
-                nowPlaying = session.radio.isActive ? .radio : .music
-            }
-            .matchedTransitionSource(id: NowPlayingKind.music, in: playerTransition)
-        }
-        .fullScreenCover(isPresented: presents(.music)) {
-            NowPlayingScreen(session: session)
+        .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
+            PlayerPopup(session: session)
                 .environment(Navigator { route in
-                    nowPlaying = nil
+                    isPlayerOpen = false
                     tab = .library
                     libraryNavigator.show(route)
                 })
-                .navigationTransition(.zoom(sourceID: NowPlayingKind.music, in: playerTransition))
         }
-        .sheet(isPresented: presents(.radio)) {
-            RadioNowPlayingScreen(session: session)
+        .popupCloseButtonStyle(.grabber)
+        .popupBarProgressViewStyle(.none)
+        .popupBarCustomizer { bar in
+            bar.tintColor = .label
         }
         .smartPlaylistSheets(session: session)
         .onChange(of: summaries, initial: true) { _, new in

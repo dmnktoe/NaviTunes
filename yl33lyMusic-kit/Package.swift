@@ -25,6 +25,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
         .package(url: "https://github.com/cbpowell/MarqueeLabel", from: "4.5.3"),
+        .package(url: "https://github.com/LeoNatan/LNPopupUI", from: "4.0.6"),
     ],
     targets: [
         // MARK: - Foundation
@@ -67,6 +68,7 @@ let package = Package(
             dependencies: [
                 "yl33lyMusicCore", "DesignSystem", "Tokens", "LibraryStore", "NavidromeKit", "AudioEngine", "NowPlayingShare",
                 .product(name: "MarqueeLabel", package: "MarqueeLabel", condition: .when(platforms: [.iOS])),
+                .product(name: "LNPopupUI-Static", package: "LNPopupUI", condition: .when(platforms: [.iOS])),
             ],
             swiftSettings: appLayer
         ),

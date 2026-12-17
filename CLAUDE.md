@@ -13,7 +13,7 @@ A native client for [Navidrome](https://www.navidrome.org) (Subsonic / OpenSubso
 - **XcodeGen**: `project.yml` is the source of truth for targets; the `.xcodeproj` is generated (`scripts/generate.sh`) and not checked in
 - **xcconfig** build settings in `Config/` (`Shared`, `Mac`, `iOS`)
 - SwiftUI everywhere, AppKit where SwiftUI falls short on the Mac (the track table is an `NSTableView`), SwiftData for the library mirror, `AVAudioEngine` for playback
-- Two dependencies: Sparkle (Mac updates) and MarqueeLabel (scrolling titles on iOS)
+- Few dependencies, at most ten: Sparkle (Mac updates), MarqueeLabel (scrolling titles on iOS) and LNPopupUI (the iOS popup player bar)
 
 ## Layering
 
