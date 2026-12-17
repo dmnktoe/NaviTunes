@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import LibraryStore
+import Tokens
 
 final class TrackTableView: NSTableView {
     private var isTrimming = false
@@ -123,7 +124,7 @@ final class TextCell: NSTableCellView {
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
-        icon.contentTintColor = Self.accent
+        icon.contentTintColor = Palette.accentNSColor
         icon.isHidden = true
         addSubview(icon)
         addSubview(label)
@@ -156,10 +157,8 @@ final class TextCell: NSTableCellView {
     private func applyColors() {
         let emphasized = backgroundStyle == .emphasized
         label.textColor = emphasized ? .alternateSelectedControlTextColor : textColor
-        icon.contentTintColor = emphasized ? .alternateSelectedControlTextColor : Self.accent
+        icon.contentTintColor = emphasized ? .alternateSelectedControlTextColor : Palette.accentNSColor
     }
-
-    private static let accent = NSColor(named: "AccentColor") ?? .controlAccentColor
 
     override var backgroundStyle: NSView.BackgroundStyle {
         didSet { applyColors() }
@@ -469,7 +468,7 @@ final class FavoriteControl: NSControl {
 
     override func draw(_ dirtyRect: NSRect) {
         if isStarred {
-            drawSymbol("heart.fill", pointSize: 10, color: isEmphasized ? .alternateSelectedControlTextColor : .systemPink, in: bounds)
+            drawSymbol("heart.fill", pointSize: 10, color: isEmphasized ? .alternateSelectedControlTextColor : Palette.accentNSColor, in: bounds)
         } else if isHovering {
             drawSymbol("heart", pointSize: 10, color: isEmphasized ? .alternateSelectedControlTextColor : .tertiaryLabelColor, in: bounds)
         }

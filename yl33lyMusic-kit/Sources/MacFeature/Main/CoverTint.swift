@@ -4,6 +4,7 @@ import LibraryStore
 import yl33lyMusicCore
 import Observation
 import SwiftUI
+import Tokens
 
 nonisolated struct CoverPalette: Equatable, Sendable {
     var colors: [Color]
@@ -15,7 +16,7 @@ nonisolated struct CoverPalette: Equatable, Sendable {
         base: Color(white: 0.5), isColorful: false
     )
 
-    var accent: Color { colors.first ?? .accentColor }
+    var accent: Color { colors.first ?? Palette.accent }
 
     nonisolated static func make(from image: CGImage) -> CoverPalette {
         let side = 24

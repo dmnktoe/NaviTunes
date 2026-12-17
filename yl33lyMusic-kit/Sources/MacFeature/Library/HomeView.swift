@@ -135,7 +135,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 header("Playlists") {
                     Button("Show All") { playlists.selection = .playlists }
-                        .buttonStyle(.link)
+                        .buttonStyle(.accentLink)
                 }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.xl) {
                     ForEach(playlists.all.prefix(columns.count)) { playlist in

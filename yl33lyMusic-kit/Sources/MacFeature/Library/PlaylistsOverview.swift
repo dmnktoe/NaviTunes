@@ -77,7 +77,7 @@ struct PlaylistsOverview: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Spacing.m)
                 Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
-                    .buttonStyle(.link)
+                    .buttonStyle(.accentLink)
             }
             LazyVGrid(columns: Self.smartColumns, alignment: .leading, spacing: Spacing.m) {
                 ForEach(SmartList.allCases) { list in

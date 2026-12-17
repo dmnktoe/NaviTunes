@@ -264,7 +264,7 @@ struct ServerSummaryView: View {
                         .foregroundStyle(.white)
                         .symbolEffect(.rotate, isActive: app.isSynchronizing)
                         .frame(width: Self.figureBadgeSize, height: Self.figureBadgeSize)
-                        .background(Color.accentColor.gradient, in: .circle)
+                        .background(Palette.accent.gradient, in: .circle)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         timestamp("Last synced", state?.lastSync, fallback: String(localized: "Never"))
@@ -375,7 +375,7 @@ private struct HeroBackdrop: View {
             let columns = Self.columns
             let side = proxy.size.width / CGFloat(columns)
             ZStack {
-                LinearGradient(colors: [Color.accentColor.opacity(0.9), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+                LinearGradient(colors: [Palette.accent.opacity(0.9), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(spacing: 0) {
                     ForEach(Array(stride(from: 0, to: albums.count, by: columns)), id: \.self) { start in
                         HStack(spacing: 0) {

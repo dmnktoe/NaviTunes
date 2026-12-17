@@ -102,7 +102,7 @@ public struct TopSongsGlow: View {
     public var body: some View {
         LinearGradient(
             stops: [
-                .init(color: .pink.opacity(Self.glow), location: 0),
+                .init(color: Palette.accent.opacity(Self.glow), location: 0),
                 .init(color: .orange.opacity(Self.glow * Self.midShare), location: 0.55),
                 .init(color: .orange.opacity(0), location: 1)
             ],

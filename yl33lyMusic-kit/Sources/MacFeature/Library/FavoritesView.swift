@@ -42,7 +42,7 @@ struct FavoritesView: View {
                 .font(.system(size: Self.badgeSide * 0.42, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: Self.badgeSide, height: Self.badgeSide)
-                .glassEffect(.regular.tint(.pink), in: .circle)
+                .glassEffect(.regular.tint(Palette.favorite), in: .circle)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.s) {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {

@@ -3,6 +3,7 @@ import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct TrackRowView: View {
     let track: TrackRow
@@ -83,7 +84,7 @@ extension View {
                 Button(track.isStarred ? "Unfavorite" : "Favorite", systemImage: track.isStarred ? "heart.slash" : "heart") {
                     session.content.setStarred(!track.isStarred, for: [track.id])
                 }
-                .tint(.pink)
+                .tint(Palette.favorite)
             }
             .contextMenu {
                 TrackMenu(track: track, session: session)

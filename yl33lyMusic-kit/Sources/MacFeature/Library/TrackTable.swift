@@ -4,6 +4,7 @@ import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct TrackColumn {
     enum Kind {
@@ -247,7 +248,6 @@ struct TrackTable: NSViewRepresentable {
         private var playingFont = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         private var textFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         private var numberFont = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-        private static let accent = NSColor(named: "AccentColor") ?? .controlAccentColor
         private static let kinds = Dictionary(uniqueKeysWithValues: TrackColumn.all.map { ($0.field, $0.kind) })
 
         init(_ parent: TrackTable) {
@@ -555,7 +555,7 @@ struct TrackTable: NSViewRepresentable {
                 cell.label.alignment = isNumber ? .right : .left
                 if field == .title, let mark, mark.id == item.id {
                     cell.label.font = playingFont
-                    cell.textColor = Self.accent
+                    cell.textColor = Palette.accentNSColor
                     cell.setIcon(
                         mark.isPlaying ? "speaker.wave.2.fill" : "speaker.fill", label: mark.isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"),
                         animated: mark.isPlaying

@@ -161,7 +161,7 @@ struct AlbumPageView: View {
                 Text(artistName)
                     .font(.title2)
             }
-            .buttonStyle(.link)
+            .buttonStyle(.accentLink)
             .help("Show Artist")
         } else {
             Text(artistName)
