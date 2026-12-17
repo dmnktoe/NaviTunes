@@ -31,8 +31,6 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
     @State private var updater = AppUpdater.shared
 
-    private static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
-
     var body: some View {
         Form {
             Section {
@@ -48,16 +46,17 @@ private struct GeneralSettings: View {
             Section("Updates") {
                 if updater.isAvailable {
                     Toggle("Automatically check for updates", isOn: $updater.checksAutomatically)
-                    LabeledContent("Version \(Self.version)") {
+                    LabeledContent("Version \(AppProfile.version)") {
                         Button("Check Now…") { updater.checkForUpdates() }
                             .disabled(!updater.canCheck)
                     }
                 } else {
-                    LabeledContent("Version \(Self.version)") {
+                    LabeledContent("Version \(AppProfile.version)") {
                         Text("This build does not check for updates.")
                             .foregroundStyle(.secondary)
                     }
                 }
+                Link("Release Notes", destination: AppProfile.releaseNotesURL)
             }
         }
         .formStyle(.grouped)

@@ -3,6 +3,13 @@ import Foundation
 public enum AppProfile {
     public static let bundleID = "dev.yl33ly.NaviTunes"
 
+    public static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.0.0"
+
+    public static var releaseNotesURL: URL {
+        URL(string: "https://github.com/dmnktoe/NaviTunes/releases/tag/v\(version)")
+            ?? URL(string: "https://github.com/dmnktoe/NaviTunes/releases")!
+    }
+
     public static let name: String? = {
         #if DEBUG
         ProcessInfo.processInfo.environment["NAVITUNES_PROFILE"].flatMap { $0.isEmpty ? nil : $0 }

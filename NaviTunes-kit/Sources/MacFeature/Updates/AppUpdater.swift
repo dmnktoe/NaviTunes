@@ -52,6 +52,9 @@ struct UpdateCommands: Commands {
             Button("Check for Updates…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheck)
         }
+        CommandGroup(after: .help) {
+            Link("Release Notes", destination: AppProfile.releaseNotesURL)
+        }
     }
 }
 #endif

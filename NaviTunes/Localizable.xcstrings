@@ -3551,6 +3551,16 @@
         }
       }
     },
+    "Release Notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versionshinweise"
+          }
+        }
+      }
+    },
     "Reload Entire Library" : {
       "localizations" : {
         "de" : {
@@ -5417,6 +5427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wert"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
           }
         }
       }
