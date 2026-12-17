@@ -10,7 +10,7 @@ struct VolumeSlider: View {
                 .accessibilityHidden(true)
             SystemVolumeView()
                 .frame(height: Self.height)
-                .opacity(Self.trackOpacity)
+                .offset(y: Self.trackDrop)
                 .accessibilityLabel("Volume")
             Image(systemName: "speaker.wave.3.fill")
                 .accessibilityHidden(true)
@@ -20,7 +20,7 @@ struct VolumeSlider: View {
     }
 
     private static let height: CGFloat = 24
-    private static let trackOpacity = 0.7
+    private static let trackDrop: CGFloat = 1.5
 }
 
 private struct SystemVolumeView: UIViewRepresentable {
@@ -29,8 +29,23 @@ private struct SystemVolumeView: UIViewRepresentable {
         let thumb = Self.thumb
         view.setVolumeThumbImage(thumb, for: .normal)
         view.setVolumeThumbImage(thumb, for: .highlighted)
+        style(view)
         return view
     }
+
+    func updateUIView(_ view: MPVolumeView, context: Context) {
+        style(view)
+    }
+
+    private func style(_ view: MPVolumeView) {
+        for slider in view.subviews.compactMap({ $0 as? UISlider }) {
+            slider.minimumTrackTintColor = .white.withAlphaComponent(Self.filledTrackAlpha)
+            slider.maximumTrackTintColor = .white.withAlphaComponent(Self.emptyTrackAlpha)
+        }
+    }
+
+    private static let filledTrackAlpha = 0.7
+    private static let emptyTrackAlpha = 0.2
 
     private static let thumbDiameter: CGFloat = 14
 
@@ -41,7 +56,5 @@ private struct SystemVolumeView: UIViewRepresentable {
             UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).fill()
         }
     }
-
-    func updateUIView(_ view: MPVolumeView, context: Context) {}
 }
 #endif
