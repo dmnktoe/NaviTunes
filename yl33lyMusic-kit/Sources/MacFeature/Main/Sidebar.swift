@@ -81,6 +81,7 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollIndicators(.never)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear
                 .frame(height: artworkInset + SidebarAccountBar.height)
