@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.1...v1.0.2) (2026-12-17)
+
+A small update, and the first one to arrive through **Check for Updates…** under the new name.
+
+### Fixes
+
+* **Mac:** the Now Playing label stays on its bar while the artwork in the sidebar folds in and out
+
 ## [1.0.1](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.0...v1.0.1) (2026-12-17)
 
 NaviTunes is now yl33ly Music: a new name and icon, a steadier Mac window, and a reworked iPhone app.
