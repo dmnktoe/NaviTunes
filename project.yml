@@ -66,11 +66,6 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-          UISceneConfigurations:
-            CPTemplateApplicationSceneSessionRoleApplication:
-              - UISceneClassName: CPTemplateApplicationScene
-                UISceneConfigurationName: CarPlay
-                UISceneDelegateClassName: MobileFeature.CarPlaySceneDelegate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: dev.yl33ly.Music.track
             UTTypeDescription: yl33ly Music Song
