@@ -64,6 +64,7 @@ public enum SettingsKey {
     public static let account = "account"
     public static let accounts = "accounts"
     public static let activeAccount = "activeAccount"
+    public static let accountNames = "accountNames"
     public static let syncOnActivate = "syncOnActivate"
     public static let coverCacheLimit = "coverCacheLimitMB"
 

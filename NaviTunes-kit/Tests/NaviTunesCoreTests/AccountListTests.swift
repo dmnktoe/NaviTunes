@@ -74,6 +74,36 @@ struct AccountListTests {
         #expect(decoded == list)
     }
 
+    @Test("Names survive encoding and decoding")
+    func roundTripNames() {
+        var list = AccountList()
+        list.add(home)
+        list.rename(home, to: "Living Room")
+        let stored = list.encoded()
+        let decoded = AccountList.decode(list: stored.list, active: stored.active, legacy: nil, names: stored.names)
+        #expect(decoded.title(for: home) == "Living Room")
+    }
+
+    @Test("A name replaces the host; an empty name brings the host back")
+    func rename() {
+        var list = AccountList()
+        list.add(home)
+        list.rename(home, to: "  Living Room ")
+        #expect(list.title(for: home) == "Living Room")
+        list.rename(home, to: " ")
+        #expect(list.title(for: home) == "music.example.com")
+    }
+
+    @Test("Removing an account forgets its name")
+    func removeForgetsName() {
+        var list = AccountList()
+        list.add(home)
+        list.rename(home, to: "Living Room")
+        list.remove(home)
+        list.add(home)
+        #expect(list.title(for: home) == "music.example.com")
+    }
+
     @Test("An empty list stores nothing")
     func encodesEmptyList() {
         let stored = AccountList().encoded()

@@ -28,6 +28,7 @@ struct SettingsScreen: View {
     @State private var isSigningIn = false
     @State private var isConfirmingSignOut = false
     @State private var servers = ServerManagement()
+    @State private var serverName = ""
 
     private var playback: Playback { session.playback }
 
@@ -85,6 +86,15 @@ struct SettingsScreen: View {
 
     private var serverSection: some View {
         Section("Server") {
+            LabeledContent("Name") {
+                TextField("Name", text: $serverName, prompt: Text(verbatim: session.account.displayName))
+                    .multilineTextAlignment(.trailing)
+                    .submitLabel(.done)
+            }
+            .onChange(of: session.account, initial: true) {
+                serverName = app.accountList.names[session.account] ?? ""
+            }
+            .onChange(of: serverName) { app.rename(session.account, to: serverName) }
             LabeledContent("Address", value: session.account.baseURL.absoluteString)
             LabeledContent("Username", value: session.account.username)
             LabeledContent("Status", value: status)
