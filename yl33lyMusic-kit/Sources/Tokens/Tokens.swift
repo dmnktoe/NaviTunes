@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 public enum Spacing {
     public static let xxs: CGFloat = 2
@@ -34,6 +37,15 @@ public struct Elevation: Sendable {
 
     public static let tile = Elevation(color: .black.opacity(0.18), radius: 6, y: 3)
     public static let artwork = Elevation(color: .black.opacity(0.35), radius: 24, y: 12)
+}
+
+public enum Palette {
+    public static let accent = Color("AccentColor")
+    public static let favorite = accent
+
+    #if os(macOS)
+    public static let accentNSColor = NSColor(named: "AccentColor") ?? .controlAccentColor
+    #endif
 }
 
 public enum Motion {

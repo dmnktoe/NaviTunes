@@ -39,7 +39,7 @@ struct CoverHeroCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                Color.accentColor
+                Palette.accent
                 GeometryReader { proxy in
                     let side = max(proxy.size.width, proxy.size.height)
                     CoverView(id: coverID, size: .grid, covers: covers)

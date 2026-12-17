@@ -1,6 +1,7 @@
 #if os(macOS)
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 public struct MacScenes: Scene {
     let app: AppModel
@@ -16,7 +17,7 @@ public struct MacScenes: Scene {
         Window("yl33ly Music", id: "main") {
             RootView()
                 .environment(app)
-                .tint(Color("AccentColor"))
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .defaultSize(width: 1120, height: 720)
@@ -35,7 +36,7 @@ public struct MacScenes: Scene {
         Window("MiniPlayer", id: "mini") {
             MiniPlayerView()
                 .environment(app)
-                .tint(Color("AccentColor"))
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .windowLevel(miniPlayerFloats ? .floating : .normal)
@@ -50,6 +51,7 @@ public struct MacScenes: Scene {
         Window("Equalizer", id: "equalizer") {
             EqualizerView()
                 .environment(app)
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .windowResizability(.contentSize)
@@ -61,6 +63,7 @@ public struct MacScenes: Scene {
         Window("Song Info", id: LibraryTools.infoWindow) {
             TrackInfoWindow()
                 .environment(app)
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .restorationBehavior(.disabled)
@@ -70,6 +73,7 @@ public struct MacScenes: Scene {
         Window("Duplicates", id: LibraryTools.duplicatesWindow) {
             DuplicatesWindow()
                 .environment(app)
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .restorationBehavior(.disabled)
@@ -79,6 +83,7 @@ public struct MacScenes: Scene {
         Window("Gaps", id: LibraryTools.gapsWindow) {
             GapsWindow()
                 .environment(app)
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .restorationBehavior(.disabled)
@@ -88,7 +93,7 @@ public struct MacScenes: Scene {
         Window("Lyrics", id: "lyrics") {
             LyricsWindow()
                 .environment(app)
-                .tint(Color("AccentColor"))
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
         .defaultSize(width: 360, height: 520)
@@ -99,13 +104,14 @@ public struct MacScenes: Scene {
         Settings {
             SettingsView()
                 .environment(app)
+                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
 
         MenuBarExtra("yl33ly Music", systemImage: "music.note", isInserted: $showsMenuBarPlayer) {
             MenuBarPlayerView()
                 .environment(app)
-                .tint(Color("AccentColor"))
+                .tint(Palette.accent)
         }
         .menuBarExtraStyle(.window)
         .defaultAppStorage(AppProfile.defaults)

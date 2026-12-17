@@ -1,6 +1,7 @@
 #if os(macOS)
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct RatingView: View {
     let rating: Int
@@ -61,7 +62,7 @@ struct FavoriteButton: View {
         } label: {
             Image(systemName: isStarred ? "heart.fill" : "heart")
                 .font(.system(size: 10))
-                .foregroundStyle(isStarred ? AnyShapeStyle(.pink) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(isStarred ? AnyShapeStyle(Palette.favorite) : AnyShapeStyle(.tertiary))
                 .opacity(isStarred || isHovering ? 1 : 0)
                 .frame(width: 18, height: 16)
                 .contentShape(.rect)

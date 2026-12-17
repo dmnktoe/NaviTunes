@@ -26,7 +26,7 @@ public struct FavoritesBackdrop: View {
             .scaleEffect(Self.marqueeScale)
             .opacity(Self.marqueeOpacity)
             RadialGradient(
-                colors: [.pink.opacity(Self.glow), .clear],
+                colors: [Palette.favorite.opacity(Self.glow), .clear],
                 center: .bottom, startRadius: 0, endRadius: Self.glowRadius
             )
             LinearGradient(

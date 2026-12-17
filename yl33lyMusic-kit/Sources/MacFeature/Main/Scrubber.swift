@@ -3,6 +3,7 @@ import AppKit
 import DesignSystem
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct Scrubber: NSViewRepresentable {
     let position: TimeInterval
@@ -52,7 +53,6 @@ final class ScrubberControl: NSView {
 
     private static let knob: CGFloat = 12
     private static let restingKnob: CGFloat = 8
-    private static let accent = NSColor(named: "AccentColor") ?? .controlAccentColor
 
     private enum Motion {
         case instant
@@ -96,7 +96,7 @@ final class ScrubberControl: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            let accent = Self.accent
+            let accent = Palette.accentNSColor
             track.backgroundColor = ink.withAlphaComponent(0.14).cgColor
             buffer.backgroundColor = ink.withAlphaComponent(0.14).cgColor
             fill.colors = [

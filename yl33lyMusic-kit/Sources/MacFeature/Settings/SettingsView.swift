@@ -57,6 +57,7 @@ private struct GeneralSettings: View {
                     }
                 }
                 Link("Release Notes", destination: AppProfile.releaseNotesURL)
+                    .buttonStyle(.accentLink)
             }
         }
         .formStyle(.grouped)

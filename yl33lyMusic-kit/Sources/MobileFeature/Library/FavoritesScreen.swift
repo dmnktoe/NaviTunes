@@ -104,7 +104,7 @@ struct FavoritesScreen: View {
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: Self.badgeSize, height: Self.badgeSize)
-                    .glassEffect(.regular.tint(.pink), in: .circle)
+                    .glassEffect(.regular.tint(Palette.favorite), in: .circle)
                     .accessibilityHidden(true)
                 VStack(spacing: Spacing.xs) {
                     Text("Favorites")

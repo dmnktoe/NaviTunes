@@ -3,6 +3,7 @@ import AudioEngine
 import yl33lyMusicCore
 import OSLog
 import SwiftUI
+import Tokens
 
 public struct MobileScene: Scene {
     let app: AppModel
@@ -23,7 +24,7 @@ public struct MobileScene: Scene {
         WindowGroup {
             MobileRootView()
                 .environment(app)
-                .tint(Color("AccentColor"))
+                .tint(Palette.accent)
                 .task {
                     interruptions.start { [app] in app.session?.playback }
                     NowPlayingWidgetPublisher.shared.start(app: app)

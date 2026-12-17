@@ -222,7 +222,7 @@ struct SearchView: View {
             Spacer(minLength: Spacing.m)
             if let more {
                 Button("Show All") { scope = more }
-                    .buttonStyle(.link)
+                    .buttonStyle(.accentLink)
             }
         }
     }
