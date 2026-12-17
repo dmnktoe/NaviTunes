@@ -103,7 +103,7 @@ struct MainTabView: View {
                 }
             }
             Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
-                stack { PlaylistListScreen(session: session) }
+                stack { PlaylistListScreen(session: session, smartLists: smartLists) }
             }
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
                 stack { RadioScreen(session: session) }
