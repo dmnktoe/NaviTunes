@@ -186,6 +186,7 @@ struct AlbumGridScreen: View {
                                 .scaleEffect(y > 0 ? (height + y) / height : 1, anchor: .top)
                                 .offset(y: y > 0 ? -y : -y * Self.heroParallax)
                         }
+                        .ignoresSafeArea(.container, edges: .horizontal)
                 }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(displayName)

@@ -9,6 +9,7 @@ struct RadioNowPlayingScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.openURL) private var openURL
 
     private var radio: RadioPlayer { session.radio }
@@ -17,7 +18,7 @@ struct RadioNowPlayingScreen: View {
 
     var body: some View {
         Group {
-            if sizeClass == .regular {
+            if sizeClass == .regular || verticalSizeClass == .compact {
                 wideLayout
             } else {
                 narrowLayout

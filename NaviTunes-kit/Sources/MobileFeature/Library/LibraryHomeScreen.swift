@@ -11,6 +11,7 @@ struct LibraryHomeScreen: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var recent: [AlbumRow] = []
     @State private var played: [AlbumRow] = []
     @State private var playlistCovers: [String: [String]] = [:]
@@ -24,7 +25,7 @@ struct LibraryHomeScreen: View {
 
     private var content: LibraryContent { session.content }
     private var playlists: PlaylistsModel { session.playlists }
-    private var isCompact: Bool { sizeClass != .regular }
+    private var isCompact: Bool { sizeClass != .regular && verticalSizeClass != .compact }
     private var isAwaitingFirstSync: Bool { content.tracks.isEmpty && app.lastRefresh == nil }
     private var isPlaceholder: Bool {
         content.loadError == nil && (!(content.isLoaded && isArranged) || isAwaitingFirstSync)
