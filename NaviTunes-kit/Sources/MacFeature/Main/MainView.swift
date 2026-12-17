@@ -66,16 +66,21 @@ struct MainView: View {
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
     @State private var detailWidth: CGFloat = 900
+    @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
     @FocusState private var searchFocused: Bool
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             Sidebar(session: session, smartLists: smartLists)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
+                .onGeometryChange(for: CGFloat.self) { PlayerToolbar.Layout.step($0.size.width) } action: { width in
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { detailWidth = width }
+                }
                 .toolbar { PlayerToolbar(layout: toolbarLayout, session: session, tint: tint) }
                 .toolbar(removing: .title)
         }
@@ -90,11 +95,13 @@ struct MainView: View {
             await smartLists.update(from: session.content)
             await session.smartPlaylists.update()
         }
-        .animation(.easeInOut(duration: 0.35), value: session.playback.track?.coverArt)
     }
 
     private var toolbarLayout: PlayerToolbar.Layout {
-        PlayerToolbar.Layout(available: detailWidth - MusicViewMode.pickerWidth)
+        PlayerToolbar.Layout(
+            available: detailWidth - MusicViewMode.pickerWidth,
+            sidebarHidden: columns == .detailOnly
+        )
     }
 
     @ViewBuilder
@@ -139,9 +146,16 @@ struct PlayerToolbar: ToolbarContent {
         static let controlsWidth: CGFloat = 142
         static let volumeWidth: CGFloat = 134
         static let trailingWidth: CGFloat = 50
+        static let hiddenSidebarChrome: CGFloat = 230
+        static let widthStep: CGFloat = 16
 
-        init(available: CGFloat) {
-            let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
+        static func step(_ width: CGFloat) -> CGFloat {
+            (width / widthStep).rounded(.down) * widthStep
+        }
+
+        init(available: CGFloat, sidebarHidden: Bool) {
+            let chrome = sidebarHidden ? Self.hiddenSidebarChrome : 0
+            let withVolume = available - chrome - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
             showsVolume = withVolume >= LCDDisplay.minimumWidth + 120
             lcdWidth = max(LCDDisplay.minimumWidth, showsVolume ? withVolume : withVolume + Self.volumeWidth)
         }
@@ -178,16 +192,15 @@ struct PlayerToolbar: ToolbarContent {
                 .help("Next")
         }
         .sharedBackgroundVisibility(.hidden)
-        if layout.showsVolume {
-            ToolbarItem(placement: .navigation) {
-                VolumeSlider(playback: playback)
-                    .padding(.leading, 8)
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
         ToolbarItem(placement: .navigation) {
-            LCDDisplay(width: layout.lcdWidth, session: session, tint: tint)
-                .padding(.horizontal, 8)
+            HStack(spacing: 0) {
+                if layout.showsVolume {
+                    VolumeSlider(playback: playback)
+                        .padding(.leading, 8)
+                }
+                LCDDisplay(width: layout.lcdWidth, session: session, tint: tint)
+                    .padding(.horizontal, 8)
+            }
         }
         .sharedBackgroundVisibility(.hidden)
     }
