@@ -1,4 +1,5 @@
 #if os(iOS)
+import DesignSystem
 import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
@@ -130,7 +131,7 @@ private struct RadioStationTile: View {
                             .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
                             .foregroundStyle(.white)
                             .padding(Spacing.s)
-                            .glassEffect(.regular.tint(.accentColor), in: .circle)
+                            .glassEffect(CoverPlayButton.glass, in: .circle)
                             .padding(Spacing.xs)
                             .transition(.scale.combined(with: .opacity))
                     }
@@ -140,7 +141,6 @@ private struct RadioStationTile: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(station.name)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

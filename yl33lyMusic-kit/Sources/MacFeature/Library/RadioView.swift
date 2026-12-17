@@ -1,4 +1,5 @@
 #if os(macOS)
+import DesignSystem
 import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
@@ -10,21 +11,24 @@ struct RadioView: View {
     private var radio: RadioPlayer { session.radio }
 
     var body: some View {
-        List {
-            nowPlaying
-            if let error = radio.error {
-                Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                Text("Radio")
+                    .font(.largeTitle.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                if let error = radio.error {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
-            }
-            if !radio.stations.isEmpty {
-                Section("Stations") {
-                    ForEach(radio.stations) { station in
-                        RadioStationRow(station: station, radio: radio)
+                if !radio.stations.isEmpty {
+                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Spacing.xl) {
+                        ForEach(radio.stations) { station in
+                            RadioStationTile(station: station, radio: radio)
+                        }
                     }
                 }
             }
+            .padding(Spacing.xl)
         }
         .overlay { placeholder }
         .task {
@@ -32,35 +36,9 @@ struct RadioView: View {
         }
     }
 
-    @ViewBuilder
-    private var nowPlaying: some View {
-        if let station = radio.station {
-            Section("Now Playing") {
-                HStack(spacing: Spacing.m) {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(station.name)
-                            .font(.headline)
-                        Text(radio.streamTitle ?? radio.statusText)
-                            .foregroundStyle(.secondary)
-                    }
-                    .lineLimit(1)
-                    Spacer()
-                    Button(
-                        radio.isPlaying ? "Pause" : "Play",
-                        systemImage: radio.isPlaying ? "pause.fill" : "play.fill"
-                    ) {
-                        radio.togglePlayPause()
-                    }
-                    .help(radio.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
-                    Button("Stop", systemImage: "stop.fill") { radio.stop() }
-                        .help("Stop")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .padding(.vertical, Spacing.xs)
-            }
-        }
-    }
+    private static let columns = [
+        GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.xl, alignment: .top)
+    ]
 
     @ViewBuilder
     private var placeholder: some View {
@@ -87,64 +65,104 @@ struct RadioView: View {
     }
 }
 
-private struct RadioStationRow: View {
+private struct RadioStationTile: View {
     let station: InternetRadioStation
     let radio: RadioPlayer
 
     @Environment(\.openURL) private var openURL
+    @State private var icon: CGImage?
+    @State private var isHovered = false
 
     private var isCurrent: Bool { radio.station?.id == station.id }
 
     var body: some View {
-        HStack(spacing: Spacing.m) {
-            Image(systemName: isCurrent && radio.isPlaying ? "speaker.wave.2.fill" : "dot.radiowaves.left.and.right")
-                .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .frame(width: 20)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            StationArtworkImage(name: station.name, image: icon)
+                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
+                .overlay(alignment: .bottomLeading) {
+                    if isCurrent {
+                        LiveLevelIndicator(isAnimating: radio.status == .playing)
+                            .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
+                            .foregroundStyle(.white)
+                            .padding(Spacing.s)
+                            .glassEffect(CoverPlayButton.glass, in: .circle)
+                            .padding(Spacing.s)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if isHovered, station.streamURL != nil {
+                        CoverPlayButton(
+                            isCurrent && radio.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
+                            isPlaying: isCurrent && radio.isPlaying,
+                            action: toggle
+                        )
+                        .allowsWindowActivationEvents(true)
+                        .padding(Spacing.s)
+                        .transition(.scale(scale: Self.buttonScale).combined(with: .opacity))
+                    }
+                }
+                .elevation(.tile)
+                .animation(Motion.quick, value: isCurrent)
+                .animation(Motion.quick, value: isHovered)
+                .onHover { isHovered = $0 }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(station.name)
-                    .lineLimit(1)
-                if let homePage = station.homePageURL {
-                    Link(homePage.host() ?? homePage.absoluteString, destination: homePage)
-                        .font(.caption)
-                        .help(homePage.absoluteString)
-                }
+                    .font(.headline)
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
-            playButton
+            .lineLimit(1)
         }
-        .padding(.vertical, Spacing.xxs)
         .contentShape(.rect)
-        .onTapGesture(count: 2) { start() }
+        .onTapGesture(perform: toggle)
+        .opacity(station.streamURL == nil ? Self.unavailableOpacity : 1)
+        .help(station.homePageURL?.absoluteString ?? station.name)
         .contextMenu {
-            Button("Play") { start() }
-                .disabled(station.streamURL == nil)
+            if isCurrent {
+                Button(radio.isPlaying ? "Pause" : "Play") { radio.togglePlayPause() }
+                Button("Stop") { radio.stop() }
+            } else {
+                Button("Play") { toggle() }
+                    .disabled(station.streamURL == nil)
+            }
             if let homePage = station.homePageURL {
+                Divider()
                 Button("Open Homepage") { openURL(homePage) }
             }
         }
+        .task(id: station.homePageURL) {
+            icon = StationIcons.shared.cachedImage(for: station)
+            if icon == nil {
+                icon = await StationIcons.shared.image(for: station)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(station.name)
+        .accessibilityValue(isCurrent ? radio.statusText : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, toggle)
     }
 
-    @ViewBuilder
-    private var playButton: some View {
+    private var detail: String {
+        if isCurrent { return radio.streamTitle ?? radio.statusText }
+        return station.homePageURL?.host() ?? String(localized: "Internet Radio")
+    }
+
+    private func toggle() {
+        guard station.streamURL != nil else { return }
         if isCurrent {
-            Button("Stop", systemImage: "stop.fill") { radio.stop() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .help("Stop")
+            radio.togglePlayPause()
         } else {
-            Button("Play", systemImage: "play.fill") { start() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .disabled(station.streamURL == nil)
-                .help("Play")
+            radio.play(station)
         }
     }
 
-    private func start() {
-        guard station.streamURL != nil else { return }
-        radio.play(station)
-    }
+    private static let indicatorWidth: CGFloat = 14
+    private static let indicatorHeight: CGFloat = 11
+    private static let unavailableOpacity = 0.5
+    private static let buttonScale = 0.7
 }
 
 extension RadioPlayer {

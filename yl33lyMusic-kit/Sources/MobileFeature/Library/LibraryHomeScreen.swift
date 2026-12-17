@@ -252,19 +252,10 @@ struct LibraryHomeScreen: View {
             }
             .buttonStyle(PressStyle())
             .overlay(alignment: .bottomTrailing) {
-                Button {
+                CoverPlayButton(String(localized: "Play \(album.name)"), diameter: CoverPlayButton.large) {
                     session.playback.playInOrder(session.playback.albumTrackIDs(album.id))
-                } label: {
-                    Image(systemName: "play.fill")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(width: Self.playSize, height: Self.playSize)
-                        .glassEffect(.regular.tint(.accentColor), in: .circle)
-                        .padding(Spacing.l)
-                        .contentShape(.rect)
                 }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(Text("Play \(album.name)"))
+                .padding(Spacing.l)
             }
             .contextMenu { albumActions(album) }
             .padding(.horizontal, Self.margin)
@@ -533,7 +524,6 @@ struct LibraryHomeScreen: View {
     private static let pillDelay: Duration = .milliseconds(600)
     private static let pillLinger: Duration = .milliseconds(1400)
     private static let pinnedCount = 6
-    private static let playSize: CGFloat = 48
     private static let minimumSpotlight = 3
     private static let recentCount = 8
     private static let placeholderArtist = "Artist Name"
@@ -836,7 +826,7 @@ private struct ContinueListeningCard: View {
     }
 
     private static let coverSide: CGFloat = 112
-    private static let playInset: CGFloat = 48 + Spacing.m
+    private static let playInset: CGFloat = CoverPlayButton.large + Spacing.m
     private static let backdropBlur: CGFloat = 40
     private static let scrimOpacity = 0.3
     private static let secondaryOpacity = 0.8
