@@ -1,15 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "include-component-in-tag": false,
+  "pull-request-title-pattern": "chore: release v${version}",
+  "pull-request-header": "<img src=\"https://raw.githubusercontent.com/dmnktoe/NaviTunes/main/docs/icon.png\" width=\"88\" align=\"right\" alt=\"NaviTunes\">\n\n## A new NaviTunes is ready\n\nMerging this pull request tags the version, builds the Mac app, signs the update for Sparkle and publishes the disk image together with the appcast. Mac users get it through **Check for Updates…**.",
+  "pull-request-footer": "<sub>NaviTunes for Mac, iPhone and iPad · These notes go into the CHANGELOG and the GitHub release</sub>",
   "packages": {
     ".": {
       "release-type": "simple",
       "package-name": "NaviTunes",
       "changelog-path": "CHANGELOG.md",
       "changelog-sections": [
-        { "type": "feat", "section": "Features" },
+        { "type": "feat", "section": "What’s New" },
         { "type": "fix", "section": "Fixes" },
-        { "type": "perf", "section": "Performance" },
+        { "type": "perf", "section": "Faster" },
         { "type": "refactor", "section": "Changes", "hidden": true },
         { "type": "chore", "section": "Maintenance", "hidden": true },
         { "type": "docs", "section": "Documentation", "hidden": true },
