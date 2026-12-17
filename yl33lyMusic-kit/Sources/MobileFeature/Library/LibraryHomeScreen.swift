@@ -139,12 +139,15 @@ struct LibraryHomeScreen: View {
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
-            recentlyPlayed
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                header("Browse")
-                libraryList
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                continueListening
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    header("Browse")
+                    libraryList
+                }
             }
             .padding(.bottom, -Spacing.m)
+            recentlyPlayed
             recentlyAdded
             playlistShelf
             smartPlaylistShelf
@@ -258,33 +261,28 @@ struct LibraryHomeScreen: View {
 
     @ViewBuilder
     private var recentlyPlayed: some View {
-        if isPlaceholder || !played.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
-                continueListening
-                let earlier = Array(played.dropFirst().prefix(Self.pinnedCount - 1))
-                if isPlaceholder || !earlier.isEmpty {
-                    VStack(alignment: .leading, spacing: Spacing.l) {
-                        header("Recently Played")
-                        shelf {
-                            if isPlaceholder {
-                                ForEach(0..<Self.placeholderCount, id: \.self) { _ in
-                                    PinnedTile(title: Self.placeholderAlbum, coverID: nil, covers: session.covers)
-                                        .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
-                                }
-                            } else {
-                                ForEach(earlier) { album in
-                                    NavigationLink(value: MobileRoute.album(album.id)) {
-                                        PinnedTile(
-                                            title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
-                                            coverID: album.coverArt,
-                                            covers: session.covers
-                                        )
-                                    }
-                                    .buttonStyle(PressStyle())
-                                    .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
-                                    .contextMenu { albumActions(album) }
-                                }
+        let earlier = Array(played.dropFirst().prefix(Self.pinnedCount - 1))
+        if isPlaceholder || !earlier.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                header("Recently Played")
+                shelf {
+                    if isPlaceholder {
+                        ForEach(0..<Self.placeholderCount, id: \.self) { _ in
+                            PinnedTile(title: Self.placeholderAlbum, coverID: nil, covers: session.covers)
+                                .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
+                        }
+                    } else {
+                        ForEach(earlier) { album in
+                            NavigationLink(value: MobileRoute.album(album.id)) {
+                                PinnedTile(
+                                    title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
+                                    coverID: album.coverArt,
+                                    covers: session.covers
+                                )
                             }
+                            .buttonStyle(PressStyle())
+                            .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
+                            .contextMenu { albumActions(album) }
                         }
                     }
                 }
