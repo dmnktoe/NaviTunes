@@ -20,7 +20,7 @@ struct VolumeSlider: View {
     }
 
     private static let height: CGFloat = 24
-    private static let trackDrop: CGFloat = 1.5
+    private static let trackDrop: CGFloat = 3
 }
 
 private struct SystemVolumeView: UIViewRepresentable {
