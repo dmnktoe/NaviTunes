@@ -16,6 +16,7 @@ struct NowPlayingScreen: View {
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
+    @GestureState private var pull: CGFloat = 0
 
     private var playback: Playback { session.playback }
 
@@ -31,6 +32,8 @@ struct NowPlayingScreen: View {
         }
         .background { ArtworkBackground(palette: palette) }
         .overlay(alignment: .top) { grabber }
+        .offset(y: pull)
+        .animation(Motion.quick, value: pull == 0)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
@@ -65,12 +68,34 @@ struct NowPlayingScreen: View {
                     .ignoresSafeArea(edges: .top)
                 VStack(spacing: Spacing.xl) {
                     Spacer(minLength: 0)
-                    controls
+                    VStack(spacing: Spacing.xl) {
+                        controls
+                    }
+                    .contentShape(.rect)
+                    .simultaneousGesture(pullToClose)
                 }
                 .padding(.horizontal, Spacing.xl)
                 .padding(.bottom, Spacing.l)
             }
         }
+    }
+
+    private var pullToClose: some Gesture {
+        DragGesture(minimumDistance: Self.pullStart, coordinateSpace: .global)
+            .updating($pull) { value, pull, _ in
+                guard Self.isDownward(value.translation) else { return }
+                pull = value.translation.height
+            }
+            .onEnded { value in
+                guard Self.isDownward(value.translation) else { return }
+                if value.translation.height > Self.pullToCloseDistance || value.predictedEndTranslation.height > Self.flingToCloseDistance {
+                    dismiss()
+                }
+            }
+    }
+
+    private static func isDownward(_ translation: CGSize) -> Bool {
+        translation.height > 0 && translation.height > abs(translation.width)
     }
 
     private var grabber: some View {
@@ -269,6 +294,9 @@ struct NowPlayingScreen: View {
     private static let grabberHitSide: CGFloat = 64
     private static let grabberOpacity = 0.6
     private static let pausedScale = 0.86
+    private static let pullStart: CGFloat = 12
+    private static let pullToCloseDistance: CGFloat = 120
+    private static let flingToCloseDistance: CGFloat = 320
     private static let playSymbolSize: CGFloat = 48
     private static let playSymbolSpeed = 2.0
     private static let playButtonSide: CGFloat = 64
