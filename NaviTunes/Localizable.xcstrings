@@ -4241,6 +4241,16 @@
         }
       }
     },
+    "Shuffle All" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle zufällig"
+          }
+        }
+      }
+    },
     "Sign In" : {
       "localizations" : {
         "de" : {
