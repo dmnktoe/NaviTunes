@@ -29,7 +29,7 @@ struct RootView: View {
         .task {
             let isFirstStart = AppDelegate.model == nil
             AppDelegate.model = app
-            SystemNotices.shared.install(on: app.notices)
+            SystemNotices.shared.install(on: app)
             await app.start()
             if isFirstStart, AppProfile.defaults.bool(forKey: SettingsKey.miniPlayerOpen) {
                 openWindow(id: "mini")

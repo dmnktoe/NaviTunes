@@ -30,6 +30,7 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
     @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
     @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
+    @AppStorage(SettingsKey.songNotifications) private var songNotifications = true
     @State private var updater = AppUpdater.shared
 
     var body: some View {
@@ -46,8 +47,9 @@ private struct GeneralSettings: View {
             }
             Section {
                 Toggle("Notify me about problems in the background", isOn: $backgroundNotifications)
+                Toggle("Show a notification when the song changes", isOn: $songNotifications)
             } footer: {
-                Text("When a sync or a download fails while yl33ly Music isn’t the active app, macOS shows a notification.")
+                Text("Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one.")
             }
             Section("Updates") {
                 if updater.isAvailable {
