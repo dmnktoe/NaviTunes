@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import LibraryStore
 import NaviTunesCore
 import SwiftData
@@ -13,6 +14,7 @@ struct Sidebar: View {
     private var playlists: [LibraryPlaylist]
     @State private var deleting: PlaylistsModel.Summary?
     @State private var servers = ServerManagement()
+    @State private var artworkInset: CGFloat = 0
     @Environment(\.undoManager) private var undoManager
 
     private var model: PlaylistsModel { session.playlists }
@@ -82,7 +84,12 @@ struct Sidebar: View {
         .listStyle(.sidebar)
         .labelStyle(SidebarLabelStyle())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SidebarArtwork(session: session)
+            Color.clear
+                .frame(height: artworkInset)
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottom) {
+            SidebarArtwork(session: session, reserved: $artworkInset)
                 .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
         }
         .contextMenu {
@@ -133,9 +140,10 @@ struct Sidebar: View {
     @ViewBuilder
     private var serverStatus: some View {
         if app.isSynchronizing {
-            ProgressView()
-                .controlSize(.small)
+            SyncSpinner()
+                .frame(width: 14, height: 14)
                 .help("Syncing library")
+                .accessibilityLabel("Syncing library")
         } else {
             switch app.connection {
             case .offline:
@@ -244,62 +252,140 @@ private struct PlaylistRow: View {
 
 private struct SidebarArtwork: View {
     let session: AppModel.Session
+    @Binding var reserved: CGFloat
 
     @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
     @State private var width: CGFloat = 266
 
-    var body: some View {
-        if let track = session.playback.track {
-            VStack(spacing: 0) {
-                Divider()
-                Button {
-                    isExpanded.toggle()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .bold))
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                            .foregroundStyle(.secondary)
-                        Text("Now Playing")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(height: 24)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .background(.bar)
-                .allowsWindowActivationEvents(true)
-                .help(artworkToggleTitle)
-                .accessibilityLabel(artworkToggleTitle)
+    private static let headerHeight: CGFloat = 24
+    private static let travel = 0.38
 
-                Button {
-                    session.playlists.reveal = BrowserSelection(albumID: track.albumID)
-                    session.playlists.selection = .music
-                } label: {
-                    NowPlayingCover(id: track.coverArt, covers: session.covers)
-                        .frame(width: width, height: width)
-                }
-                .buttonStyle(.plain)
-                .allowsWindowActivationEvents(true)
-                .help("Show \(track.album)")
-                .accessibilityLabel("Artwork of \(track.album). Show album")
-                .frame(height: isExpanded ? width : 0, alignment: .top)
-                .clipped()
-                .allowsHitTesting(isExpanded)
-                .accessibilityHidden(!isExpanded)
+    var body: some View {
+        let track = session.playback.track
+        ZStack(alignment: .bottom) {
+            if let track {
+                drawer(track)
             }
-            .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .animation(.smooth(duration: 0.38), value: isExpanded)
-            .transition(.opacity)
         }
+        .task(id: restingHeight(hasTrack: track != nil)) {
+            let height = restingHeight(hasTrack: track != nil)
+            if reserved > 0 {
+                try? await Task.sleep(for: .seconds(Self.travel + 0.06))
+                guard !Task.isCancelled else { return }
+            }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { reserved = height }
+        }
+    }
+
+    private func restingHeight(hasTrack: Bool) -> CGFloat {
+        guard hasTrack else { return 0 }
+        return Self.headerHeight + 1 + (isExpanded ? width : 0)
+    }
+
+    private func drawer(_ track: TrackRow) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .foregroundStyle(.secondary)
+                    Text("Now Playing")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: Self.headerHeight)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .background(.bar)
+            .allowsWindowActivationEvents(true)
+            .help(artworkToggleTitle)
+            .accessibilityLabel(artworkToggleTitle)
+
+            Button {
+                session.playlists.reveal = BrowserSelection(albumID: track.albumID)
+                session.playlists.selection = .music
+            } label: {
+                NowPlayingCover(id: track.coverArt, covers: session.covers)
+                    .frame(width: width, height: width)
+            }
+            .buttonStyle(.plain)
+            .allowsWindowActivationEvents(true)
+            .help("Show \(track.album)")
+            .accessibilityLabel("Artwork of \(track.album). Show album")
+            .frame(height: isExpanded ? width : 0, alignment: .top)
+            .clipped()
+            .allowsHitTesting(isExpanded)
+            .accessibilityHidden(!isExpanded)
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .animation(.smooth(duration: Self.travel), value: isExpanded)
+        .transition(.opacity)
     }
 
     private var artworkToggleTitle: String {
         isExpanded ? String(localized: "Hide Artwork") : String(localized: "Show Artwork")
+    }
+}
+
+private struct SyncSpinner: NSViewRepresentable {
+    func makeNSView(context: Context) -> SpinnerView { SpinnerView() }
+    func updateNSView(_ view: SpinnerView, context: Context) {}
+
+    final class SpinnerView: NSView {
+        private let arc = CAShapeLayer()
+        private static let lineWidth: CGFloat = 1.75
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            arc.fillColor = nil
+            arc.lineWidth = Self.lineWidth
+            arc.lineCap = .round
+            arc.strokeEnd = 0.72
+            layer?.addSublayer(arc)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override var wantsUpdateLayer: Bool { true }
+
+        override func updateLayer() {
+            arc.strokeColor = NSColor.secondaryLabelColor.cgColor
+        }
+
+        override func layout() {
+            super.layout()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            arc.bounds = bounds
+            arc.position = CGPoint(x: bounds.midX, y: bounds.midY)
+            arc.path = CGPath(ellipseIn: bounds.insetBy(dx: Self.lineWidth / 2, dy: Self.lineWidth / 2), transform: nil)
+            CATransaction.commit()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            arc.removeAnimation(forKey: "spin")
+            guard window != nil else { return }
+            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+            spin.fromValue = 0
+            spin.toValue = -2 * Double.pi
+            spin.duration = 0.85
+            spin.repeatCount = .infinity
+            spin.isRemovedOnCompletion = false
+            arc.add(spin, forKey: "spin")
+        }
     }
 }
 
