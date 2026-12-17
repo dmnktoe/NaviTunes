@@ -129,6 +129,38 @@ struct NowPlayingScreen: View {
         bottomRow
     }
 
+    @ViewBuilder
+    private func artistLine(_ track: TrackRow) -> some View {
+        let artists = track.linkedArtists
+        let label = MarqueeText(text: track.creditedArtistNames, style: .title3, color: .secondaryLabel)
+            .allowsHitTesting(false)
+            .contentShape(.rect)
+        Group {
+            if artists.count > 1 {
+                Menu {
+                    ForEach(artists) { artist in
+                        Button(artist.name) { navigator?.show(.artist(key: artist.key, name: artist.name)) }
+                    }
+                } label: {
+                    label
+                }
+                .menuIndicator(.hidden)
+            } else {
+                Button {
+                    if let artist = artists.first {
+                        navigator?.show(.artist(key: artist.key, name: artist.name))
+                    }
+                } label: {
+                    label
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(navigator == nil)
+        .accessibilityLabel(Text(track.creditedArtistNames))
+        .accessibilityHint(Text("Go to Artist"))
+    }
+
     private var titleRow: some View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -137,17 +169,7 @@ struct NowPlayingScreen: View {
                     style: .title3, weight: .semibold
                 )
                 if let track = playback.track {
-                    Button {
-                        navigator?.show(.artist(key: track.albumArtistKey, name: track.albumArtist))
-                    } label: {
-                        MarqueeText(text: track.artist, style: .title3, color: .secondaryLabel)
-                            .allowsHitTesting(false)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(navigator == nil)
-                    .accessibilityLabel(Text(track.artist))
-                    .accessibilityHint(Text("Go to Artist"))
+                    artistLine(track)
                 }
                 if let notice = playback.notice {
                     Text(notice)

@@ -8,6 +8,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var sortTitle: String
     public var artist: String
     public var artistSort: String
+    public var artistCredits: [ArtistCredit]
     public var album: String
     public var albumSort: String
     public var albumID: String?
@@ -50,6 +51,10 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
         sortTitle = track.sortTitle
         artist = track.artistName
         artistSort = track.artistSortName
+        let credits = CreditList.split(track.artistCredits)
+        artistCredits = credits.isEmpty
+            ? ArtistCredit.single(id: track.artistID, name: track.artistName, sortName: track.artistSortName)
+            : credits
         album = track.albumName
         albumSort = track.albumSortName
         albumID = track.albumID
@@ -84,8 +89,8 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
 
 extension TrackRow {
     public init(
-        id: String, title: String, artist: String, album: String, albumID: String?,
-        albumArtist: String, albumArtistID: String?, genre: String = "", year: Int = 0,
+        id: String, title: String, artist: String, artistCredits: [ArtistCredit]? = nil,
+        album: String, albumID: String?, albumArtist: String, albumArtistID: String?, genre: String = "", year: Int = 0,
         trackNumber: Int = 0, discNumber: Int = 1, duration: Int = 0, size: Int = 0,
         suffix: String = "", bitRate: Int = 0, rating: Int = 0, isStarred: Bool = false,
         playCount: Int = 0, dateAdded: Date? = nil, lastPlayed: Date? = nil, coverArt: String? = nil,
@@ -97,6 +102,9 @@ extension TrackRow {
         sortTitle = SortKey.make(title)
         self.artist = artist
         artistSort = SortKey.make(artist)
+        self.artistCredits = artistCredits ?? ArtistCredit.single(
+            id: artist == albumArtist ? albumArtistID : nil, name: artist, sortName: artistSort
+        )
         self.album = album
         albumSort = SortKey.make(album)
         self.albumID = albumID
@@ -119,7 +127,7 @@ extension TrackRow {
         self.lastPlayed = lastPlayed
         self.coverArt = coverArt
         isCompilation = false
-        searchText = SortKey.searchText([title, artist, album, albumArtist])
+        searchText = SortKey.searchText([title, artist, album, albumArtist] + self.artistCredits.map(\.name))
         self.path = path
         self.trackGain = trackGain
         self.albumGain = albumGain

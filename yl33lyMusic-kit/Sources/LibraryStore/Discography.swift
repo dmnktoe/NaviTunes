@@ -67,19 +67,22 @@ public enum Discography {
         if let track = tracks.first(where: { $0.albumArtistKey == key }) {
             return ArtistIdentity(key: key, name: track.albumArtist, sortName: track.albumArtistSort)
         }
+        for track in tracks {
+            if let credit = track.artistCredits.first(where: { $0.key == key }) {
+                return ArtistIdentity(key: key, name: credit.name, sortName: credit.sortName)
+            }
+        }
         return nil
     }
 
     public static func isBy(_ artist: ArtistIdentity, _ track: TrackRow) -> Bool {
-        track.albumArtistKey == artist.key || (!artist.sortName.isEmpty && track.artistSort == artist.sortName)
+        track.involves(artistKey: artist.key) || (!artist.sortName.isEmpty && track.artistSort == artist.sortName)
     }
 
     public static func albums(of artist: ArtistIdentity, albums: [AlbumRow], tracks: [TrackRow]) -> ArtistAlbums {
         var guestAlbumIDs = Set<String>()
-        if !artist.sortName.isEmpty {
-            for track in tracks where track.artistSort == artist.sortName && track.albumArtistKey != artist.key {
-                if let albumID = track.albumID { guestAlbumIDs.insert(albumID) }
-            }
+        for track in tracks where track.albumArtistKey != artist.key && isBy(artist, track) {
+            if let albumID = track.albumID { guestAlbumIDs.insert(albumID) }
         }
         var own: [AlbumRow] = []
         var appearances: [AlbumRow] = []
@@ -111,6 +114,13 @@ public enum Discography {
                 return albumOrder(lhs.track, rhs.track)
             }
             .map(\.track)
+    }
+
+    public static func guestTracks(of artist: ArtistIdentity, albums: [AlbumRow], tracks: [TrackRow]) -> [TrackRow] {
+        let own = Set(albums.filter { $0.artistKey == artist.key }.map(\.id))
+        return Discography.tracks(of: artist, albums: albums, tracks: tracks).filter { track in
+            track.albumArtistKey != artist.key && !(track.albumID.map(own.contains) ?? false)
+        }
     }
 
     public static func topTracks(of artist: ArtistIdentity, in tracks: [TrackRow], limit: Int = 10) -> [TrackRow] {

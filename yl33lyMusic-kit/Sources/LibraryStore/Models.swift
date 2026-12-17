@@ -15,6 +15,7 @@ public final class LibraryTrack {
     public var artistName: String = ""
     public var artistID: String?
     public var artistSortName: String = ""
+    public var artistCredits: String = ""
 
     public var albumName: String = ""
     public var albumID: String?

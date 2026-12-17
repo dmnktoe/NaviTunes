@@ -13,17 +13,19 @@ public struct TrackLabel<Accessory: View>: View {
     let leading: Leading
     let isCurrent: Bool
     let isDownloaded: Bool
+    let openArtist: ((ArtistCredit) -> Void)?
     let accessory: Accessory
 
     public init(
         track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false,
-        isDownloaded: Bool = false, @ViewBuilder accessory: () -> Accessory
+        isDownloaded: Bool = false, openArtist: ((ArtistCredit) -> Void)? = nil, @ViewBuilder accessory: () -> Accessory
     ) {
         self.track = track
         self.covers = covers
         self.leading = leading
         self.isCurrent = isCurrent
         self.isDownloaded = isDownloaded
+        self.openArtist = openArtist
         self.accessory = accessory()
     }
 
@@ -52,7 +54,7 @@ public struct TrackLabel<Accessory: View>: View {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(track.title)
                     .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                Text(subtitle)
+                subtitleView
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -83,6 +85,20 @@ public struct TrackLabel<Accessory: View>: View {
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
 
+    @ViewBuilder
+    private var subtitleView: some View {
+        if let openArtist, !track.artistCredits.isEmpty {
+            HStack(spacing: 0) {
+                ArtistLinks(track.artistCredits, open: openArtist)
+                if case .artwork = leading, !track.album.isEmpty {
+                    Text(verbatim: " — " + track.album)
+                }
+            }
+        } else {
+            Text(subtitle)
+        }
+    }
+
     private var subtitle: String {
         switch leading {
         case .number: track.artist
@@ -94,9 +110,12 @@ public struct TrackLabel<Accessory: View>: View {
 extension TrackLabel where Accessory == EmptyView {
     public init(
         track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false,
-        isDownloaded: Bool = false
+        isDownloaded: Bool = false, openArtist: ((ArtistCredit) -> Void)? = nil
     ) {
-        self.init(track: track, covers: covers, leading: leading, isCurrent: isCurrent, isDownloaded: isDownloaded) {
+        self.init(
+            track: track, covers: covers, leading: leading, isCurrent: isCurrent, isDownloaded: isDownloaded,
+            openArtist: openArtist
+        ) {
             EmptyView()
         }
     }

@@ -25,6 +25,7 @@ struct FakeTrack: Sendable {
     var title: String
     var albumID: String
     var artistName: String?
+    var credits: [FakeArtist] = []
     var track = 1
     var disc = 1
     var duration = 200
@@ -388,6 +389,10 @@ final class FakeNavidrome: HTTPTransport {
                 "bpm": 0, "comment": "", "replayGain": track.replayGain,
             ]
             if track.artistName == nil, let albumArtist { json["artistId"] = albumArtist.id }
+            if let first = track.credits.first {
+                json["artistId"] = first.id
+                json["artists"] = track.credits.map { ["id": $0.id, "name": $0.name] }
+            }
             if track.rating > 0 { json["userRating"] = track.rating }
             if let starred = track.starred { json["starred"] = iso(starred) }
             return json

@@ -10,13 +10,15 @@ struct TrackRowView: View {
     var number: Int?
 
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator: Navigator?
 
     var body: some View {
         TrackLabel(
             track: track, covers: session.covers,
             leading: number.map { .number($0) } ?? .artwork,
             isCurrent: session.playback.track?.id == track.id,
-            isDownloaded: isDownloaded
+            isDownloaded: isDownloaded,
+            openArtist: navigator.map { navigator in { navigator.show(.artist(key: $0.key, name: $0.name)) } }
         ) {
             Menu {
                 TrackMenu(track: track, session: session)
@@ -147,8 +149,17 @@ struct TrackMenu: View {
                     navigator.show(.album(albumID))
                 }
             }
-            Button("Go to Artist", systemImage: "music.mic") {
-                navigator.show(.artist(key: track.albumArtistKey, name: track.albumArtist))
+            let artists = track.linkedArtists
+            if artists.count > 1 {
+                Menu("Go to Artist", systemImage: "music.mic") {
+                    ForEach(artists) { artist in
+                        Button(artist.name) { navigator.show(.artist(key: artist.key, name: artist.name)) }
+                    }
+                }
+            } else if let artist = artists.first {
+                Button("Go to Artist", systemImage: "music.mic") {
+                    navigator.show(.artist(key: artist.key, name: artist.name))
+                }
             }
         }
     }

@@ -190,7 +190,9 @@ struct AlbumPageView: View {
                     track: track, showsArtistColumn: page.hasGuests,
                     isCurrent: playback.track?.id == track.id, isPlaying: playback.isPlaying,
                     content: session.content
-                )
+                ) { key in
+                    pages.open(.artist(key))
+                }
                 .tag(track.id)
             }
         } header: {
@@ -257,7 +259,7 @@ struct AlbumPageView: View {
         let ordered = discs.flatMap { $0.tracks }
         let more = album.map { Discography.moreAlbums(like: $0, in: albums) } ?? []
         let duration = ordered.reduce(0) { $0 + $1.duration }
-        let hasGuests = ordered.contains { !$0.artist.isEmpty && $0.artist != $0.albumArtist }
+        let hasGuests = ordered.contains(where: \.hasGuestArtists)
         return Page(
             id: albumID, album: album, discs: discs, tracks: ordered, more: more, duration: duration,
             hasGuests: hasGuests, isReady: true
@@ -268,6 +270,7 @@ struct AlbumPageView: View {
 private enum AlbumPageRowMetric {
     static let numberWidth: CGFloat = 28
     static let timeWidth: CGFloat = 52
+    static let artistWidth: CGFloat = 200
 }
 
 private struct AlbumPageSkeletonRow: View {
@@ -297,6 +300,7 @@ private struct AlbumPageTrackRow: View {
     let isCurrent: Bool
     let isPlaying: Bool
     let content: LibraryContent
+    let openArtist: (String) -> Void
 
     @Environment(\.undoManager) private var undoManager
 
@@ -309,10 +313,15 @@ private struct AlbumPageTrackRow: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if showsArtistColumn {
-                Text(track.artist == track.albumArtist ? "" : track.artist)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(width: 200, alignment: .leading)
+                Group {
+                    if track.hasGuestArtists {
+                        ArtistLinks(track.artistCredits) { openArtist($0.key) }
+                    } else {
+                        Text(verbatim: "")
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
             }
             FavoriteButton(isStarred: track.isStarred) { content.setStarred($0, for: [track.id], undoManager: undoManager) }
             RatingView(rating: track.rating) { content.setRating($0, for: [track.id], undoManager: undoManager) }

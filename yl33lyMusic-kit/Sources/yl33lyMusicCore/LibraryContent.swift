@@ -108,7 +108,7 @@ public final class LibraryContent {
             ($0.artistSort, $0.year, $0.sortName, $0.id) < ($1.artistSort, $1.year, $1.sortName, $1.id)
         }
         return Loaded(
-            tracks: tracks, albums: sorted, browser: ColumnBrowser(albums: albums), artistCovers: artistCovers,
+            tracks: tracks, albums: sorted, browser: ColumnBrowser(albums: albums, tracks: tracks), artistCovers: artistCovers,
             positions: positions, totalDuration: duration, totalSize: size
         )
     }

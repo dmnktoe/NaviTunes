@@ -41,6 +41,16 @@
         }
       }
     },
+    "Go to Artist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret anzeigen"
+          }
+        }
+      }
+    },
     "Play" : {
       "localizations" : {
         "de" : {

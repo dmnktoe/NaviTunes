@@ -14,6 +14,7 @@ final class WindowState {
     @ObservationIgnored var isTerminating = false
     @ObservationIgnored weak var miniWindow: NSWindow?
     @ObservationIgnored var openMainWindow: (() -> Void)?
+    var requestedPage: LibraryPage?
 
     func closeMiniPlayer() { miniWindow?.close() }
 }
@@ -44,11 +45,20 @@ struct MiniPlayerView: View {
                 Text(track?.title ?? "yl33ly Music")
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
-                Text(track.map(Self.subtitle) ?? (session == nil ? String(localized: "Not Signed In") : String(localized: "Not Playing")))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .padding(.top, 1)
+                Group {
+                    if let track {
+                        NowPlayingSubtitle(track: track) { key in
+                            WindowState.shared.requestedPage = .artist(key)
+                            openWindow(id: "main")
+                        }
+                    } else {
+                        Text(session == nil ? String(localized: "Not Signed In") : String(localized: "Not Playing"))
+                    }
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.top, 1)
 
                 Spacer(minLength: 4)
                 progress(playback)
@@ -77,10 +87,6 @@ struct MiniPlayerView: View {
                 AppProfile.defaults.set(isOpen, forKey: SettingsKey.miniPlayerOpen)
             }
         })
-    }
-
-    private static func subtitle(_ track: TrackRow) -> String {
-        [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
     }
 
     private var backdrop: some View {

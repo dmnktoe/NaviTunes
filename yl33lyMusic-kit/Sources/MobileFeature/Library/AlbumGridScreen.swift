@@ -45,6 +45,7 @@ struct AlbumGridScreen: View {
 
     @AppStorage("mobileAlbumOrder") private var storedOrder = Order.artist.rawValue
     @State private var albums: [AlbumRow] = []
+    @State private var guests: [TrackRow] = []
     @State private var sections: [LetterSection<AlbumRow>] = []
     @State private var isPastHero = false
     @State private var viewport = CGSize.zero
@@ -94,10 +95,13 @@ struct AlbumGridScreen: View {
             let arranged = await Self.arrange(session.content.albums, scope: scope, order: order)
             albums = arranged.albums
             sections = arranged.sections
+            if let key = scope.artistKey {
+                guests = await Self.guests(of: key, albums: session.content.albums, tracks: session.content.tracks)
+            }
             isReady = true
         }
         .overlay {
-            if isReady, albums.isEmpty {
+            if isReady, albums.isEmpty, guests.isEmpty {
                 ContentUnavailableView("No Albums", systemImage: "square.stack")
             }
         }
@@ -114,7 +118,7 @@ struct AlbumGridScreen: View {
             } else if let key = scope.artistKey {
                 artistHeader(key: key)
             }
-            if scope != .all, !albums.isEmpty {
+            if scope != .all, !albums.isEmpty || !guests.isEmpty {
                 PlayShuffleButtons(
                     emphasis: scope.artistKey == nil ? .accent : .neutral,
                     play: { playback.playInOrder(scopeTrackIDs()) },
@@ -134,6 +138,9 @@ struct AlbumGridScreen: View {
             .padding(.leading, Spacing.l)
             .padding(.trailing, sections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
             .padding(.bottom, Spacing.xl)
+            if !guests.isEmpty {
+                appearances
+            }
         }
         .ignoresSafeArea(.container, edges: heroCoverID == nil ? [] : .top)
         .scrollEdgeEffectHidden(heroCoverID != nil && !isPastHero, for: .top)
@@ -241,6 +248,26 @@ struct AlbumGridScreen: View {
         .padding(.horizontal, Spacing.xxl)
         .padding(.top, Spacing.s)
         .padding(.bottom, Spacing.l)
+    }
+
+    private var appearances: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Text("Appears On")
+                .font(.title3.weight(.semibold))
+                .tracking(-0.3)
+                .accessibilityAddTraits(.isHeader)
+            LazyVStack(spacing: Spacing.s) {
+                TrackRows(rows: guests, session: session)
+            }
+        }
+        .padding(.horizontal, Spacing.l)
+        .padding(.bottom, Spacing.xl)
+    }
+
+    @concurrent
+    private nonisolated static func guests(of key: String, albums: [AlbumRow], tracks: [TrackRow]) async -> [TrackRow] {
+        guard let artist = Discography.artist(key: key, albums: albums, tracks: tracks) else { return [] }
+        return Discography.guestTracks(of: artist, albums: albums, tracks: tracks)
     }
 
     private var anchors: [String: String] {
