@@ -2,4 +2,4 @@
 
 TARGETED_DEVICE_FAMILY = 1,2
 
-CODE_SIGN_ENTITLEMENTS = yl33lyMusic/AppGroup.entitlements
+CODE_SIGN_ENTITLEMENTS = yl33lyMusic/yl33lyMusic.entitlements

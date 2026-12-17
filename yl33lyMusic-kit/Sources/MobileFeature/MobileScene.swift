@@ -10,7 +10,6 @@ public struct MobileScene: Scene {
 
     public init(app: AppModel) {
         self.app = app
-        CarPlaySceneDelegate.model = app
         WidgetCommands.install(app: app)
         do {
             try PlaybackSession.configure()
