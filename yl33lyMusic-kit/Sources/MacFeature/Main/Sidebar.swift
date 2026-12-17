@@ -5,6 +5,7 @@ import LibraryStore
 import yl33lyMusicCore
 import SwiftData
 import SwiftUI
+import Tokens
 
 struct Sidebar: View {
     let session: AppModel.Session
@@ -45,34 +46,41 @@ struct Sidebar: View {
                     .tag(SidebarItem.radio)
             }
 
-            Section(isExpanded: $showsSmartPlaylists) {
-                ForEach(SmartList.allCases) { list in
-                    SidebarRow(Text(list.title), systemImage: list.systemImage, count: smartLists.count(list))
-                        .tag(SidebarItem.smart(list))
-                        .contextMenu { smartMenu(list) }
-                }
-                ForEach(session.smartPlaylists.definitions) { playlist in
-                    SmartPlaylistSidebarRow(playlist: playlist, session: session)
-                        .tag(SidebarItem.smartPlaylist(playlist.id))
+            Section {
+                if showsSmartPlaylists {
+                    ForEach(SmartList.allCases) { list in
+                        SidebarRow(Text(list.title), systemImage: list.systemImage, count: smartLists.count(list))
+                            .tag(SidebarItem.smart(list))
+                            .contextMenu { smartMenu(list) }
+                    }
+                    ForEach(session.smartPlaylists.definitions) { playlist in
+                        SmartPlaylistSidebarRow(playlist: playlist, session: session)
+                            .tag(SidebarItem.smartPlaylist(playlist.id))
+                    }
                 }
             } header: {
-                SectionHeader(title: "Smart Playlists", addTitle: String(localized: "New Smart Playlist")) {
+                SectionHeader(
+                    title: "Smart Playlists", addTitle: String(localized: "New Smart Playlist"),
+                    isExpanded: $showsSmartPlaylists
+                ) {
                     session.smartPlaylists.createNew()
                 }
             }
 
-            Section(isExpanded: $showsPlaylists) {
-                ForEach(model.all) { playlist in
-                    PlaylistRow(playlist: playlist, session: session) { deleting = playlist }
-                        .tag(SidebarItem.playlist(playlist.id))
+            Section {
+                if showsPlaylists {
+                    ForEach(model.all) { playlist in
+                        PlaylistRow(playlist: playlist, session: session) { deleting = playlist }
+                            .tag(SidebarItem.playlist(playlist.id))
+                    }
                 }
             } header: {
-                SectionHeader(title: "Playlists", addTitle: String(localized: "New Playlist")) { model.create() }
+                SectionHeader(title: "Playlists", addTitle: String(localized: "New Playlist"), isExpanded: $showsPlaylists) {
+                    model.create()
+                }
             }
         }
         .listStyle(.sidebar)
-        .labelStyle(SidebarLabelStyle())
-        .tint(SidebarPalette.selection)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear
                 .frame(height: artworkInset + SidebarAccountBar.height)
@@ -137,29 +145,39 @@ struct Sidebar: View {
 private struct SectionHeader: View {
     let title: LocalizedStringKey
     let addTitle: String
+    @Binding var isExpanded: Bool
     let action: () -> Void
 
+    @State private var isHovered = false
+
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             Text(title)
             Spacer(minLength: 4)
-            HeaderAddButton(action: action)
-                .padding(.trailing, Self.chevronClearance)
+            HeaderButton(systemImage: "plus", action: action)
                 .accessibilityLabel(addTitle)
                 .help(addTitle)
+            HeaderButton(systemImage: "chevron.right") {
+                withAnimation(Motion.quick) { isExpanded.toggle() }
+            }
+            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+            .opacity(isHovered || !isExpanded ? 1 : 0)
+            .accessibilityLabel(isExpanded ? String(localized: "Collapse Section") : String(localized: "Expand Section"))
         }
+        .padding(.trailing, Spacing.s)
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
     }
-
-    private static let chevronClearance: CGFloat = 4
 }
 
-private struct HeaderAddButton: View {
+private struct HeaderButton: View {
+    let systemImage: String
     let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "plus")
+            Image(systemName: systemImage)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(isHovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .frame(width: 18, height: 18)
@@ -187,15 +205,12 @@ private struct PlaylistRow: View {
     private var isRenaming: Bool { model.renaming == playlist.id }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Label {
-                title
-            } icon: {
-                PlaylistThumbnail(coverIDs: coverIDs, covers: session.covers, isReadOnly: playlist.isReadOnly)
-            }
-            Spacer(minLength: 4)
-            SidebarCount(value: session.content.isLoaded ? playlist.trackIDs.count : 0)
+        Label {
+            title
+        } icon: {
+            PlaylistThumbnail(coverIDs: coverIDs, covers: session.covers, isReadOnly: playlist.isReadOnly)
         }
+        .badge(session.content.isLoaded ? playlist.trackIDs.count : 0)
         .listRowBackground(
             isTargeted ? DropHighlight() : nil
         )
@@ -320,7 +335,7 @@ private struct SidebarArtwork: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .background(.bar)
+            .background(.bar, ignoresSafeAreaEdges: .bottom)
             .allowsWindowActivationEvents(true)
             .help(artworkToggleTitle)
             .accessibilityLabel(artworkToggleTitle)
@@ -485,14 +500,6 @@ extension Playback {
     }
 }
 
-enum SidebarPalette {
-    static let selection = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.04, green: 0.45, blue: 0.49, alpha: 1)
-            : NSColor(srgbRed: 0.02, green: 0.52, blue: 0.57, alpha: 1)
-    })
-}
-
 struct SidebarRow: View {
     let title: Text
     let systemImage: String
@@ -505,39 +512,12 @@ struct SidebarRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Label {
-                title.lineLimit(1)
-            } icon: {
-                SidebarSymbol(systemImage: systemImage)
-            }
-            Spacer(minLength: 4)
-            SidebarCount(value: count)
+        Label {
+            title.lineLimit(1)
+        } icon: {
+            Image(systemName: systemImage)
         }
-    }
-}
-
-struct SidebarSymbol: View {
-    let systemImage: String
-
-    @Environment(\.backgroundProminence) private var prominence
-
-    var body: some View {
-        Image(systemName: systemImage)
-            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-    }
-}
-
-struct SidebarCount: View {
-    let value: Int
-
-    var body: some View {
-        if value > 0 {
-            Text(value, format: .number)
-                .font(.system(size: 11, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(.tertiary)
-        }
+        .badge(count)
     }
 }
 
@@ -562,7 +542,7 @@ private struct PlaylistThumbnail: View {
             } else if let first = coverIDs.first {
                 CoverView(id: first, size: .thumbnail, covers: covers)
             } else {
-                SidebarSymbol(systemImage: isReadOnly ? "gearshape" : "music.note.list")
+                Image(systemName: isReadOnly ? "gearshape" : "music.note.list")
             }
         }
         .frame(width: Self.side, height: Self.side)
@@ -605,7 +585,7 @@ private struct SidebarAccountBar: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 28, height: 28)
-                            .background(SidebarPalette.selection, in: .rect(cornerRadius: 7, style: .continuous))
+                            .background(.tint, in: .rect(cornerRadius: 7, style: .continuous))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: app.accountList.title(for: session.account))
                                 .font(.system(size: 12, weight: .semibold))
@@ -660,7 +640,7 @@ private struct SidebarAccountBar: View {
             .contextMenu { ServerMenuItems(management: servers) }
         }
         .frame(height: Self.height)
-        .background(.bar)
+        .background(.bar, ignoresSafeAreaEdges: .bottom)
         .allowsWindowActivationEvents(true)
     }
 
@@ -680,16 +660,6 @@ private struct SidebarAccountBar: View {
         case .offline: String(localized: "Server unreachable")
         case .unauthorized: String(localized: "Sign-in failed")
         case .unknown: String(localized: "Connecting…")
-        }
-    }
-}
-
-private struct SidebarLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Label {
-            configuration.title
-        } icon: {
-            configuration.icon.scaleEffect(0.86)
         }
     }
 }

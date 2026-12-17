@@ -1061,6 +1061,16 @@
         }
       }
     },
+    "Collapse Section" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich einklappen"
+          }
+        }
+      }
+    },
     "Column" : {
       "localizations" : {
         "de" : {
@@ -1737,6 +1747,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gleicht Unterschiede mit den ReplayGain-Angaben der Dateien aus. „Je Album“ lässt die Unterschiede innerhalb eines Albums bestehen. Titel ohne Angabe bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Expand Section" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich ausklappen"
           }
         }
       }
