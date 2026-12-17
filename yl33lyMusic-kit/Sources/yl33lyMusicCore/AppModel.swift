@@ -238,11 +238,11 @@ public final class AppModel {
 
     // MARK: - Signing In and Out
 
-    public func signIn(address: String, username: String, password: String) async throws {
-        try await addAccount(address: address, username: username, password: password)
+    public func signIn(address: String, username: String, password: String, name: String = "") async throws {
+        try await addAccount(address: address, username: username, password: password, name: name)
     }
 
-    public func addAccount(address: String, username: String, password: String) async throws {
+    public func addAccount(address: String, username: String, password: String, name: String = "") async throws {
         let username = username.trimmingCharacters(in: .whitespaces)
         guard !username.isEmpty, !password.isEmpty else { throw SignInError.missingFields }
         guard let baseURL = ServerConfiguration.normalizedBaseURL(from: address) else { throw SignInError.invalidAddress }
@@ -260,6 +260,9 @@ public final class AppModel {
         await closeSession()
         install(new)
         accountList.add(account)
+        if !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            accountList.rename(account, to: name)
+        }
         store(password, for: account)
         connection = .online
         refresh()

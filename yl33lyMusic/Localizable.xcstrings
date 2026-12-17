@@ -2641,6 +2641,16 @@
         }
       }
     },
+    "Name (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name (optional)"
+          }
+        }
+      }
+    },
     "Navidrome can’t change tags through its interface, so everything except rating and favorite is read-only." : {
       "localizations" : {
         "de" : {

@@ -12,12 +12,13 @@ struct SignInView: View {
     @State private var address = ""
     @State private var username = ""
     @State private var password = ""
+    @State private var name = ""
     @State private var isConnecting = false
     @State private var error: String?
     @FocusState private var focus: Field?
 
     private enum Field {
-        case address, username, password
+        case address, username, password, name
     }
 
     private var canConnect: Bool {
@@ -95,6 +96,11 @@ struct SignInView: View {
             field("lock.fill", .password) {
                 SecureField("Password", text: $password)
                     .textContentType(.password)
+                    .submitLabel(.next)
+            }
+            Divider().padding(.leading, Self.fieldDividerInset)
+            field("tag.fill", .name) {
+                TextField("Name", text: $name, prompt: Text("Name (optional)"))
                     .submitLabel(.go)
             }
         }
@@ -153,6 +159,7 @@ struct SignInView: View {
         switch focus {
         case .address: focus = .username
         case .username: focus = .password
+        case .password: focus = .name
         default: connect()
         }
     }
@@ -178,10 +185,10 @@ struct SignInView: View {
         Task {
             do {
                 if isAdding {
-                    try await app.addAccount(address: address, username: username, password: password)
+                    try await app.addAccount(address: address, username: username, password: password, name: name)
                     onDone?()
                 } else {
-                    try await app.signIn(address: address, username: username, password: password)
+                    try await app.signIn(address: address, username: username, password: password, name: name)
                 }
             } catch is CancellationError {
             } catch {
