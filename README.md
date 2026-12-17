@@ -58,7 +58,7 @@ The screenshots show a demo library with made-up artists and generated artwork.
 | **Library** | Local mirror with background sync, search that ignores case and accents, ratings, favourites, playlists, smart playlists with rules, several servers, offline downloads, undo |
 | **Playback** | Gapless, crossfade, ReplayGain, ten-band equalizer, queue shared with the server, lyrics, internet radio, similar-song mixes, scrobbling to Navidrome |
 | **Mac** | Track table, column browser, album grid, Cover Flow, mini player, menu bar player, Get Info, duplicate and gap checks, a shortcut for everything, updates through [Sparkle](https://sparkle-project.org) |
-| **iPhone and iPad** | Library, search, playlists, full player, background audio, AirPlay, CarPlay, Now Playing and Most Played widgets. Not part of a release yet |
+| **iPhone and iPad** | Library, search, playlists, full player, background audio, AirPlay, Now Playing and Most Played widgets. Not part of a release yet |
 
 English, with a German translation.
 
