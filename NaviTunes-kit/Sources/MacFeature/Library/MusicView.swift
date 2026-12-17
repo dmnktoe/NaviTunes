@@ -38,31 +38,33 @@ struct ViewModeSwitch: View {
     @Namespace private var pill
     @State private var hovered: MusicViewMode?
 
-    private static let segment = CGSize(width: 34, height: 26)
+    private static let segment: CGFloat = 32
     private static let inset: CGFloat = 2
-    static let width = segment.width * CGFloat(MusicViewMode.allCases.count) + inset * 2
+    private static let selectedFill = 0.2
+    private static let hoverFill = 0.08
+    static let width = (segment + inset) * CGFloat(MusicViewMode.allCases.count) + inset
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Self.inset) {
             ForEach(MusicViewMode.allCases) { item in
                 let isSelected = item == mode
                 Button {
                     mode = item
                 } label: {
                     Image(systemName: item.systemImage)
-                        .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .frame(width: Self.segment.width, height: Self.segment.height)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                        .frame(width: Self.segment, height: Self.segment)
                         .background {
                             if isSelected {
-                                Capsule()
-                                    .fill(.tint.opacity(0.16))
+                                Circle()
+                                    .fill(.primary.opacity(Self.selectedFill))
                                     .matchedGeometryEffect(id: "pill", in: pill)
                             } else if hovered == item {
-                                Capsule().fill(.primary.opacity(0.06))
+                                Circle().fill(.primary.opacity(Self.hoverFill))
                             }
                         }
-                        .contentShape(.capsule)
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
                 .onHover { hovered = $0 ? item : (hovered == item ? nil : hovered) }
