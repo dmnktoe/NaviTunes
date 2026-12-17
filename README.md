@@ -12,7 +12,7 @@ Your own music library: fast, offline and gapless.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/dmnktoe/yl33ly-music-player/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/dmnktoe/yl33ly-music-player/actions/workflows/ci.yml)
 [![Platforms](https://img.shields.io/badge/macOS%2027%20%C2%B7%20iOS%2027-05858F?style=flat-square&logo=apple&logoColor=white)](#building)
-[![Swift](https://img.shields.io/badge/Swift-6.2-05858F?style=flat-square&logo=swift&logoColor=white)](Yl33lyMusic-kit/Package.swift)
+[![Swift](https://img.shields.io/badge/Swift-6.2-05858F?style=flat-square&logo=swift&logoColor=white)](yl33lyMusic-kit/Package.swift)
 [![Navidrome](https://img.shields.io/badge/Navidrome-OpenSubsonic-05858F?style=flat-square)](https://www.navidrome.org)
 [![License](https://img.shields.io/badge/License-MIT-05858F?style=flat-square)](LICENSE)
 
@@ -67,10 +67,10 @@ You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xco
 ```bash
 brew install xcodegen
 scripts/generate.sh
-open Yl33lyMusic.xcodeproj
+open yl33lyMusic.xcodeproj
 ```
 
-The schemes are `Yl33lyMusic-mac` (macOS) and `Yl33lyMusic` (iPhone and iPad). The tests need no network:
+The schemes are `yl33lyMusic-mac` (macOS) and `yl33lyMusic` (iPhone and iPad). The tests need no network:
 
 ```bash
 scripts/test.sh
@@ -80,18 +80,18 @@ CarPlay and the widget's shared data need entitlements that only a build signed 
 
 ## Code
 
-The app folders hold an entry point and resources. All real code lives in the local Swift package `Yl33lyMusic-kit`, in modules that depend on each other in one direction:
+The app folders hold an entry point and resources. All real code lives in the local Swift package `yl33lyMusic-kit`, in modules that depend on each other in one direction:
 
 | Module | Contents |
 |---|---|
 | `MacFeature`, `MobileFeature`, `WidgetFeature` | The Mac app, the iOS app and the widgets |
-| `Yl33lyMusicCore` | App state both apps share: session, library in memory, playback, playlists |
+| `yl33lyMusicCore` | App state both apps share: session, library in memory, playback, playlists |
 | `DesignSystem`, `Tokens` | Shared views and their spacing, sizes and timings |
 | `LibraryStore` | The SwiftData mirror, sync, cover cache, sorting and filtering, edits, downloads |
 | `AudioEngine` | Progressive download, decoding, gapless mixdown, crossfade, the player on `AVAudioEngine` |
 | `NavidromeKit` | The Subsonic and OpenSubsonic client |
 
-The app icon is an Icon Composer document (`Yl33lyMusic/AppIcon.icon`); `docs/icon.png` is a flat preview. Conventions are in [CLAUDE.md](CLAUDE.md).
+The app icon is an Icon Composer document (`yl33lyMusic/AppIcon.icon`); `docs/icon.png` is a flat preview. Conventions are in [CLAUDE.md](CLAUDE.md).
 
 ## Releases
 
