@@ -67,7 +67,7 @@ struct AlbumPageView: View {
             guard session.content.isLoaded else { return }
             let loaded = await Self.load(albumID: albumID, albums: session.content.albums, tracks: session.content.tracks)
             guard !Task.isCancelled else { return }
-            withAnimation(Motion.standard) { page = loaded }
+            page = loaded
         }
         .focusedSceneValue(\.trackMenu, menuContext)
     }
