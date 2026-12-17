@@ -1,11 +1,13 @@
 #if os(iOS)
 import NaviTunesCore
 import SwiftUI
+import Tokens
 
 struct SignInView: View {
     var onDone: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var address = ""
     @State private var username = ""
@@ -22,73 +24,132 @@ struct SignInView: View {
         !isConnecting && !address.isEmpty && !username.isEmpty && !password.isEmpty
     }
 
+    private var isAdding: Bool { onDone != nil }
+
     var body: some View {
-        Form {
-            Section {
-                VStack(spacing: 10) {
-                    Image(systemName: "opticaldisc.fill")
-                        .font(.system(size: 52))
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
-                    Text(isAdding ? "Add a Server" : "Welcome to NaviTunes")
-                        .font(.title2.weight(.semibold))
-                    Text(isAdding ? "Sign in to another Navidrome server. You can switch between servers at any time." : "Sign in to your Navidrome server.")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .listRowBackground(Color.clear)
-            }
-
-            Section {
-                TextField("Server", text: $address, prompt: Text("music.example.com"))
-                    .focused($focus, equals: .address)
-                    .textContentType(.URL)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                TextField("Username", text: $username)
-                    .focused($focus, equals: .username)
-                    .textContentType(.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                SecureField("Password", text: $password)
-                    .focused($focus, equals: .password)
-                    .textContentType(.password)
-                    .submitLabel(.go)
-            } footer: {
-                Text("The password is saved in the keychain.")
-            }
-            .disabled(isConnecting)
-
-            if let message = error ?? (isAdding ? nil : app.launchError) {
-                Section {
-                    Label(message, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section {
-                Button(action: connect) {
-                    HStack {
-                        Spacer()
-                        if isConnecting { ProgressView().padding(.trailing, 6) }
-                        Text(isConnecting ? "Connecting…" : "Connect")
-                            .fontWeight(.semibold)
-                        Spacer()
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: Spacing.xl) {
+                    header
+                    VStack(alignment: .leading, spacing: Spacing.m) {
+                        fields
+                        Label("The password is saved in the keychain.", systemImage: "key.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, Spacing.l)
+                        if let message = error ?? (isAdding ? nil : app.launchError) {
+                            Label(message, systemImage: "exclamationmark.triangle.fill")
+                                .font(.callout)
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, Spacing.l)
+                        }
                     }
                 }
-                .disabled(!canConnect)
+                .padding(.horizontal, Spacing.xl)
+                .padding(.top, isAdding ? Spacing.xl : Self.topInset)
+                .padding(.bottom, Spacing.xl)
+                .frame(maxWidth: Self.contentWidth)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: sizeClass == .regular ? .center : .top)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
+        .background { backdrop }
+        .safeAreaInset(edge: .bottom) { connectBar }
         .onSubmit(advance)
         .onAppear(perform: prefill)
     }
 
-    private var isAdding: Bool { onDone != nil }
+    private var header: some View {
+        VStack(spacing: Spacing.m) {
+            BrandMark(size: isAdding ? Self.sheetMarkSize : Self.markSize)
+                .padding(.bottom, Spacing.s)
+            Text(isAdding ? "Add a Server" : "Welcome to NaviTunes")
+                .font(isAdding ? .title.weight(.semibold) : .largeTitle.weight(.semibold))
+                .tracking(-0.4)
+                .multilineTextAlignment(.center)
+            Text(isAdding ? "Sign in to another Navidrome server. You can switch between servers at any time." : "Sign in to your Navidrome server.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var fields: some View {
+        VStack(spacing: 0) {
+            field("server.rack", .address) {
+                TextField("Server", text: $address, prompt: Text("music.example.com"))
+                    .textContentType(.URL)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.next)
+            }
+            Divider().padding(.leading, Self.fieldDividerInset)
+            field("person.fill", .username) {
+                TextField("Username", text: $username)
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.next)
+            }
+            Divider().padding(.leading, Self.fieldDividerInset)
+            field("lock.fill", .password) {
+                SecureField("Password", text: $password)
+                    .textContentType(.password)
+                    .submitLabel(.go)
+            }
+        }
+        .autocorrectionDisabled()
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Self.fieldRadius, style: .continuous))
+        .disabled(isConnecting)
+    }
+
+    private func field(_ symbol: String, _ field: Field, @ViewBuilder content: () -> some View) -> some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .foregroundStyle(.secondary)
+                .frame(width: Self.fieldSymbolWidth)
+                .accessibilityHidden(true)
+            content()
+                .focused($focus, equals: field)
+        }
+        .padding(.horizontal, Spacing.l)
+        .frame(height: Self.fieldHeight)
+        .contentShape(.rect)
+        .onTapGesture { focus = field }
+    }
+
+    private var connectBar: some View {
+        Button(action: connect) {
+            HStack(spacing: Spacing.s) {
+                if isConnecting {
+                    ProgressView()
+                }
+                Text(isConnecting ? "Connecting…" : "Connect")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .controlSize(.extraLarge)
+        .fontWeight(.semibold)
+        .disabled(!canConnect)
+        .frame(maxWidth: Self.contentWidth - Spacing.xl * 2)
+        .padding(.horizontal, Spacing.xl)
+        .padding(.bottom, Spacing.s)
+    }
+
+    private var backdrop: some View {
+        Color(.systemGroupedBackground)
+            .ignoresSafeArea()
+    }
+
+    private static let contentWidth: CGFloat = 480
+    private static let topInset: CGFloat = 56
+    private static let markSize: CGFloat = 112
+    private static let sheetMarkSize: CGFloat = 72
+    private static let fieldHeight: CGFloat = 54
+    private static let fieldRadius: CGFloat = 26
+    private static let fieldSymbolWidth: CGFloat = 24
+    private static let fieldDividerInset: CGFloat = Spacing.l + fieldSymbolWidth + Spacing.m
 
     private func advance() {
         switch focus {
@@ -133,4 +194,3 @@ struct SignInView: View {
     }
 }
 #endif
-

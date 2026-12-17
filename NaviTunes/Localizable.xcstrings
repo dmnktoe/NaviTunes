@@ -481,6 +481,16 @@
         }
       }
     },
+    "Albums play without a break, with crossfade and ReplayGain if you like." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben laufen ohne Pause durch, auf Wunsch mit Überblendung und ReplayGain."
+          }
+        }
+      }
+    },
     "All" : {
       "localizations" : {
         "de" : {
@@ -597,6 +607,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeilen abwechselnd hinterlegen"
+          }
+        }
+      }
+    },
+    "Always at Hand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer zur Hand"
           }
         }
       }
@@ -847,6 +867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beides sind Kopien vom Server und werden bei Bedarf neu geladen."
+          }
+        }
+      }
+    },
+    "Browse, sort and search without waiting, even when the server is out of reach." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blättern, sortieren und suchen ohne Wartezeit, auch wenn der Server nicht erreichbar ist."
           }
         }
       }
@@ -1817,6 +1847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Gapless Playback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lückenlose Wiedergabe"
           }
         }
       }
@@ -3891,6 +3931,16 @@
         }
       }
     },
+    "Several Servers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Server"
+          }
+        }
+      }
+    },
     "Show" : {
       "localizations" : {
         "de" : {
@@ -4097,6 +4147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Melde dich bei einem weiteren Navidrome-Server an. Du kannst jederzeit zwischen den Servern wechseln."
+          }
+        }
+      }
+    },
+    "Sign in to more than one server and switch between them at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich bei mehreren Servern an und wechsle jederzeit zwischen ihnen."
           }
         }
       }
@@ -5377,6 +5437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ja"
+          }
+        }
+      }
+    },
+    "Your music, from your own server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Musik, von deinem eigenen Server."
           }
         }
       }

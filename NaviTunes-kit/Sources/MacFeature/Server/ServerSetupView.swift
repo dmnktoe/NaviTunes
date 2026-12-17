@@ -1,6 +1,8 @@
 #if os(macOS)
+import AppKit
 import NaviTunesCore
 import SwiftUI
+import Tokens
 
 struct ServerSetupView: View {
     var onDone: (() -> Void)? = nil
@@ -22,85 +24,185 @@ struct ServerSetupView: View {
         !isConnecting && !address.isEmpty && !username.isEmpty && !password.isEmpty
     }
 
+    private var isAdding: Bool { onDone != nil }
+
     var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "music.note.house.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-
-            heading
-
-            Form {
-                TextField("Server", text: $address, prompt: Text("music.example.com"))
-                    .focused($focus, equals: .address)
-                    .textContentType(.URL)
-                    .autocorrectionDisabled()
-                TextField("Username", text: $username)
-                    .focused($focus, equals: .username)
-                    .textContentType(.username)
-                    .autocorrectionDisabled()
-                SecureField("Password", text: $password)
-                    .focused($focus, equals: .password)
-                    .textContentType(.password)
+        Group {
+            if isAdding {
+                signIn
+                    .padding(Spacing.xxl)
+            } else {
+                welcome
             }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-            .frame(width: 420)
-            .fixedSize(horizontal: false, vertical: true)
-            .onSubmit(connect)
-            .disabled(isConnecting)
+        }
+        .onAppear(perform: prefill)
+    }
+
+    // MARK: Welcome
+
+    private var welcome: some View {
+        HStack(spacing: Self.gutter) {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: Self.markSize, height: Self.markSize)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Text("Welcome to NaviTunes")
+                        .font(.system(size: 34, weight: .semibold))
+                        .tracking(-0.4)
+                    Text("Your music, from your own server.")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: Spacing.l) {
+                    highlight("square.stack.fill", "Always at Hand", "Browse, sort and search without waiting, even when the server is out of reach.")
+                    highlight("waveform", "Gapless Playback", "Albums play without a break, with crossfade and ReplayGain if you like.")
+                    highlight("server.rack", "Several Servers", "Sign in to more than one server and switch between them at any time.")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            signIn
+                .frame(width: Self.cardWidth)
+        }
+        .padding(.horizontal, Self.gutter)
+        .frame(maxWidth: Self.contentWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func highlight(_ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(.tint)
+                .frame(width: Self.highlightSymbolWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                    .font(.headline)
+                Text(detail)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Sign in
+
+    private var signIn: some View {
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            if isAdding {
+                VStack(spacing: Spacing.m) {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .frame(width: Self.sheetMarkSize, height: Self.sheetMarkSize)
+                        .accessibilityHidden(true)
+                    Text("Add a Server")
+                        .font(.title.weight(.semibold))
+                    Text("Sign in to another Navidrome server. You can switch between servers at any time.")
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                Text("Sign In")
+                    .font(.title2.weight(.semibold))
+            }
+
+            fields
 
             if let message = error ?? (isAdding ? nil : app.launchError) {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
                     .font(.callout)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: 10) {
-                if isConnecting {
-                    ProgressView().controlSize(.small)
-                }
+            HStack(spacing: Spacing.m) {
                 if let onDone {
-                    Button("Cancel", action: onDone)
-                        .keyboardShortcut(.cancelAction)
-                        .controlSize(.large)
+                    Button(action: onDone) {
+                        Text("Cancel")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                    .keyboardShortcut(.cancelAction)
                 }
-                Button(isConnecting ? String(localized: "Connecting…") : String(localized: "Connect"), action: connect)
-                    .keyboardShortcut(.defaultAction)
-                    .controlSize(.large)
-                    .disabled(!canConnect)
+                Button(action: connect) {
+                    HStack(spacing: Spacing.s) {
+                        if isConnecting {
+                            ProgressView().controlSize(.small)
+                        }
+                        Text(isConnecting ? "Connecting…" : "Connect")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canConnect)
             }
+            .controlSize(.extraLarge)
+            .fontWeight(.semibold)
 
-            Text("Your password is stored in the keychain.")
+            Label("Your password is stored in the keychain.", systemImage: "key.fill")
                 .font(.footnote)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
-        .padding(40)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear(perform: prefill)
     }
 
-    private var isAdding: Bool { onDone != nil }
-
-    @ViewBuilder
-    private var heading: some View {
-        VStack(spacing: 6) {
-            if isAdding {
-                Text("Add a Server")
-                    .font(.title.weight(.semibold))
-                Text("Sign in to another Navidrome server. You can switch between servers at any time.")
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Welcome to NaviTunes")
-                    .font(.title.weight(.semibold))
-                Text("Sign in to your Navidrome server.")
-                    .foregroundStyle(.secondary)
+    private var fields: some View {
+        VStack(spacing: 0) {
+            field("server.rack", .address) {
+                TextField("Server", text: $address, prompt: Text("music.example.com"))
+                    .textContentType(.URL)
+            }
+            Divider().padding(.leading, Self.fieldDividerInset)
+            field("person.fill", .username) {
+                TextField("Username", text: $username)
+                    .textContentType(.username)
+            }
+            Divider().padding(.leading, Self.fieldDividerInset)
+            field("lock.fill", .password) {
+                SecureField("Password", text: $password)
+                    .textContentType(.password)
             }
         }
+        .textFieldStyle(.plain)
+        .autocorrectionDisabled()
+        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous))
+        .onSubmit(connect)
+        .disabled(isConnecting)
     }
+
+    private func field(_ symbol: String, _ field: Field, @ViewBuilder content: () -> some View) -> some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .frame(width: Self.fieldSymbolWidth)
+                .accessibilityHidden(true)
+            content()
+                .focused($focus, equals: field)
+        }
+        .padding(.horizontal, Spacing.l)
+        .frame(height: Self.fieldHeight)
+        .contentShape(.rect)
+        .onTapGesture { focus = field }
+    }
+
+    private static let contentWidth: CGFloat = 1080
+    private static let gutter: CGFloat = 64
+    private static let markSize: CGFloat = 112
+    private static let sheetMarkSize: CGFloat = 80
+    private static let highlightSymbolWidth: CGFloat = 32
+    private static let cardWidth: CGFloat = 380
+    private static let fieldHeight: CGFloat = 38
+    private static let fieldSymbolWidth: CGFloat = 20
+    private static let fieldDividerInset: CGFloat = Spacing.l + fieldSymbolWidth + Spacing.m
+
+    // MARK: Actions
 
     private func prefill() {
         if isAdding {
@@ -139,4 +241,3 @@ struct ServerSetupView: View {
     }
 }
 #endif
-
