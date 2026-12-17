@@ -14,7 +14,7 @@ public struct ArtistLinks: View {
         HStack(spacing: 0) {
             ForEach(Array(credits.enumerated()), id: \.element.key) { index, credit in
                 if index > 0 {
-                    Text(verbatim: ", ")
+                    Text(verbatim: credits.nameSeparator)
                         .layoutPriority(1)
                 }
                 ArtistLink(credit: credit) { open(credit) }

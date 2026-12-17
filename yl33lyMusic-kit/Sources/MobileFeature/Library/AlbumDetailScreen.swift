@@ -101,6 +101,35 @@ struct AlbumDetailScreen: View {
         .listStyle(.plain)
     }
 
+    private func artistLine(_ album: AlbumRow) -> some View {
+        let artists = album.linkedArtists(in: tracks)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                ForEach(Array(artists.enumerated()), id: \.element.key) { index, artist in
+                    if index > 0 {
+                        Text(verbatim: artists.nameSeparator)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(artist.name) { navigator?.show(.artist(key: artist.key, name: artist.name)) }
+                        .foregroundStyle(.tint)
+                }
+            }
+            .lineLimit(1)
+            Menu {
+                ForEach(artists) { artist in
+                    Button(artist.name) { navigator?.show(.artist(key: artist.key, name: artist.name)) }
+                }
+            } label: {
+                Text(album.artist)
+                    .foregroundStyle(.tint)
+                    .multilineTextAlignment(.center)
+            }
+            .menuIndicator(.hidden)
+        }
+        .font(.title3)
+        .buttonStyle(.plain)
+    }
+
     private var header: some View {
         VStack(spacing: Spacing.m) {
             CoverView(id: album?.coverArt, size: .large, covers: session.covers)
@@ -116,15 +145,7 @@ struct AlbumDetailScreen: View {
                     .tracking(-0.4)
                     .multilineTextAlignment(.center)
                 if let album {
-                    Button {
-                        navigator?.show(.artist(key: album.artistKey, name: album.artist))
-                    } label: {
-                        Text(album.artist)
-                            .font(.title3)
-                            .foregroundStyle(.tint)
-                            .multilineTextAlignment(.center)
-                    }
-                    .buttonStyle(.plain)
+                    artistLine(album)
                     Text(details(of: album))
                         .font(.footnote)
                         .foregroundStyle(.secondary)

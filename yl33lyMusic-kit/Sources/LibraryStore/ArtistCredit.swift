@@ -49,7 +49,7 @@ extension TrackRow {
     }
 
     public var creditedArtistNames: String {
-        artistCredits.isEmpty ? artist : artistCredits.map(\.name).joined(separator: ", ")
+        artistCredits.isEmpty ? artist : artistCredits.joinedNames
     }
 
     public var hasGuestArtists: Bool {
@@ -58,5 +58,31 @@ extension TrackRow {
 
     public func involves(artistKey key: String) -> Bool {
         albumArtistKey == key || artistCredits.contains { $0.key == key }
+    }
+}
+
+extension [ArtistCredit] {
+    public var joinedNames: String {
+        count == 2 ? "\(self[0].name) & \(self[1].name)" : map(\.name).joined(separator: ", ")
+    }
+
+    public var nameSeparator: String {
+        count == 2 ? " & " : ", "
+    }
+}
+
+extension AlbumRow {
+    public func linkedArtists(in tracks: [TrackRow]) -> [ArtistCredit] {
+        let name = artist.lowercased()
+        var seen = Set<String>()
+        let named = tracks.flatMap(\.artistCredits).compactMap { credit -> (credit: ArtistCredit, position: String.Index)? in
+            guard !credit.name.isEmpty, seen.insert(credit.key).inserted,
+                  let range = name.range(of: credit.name.lowercased()) else { return nil }
+            return (credit, range.lowerBound)
+        }
+        guard named.count > 1 else {
+            return [ArtistCredit(key: artistKey, name: artist, sortName: artistSort)]
+        }
+        return named.sorted { $0.position < $1.position }.map(\.credit)
     }
 }
