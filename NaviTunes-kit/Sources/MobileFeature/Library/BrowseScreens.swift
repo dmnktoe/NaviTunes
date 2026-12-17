@@ -1,7 +1,9 @@
 #if os(iOS)
+import DesignSystem
 import LibraryStore
 import NaviTunesCore
 import SwiftUI
+import Tokens
 
 struct ArtistListScreen: View {
     let session: AppModel.Session
@@ -15,7 +17,15 @@ struct ArtistListScreen: View {
                 Section {
                     ForEach(section.items) { artist in
                         NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
-                            Text(artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name)
+                            HStack(spacing: Spacing.m) {
+                                ArtistImage(
+                                    id: session.content.artistCovers.coverArt(artistKey: artist.id), size: .thumbnail,
+                                    covers: session.covers
+                                )
+                                .frame(width: CoverMetric.row, height: CoverMetric.row)
+                                Text(artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name)
+                                    .lineLimit(1)
+                            }
                         }
                     }
                 } header: {

@@ -189,8 +189,24 @@ public struct AlbumRow: Sendable, Identifiable, Hashable {
 }
 
 enum ArtistKey {
+    static let namePrefix = "name:"
+
     static func make(id: String?, sortName: String) -> String {
-        id ?? "name:" + sortName
+        id ?? namePrefix + sortName
+    }
+}
+
+public struct ArtistCovers: Sendable, Hashable {
+    private var known: [String: String?]
+
+    public init(_ known: [String: String?] = [:]) {
+        self.known = known
+    }
+
+    public func coverArt(artistKey: String) -> String? {
+        guard !artistKey.isEmpty, !artistKey.hasPrefix(ArtistKey.namePrefix) else { return nil }
+        if let cover = known[artistKey] { return cover }
+        return "ar-" + artistKey
     }
 }
 
@@ -243,6 +259,13 @@ struct LibraryReader: Sendable {
             descriptor.fetchLimit = limit
             return try context.fetch(descriptor).map(AlbumRow.init)
         }
+    }
+
+    func artistCovers() throws -> ArtistCovers {
+        var descriptor = FetchDescriptor<LibraryArtist>()
+        descriptor.propertiesToFetch = [\.id, \.coverArt]
+        let artists = try makeContext().fetch(descriptor)
+        return ArtistCovers(Dictionary(artists.map { ($0.id, $0.coverArt) }, uniquingKeysWith: { first, _ in first }))
     }
 
     private func boundaries(
@@ -308,6 +331,11 @@ extension Library {
 
     public func albumRows() async throws -> [AlbumRow] {
         try await reader.albumRows()
+    }
+
+    @concurrent
+    public func artistCovers() async throws -> ArtistCovers {
+        try reader.artistCovers()
     }
 }
 
