@@ -662,26 +662,20 @@ private struct OverlayScroller: NSViewRepresentable {
 
     func updateNSView(_ probe: Probe, context: Context) {}
 
-    static func dismantleNSView(_ probe: Probe, coordinator: ()) { probe.stop() }
-
     final class Probe: NSView {
-        private var observation: NSKeyValueObservation?
+        private static let holds = NSMapTable<NSScrollView, NSKeyValueObservation>.weakToStrongObjects()
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            stop()
-            guard window != nil, let scrollView = enclosingScrollView else { return }
+            guard window != nil, let scrollView = enclosingScrollView,
+                  Self.holds.object(forKey: scrollView) == nil else { return }
             scrollView.scrollerStyle = .overlay
-            observation = scrollView.observe(\.scrollerStyle) { scrollView, _ in
+            let observation = scrollView.observe(\.scrollerStyle) { scrollView, _ in
                 MainActor.assumeIsolated {
                     if scrollView.scrollerStyle != .overlay { scrollView.scrollerStyle = .overlay }
                 }
             }
-        }
-
-        func stop() {
-            observation?.invalidate()
-            observation = nil
+            Self.holds.setObject(observation, forKey: scrollView)
         }
     }
 }
