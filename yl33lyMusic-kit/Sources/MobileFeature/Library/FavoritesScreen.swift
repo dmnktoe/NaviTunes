@@ -41,6 +41,8 @@ struct FavoritesScreen: View {
     @AppStorage("mobileFavoritesOrder") private var storedOrder = Order.dateStarred.rawValue
     @State private var arrangement = Arrangement()
     @State private var isReady = false
+    @State private var heroHeight: CGFloat = 0
+    @State private var isPastHero = false
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -77,8 +79,16 @@ struct FavoritesScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background { FavoritesBackdrop() }
-        .navigationTitle("Favorites")
+        .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
+        .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
+        } action: { _, isPast in
+            isPastHero = isPast
+        }
+        .navigationTitle(rows.isEmpty || isPastHero ? String(localized: "Favorites") : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
         .toolbar {
             if !rows.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -89,6 +99,7 @@ struct FavoritesScreen: View {
                             }
                         }
                     }
+                    .tint(isPastHero ? nil : Color.white)
                 }
             }
         }
@@ -114,27 +125,39 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        VStack(spacing: Spacing.l) {
-            FavoritesArtwork(coverIDs: arrangement.coverIDs, covers: session.covers)
-                .padding(.top, Spacing.m)
-            VStack(spacing: Spacing.xs) {
-                Text(Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")))
-                    .font(.title3.weight(.semibold))
-                    .tracking(-0.3)
-                Text(verbatim: Formats.totalDuration(seconds: arrangement.duration))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
+            VStack(spacing: Spacing.l) {
+                Image(systemName: "heart.fill")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: Self.badgeSize, height: Self.badgeSize)
+                    .glassEffect(.regular.tint(.pink), in: .circle)
+                    .accessibilityHidden(true)
+                VStack(spacing: Spacing.xs) {
+                    Text("Favorites")
+                        .font(.largeTitle.weight(.bold))
+                        .tracking(-0.6)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(verbatim: [
+                        Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")),
+                        Formats.totalDuration(seconds: arrangement.duration)
+                    ].joined(separator: " · "))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.white.opacity(Self.secondaryOpacity))
+                }
+                .accessibilityElement(children: .combine)
+                PlayShuffleButtons(
+                    emphasis: .neutral,
+                    play: { playback.playInOrder(rows.map(\.id)) },
+                    shuffle: { playback.playShuffled(rows.map(\.id)) }
+                )
+                .frame(maxWidth: Self.buttonsMaxWidth)
             }
-            .accessibilityElement(children: .combine)
-            PlayShuffleButtons(
-                emphasis: .neutral,
-                play: { playback.playInOrder(rows.map(\.id)) },
-                shuffle: { playback.playShuffled(rows.map(\.id)) }
-            )
-            .frame(maxWidth: Self.buttonsMaxWidth)
+            .foregroundStyle(.white)
+            .padding(.horizontal, Self.margin)
+            .padding(.bottom, Spacing.xl)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Self.margin)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
         .padding(.bottom, Spacing.l)
     }
 
@@ -225,75 +248,12 @@ struct FavoritesScreen: View {
 
     private static let margin: CGFloat = Spacing.l + Spacing.xs
     private static let buttonsMaxWidth: CGFloat = 520
+    private static let badgeSize: CGFloat = 56
+    private static let secondaryOpacity = 0.75
+    private static let heroTitleThreshold: CGFloat = 0.7
     private static let minimumArtists = 3
-    private nonisolated static let coverLimit = 3
+    private nonisolated static let coverLimit = 12
     private nonisolated static let artistLimit = 12
-}
-
-// MARK: - Artwork
-
-private struct FavoritesArtwork: View {
-    let coverIDs: [String]
-    let covers: CoverArtCache
-
-    var body: some View {
-        ZStack {
-            if coverIDs.count > 2 {
-                side(coverIDs[2], direction: 1)
-            }
-            if coverIDs.count > 1 {
-                side(coverIDs[1], direction: -1)
-            }
-            CoverView(id: coverIDs.first, size: .large, covers: covers)
-                .frame(width: Self.frontSize, height: Self.frontSize)
-                .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-                .elevation(.artwork)
-                .overlay(alignment: .bottomTrailing) { badge }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.frontSize)
-        .padding(.bottom, Self.badgeOverhang)
-        .accessibilityHidden(true)
-    }
-
-    private func side(_ id: String, direction: CGFloat) -> some View {
-        CoverView(id: id, size: .grid, covers: covers)
-            .frame(width: Self.sideSize, height: Self.sideSize)
-            .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous)
-                    .fill(.black.opacity(Self.sideDim))
-            }
-            .elevation(.tile)
-            .rotationEffect(.degrees(Double(Self.tilt * direction)))
-            .offset(x: Self.spread * direction, y: Self.drop)
-    }
-
-    private var badge: some View {
-        Image(systemName: "heart.fill")
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(width: Self.badgeSize, height: Self.badgeSize)
-            .background(
-                LinearGradient(colors: [.pink, .red], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: .circle
-            )
-            .overlay {
-                Circle().strokeBorder(.white.opacity(Self.badgeRim), lineWidth: 1)
-            }
-            .elevation(.tile)
-            .offset(x: Self.badgeOverhang, y: Self.badgeOverhang)
-    }
-
-    private static let frontSize: CGFloat = 184
-    private static let sideSize: CGFloat = 148
-    private static let spread: CGFloat = 76
-    private static let drop: CGFloat = 6
-    private static let tilt: CGFloat = 7
-    private static let sideDim = 0.18
-    private static let badgeSize: CGFloat = 48
-    private static let badgeOverhang: CGFloat = 12
-    private static let badgeRim = 0.3
 }
 
 private struct ArtistChip: View {
@@ -325,26 +285,104 @@ private struct ArtistChip: View {
     private static let imageSize: CGFloat = 84
 }
 
-private struct FavoritesBackdrop: View {
+private struct FavoritesHeader<Content: View>: View {
+    let coverIDs: [String]
+    let covers: CoverArtCache
+    @ViewBuilder let content: Content
+
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(.systemBackground)
-            LinearGradient(
-                stops: [
-                    .init(color: .pink.opacity(Self.glow), location: 0),
-                    .init(color: .purple.opacity(Self.glow * Self.midShare), location: 0.55),
-                    .init(color: .purple.opacity(0), location: 1)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: Self.height)
+        ZStack(alignment: .bottom) {
+            Color.clear
+                .background {
+                    ZStack {
+                        LinearGradient(colors: [FavoritesHeaderStyle.night, FavoritesHeaderStyle.plum], startPoint: .top, endPoint: .bottom)
+                        VStack(spacing: Spacing.m) {
+                            CoverMarquee(coverIDs: coverIDs, covers: covers, speed: FavoritesHeaderStyle.speed)
+                            CoverMarquee(coverIDs: coverIDs.reversed(), covers: covers, speed: -FavoritesHeaderStyle.speed)
+                            CoverMarquee(coverIDs: Array(coverIDs.dropFirst(coverIDs.count / 2) + coverIDs.prefix(coverIDs.count / 2)), covers: covers, speed: FavoritesHeaderStyle.speed * FavoritesHeaderStyle.thirdRowShare)
+                        }
+                        .rotationEffect(.degrees(FavoritesHeaderStyle.tilt))
+                        .scaleEffect(FavoritesHeaderStyle.marqueeScale)
+                        .opacity(FavoritesHeaderStyle.marqueeOpacity)
+                        RadialGradient(
+                            colors: [.pink.opacity(FavoritesHeaderStyle.glow), .clear],
+                            center: .bottom, startRadius: 0, endRadius: FavoritesHeaderStyle.glowRadius
+                        )
+                        LinearGradient(
+                            stops: [
+                                .init(color: FavoritesHeaderStyle.night.opacity(FavoritesHeaderStyle.topShade), location: 0),
+                                .init(color: .clear, location: 0.3),
+                                .init(color: FavoritesHeaderStyle.plum.opacity(FavoritesHeaderStyle.bottomShade), location: 0.62),
+                                .init(color: FavoritesHeaderStyle.plum, location: 1)
+                            ],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
+                    .clipped()
+                    .background(alignment: .bottom) {
+                        FavoritesHeaderStyle.night
+                            .frame(height: FavoritesHeaderStyle.height + FavoritesHeaderStyle.overscroll)
+                    }
+                    .accessibilityHidden(true)
+                }
+            content
         }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        .frame(maxWidth: .infinity)
+        .frame(height: FavoritesHeaderStyle.height)
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+private enum FavoritesHeaderStyle {
+    static let height: CGFloat = 520
+    static let overscroll: CGFloat = 800
+    static let speed: CGFloat = 18
+    static let thirdRowShare: CGFloat = 0.7
+    static let tilt: Double = -10
+    static let marqueeScale: CGFloat = 1.25
+    static let marqueeOpacity = 0.6
+    static let glow = 0.55
+    static let glowRadius: CGFloat = 360
+    static let topShade = 0.55
+    static let bottomShade = 0.85
+    static let night = Color(red: 0.06, green: 0.02, blue: 0.06)
+    static let plum = Color(red: 0.24, green: 0.03, blue: 0.15)
+}
+
+private struct CoverMarquee: View {
+    let coverIDs: [String]
+    let covers: CoverArtCache
+    let speed: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let tiles = repeated
+        let cycle = CGFloat(tiles.count) * (Self.tileSide + Spacing.m)
+        TimelineView(.animation(paused: reduceMotion || tiles.isEmpty)) { context in
+            let travel = CGFloat(context.date.timeIntervalSinceReferenceDate) * speed
+            let phase = travel.truncatingRemainder(dividingBy: max(cycle, 1))
+            HStack(spacing: Spacing.m) {
+                ForEach(Array((tiles + tiles).enumerated()), id: \.offset) { _, id in
+                    CoverView(id: id, size: .grid, covers: covers)
+                        .frame(width: Self.tileSide, height: Self.tileSide)
+                        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+                }
+            }
+            .offset(x: phase > 0 ? phase - cycle : phase)
+        }
+        .frame(height: Self.tileSide)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private static let glow = 0.34
-    private static let midShare = 0.4
-    private static let height: CGFloat = 520
+    private var repeated: [String] {
+        guard !coverIDs.isEmpty else { return [] }
+        let copies = Int((Self.minimumTiles + coverIDs.count - 1) / coverIDs.count)
+        return Array(repeating: coverIDs, count: max(copies, 1)).flatMap { $0 }
+    }
+
+    private static let tileSide: CGFloat = 108
+    private static let minimumTiles = 8
 }
+
 #endif
