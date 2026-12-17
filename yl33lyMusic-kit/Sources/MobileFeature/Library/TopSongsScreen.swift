@@ -253,9 +253,9 @@ private struct TopSongsBackdrop: View {
             Color(.systemBackground)
             LinearGradient(
                 stops: [
-                    .init(color: .mint.opacity(Self.glow), location: 0),
-                    .init(color: .teal.opacity(Self.glow * Self.midShare), location: 0.55),
-                    .init(color: .teal.opacity(0), location: 1)
+                    .init(color: .pink.opacity(Self.glow), location: 0),
+                    .init(color: .orange.opacity(Self.glow * Self.midShare), location: 0.55),
+                    .init(color: .orange.opacity(0), location: 1)
                 ],
                 startPoint: .top, endPoint: .bottom
             )
