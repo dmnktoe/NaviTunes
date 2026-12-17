@@ -16,6 +16,7 @@ struct LibraryHomeScreen: View {
     @State private var played: [AlbumRow] = []
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
+    @State private var artistCount = 0
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -68,6 +69,7 @@ struct LibraryHomeScreen: View {
             let isLoaded = content.isLoaded
             recent = await Self.recentAlbums(content.albums)
             played = await Self.playedAlbums(tracks: content.tracks, albums: content.albums)
+            artistCount = content.browser.artists(genre: nil).count
             guard !Task.isCancelled, isLoaded else { return }
             isArranged = true
         }
@@ -90,6 +92,15 @@ struct LibraryHomeScreen: View {
 
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            if !librarySentence.isEmpty {
+                Text(verbatim: librarySentence)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, -Spacing.l)
+                    .padding(.bottom, -Spacing.l)
+            }
             statusCards
             recentlyPlayed
             libraryList
@@ -103,6 +114,15 @@ struct LibraryHomeScreen: View {
         .redacted(reason: isPlaceholder ? .placeholder : [])
         .disabled(isPlaceholder)
         .modifier(SkeletonPulse(isActive: isPlaceholder))
+    }
+
+    private var librarySentence: String {
+        guard content.isLoaded, !content.tracks.isEmpty, artistCount > 0 else { return "" }
+        let artists = artistCount == 1 ? String(localized: "1 artist") : String(localized: "\(artistCount.formatted()) artists")
+        let albums = content.albums.count == 1 ? String(localized: "1 album") : String(localized: "\(content.albums.count.formatted()) albums")
+        let songs = content.tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(content.tracks.count.formatted()) songs")
+        let server = app.accountList.title(for: session.account)
+        return String(localized: "\(artists), \(albums) and \(songs) on \(server)")
     }
 
     // MARK: Menu

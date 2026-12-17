@@ -16,6 +16,7 @@ struct MainTabView: View {
     @State private var smartLists = SmartLists()
     @State private var nowPlaying: NowPlayingKind?
     @State private var libraryNavigator = Navigator()
+    @State private var searchActivation = 0
     @Namespace private var playerTransition
 
     private enum NowPlayingKind: Hashable {
@@ -95,7 +96,7 @@ struct MainTabView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: $tab) {
+        TabView(selection: tabSelection) {
             Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
                 TabStack(session: session, smartLists: smartLists, navigator: libraryNavigator) {
                     LibraryHomeScreen(session: session, smartLists: smartLists)
@@ -107,18 +108,28 @@ struct MainTabView: View {
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
                 stack { RadioScreen(session: session) }
             }
-            Tab("More", systemImage: "ellipsis", value: Tabs.settings) {
+            Tab("More", systemImage: "ellipsis.circle", value: Tabs.settings) {
                 NavigationStack {
                     SettingsScreen(session: session)
                 }
             }
             Tab(value: Tabs.search, role: .search) {
-                stack { SearchScreen(session: session) }
+                stack { SearchScreen(session: session, activation: searchActivation) }
             }
             if sizeClass == .regular {
                 sidebarSections
             }
         }
+    }
+
+    private var tabSelection: Binding<Tabs> {
+        Binding(
+            get: { tab },
+            set: { selected in
+                if selected == .search, tab == .search { searchActivation += 1 }
+                tab = selected
+            }
+        )
     }
 
     @TabContentBuilder<Tabs>
