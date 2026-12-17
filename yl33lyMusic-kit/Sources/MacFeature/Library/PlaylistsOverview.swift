@@ -140,16 +140,10 @@ private struct PlaylistCard: View {
                 .elevation(.tile)
                 .overlay(alignment: .bottomTrailing) {
                     if let play, isHovering {
-                        Button(action: play) {
-                            Image(systemName: "play.fill")
-                                .font(.body.weight(.bold))
-                                .foregroundStyle(.white)
-                                .frame(width: Self.playSize, height: Self.playSize)
-                                .glassEffect(.regular.tint(.accentColor), in: .circle)
-                        }
-                        .buttonStyle(.plain)
-                        .padding(Spacing.s)
-                        .help(Text("Play \(name)"))
+                        CoverPlayButton(String(localized: "Play \(name)"), action: play)
+                            .allowsWindowActivationEvents(true)
+                            .padding(Spacing.s)
+                            .help(Text("Play \(name)"))
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                     }
                 }
@@ -182,7 +176,6 @@ private struct PlaylistCard: View {
         .accessibilityAction(.default, open)
     }
 
-    private static let playSize: CGFloat = 36
 }
 
 private struct SmartPlaylistCard: View {
