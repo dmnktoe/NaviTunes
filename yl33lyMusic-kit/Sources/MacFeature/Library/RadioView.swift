@@ -71,6 +71,7 @@ private struct RadioStationTile: View {
 
     @Environment(\.openURL) private var openURL
     @State private var icon: CGImage?
+    @State private var isHovered = false
 
     private var isCurrent: Bool { radio.station?.id == station.id }
 
@@ -84,17 +85,30 @@ private struct RadioStationTile: View {
                             .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
                             .foregroundStyle(.white)
                             .padding(Spacing.s)
-                            .glassEffect(.regular.tint(.accentColor), in: .circle)
+                            .glassEffect(CoverPlayButton.glass, in: .circle)
                             .padding(Spacing.s)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    if isHovered, station.streamURL != nil {
+                        CoverPlayButton(
+                            isCurrent && radio.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
+                            isPlaying: isCurrent && radio.isPlaying,
+                            action: toggle
+                        )
+                        .allowsWindowActivationEvents(true)
+                        .padding(Spacing.s)
+                        .transition(.scale(scale: Self.buttonScale).combined(with: .opacity))
+                    }
+                }
                 .elevation(.tile)
                 .animation(Motion.quick, value: isCurrent)
+                .animation(Motion.quick, value: isHovered)
+                .onHover { isHovered = $0 }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(station.name)
                     .font(.headline)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 Text(detail)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -148,6 +162,7 @@ private struct RadioStationTile: View {
     private static let indicatorWidth: CGFloat = 14
     private static let indicatorHeight: CGFloat = 11
     private static let unavailableOpacity = 0.5
+    private static let buttonScale = 0.7
 }
 
 extension RadioPlayer {

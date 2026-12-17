@@ -26,7 +26,7 @@ public struct StationArtworkImage: View {
     }
 
     private var monogram: some View {
-        Rectangle().fill(.tint.quinary)
+        Rectangle().fill(.fill.tertiary)
             .overlay {
                 GeometryReader { proxy in
                     Group {
@@ -41,7 +41,7 @@ public struct StationArtworkImage: View {
                                 .font(.system(size: proxy.size.width * Self.symbolScale, weight: .medium))
                         }
                     }
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }

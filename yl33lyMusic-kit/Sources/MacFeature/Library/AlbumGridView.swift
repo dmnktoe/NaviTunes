@@ -105,7 +105,6 @@ private struct AlbumCell: View {
 
     @State private var isHovered = false
 
-    private static let coverGlass = Glass.clear.tint(.black.opacity(0.55))
 
     private var buttonTitle: String {
         isCurrent && isPlaying ? String(localized: "Pause") : String(localized: "Play \(album.name)")
@@ -123,7 +122,7 @@ private struct AlbumCell: View {
                             .symbolEffect(.variableColor.iterative, isActive: isPlaying)
                             .foregroundStyle(.white)
                             .frame(width: 30, height: 24)
-                            .glassEffect(Self.coverGlass, in: .capsule)
+                            .glassEffect(CoverPlayButton.glass, in: .capsule)
                             .padding(8)
                             .transition(.scale(scale: 0.6).combined(with: .opacity))
                             .accessibilityLabel(isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"))
@@ -131,19 +130,9 @@ private struct AlbumCell: View {
                 }
                 .overlay(alignment: .bottomTrailing) {
                     if isHovered {
-                        Button(action: onPlay) {
-                            Label(buttonTitle, systemImage: isCurrent && isPlaying ? "pause.fill" : "play.fill")
-                                .labelStyle(.iconOnly)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 36, height: 36)
-                                .contentShape(.circle)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(Self.coverGlass.interactive(), in: .circle)
-                        .allowsWindowActivationEvents(true)
-                        .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
-                        .padding(8)
+                        CoverPlayButton(buttonTitle, isPlaying: isCurrent && isPlaying, action: onPlay)
+                            .allowsWindowActivationEvents(true)
+                            .padding(8)
                         .transition(.scale(scale: 0.7).combined(with: .opacity))
                         .help(isCurrent && isPlaying ? String(localized: "Pause") : String(localized: "Play Album"))
                     }
