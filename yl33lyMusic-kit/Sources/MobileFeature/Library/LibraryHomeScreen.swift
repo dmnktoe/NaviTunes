@@ -14,6 +14,7 @@ struct LibraryHomeScreen: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var recent: [AlbumRow] = []
     @State private var played: [AlbumRow] = []
+    @State private var spotlight: [SpotlightArtist] = []
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
     @State private var artistCount = 0
@@ -69,6 +70,7 @@ struct LibraryHomeScreen: View {
             let isLoaded = content.isLoaded
             recent = await Self.recentAlbums(content.albums)
             played = await Self.playedAlbums(tracks: content.tracks, albums: content.albums)
+            spotlight = await SpotlightArtist.pick(from: content.tracks)
             artistCount = content.browser.artists(genre: nil).count
             guard !Task.isCancelled, isLoaded else { return }
             isArranged = true
@@ -102,6 +104,7 @@ struct LibraryHomeScreen: View {
                     .padding(.bottom, -Spacing.l)
             }
             statusCards
+            artistSpotlight
             recentlyPlayed
             libraryList
             recentlyAdded
@@ -178,6 +181,16 @@ struct LibraryHomeScreen: View {
     }
 
     // MARK: Shelves
+
+    @ViewBuilder
+    private var artistSpotlight: some View {
+        if isPlaceholder || spotlight.count >= Self.minimumSpotlight {
+            ArtistSpotlightShelf(
+                session: session, artists: spotlight, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
+            )
+            .padding(.vertical, -Self.sectionSpacing / 2)
+        }
+    }
 
     @ViewBuilder
     private var recentlyPlayed: some View {
@@ -449,6 +462,7 @@ struct LibraryHomeScreen: View {
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let placeholderCount = 4
     private static let pinnedCount = 6
+    private static let minimumSpotlight = 3
     private static let recentCount = 8
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"

@@ -701,6 +701,16 @@
         }
       }
     },
+    "Artist Spotlight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpreten im Fokus"
+          }
+        }
+      }
+    },
     "Artists" : {
       "localizations" : {
         "de" : {
@@ -4317,6 +4327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zufällige Wiedergabe"
+          }
+        }
+      }
+    },
+    "Shuffle %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zufällig wiedergeben"
           }
         }
       }
