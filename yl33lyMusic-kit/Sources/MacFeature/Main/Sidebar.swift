@@ -34,9 +34,11 @@ struct Sidebar: View {
 
         List(selection: $model.selection) {
             Section("Library") {
+                SidebarRow(Text("Home"), systemImage: "house")
+                    .tag(SidebarItem.home)
+                    .background(OverlayScroller())
                 SidebarRow(Text("Songs"), systemImage: "music.note")
                     .tag(SidebarItem.music)
-                    .background(OverlayScroller())
                 SidebarRow(Text("Artists"), systemImage: "music.mic")
                     .tag(SidebarItem.artists)
                 SidebarRow(Text("Albums"), systemImage: "square.stack")

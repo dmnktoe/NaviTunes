@@ -2081,6 +2081,16 @@
         }
       }
     },
+    "Home" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
     "Identifiers" : {
       "localizations" : {
         "de" : {
@@ -3027,6 +3037,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Titel ausgewählt"
+          }
+        }
+      }
+    },
+    "No songs were found on the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Server wurden keine Titel gefunden."
           }
         }
       }

@@ -68,8 +68,8 @@ struct LibraryHomeScreen: View {
         }
         .task(id: content.revision) {
             let isLoaded = content.isLoaded
-            recent = await Self.recentAlbums(content.albums)
-            played = await Self.playedAlbums(tracks: content.tracks, albums: content.albums)
+            recent = await HomeShelves.recentlyAdded(content.albums)
+            played = await HomeShelves.recentlyPlayed(tracks: content.tracks, albums: content.albums)
             spotlight = await SpotlightArtist.pick(from: content.tracks)
             artistCount = content.browser.artists(genre: nil).count
             guard !Task.isCancelled, isLoaded else { return }
@@ -489,31 +489,6 @@ struct LibraryHomeScreen: View {
 
     private func coverIDs(for trackIDs: [String]) -> [String] {
         PlaylistArtwork.coverIDs(of: content.rows(for: trackIDs))
-    }
-
-    @concurrent
-    private nonisolated static func recentAlbums(_ albums: [AlbumRow]) async -> [AlbumRow] {
-        Array(
-            albums.filter { $0.dateAdded != nil }
-                .sorted { ($0.dateAdded ?? .distantPast, $0.id) > ($1.dateAdded ?? .distantPast, $1.id) }
-                .prefix(20)
-        )
-    }
-
-    @concurrent
-    private nonisolated static func playedAlbums(tracks: [TrackRow], albums: [AlbumRow]) async -> [AlbumRow] {
-        let albumsByID = Dictionary(albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let recentTracks = tracks
-            .filter { $0.lastPlayed != nil }
-            .sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
-        var seen = Set<String>()
-        var result: [AlbumRow] = []
-        for track in recentTracks {
-            guard let id = track.albumID, seen.insert(id).inserted, let album = albumsByID[id] else { continue }
-            result.append(album)
-            if result.count == 12 { break }
-        }
-        return result
     }
 
     private static let margin = LibraryHomeMetric.margin

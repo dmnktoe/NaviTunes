@@ -106,6 +106,8 @@ struct MainView: View {
     @ViewBuilder
     private var detail: some View {
         switch session.playlists.selection ?? .music {
+        case .home:
+            HomeView(session: session, smartLists: smartLists, pages: pages)
         case .music:
             MusicView(session: session, search: $search)
         case .artists:
