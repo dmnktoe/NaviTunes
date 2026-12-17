@@ -192,7 +192,8 @@ private struct PlayerGrabber: View {
     var body: some View {
         Button(action: close) {
             Capsule()
-                .fill(Self.fill)
+                .fill(.ultraThinMaterial)
+                .overlay(Capsule().fill(Self.fill))
                 .frame(width: Self.width, height: Self.height)
                 .frame(width: Self.hitWidth, height: Self.hitHeight)
                 .contentShape(.rect)
@@ -205,6 +206,6 @@ private struct PlayerGrabber: View {
     private static let height: CGFloat = 6
     private static let hitWidth: CGFloat = 88
     private static let hitHeight: CGFloat = 24
-    private static let fill = Color.white.opacity(0.6)
+    private static let fill = Color.white.opacity(0.45)
 }
 #endif
