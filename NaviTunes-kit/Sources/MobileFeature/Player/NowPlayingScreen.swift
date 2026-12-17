@@ -16,6 +16,7 @@ struct NowPlayingScreen: View {
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
+    @State private var dragOffset: CGFloat = 0
 
     private var playback: Playback { session.playback }
 
@@ -31,6 +32,11 @@ struct NowPlayingScreen: View {
         }
         .background { ArtworkBackground(palette: palette) }
         .overlay(alignment: .top) { grabber }
+        .contentShape(.rect)
+        .offset(y: dragOffset)
+        .gesture(dismissDrag)
+        .interactiveDismissDisabled()
+        .presentationBackground(.clear)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
@@ -71,6 +77,21 @@ struct NowPlayingScreen: View {
                 .padding(.bottom, Spacing.l)
             }
         }
+    }
+
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: Self.dragSlop)
+            .onChanged { value in
+                guard value.translation.height > abs(value.translation.width) || dragOffset > 0 else { return }
+                dragOffset = max(value.translation.height, 0)
+            }
+            .onEnded { value in
+                if dragOffset > Self.dismissDistance || value.predictedEndTranslation.height > Self.dismissVelocityDistance {
+                    dismiss()
+                } else {
+                    withAnimation(Motion.standard) { dragOffset = 0 }
+                }
+            }
     }
 
     private var grabber: some View {
@@ -242,6 +263,9 @@ struct NowPlayingScreen: View {
     }
 
     private static let fadeStart = 0.6
+    private static let dragSlop: CGFloat = 12
+    private static let dismissDistance: CGFloat = 140
+    private static let dismissVelocityDistance: CGFloat = 420
     private static let grabberWidth: CGFloat = 36
     private static let grabberHeight: CGFloat = 5
     private static let grabberHitSide: CGFloat = 64
