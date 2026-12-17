@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.3.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### What’s New
+
+* a new glass play icon, pink on iPhone and white on the Mac ([#110](https://github.com/dmnktoe/yl33ly-music-player/issues/110)) ([0d372a2](https://github.com/dmnktoe/yl33ly-music-player/commit/0d372a2c7083179c092991b7de3682eed28ff9c9))
+* **ios:** a lighter library home, a Browse heading and a steadier pull to refresh ([#147](https://github.com/dmnktoe/yl33ly-music-player/issues/147)) ([6d9a1ce](https://github.com/dmnktoe/yl33ly-music-player/commit/6d9a1cebeb7eeb9c929d1b16c54f590c120c5512))
+* **ios:** an Apple Music-style popup player with LNPopupUI ([#129](https://github.com/dmnktoe/yl33ly-music-player/issues/129)) ([01719f0](https://github.com/dmnktoe/yl33ly-music-player/commit/01719f01d668e6b8fa0dde6a39d2156ece4180d6))
+* **ios:** calmer chrome for Up Next ([#113](https://github.com/dmnktoe/yl33ly-music-player/issues/113)) ([f1fff27](https://github.com/dmnktoe/yl33ly-music-player/commit/f1fff27322b51ce0957acc6d33afe5840d8b1dc8))
+* **ios:** cover colours for every album, black and white for grey covers ([#136](https://github.com/dmnktoe/yl33ly-music-player/issues/136)) ([95cca3e](https://github.com/dmnktoe/yl33ly-music-player/commit/95cca3ecdcc0bb97813117797df63852b9044c61))
+* **ios:** refresh the library without blocking and show sync progress inline ([#101](https://github.com/dmnktoe/yl33ly-music-player/issues/101)) ([c6a1e21](https://github.com/dmnktoe/yl33ly-music-player/commit/c6a1e2135aaf8e1109e069c3fdaa364a070ce4cc))
+* **ios:** storage page and monochrome More icons ([#115](https://github.com/dmnktoe/yl33ly-music-player/issues/115)) ([235aa48](https://github.com/dmnktoe/yl33ly-music-player/commit/235aa484c0cceb4649494d7fe99cac944f5e2b45))
+* **ios:** the new logo and a calmer Most Played lock screen widget ([#114](https://github.com/dmnktoe/yl33ly-music-player/issues/114)) ([39e0a6c](https://github.com/dmnktoe/yl33ly-music-player/commit/39e0a6cecdd76846347f1532b9998aa04e2dc9cd))
+* **ios:** tint the album page from its cover ([#127](https://github.com/dmnktoe/yl33ly-music-player/issues/127)) ([a3ca163](https://github.com/dmnktoe/yl33ly-music-player/commit/a3ca1631015af869627bfaf4e8e72af716631d23))
+* link each artist of a duo's album on its own ([#140](https://github.com/dmnktoe/yl33ly-music-player/issues/140)) ([397ec26](https://github.com/dmnktoe/yl33ly-music-player/commit/397ec262317b4e07900a9931c0bc9df303cf6c66))
+* link every credited artist on a song, Spotify style ([#117](https://github.com/dmnktoe/yl33ly-music-player/issues/117)) ([c448ec1](https://github.com/dmnktoe/yl33ly-music-player/commit/c448ec1fb27f80f83309ad2d361b7eda4bf654c9))
+* Mac radio tiles, a shared play button and a pink accent ([#105](https://github.com/dmnktoe/yl33ly-music-player/issues/105)) ([78c58f1](https://github.com/dmnktoe/yl33ly-music-player/commit/78c58f1a113c895cbeaca7ac949abb8926e90dc0))
+* **mac:** a custom About window ([#132](https://github.com/dmnktoe/yl33ly-music-player/issues/132)) ([8554b09](https://github.com/dmnktoe/yl33ly-music-player/commit/8554b095a203ad257777fc0d08e43c4caee8b336))
+* **mac:** a global library search with rich results ([#116](https://github.com/dmnktoe/yl33ly-music-player/issues/116)) ([c3355d9](https://github.com/dmnktoe/yl33ly-music-player/commit/c3355d995e6f27f1090959fea93ac78dac13130d))
+* **mac:** a notification when the song changes in the background ([#134](https://github.com/dmnktoe/yl33ly-music-player/issues/134)) ([00a0e10](https://github.com/dmnktoe/yl33ly-music-player/commit/00a0e10a9590ef55a7d84a764d78b16f2c153ebc))
+* **mac:** add a Home page ([#112](https://github.com/dmnktoe/yl33ly-music-player/issues/112)) ([45fba62](https://github.com/dmnktoe/yl33ly-music-player/commit/45fba627d15eeaf1fd8d4a0514aadbe079801581))
+* **mac:** add a Playlists overview with collage covers and smart playlist cards ([#104](https://github.com/dmnktoe/yl33ly-music-player/issues/104)) ([1c6da39](https://github.com/dmnktoe/yl33ly-music-player/commit/1c6da399d24996dedb0cdb6b76855210d589f47c))
+* **mac:** give Favorites and Most Played their own pages ([#109](https://github.com/dmnktoe/yl33ly-music-player/issues/109)) ([69bc21c](https://github.com/dmnktoe/yl33ly-music-player/commit/69bc21c875a15407c18b05bf48105e5b9a6c8828))
+* **mac:** hover play on album tiles on Home, search and artist pages ([#130](https://github.com/dmnktoe/yl33ly-music-player/issues/130)) ([7b24add](https://github.com/dmnktoe/yl33ly-music-player/commit/7b24add94d75a37ba0df0f03754bb8b9e1d2fbb6))
+* **mac:** show skeletons while albums and album pages load ([#108](https://github.com/dmnktoe/yl33ly-music-player/issues/108)) ([a546326](https://github.com/dmnktoe/yl33ly-music-player/commit/a546326e0748702ed5e0dd3a85d7cafb407cde9a))
+* typed notices with an island toast on iPhone and a glass banner on the Mac ([#131](https://github.com/dmnktoe/yl33ly-music-player/issues/131)) ([85ca98d](https://github.com/dmnktoe/yl33ly-music-player/commit/85ca98dfe11b35c542278838b200fc050c1f6e4e))
+
+
+### Fixes
+
+* fade covers in, drop the loading note and tune the iOS player controls ([#99](https://github.com/dmnktoe/yl33ly-music-player/issues/99)) ([9e31675](https://github.com/dmnktoe/yl33ly-music-player/commit/9e31675336a906ea4b3055a28722d621657e71a7))
+* **ios:** align the library home and Playlists to the title and calm the home spacing ([#103](https://github.com/dmnktoe/yl33ly-music-player/issues/103)) ([6682561](https://github.com/dmnktoe/yl33ly-music-player/commit/6682561836265b46109b5ceb13bd0d308ec7ee6b))
+* **mac:** an opaque placeholder for the sidebar artwork ([#133](https://github.com/dmnktoe/yl33ly-music-player/issues/133)) ([221b923](https://github.com/dmnktoe/yl33ly-music-player/commit/221b923b6716c6eb52f0ef1cf9fecd5a83c17bb6))
+* **mac:** stop the album page from sliding its songs in ([#111](https://github.com/dmnktoe/yl33ly-music-player/issues/111)) ([c844b63](https://github.com/dmnktoe/yl33ly-music-player/commit/c844b6377cfcb498c136103540371517c01b4105))
+* **mac:** use the shared glass play button on playlist cards ([#107](https://github.com/dmnktoe/yl33ly-music-player/issues/107)) ([51b91c0](https://github.com/dmnktoe/yl33ly-music-player/commit/51b91c032cc0ef4b4e5b600abbfcb3f5bc2a3521))
+* the pink accent everywhere, through one palette token ([#120](https://github.com/dmnktoe/yl33ly-music-player/issues/120)) ([5e3ea30](https://github.com/dmnktoe/yl33ly-music-player/commit/5e3ea30795aa532b1ef93ae9773804870ce3ffc9))
+
 ## [1.2.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 
