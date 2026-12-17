@@ -20,7 +20,7 @@ Your own library on the device: instant, offline, gapless.
 [![iOS](https://img.shields.io/badge/ios-27-000?logo=apple&logoColor=fff&labelColor=000&style=plastic)](#building)
 [![Navidrome](https://img.shields.io/badge/navidrome-opensubsonic-05858f?labelColor=000&style=plastic)](https://www.navidrome.org)
 
-[Screenshots](#screenshots) · [Features](#features) · [Building](#building) · [Code](#code) · [Releases](#releases) · [Known limits](#known-limits)
+[Screenshots](#screenshots) · [Features](#features) · [Building](#building) · [Code](#code)
 
 </div>
 
@@ -80,8 +80,6 @@ The schemes are `yl33lyMusic-mac` (macOS) and `yl33lyMusic` (iPhone and iPad). T
 scripts/test.sh
 ```
 
-CarPlay and the widget's shared data need entitlements that only a build signed with a development team gets; unsigned builds leave them out. Plain `http://` is allowed on the local network only.
-
 ## Code
 
 The app folders hold an entry point and resources. All real code lives in the local Swift package `yl33lyMusic-kit`, in modules that depend on each other in one direction:
@@ -95,19 +93,7 @@ The app folders hold an entry point and resources. All real code lives in the lo
 | `AudioEngine` | Progressive download, decoding, gapless mixdown, crossfade, the player on `AVAudioEngine` |
 | `NavidromeKit` | The Subsonic and OpenSubsonic client |
 
-The app icon is an Icon Composer document (`yl33lyMusic/AppIcon.icon`); `docs/icon.png` is a flat preview. Conventions are in [CLAUDE.md](CLAUDE.md).
-
-## Releases
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org). [release-please](https://github.com/googleapis/release-please) keeps a release pull request up to date; merging it tags the release, and the Mac app is built and attached to it as a DMG, a Sparkle ZIP and `appcast.xml`, so installed copies update through Sparkle. Releases are ad-hoc signed and not notarised for now, so macOS asks you to allow the app on first launch. There is no release pipeline for the iOS app yet.
-
-## Known limits
-
-- Tags can't be edited: the Subsonic API has no way to write them.
-- Ogg files and tracks transcoded by the server start only once they are fully downloaded.
-- Crossfade applies at the natural end of a track, not when you skip by hand.
-- Internet radio plays only stations with an `https://` address.
-- Offline downloads run while the app is open; there is no background transfer yet.
+Conventions are in [CLAUDE.md](CLAUDE.md).
 
 ## License
 
