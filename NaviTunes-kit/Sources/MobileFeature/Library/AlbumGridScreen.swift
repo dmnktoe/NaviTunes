@@ -47,6 +47,9 @@ struct AlbumGridScreen: View {
     @State private var albums: [AlbumRow] = []
     @State private var sections: [LetterSection<AlbumRow>] = []
     @State private var isPastHero = false
+    @State private var viewport = CGSize.zero
+    @State private var biography: String?
+    @State private var showsBiography = false
     @State private var isReady = false
 
     private struct Inputs: Equatable {
@@ -112,11 +115,14 @@ struct AlbumGridScreen: View {
             }
             if scope != .all, !albums.isEmpty {
                 PlayShuffleButtons(
+                    emphasis: scope.artistKey == nil ? .accent : .neutral,
                     play: { playback.playInOrder(scopeTrackIDs()) },
                     shuffle: { playback.playShuffled(scopeTrackIDs()) }
                 )
+                .frame(maxWidth: Self.buttonsMaxWidth)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.s)
+                .padding(.bottom, Spacing.l)
             }
             LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
                 ForEach(albums) { album in
@@ -131,15 +137,33 @@ struct AlbumGridScreen: View {
         .ignoresSafeArea(.container, edges: heroCoverID == nil ? [] : .top)
         .scrollEdgeEffectHidden(heroCoverID != nil && !isPastHero, for: .top)
         .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > geometry.containerSize.width * Self.heroTitleThreshold
+            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
         } action: { _, isPast in
             isPastHero = isPast
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
+        .task(id: scope.artistKey) {
+            guard let id = scope.artistKey.flatMap(ArtistKey.serverID) else { return }
+            biography = try? await session.client.artistInfo(id: id).plainBiography
+        }
+        .sheet(isPresented: $showsBiography) {
+            BiographySheet(name: displayName, text: biography ?? "")
+        }
+    }
+
+    private var displayName: String {
+        title.isEmpty ? String(localized: "Unknown Artist") : title
+    }
+
+    private var heroHeight: CGFloat {
+        guard viewport.width > 0 else { return Self.heroFallbackHeight }
+        return min(viewport.width, viewport.height * Self.heroHeightShare)
     }
 
     private func artistHero(coverID: String) -> some View {
         Color.clear
-            .aspectRatio(Self.heroAspectRatio, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .frame(height: heroHeight)
             .overlay {
                 CoverView(id: coverID, size: .large, covers: session.covers)
                     .aspectRatio(contentMode: .fill)
@@ -163,21 +187,42 @@ struct AlbumGridScreen: View {
                     }
             }
             .overlay(alignment: .bottomLeading) {
-                Text(title.isEmpty ? String(localized: "Unknown Artist") : title)
-                    .font(.largeTitle.weight(.bold))
-                    .tracking(-0.6)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, Spacing.l)
-                    .padding(.bottom, Spacing.m)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(displayName)
+                        .font(.largeTitle.weight(.bold))
+                        .tracking(-0.6)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    if let biography {
+                        Button {
+                            showsBiography = true
+                        } label: {
+                            Text(biography)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(Self.biographyLines)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: Self.biographyMaxWidth, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Shows the whole biography")
+                    }
+                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.bottom, Spacing.s)
             }
             .padding(.bottom, Spacing.m)
+            .animation(Motion.standard, value: biography)
     }
 
-    private static let heroAspectRatio: CGFloat = 1
+    private static let heroHeightShare: CGFloat = 0.62
+    private static let heroFallbackHeight: CGFloat = 360
     private static let heroParallax: CGFloat = 0.45
     private static let heroTitleThreshold: CGFloat = 0.75
+    private static let biographyLines = 3
+    private static let biographyMaxWidth: CGFloat = 560
+    private static let buttonsMaxWidth: CGFloat = 520
 
     private func artistHeader(key: String) -> some View {
         VStack(spacing: Spacing.m) {
@@ -257,5 +302,31 @@ struct AlbumGridScreen: View {
         }
     }
 }
-#endif
+private struct BiographySheet: View {
+    let name: String
+    let text: String
 
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(text)
+                    .font(.body)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Spacing.l)
+                    .textSelection(.enabled)
+            }
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", systemImage: "checkmark") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+#endif

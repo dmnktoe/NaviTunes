@@ -44,6 +44,12 @@ extension SubsonicClient {
         return try await require("getArtist", query, payloadKey: "artist")
     }
 
+    public func artistInfo(id: String) async throws -> ArtistInfo {
+        var query = Query()
+        query.add("id", id)
+        return try await require("getArtistInfo2", query, payloadKey: "artistInfo2")
+    }
+
     public func album(id: String) async throws -> AlbumDetail {
         var query = Query()
         query.add("id", id)

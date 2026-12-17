@@ -188,11 +188,15 @@ public struct AlbumRow: Sendable, Identifiable, Hashable {
     }
 }
 
-enum ArtistKey {
+public enum ArtistKey {
     static let namePrefix = "name:"
 
     static func make(id: String?, sortName: String) -> String {
         id ?? namePrefix + sortName
+    }
+
+    public static func serverID(_ key: String) -> String? {
+        key.isEmpty || key.hasPrefix(namePrefix) ? nil : key
     }
 }
 
