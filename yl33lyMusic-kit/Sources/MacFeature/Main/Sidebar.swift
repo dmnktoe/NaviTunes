@@ -313,27 +313,26 @@ private struct SidebarArtwork: View {
     private func drawer(_ track: TrackRow) -> some View {
         VStack(spacing: 0) {
             Divider()
-            Button {
-                isExpanded.toggle()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .bold))
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .foregroundStyle(.secondary)
-                    Text("Now Playing")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12)
-                .frame(height: Self.headerHeight)
-                .contentShape(.rect)
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .bold))
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .foregroundStyle(.secondary)
+                Text("Now Playing")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+            .frame(height: Self.headerHeight)
+            .contentShape(.rect)
+            .onTapGesture { isExpanded.toggle() }
             .background(.bar, ignoresSafeAreaEdges: .bottom)
             .help(artworkToggleTitle)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
             .accessibilityLabel(artworkToggleTitle)
+            .accessibilityAction { isExpanded.toggle() }
 
             Button {
                 session.playlists.reveal = BrowserSelection(albumID: track.albumID)
@@ -345,7 +344,6 @@ private struct SidebarArtwork: View {
                     .clipped()
             }
             .buttonStyle(.plain)
-            .allowsWindowActivationEvents(true)
             .help("Show \(track.album)")
             .accessibilityLabel("Artwork of \(track.album). Show album")
             .frame(height: isExpanded ? width : 0, alignment: .top)
