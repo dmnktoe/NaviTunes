@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.2.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.1.0...v1.2.0) (2026-12-17)
+
+
+### What’s New
+
+* **ios:** add a Favorites tab and move Radio into the library ([#84](https://github.com/dmnktoe/yl33ly-music-player/issues/84)) ([41a160b](https://github.com/dmnktoe/yl33ly-music-player/commit/41a160b70700af1d465336543e988dd552bbeaa4))
+* **ios:** add a Top Songs screen for Most Played ([#92](https://github.com/dmnktoe/yl33ly-music-player/issues/92)) ([9cc3b60](https://github.com/dmnktoe/yl33ly-music-player/commit/9cc3b602be6bb0d8f51115ad4553533436116d8c))
+* **ios:** give Favorites a full-bleed marquee header ([#91](https://github.com/dmnktoe/yl33ly-music-player/issues/91)) ([c5b2297](https://github.com/dmnktoe/yl33ly-music-player/commit/c5b2297a258d3cdedf8bd32469cdc6707507849e))
+* **ios:** lead the library home with a Continue Listening hero ([#90](https://github.com/dmnktoe/yl33ly-music-player/issues/90)) ([e14951c](https://github.com/dmnktoe/yl33ly-music-player/commit/e14951cfef5aea86e61ab99cb7fd274413e8de0f))
+* **ios:** open the library home with an artist spotlight carousel ([#89](https://github.com/dmnktoe/yl33ly-music-player/issues/89)) ([8c182c7](https://github.com/dmnktoe/yl33ly-music-player/commit/8c182c7691bb866ec00f4a04f8cebeae24607358))
+* **ios:** show fading skeleton rows in the empty Most Played widget ([#87](https://github.com/dmnktoe/yl33ly-music-player/issues/87)) ([908cb83](https://github.com/dmnktoe/yl33ly-music-player/commit/908cb838e10eeed6bf089a495bd0edf22e5a5304))
+* **ios:** show playlists as artwork cards with smart playlists below ([#83](https://github.com/dmnktoe/yl33ly-music-player/issues/83)) ([93f9d30](https://github.com/dmnktoe/yl33ly-music-player/commit/93f9d30ee62173d55203f2a04465414e34a5b34e))
+* **ios:** show smart playlists as monochrome cards and load playlist covers right away ([#93](https://github.com/dmnktoe/yl33ly-music-player/issues/93)) ([4edb19d](https://github.com/dmnktoe/yl33ly-music-player/commit/4edb19d7290a8c1cd2a8d8ea3204d7b108037672))
+
+
+### Fixes
+
+* **ios:** remove CarPlay ([#86](https://github.com/dmnktoe/yl33ly-music-player/issues/86)) ([ff44d13](https://github.com/dmnktoe/yl33ly-music-player/commit/ff44d13a913e8822cdc6d2db6cad6685051a027a))
+* **ios:** sign the app and its widgets with the shared app group ([#85](https://github.com/dmnktoe/yl33ly-music-player/issues/85)) ([f6de9e1](https://github.com/dmnktoe/yl33ly-music-player/commit/f6de9e104460971c5fc8951748a5215dae3dc80b))
+
 ## [1.1.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.0.2...v1.1.0) (2026-12-17)
 
 A redesigned server page on the Mac, a name for every server right at sign-in, and a calmer sidebar.
