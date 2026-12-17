@@ -76,12 +76,14 @@ struct RadioNowPlayingScreen: View {
     private var titleRow: some View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(radio.station?.name ?? String(localized: "Not Playing"))
-                    .font(.title3.weight(.semibold))
-                Text(radio.streamTitle ?? String(localized: "Internet Radio"))
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.opacity)
+                MarqueeText(
+                    text: radio.station?.name ?? String(localized: "Not Playing"),
+                    style: .title3, weight: .semibold
+                )
+                MarqueeText(
+                    text: radio.streamTitle ?? String(localized: "Internet Radio"),
+                    style: .body, color: .secondaryLabel
+                )
                 if let error = radio.error {
                     Text(error)
                         .font(.footnote)

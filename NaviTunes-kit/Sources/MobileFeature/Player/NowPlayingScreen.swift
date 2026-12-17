@@ -86,11 +86,11 @@ struct NowPlayingScreen: View {
     private var titleRow: some View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(playback.track?.title ?? String(localized: "Not Playing"))
-                    .font(.title3.weight(.semibold))
-                Text(playback.track?.artist ?? "")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
+                MarqueeText(
+                    text: playback.track?.title ?? String(localized: "Not Playing"),
+                    style: .title3, weight: .semibold
+                )
+                MarqueeText(text: playback.track?.artist ?? "", style: .body, color: .secondaryLabel)
                 if let notice = playback.notice {
                     Text(notice)
                         .font(.footnote)

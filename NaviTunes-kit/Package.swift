@@ -24,6 +24,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
+        .package(url: "https://github.com/cbpowell/MarqueeLabel", from: "4.5.3"),
     ],
     targets: [
         // MARK: - Foundation
@@ -63,7 +64,10 @@ let package = Package(
 
         .target(
             name: "MobileFeature",
-            dependencies: ["NaviTunesCore", "DesignSystem", "Tokens", "LibraryStore", "NavidromeKit", "AudioEngine", "NowPlayingShare"],
+            dependencies: [
+                "NaviTunesCore", "DesignSystem", "Tokens", "LibraryStore", "NavidromeKit", "AudioEngine", "NowPlayingShare",
+                .product(name: "MarqueeLabel", package: "MarqueeLabel", condition: .when(platforms: [.iOS])),
+            ],
             swiftSettings: appLayer
         ),
 
