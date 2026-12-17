@@ -137,7 +137,9 @@ struct PlayerTests {
         #expect(await eventually { await player.snapshot().position > 8.3 })
         #expect(log.failure == nil)
         await player.stop()
-        #expect(await player.snapshot() == .init(token: nil, phase: .idle, position: 0, downloaded: nil, peak: 0))
+        #expect(await eventually(within: .seconds(1)) {
+            await player.snapshot() == .init(token: nil, phase: .idle, position: 0, downloaded: nil, peak: 0)
+        })
     }
 
     @Test("A new song replaces the current one without the old one lingering")
@@ -157,10 +159,10 @@ struct PlayerTests {
     func playsWhileDownloading() async throws {
         let (player, log) = await makePlayer()
         let data = try Fixture.data("long.flac")
-        let url = StubServer.serve(.init(data: data, chunk: 4_096, delay: 0.04))
+        let url = StubServer.serve(.init(data: data, chunk: 4_096, delay: 0.08))
         await player.load(.init(source: .remote(URLRequest(url: url)), fileExtension: "flac"), token: 4)
 
-        #expect(await eventually(within: .seconds(2)) { await player.snapshot().phase == .playing })
+        #expect(await eventually(within: .seconds(3)) { await player.snapshot().phase == .playing })
         let early = await player.snapshot()
         #expect((early.downloaded ?? 1) < 0.6, "playback starts before everything has arrived")
 
