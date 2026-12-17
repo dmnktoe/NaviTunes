@@ -68,6 +68,7 @@ struct PlaylistListScreen: View {
             .listSectionSeparator(.hidden)
         }
         .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
         .navigationTitle("Playlists")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -122,6 +123,7 @@ struct PlaylistListScreen: View {
             .font(.title3.weight(.semibold))
             .foregroundStyle(.secondary)
             .padding(.top, -Spacing.m)
+            .frame(minHeight: 0)
             .listRowInsets(EdgeInsets(top: 0, leading: Spacing.l, bottom: Spacing.s, trailing: Self.margin))
             .listRowSeparator(.hidden)
     }

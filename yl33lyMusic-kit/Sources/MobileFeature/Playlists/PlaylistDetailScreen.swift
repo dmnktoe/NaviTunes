@@ -12,6 +12,8 @@ struct PlaylistDetailScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [Entry] = []
     @State private var editMode = EditMode.inactive
+    @State private var isRenaming = false
+    @State private var newName = ""
 
     private struct Entry: Identifiable {
         let position: Int
@@ -63,6 +65,16 @@ struct PlaylistDetailScreen: View {
             if isEditable, !entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { editButton }
             }
+            if isEditable {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("More", systemImage: "ellipsis") {
+                        Button("Rename", systemImage: "pencil") {
+                            newName = title
+                            isRenaming = true
+                        }
+                    }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) { downloadButton }
         }
         .task(id: Inputs(revision: session.content.revision, trackIDs: trackIDs)) {
@@ -78,6 +90,11 @@ struct PlaylistDetailScreen: View {
         }
         .onChange(of: summary == nil) { _, isGone in
             if isGone { dismiss() }
+        }
+        .alert("Playlist Name", isPresented: $isRenaming) {
+            TextField("Name", text: $newName)
+            Button("Save") { playlists.rename(playlistID, to: newName) }
+            Button("Cancel", role: .cancel) {}
         }
     }
 
