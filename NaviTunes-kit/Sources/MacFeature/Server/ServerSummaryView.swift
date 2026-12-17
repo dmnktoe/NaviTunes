@@ -16,6 +16,7 @@ struct ServerSummaryView: View {
     @State private var isSigningIn = false
     @State private var signInError: String?
     @State private var servers = ServerManagement()
+    @State private var name = ""
 
     private var state: LibraryState? { states.first }
 
@@ -43,7 +44,11 @@ struct ServerSummaryView: View {
             .background(.bar)
         }
         .serverManagement(servers)
-        .confirmationDialog("Sign out of \(session.account.displayName)?", isPresented: $isConfirmingSignOut) {
+        .onChange(of: session.account, initial: true) {
+            name = app.accountList.names[session.account] ?? ""
+        }
+        .onChange(of: name) { app.rename(session.account, to: name) }
+        .confirmationDialog("Sign out of \(title)?", isPresented: $isConfirmingSignOut) {
             Button("Sign Out") {
                 Task { await app.signOut(deletingData: false) }
             }
@@ -68,10 +73,16 @@ struct ServerSummaryView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 10) {
-                Text(session.account.displayName)
+                Text(verbatim: title)
                     .font(.title2.weight(.semibold))
                     .textSelection(.enabled)
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
+                    GridRow {
+                        Text("Name").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                        TextField("Name", text: $name, prompt: Text(verbatim: session.account.displayName))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 260)
+                    }
                     row("Address", session.account.baseURL.absoluteString)
                     row("Username", session.account.username)
                     row("Software", state?.serverVersion.map { "Navidrome \($0)" } ?? "–")
@@ -90,6 +101,8 @@ struct ServerSummaryView: View {
             .help("Switch to another server, add one or remove one")
         }
     }
+
+    private var title: String { app.accountList.title(for: session.account) }
 
     private func row(_ label: LocalizedStringKey, _ value: String) -> some View {
         GridRow {

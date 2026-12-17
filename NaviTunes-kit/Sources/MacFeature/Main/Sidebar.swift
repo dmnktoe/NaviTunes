@@ -605,7 +605,7 @@ private struct SidebarAccountBar: View {
                             .frame(width: 28, height: 28)
                             .background(SidebarPalette.selection, in: .rect(cornerRadius: 7, style: .continuous))
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(session.account.displayName)
+                            Text(verbatim: app.accountList.title(for: session.account))
                                 .font(.system(size: 12, weight: .semibold))
                                 .lineLimit(1)
                             HStack(spacing: 5) {

@@ -138,7 +138,8 @@ public final class AppModel {
         let loaded = AccountList.decode(
             list: defaults.data(forKey: SettingsKey.accounts),
             active: defaults.data(forKey: SettingsKey.activeAccount),
-            legacy: defaults.data(forKey: SettingsKey.account)
+            legacy: defaults.data(forKey: SettingsKey.account),
+            names: defaults.data(forKey: SettingsKey.accountNames)
         )
         if isFirstLaunchWithList, let account = loaded.active {
             PlaylistsModel.adoptSharedSelection(forServer: account.location.serverID, defaults: defaults)
@@ -151,6 +152,7 @@ public final class AppModel {
         defaults.set(stored.list, forKey: SettingsKey.accounts)
         defaults.set(stored.active, forKey: SettingsKey.activeAccount)
         defaults.set(stored.active, forKey: SettingsKey.account)
+        defaults.set(stored.names, forKey: SettingsKey.accountNames)
     }
 
     private func openStored(_ account: Account) -> Bool {
@@ -262,6 +264,10 @@ public final class AppModel {
         accountList.activate(account)
         Self.log.info("Switched server")
         if openStored(account) { refresh() }
+    }
+
+    public func rename(_ account: Account, to name: String) {
+        accountList.rename(account, to: name)
     }
 
     public func updatePassword(_ password: String) async throws {
