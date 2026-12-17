@@ -95,6 +95,7 @@ extension LibraryTrack {
         let albumName = song.album ?? ""
         let albumArtistName = song.albumArtist ?? album?.artistName ?? artistName
         let albumArtistID = song.albumArtists.first?.id ?? album?.artistID
+        let credits = Self.credits(of: song, lookups: lookups)
 
         var update = Updater(self)
         update.set(\.title, song.title)
@@ -103,6 +104,7 @@ extension LibraryTrack {
         update.set(\.artistName, artistName)
         update.set(\.artistID, song.artistID)
         update.set(\.artistSortName, lookups.artistSortName(id: song.artistID, name: artistName))
+        update.set(\.artistCredits, CreditList.join(credits))
 
         update.set(\.albumName, albumName)
         update.set(\.albumID, song.albumID)
@@ -145,9 +147,23 @@ extension LibraryTrack {
         update.set(\.albumPeak, song.replayGain?.albumPeak)
 
         update.set(\.searchText, SortKey.searchText(
-            [song.title, artistName, albumName, albumArtistName] + song.genres
+            [song.title, artistName, albumName, albumArtistName] + credits.map(\.name) + song.genres
         ))
         return update.changed
+    }
+
+    static func credits(of song: Song, lookups: SyncLookups) -> [ArtistCredit] {
+        let listed: [(id: String?, name: String)] = song.artists.isEmpty
+            ? [(song.artistID, song.artist ?? "")]
+            : song.artists.map { ($0.id.isEmpty ? nil : $0.id, $0.name) }
+        var seen = Set<String>()
+        return listed.compactMap { artist in
+            guard !artist.name.isEmpty else { return nil }
+            let credit = ArtistCredit(
+                id: artist.id, name: artist.name, sortName: lookups.artistSortName(id: artist.id, name: artist.name)
+            )
+            return seen.insert(credit.key).inserted ? credit : nil
+        }
     }
 }
 

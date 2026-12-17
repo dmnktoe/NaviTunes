@@ -19,6 +19,7 @@ struct ArtistPageView: View {
         var albums = ArtistAlbums()
         var trackIDs: [String] = []
         var top: [TrackRow] = []
+        var guests: [TrackRow] = []
         var isReady = false
     }
 
@@ -51,10 +52,13 @@ struct ArtistPageView: View {
                 header
                 VStack(alignment: .leading, spacing: Spacing.xxl) {
                     if !page.top.isEmpty {
-                        mostPlayed
+                        trackGrid(Text("Most Played"), page.top)
                     }
                     if !page.albums.own.isEmpty {
                         albumGrid(Text("Albums"), page.albums.own)
+                    }
+                    if !page.guests.isEmpty {
+                        trackGrid(Text("Appears On"), page.guests)
                     }
                     if !page.albums.appearances.isEmpty {
                         albumGrid(Text("Compilations & Appearances"), page.albums.appearances)
@@ -180,29 +184,32 @@ struct ArtistPageView: View {
         .transition(.opacity)
     }
 
-    // MARK: - Most played
+    // MARK: - Songs
 
-    private var mostPlayed: some View {
+    private func trackGrid(_ title: Text, _ tracks: [TrackRow]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Text("Most Played")
+            title
                 .font(.title3.weight(.semibold))
             LazyVGrid(columns: Self.topColumns, alignment: .leading, spacing: Spacing.xs) {
-                ForEach(page.top) { track in
-                    TrackLabel(track: track, covers: session.covers, isCurrent: playback.track?.id == track.id)
-                        .padding(.vertical, Spacing.xxs)
-                        .contentShape(.rect)
-                        .onTapGesture(count: 2) { playTop(from: track.id) }
-                        .contextMenu {
-                            PageTrackMenu(rows: [track], session: session, pages: pages) { playTop(from: track.id) }
-                        }
+                ForEach(tracks) { track in
+                    TrackLabel(
+                        track: track, covers: session.covers, isCurrent: playback.track?.id == track.id,
+                        openArtist: { pages.open(.artist($0.key)) }
+                    )
+                    .padding(.vertical, Spacing.xxs)
+                    .contentShape(.rect)
+                    .onTapGesture(count: 2) { play(tracks, from: track.id) }
+                    .contextMenu {
+                        PageTrackMenu(rows: [track], session: session, pages: pages) { play(tracks, from: track.id) }
+                    }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func playTop(from id: String) {
-        let ids = page.top.map { $0.id }
+    private func play(_ tracks: [TrackRow], from id: String) {
+        let ids = tracks.map { $0.id }
         guard let index = ids.firstIndex(of: id) else { return }
         playback.play(trackIDs: ids, startAt: index)
     }
@@ -229,7 +236,8 @@ struct ArtistPageView: View {
         let split = Discography.albums(of: artist, albums: albums, tracks: tracks)
         let all = Discography.tracks(of: artist, albums: split.all, tracks: tracks)
         let top = Discography.topTracks(of: artist, in: tracks, limit: 10)
-        return Page(artist: artist, albums: split, trackIDs: all.map { $0.id }, top: top, isReady: true)
+        let guests = Discography.guestTracks(of: artist, albums: albums, tracks: tracks)
+        return Page(artist: artist, albums: split, trackIDs: all.map { $0.id }, top: top, guests: guests, isReady: true)
     }
 }
 #endif

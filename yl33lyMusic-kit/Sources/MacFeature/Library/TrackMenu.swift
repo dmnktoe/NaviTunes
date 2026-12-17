@@ -98,16 +98,28 @@ struct TrackMenuItems: View {
         }
         .disabled(single?.albumID == nil)
 
-        Button("Show Artist") {
-            if let single, let openPage {
-                openPage(.artist(single.albumArtistKey))
-            } else if let single {
-                context?.reveal(BrowserSelection(artistKey: single.albumArtistKey))
+        if let artists = single?.linkedArtists, artists.count > 1 {
+            Menu("Show Artist") {
+                ForEach(artists) { artist in
+                    Button(artist.name) { showArtist(artist.key) }
+                }
             }
+        } else {
+            Button("Show Artist") {
+                if let key = single?.linkedArtists.first?.key { showArtist(key) }
+            }
+            .disabled(single == nil)
         }
-        .disabled(single == nil)
 
         LibraryToolsMenuItems(context: context)
+    }
+
+    private func showArtist(_ key: String) {
+        if let openPage {
+            openPage(.artist(key))
+        } else {
+            context?.reveal(BrowserSelection(artistKey: key))
+        }
     }
 }
 

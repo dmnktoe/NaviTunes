@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import LibraryStore
 
 final class TrackTableView: NSTableView {
     private var isTrimming = false
@@ -75,6 +76,9 @@ final class TrackTableView: NSTableView {
     override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool {
         if responder is RatingIndicator || responder is FavoriteControl {
             return true
+        }
+        if let links = responder as? ArtistLinksField, let event {
+            return links.credit(at: links.convert(event.locationInWindow, from: nil)) != nil
         }
         return super.validateProposedFirstResponder(responder, for: event)
     }
@@ -164,6 +168,159 @@ final class TextCell: NSTableCellView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("Created in code only")
+    }
+}
+
+final class ArtistLinksCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("artistLinks")
+    let field = ArtistLinksField()
+
+    init() {
+        super.init(frame: .zero)
+        identifier = Self.identifier
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        addSubview(field)
+        textField = field
+        NSLayoutConstraint.activate([
+            field.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            field.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            field.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { field.isEmphasized = backgroundStyle == .emphasized }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("Created in code only")
+    }
+}
+
+final class ArtistLinksField: NSTextField {
+    var credits: [ArtistCredit] = [] {
+        didSet {
+            hovered = nil
+            render()
+        }
+    }
+    var fallback = "" {
+        didSet { render() }
+    }
+    var onOpen: ((ArtistCredit) -> Void)?
+    var isEmphasized = false {
+        didSet { if isEmphasized != oldValue { render() } }
+    }
+    private var hovered: Int? {
+        didSet { if hovered != oldValue { render() } }
+    }
+    private var pressed: Int?
+    private var spans: [ClosedRange<CGFloat>] = []
+
+    private static let textInset: CGFloat = 2
+
+    init() {
+        super.init(frame: .zero)
+        isEditable = false
+        isSelectable = false
+        isBordered = false
+        drawsBackground = false
+        lineBreakMode = .byTruncatingTail
+        cell?.truncatesLastVisibleLine = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("Created in code only")
+    }
+
+    override var font: NSFont? {
+        didSet { render() }
+    }
+
+    func credit(at point: NSPoint) -> Int? {
+        let x = point.x - Self.textInset
+        guard bounds.contains(point), x <= bounds.width - Self.textInset * 2 else { return nil }
+        return spans.firstIndex { $0.contains(x) }
+    }
+
+    private func render() {
+        let color = isEmphasized ? NSColor.alternateSelectedControlTextColor : NSColor.secondaryLabelColor
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize),
+            .foregroundColor: color,
+            .paragraphStyle: paragraph,
+        ]
+        guard !credits.isEmpty else {
+            spans = []
+            attributedStringValue = NSAttributedString(string: fallback, attributes: attributes)
+            return
+        }
+        let text = NSMutableAttributedString()
+        var spans: [ClosedRange<CGFloat>] = []
+        for (index, credit) in credits.enumerated() {
+            if index > 0 {
+                text.append(NSAttributedString(string: ", ", attributes: attributes))
+            }
+            let start = text.size().width
+            var linkAttributes = attributes
+            if index == hovered {
+                linkAttributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+            }
+            text.append(NSAttributedString(string: credit.name, attributes: linkAttributes))
+            spans.append(start...text.size().width)
+        }
+        self.spans = spans
+        attributedStringValue = text
+        window?.invalidateCursorRects(for: self)
+    }
+
+    override func resetCursorRects() {
+        let visible = bounds.width - Self.textInset
+        for span in spans where span.lowerBound < visible {
+            addCursorRect(
+                NSRect(x: Self.textInset + span.lowerBound, y: 0, width: min(span.upperBound, visible) - span.lowerBound, height: bounds.height),
+                cursor: .pointingHand
+            )
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self
+        ))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        hovered = credit(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hovered = nil
+    }
+
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        hovered = nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        pressed = credit(at: convert(event.locationInWindow, from: nil))
+        if pressed == nil { super.mouseDown(with: event) }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { pressed = nil }
+        guard let pressed, pressed == credit(at: convert(event.locationInWindow, from: nil)), credits.indices.contains(pressed) else {
+            return
+        }
+        onOpen?(credits[pressed])
     }
 }
 

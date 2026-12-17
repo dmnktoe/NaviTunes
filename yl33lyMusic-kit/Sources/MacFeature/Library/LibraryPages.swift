@@ -237,7 +237,16 @@ struct PageTrackMenu: View {
         if let albumID = row.albumID {
             Button("Show Album") { pages.open(.album(albumID)) }
         }
-        Button("Show Artist") { pages.open(.artist(row.albumArtistKey)) }
+        let artists = row.linkedArtists
+        if artists.count > 1 {
+            Menu("Show Artist") {
+                ForEach(artists) { artist in
+                    Button(artist.name) { pages.open(.artist(artist.key)) }
+                }
+            }
+        } else if let artist = artists.first {
+            Button("Show Artist") { pages.open(.artist(artist.key)) }
+        }
     }
 }
 #endif

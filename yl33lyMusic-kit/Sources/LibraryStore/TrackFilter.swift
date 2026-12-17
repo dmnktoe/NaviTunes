@@ -25,7 +25,7 @@ public struct TrackFilter: Sendable, Hashable {
         }
         return rows.filter { row in
             if let albumID, row.albumID != albumID { return false }
-            if let artistKey, row.albumArtistKey != artistKey { return false }
+            if let artistKey, !row.involves(artistKey: artistKey) { return false }
             if let genreNeedle, !row.genresJoined.contains(genreNeedle) { return false }
             for word in words where !row.searchText.contains(word) { return false }
             return true
@@ -59,30 +59,54 @@ public struct ColumnBrowser: Sendable {
     }
 
     private let albums: [AlbumRow]
+    private let artists: [Artist]
+    private let artistGenres: [String: Set<String>]
+    private let appearances: [String: Set<String>]
     public let genres: [String]
 
-    public init(albums: [AlbumRow]) {
+    public init(albums: [AlbumRow], tracks: [TrackRow] = []) {
         self.albums = albums.sorted { ($0.sortName, $0.year, $0.id) < ($1.sortName, $1.year, $1.id) }
         genres = Set(albums.flatMap(\.genres))
             .map { (SortKey.fold($0), $0) }
             .sorted { $0 < $1 }
             .map(\.1)
+
+        var known: [String: Artist] = [:]
+        var artistGenres: [String: Set<String>] = [:]
+        var appearances: [String: Set<String>] = [:]
+        for album in self.albums {
+            let key = album.artistKey
+            if known[key] == nil {
+                known[key] = Artist(id: key, name: album.artist, sortName: album.artistSort)
+            }
+            artistGenres[key, default: []].formUnion(album.genres)
+        }
+        for track in tracks {
+            for credit in track.artistCredits where credit.key != track.albumArtistKey && ArtistKey.serverID(credit.key) != nil {
+                if known[credit.key] == nil {
+                    known[credit.key] = Artist(id: credit.key, name: credit.name, sortName: credit.sortName)
+                }
+                artistGenres[credit.key, default: []].formUnion(track.genreList)
+                if let albumID = track.albumID {
+                    appearances[credit.key, default: []].insert(albumID)
+                }
+            }
+        }
+        artists = known.values.sorted { ($0.sortName, $0.id) < ($1.sortName, $1.id) }
+        self.artistGenres = artistGenres
+        self.appearances = appearances
     }
 
     public func artists(genre: String?) -> [Artist] {
-        var seen = Set<String>()
-        var result: [Artist] = []
-        for album in albums where genre == nil || album.genres.contains(genre!) {
-            if seen.insert(album.artistKey).inserted {
-                result.append(Artist(id: album.artistKey, name: album.artist, sortName: album.artistSort))
-            }
-        }
-        return result.sorted { ($0.sortName, $0.id) < ($1.sortName, $1.id) }
+        guard let genre else { return artists }
+        return artists.filter { artistGenres[$0.id]?.contains(genre) == true }
     }
 
     public func albums(genre: String?, artistKey: String?) -> [AlbumRow] {
-        albums.filter { album in
-            (genre == nil || album.genres.contains(genre!)) && (artistKey == nil || album.artistKey == artistKey)
+        let appearing = artistKey.flatMap { appearances[$0] } ?? []
+        return albums.filter { album in
+            (genre == nil || album.genres.contains(genre!))
+                && (artistKey == nil || album.artistKey == artistKey || appearing.contains(album.id))
         }
     }
 }

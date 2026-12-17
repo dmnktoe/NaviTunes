@@ -139,6 +139,19 @@ struct DecodingTests {
         #expect(song.year == 2009)
     }
 
+    @Test("A song credited to several artists, one of them a remixer")
+    func songWithSeveralArtists() async throws {
+        let (client, _) = try TestServer.client(fixture: "getSong-several-artists")
+        let song = try await client.song(id: "x")
+        #expect(song.title == "Grundton (Obertöne Remix)")
+        #expect(song.artist == "Die Sinuswellen ft. Kammerchor")
+        #expect(song.artistID == "0sws2AITGhyydK1xokU4sx")
+        #expect(song.artists.map(\.name) == ["Die Sinuswellen", "Kammerchor", "Obertöne"])
+        #expect(song.artists.map(\.id) == ["0sws2AITGhyydK1xokU4sx", "7MZZeoPGCtb8TK1ioQMc5a", "1ocd53cH981kh4fdbGuaXm"])
+        #expect(song.albumArtist == "Die Sinuswellen")
+        #expect(song.albumArtists.map(\.id) == ["0sws2AITGhyydK1xokU4sx"])
+    }
+
     @Test func albumList() async throws {
         let (client, _) = try TestServer.client(fixture: "getAlbumList2")
         let albums = try await client.albumList(.alphabeticalByName)

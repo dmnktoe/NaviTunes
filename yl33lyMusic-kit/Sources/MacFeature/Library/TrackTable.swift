@@ -541,6 +541,13 @@ struct TrackTable: NSViewRepresentable {
                 cell.control.isStarred = item.isStarred
                 cell.control.onChange = { [weak self] starred in self?.parent.onStar(starred, item.id) }
                 return cell
+            case .text where field == .artist:
+                let cell = tableView.makeView(withIdentifier: ArtistLinksCell.identifier, owner: nil) as? ArtistLinksCell ?? ArtistLinksCell()
+                cell.field.font = textFont
+                cell.field.fallback = item.artist
+                cell.field.credits = item.artistCredits
+                cell.field.onOpen = { [weak self] credit in self?.showArtist(credit.key) }
+                return cell
             case .text, .number:
                 let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
                 let isNumber = Self.kinds[field] == .number
@@ -559,6 +566,14 @@ struct TrackTable: NSViewRepresentable {
                     cell.setIcon(nil, label: nil)
                 }
                 return cell
+            }
+        }
+
+        private func showArtist(_ key: String) {
+            if let openPage {
+                openPage(.artist(key))
+            } else {
+                parent.onReveal(BrowserSelection(artistKey: key))
             }
         }
 
@@ -744,13 +759,25 @@ struct TrackTable: NSViewRepresentable {
                 }
                 album.isEnabled = row.albumID != nil
                 menu.addItem(album)
-                menu.addItem(ActionMenuItem(String(localized: "Show Artist")) {
+                let showArtist: (String) -> Void = { key in
                     if let openPage {
-                        openPage(.artist(row.albumArtistKey))
+                        openPage(.artist(key))
                     } else {
-                        reveal(BrowserSelection(artistKey: row.albumArtistKey))
+                        reveal(BrowserSelection(artistKey: key))
                     }
-                })
+                }
+                let artists = row.linkedArtists
+                if artists.count == 1, let artist = artists.first {
+                    menu.addItem(ActionMenuItem(String(localized: "Show Artist")) { showArtist(artist.key) })
+                } else {
+                    let artistMenu = NSMenu()
+                    for artist in artists {
+                        artistMenu.addItem(ActionMenuItem(artist.name) { showArtist(artist.key) })
+                    }
+                    let artistItem = NSMenuItem(title: String(localized: "Show Artist"), action: nil, keyEquivalent: "")
+                    artistItem.submenu = artistMenu
+                    menu.addItem(artistItem)
+                }
             }
 
             menu.addItem(.separator())

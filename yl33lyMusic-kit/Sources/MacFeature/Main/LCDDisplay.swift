@@ -101,6 +101,27 @@ struct LCDDisplay: View {
     }
 }
 
+struct NowPlayingSubtitle: View {
+    let track: TrackRow
+    let openArtist: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if track.artistCredits.isEmpty {
+                Text(track.artist)
+            } else {
+                ArtistLinks(track.artistCredits) { openArtist($0.key) }
+            }
+            if !track.album.isEmpty {
+                Text(verbatim: hasArtist ? " — " + track.album : track.album)
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private var hasArtist: Bool { !track.artistCredits.isEmpty || !track.artist.isEmpty }
+}
+
 private struct NowPlaying: View {
     let track: TrackRow
     let playback: Playback
@@ -110,6 +131,7 @@ private struct NowPlaying: View {
 
     @AppStorage(SettingsKey.lcdShowsRemaining) private var showsRemaining = true
     @State private var showsQueue = false
+    @Environment(\.openLibraryPage) private var openPage
 
     var body: some View {
         HStack(spacing: 6) {
@@ -129,7 +151,7 @@ private struct NowPlaying: View {
             VStack(spacing: 0) {
                 Text(track.title)
                     .font(.system(size: 12, weight: .semibold))
-                Text(subtitle)
+                subtitle
                     .font(.system(size: 10.5))
                     .opacity(0.8)
                 TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
@@ -152,8 +174,15 @@ private struct NowPlaying: View {
         .accessibilityLabel(isLoading ? String(localized: "Loading") : String(localized: "Now Playing"))
     }
 
-    private var subtitle: String {
-        [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
+    private var subtitle: some View {
+        NowPlayingSubtitle(track: track) { key in
+            if let openPage {
+                openPage(.artist(key))
+            } else {
+                session.playlists.reveal = BrowserSelection(artistKey: key)
+                session.playlists.selection = .music
+            }
+        }
     }
 
     private func timeRow(at position: TimeInterval) -> some View {

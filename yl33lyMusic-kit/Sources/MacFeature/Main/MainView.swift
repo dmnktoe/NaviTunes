@@ -85,6 +85,7 @@ struct MainView: View {
                     }
                 }
                 .toolbar(removing: .title)
+                .environment(\.openLibraryPage, pages.openAction)
         }
         .searchable(text: $search, placement: .sidebar, prompt: "Search")
         .searchFocused($searchFocused)
@@ -101,6 +102,11 @@ struct MainView: View {
         }
         .task(id: session.playback.track?.coverArt) {
             await tint.update(coverID: session.playback.track?.coverArt, covers: session.covers)
+        }
+        .onChange(of: WindowState.shared.requestedPage, initial: true) { _, page in
+            guard let page else { return }
+            WindowState.shared.requestedPage = nil
+            pages.open(page)
         }
         .task(id: session.content.revision) {
             await smartLists.update(from: session.content)
