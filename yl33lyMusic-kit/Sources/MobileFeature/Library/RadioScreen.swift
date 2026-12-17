@@ -1,4 +1,5 @@
 #if os(iOS)
+import DesignSystem
 import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
