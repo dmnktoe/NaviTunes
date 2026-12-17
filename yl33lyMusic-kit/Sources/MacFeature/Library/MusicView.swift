@@ -86,7 +86,6 @@ struct ViewModeSwitch: View {
 
 struct MusicView: View {
     let session: AppModel.Session
-    @Binding var search: String
 
     @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.grid
     @AppStorage(SettingsKey.showColumnBrowser) private var showBrowser = false
@@ -109,10 +108,10 @@ struct MusicView: View {
             case .grid:
                 AlbumGridView(
                     content: content, covers: session.covers, playback: session.playback,
-                    filter: TrackFilter(search: search), onReveal: reveal
+                    filter: TrackFilter(), onReveal: reveal
                 )
             case .coverFlow:
-                CoverFlowView(session: session, search: search, target: $flowTarget, onReveal: reveal)
+                CoverFlowView(session: session, target: $flowTarget, onReveal: reveal)
             }
         }
         .onChange(of: mode, initial: true) {
@@ -159,11 +158,10 @@ struct MusicView: View {
 
     private var filter: TrackFilter {
         let selection = showBrowser ? browserSelection : BrowserSelection()
-        return TrackFilter(search: search, genre: selection.genre, artistKey: selection.artistKey, albumID: selection.albumID)
+        return TrackFilter(genre: selection.genre, artistKey: selection.artistKey, albumID: selection.albumID)
     }
 
     private func reveal(_ selection: BrowserSelection) {
-        search = ""
         if mode == .coverFlow, let albumID = selection.albumID {
             flowTarget = albumID
             return

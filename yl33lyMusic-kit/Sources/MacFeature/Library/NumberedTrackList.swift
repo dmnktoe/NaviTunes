@@ -12,18 +12,16 @@ struct TrackOrderEditing {
 struct NumberedTrackList<Empty: View>: View {
     let trackIDs: [String]
     let session: AppModel.Session
-    let search: String
     @Binding var sort: TrackSort?
     let editing: TrackOrderEditing?
     let empty: Empty
 
     init(
-        trackIDs: [String], session: AppModel.Session, search: String, sort: Binding<TrackSort?>,
+        trackIDs: [String], session: AppModel.Session, sort: Binding<TrackSort?>,
         editing: TrackOrderEditing?, @ViewBuilder empty: () -> Empty
     ) {
         self.trackIDs = trackIDs
         self.session = session
-        self.search = search
         _sort = sort
         self.editing = editing
         self.empty = empty()
@@ -31,6 +29,7 @@ struct NumberedTrackList<Empty: View>: View {
 
     @State private var arranged = Arranged()
     @State private var selection = Set<String>()
+    @State private var search = ""
     @Environment(\.undoManager) private var undoManager
 
     struct Entry {
@@ -93,7 +92,7 @@ struct NumberedTrackList<Empty: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            StatusBar(text: status, tools: .tracks)
+            StatusBar(text: status, tools: .tracks, filter: $search)
         }
         .onChange(of: inputs, initial: true) { old, new in
             arrange(new, layoutChanged: old.search != new.search || old.sort != new.sort)

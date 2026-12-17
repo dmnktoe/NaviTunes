@@ -25,7 +25,6 @@ struct CategoryView: View {
 
     let kind: Kind
     let session: AppModel.Session
-    @Binding var search: String
 
     @State private var picked: String?
     @Environment(\.openLibraryPage) private var openPage
@@ -87,8 +86,8 @@ struct CategoryView: View {
 
     private var filter: TrackFilter {
         switch kind {
-        case .artists: TrackFilter(search: search, artistKey: picked)
-        case .genres: TrackFilter(search: search, genre: picked)
+        case .artists: TrackFilter(artistKey: picked)
+        case .genres: TrackFilter(genre: picked)
         }
     }
 

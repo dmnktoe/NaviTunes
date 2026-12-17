@@ -7,16 +7,14 @@ import SwiftUI
 struct PlaylistView: View {
     let playlistID: String
     let session: AppModel.Session
-    let search: String
 
     @Query private var playlists: [LibraryPlaylist]
     @State private var sort: TrackSort?
     @Environment(\.undoManager) private var undoManager
 
-    init(playlistID: String, session: AppModel.Session, search: String) {
+    init(playlistID: String, session: AppModel.Session) {
         self.playlistID = playlistID
         self.session = session
-        self.search = search
         _playlists = Query(filter: #Predicate<LibraryPlaylist> { $0.id == playlistID })
         _sort = State(initialValue: Self.storedSort(for: playlistID))
     }
@@ -31,7 +29,7 @@ struct PlaylistView: View {
 
     var body: some View {
         NumberedTrackList(
-            trackIDs: trackIDs, session: session, search: search, sort: $sort,
+            trackIDs: trackIDs, session: session, sort: $sort,
             editing: canEdit ? TrackOrderEditing(move: { move($0, before: $1) }, remove: { remove($0) }) : nil
         ) {
             ContentUnavailableView(

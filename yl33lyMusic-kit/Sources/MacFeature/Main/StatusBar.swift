@@ -1,6 +1,7 @@
 #if os(macOS)
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 enum StatusBarTools {
     case none
@@ -14,6 +15,7 @@ enum StatusBarTools {
 struct StatusBar: View {
     let text: String
     var tools = StatusBarTools.none
+    var filter: Binding<String>?
 
     @AppStorage(SettingsKey.albumGridCoverSize) private var gridCover = CoverSizes.gridStandard
     @AppStorage(SettingsKey.albumListCoverSize) private var listCover = CoverSizes.listStandard
@@ -60,7 +62,8 @@ struct StatusBar: View {
                         switch tools {
                         case .albumGrid: CoverSizeSlider(value: $gridCover, range: CoverSizes.grid)
                         case .albumList: CoverSizeSlider(value: $listCover, range: CoverSizes.list)
-                        case .none, .tracks: EmptyView()
+                        case .none, .tracks:
+                            if let filter { FilterField(text: filter) }
                         }
                     }
                     .padding(.trailing, 14)
@@ -68,6 +71,39 @@ struct StatusBar: View {
         }
         .background(.bar)
     }
+}
+
+private struct FilterField: View {
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: "line.3.horizontal.decrease")
+                .foregroundStyle(text.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                .accessibilityHidden(true)
+            TextField("Filter", text: $text)
+                .textFieldStyle(.plain)
+                .onExitCommand { text = "" }
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Clear")
+            }
+        }
+        .font(.callout)
+        .padding(.horizontal, Spacing.s)
+        .frame(width: Self.width, height: Self.height)
+        .background(.quaternary, in: .capsule)
+        .help("Filter this list")
+    }
+
+    private static let width: CGFloat = 150
+    private static let height: CGFloat = 20
 }
 
 private struct CoverSizeSlider: View {

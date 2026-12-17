@@ -11,18 +11,15 @@ struct SmartListView: View {
 
     let source: Source
     let session: AppModel.Session
-    let search: String
 
-    init(list: SmartList, lists: SmartLists, session: AppModel.Session, search: String) {
+    init(list: SmartList, lists: SmartLists, session: AppModel.Session) {
         source = .builtIn(list, lists)
         self.session = session
-        self.search = search
     }
 
-    init(smartPlaylist id: String, session: AppModel.Session, search: String) {
+    init(smartPlaylist id: String, session: AppModel.Session) {
         source = .defined(id, session.smartPlaylists)
         self.session = session
-        self.search = search
     }
 
     @State private var sort: TrackSort?
@@ -35,7 +32,7 @@ struct SmartListView: View {
     }
 
     var body: some View {
-        NumberedTrackList(trackIDs: trackIDs, session: session, search: search, sort: $sort, editing: nil) {
+        NumberedTrackList(trackIDs: trackIDs, session: session, sort: $sort, editing: nil) {
             switch source {
             case .builtIn(let list, _):
                 ContentUnavailableView(list.title, systemImage: list.systemImage, description: Text(list.emptyDescription))
