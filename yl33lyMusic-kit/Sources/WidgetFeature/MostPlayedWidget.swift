@@ -55,6 +55,7 @@ struct MostPlayedWidgetView: View {
         switch family {
         case .accessoryRectangular:
             rectangular
+                .background { AccessoryCard() }
                 .containerBackground(for: .widget) { Color.clear }
         case .accessoryInline:
             inline
@@ -69,33 +70,30 @@ struct MostPlayedWidgetView: View {
             HStack(spacing: Spacing.xs) {
                 BrandBars(height: Self.accessoryMarkHeight)
                 Text("Most Played", bundle: .module)
-                    .textCase(.uppercase)
-                    .tracking(Self.accessoryHeaderTracking)
             }
             .font(.caption2.weight(.bold))
             .foregroundStyle(.secondary)
             .widgetAccentable()
-            .padding(.bottom, Spacing.xxs)
             if items.isEmpty {
                 Text("Songs you play often appear here.", bundle: .module)
                     .font(.caption)
                     .lineLimit(2)
             } else {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                        Text(index + 1, format: .number)
-                            .font(.caption2.weight(.semibold))
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s - Spacing.xxs) {
+                        Text(index + 1, format: .number.precision(.integerLength(2)))
+                            .font(.caption.weight(.heavy))
                             .fontDesign(.rounded)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
-                            .frame(width: Self.accessoryRankWidth, alignment: .leading)
                         Text(item.title)
                             .font(.caption.weight(.semibold))
+                            .tracking(Self.accessoryTitleTracking)
                             .lineLimit(1)
                         Spacer(minLength: Spacing.xs)
                         if let count = item.playCount {
-                            Text(count, format: .number)
-                                .font(.caption2)
+                            Text(verbatim: count.formatted() + "×")
+                                .font(.caption2.weight(.medium))
                                 .fontDesign(.rounded)
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
@@ -104,7 +102,9 @@ struct MostPlayedWidgetView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.s + Spacing.xxs)
+        .padding(.vertical, Spacing.xs)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -299,10 +299,9 @@ struct MostPlayedWidgetView: View {
     private static let mediumCover: CGFloat = 28
     private static let largeCover: CGFloat = 40
     private static let rankWidth: CGFloat = 16
-    private static let accessoryRankWidth: CGFloat = 10
-    private static let accessoryRowSpacing: CGFloat = 1
+    private static let accessoryTitleTracking: CGFloat = -0.2
+    private static let accessoryRowSpacing: CGFloat = 0
     private static let accessoryMarkHeight: CGFloat = 8
-    private static let accessoryHeaderTracking: CGFloat = 0.6
     private static let glyphHeight: CGFloat = 14
     private static let headerMinimumScale: CGFloat = 0.8
     private static let hairline: CGFloat = 0.5
@@ -316,6 +315,22 @@ struct MostPlayedWidgetView: View {
     private static let subtitleShares: [CGFloat] = [0.26, 0.2, 0.3, 0.22, 0.18]
     private static let skeletonOpacity = 0.14
     private static let skeletonFadeDepth = 0.7
+}
+
+private struct AccessoryCard: View {
+    var body: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            LinearGradient(
+                colors: [.white.opacity(Self.glowOpacity), .clear],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+        }
+        .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
+    }
+
+    private static let glowOpacity = 0.14
+    private static let cornerRadius: CGFloat = 14
 }
 
 struct ChartsBackground: View {
