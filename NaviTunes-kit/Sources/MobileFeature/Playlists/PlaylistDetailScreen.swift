@@ -50,11 +50,10 @@ struct PlaylistDetailScreen: View {
                 }
             } footer: {
                 if !entries.isEmpty {
-                    Text(summaryText)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, Spacing.s)
+                    ListFooter(tracks: entries.map(\.row))
                 }
             }
+            .listSectionSeparator(.hidden, edges: .bottom)
         }
         .listStyle(.plain)
         .navigationTitle(title)
@@ -139,14 +138,6 @@ struct PlaylistDetailScreen: View {
         ) { kept in
             session.downloads.setKept(kept, playlist: playlistID)
         }
-    }
-
-    private var summaryText: String {
-        Formats.summary(
-            tracks: entries.count,
-            seconds: entries.reduce(0) { $0 + $1.row.duration },
-            bytes: entries.reduce(0) { $0 + $1.row.size }
-        )
     }
 
     private var emptyNote: String {
