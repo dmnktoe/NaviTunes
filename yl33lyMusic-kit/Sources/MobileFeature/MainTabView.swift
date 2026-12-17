@@ -155,7 +155,7 @@ final class Navigator {
     func show(_ route: MobileRoute) {
         if let forward {
             forward(route)
-        } else {
+        } else if path.last?.showsSamePage(as: route) != true {
             path.append(route)
         }
     }
