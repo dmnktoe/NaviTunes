@@ -48,7 +48,7 @@ let package = Package(
 
         .target(
             name: "NaviTunesCore",
-            dependencies: ["NavidromeKit", "LibraryStore", "AudioEngine"],
+            dependencies: ["NavidromeKit", "LibraryStore", "AudioEngine", "NowPlayingShare"],
             swiftSettings: appLayer
         ),
 
