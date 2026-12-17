@@ -22,6 +22,7 @@ struct LibraryHomeScreen: View {
     @State private var isBadgeShown = false
     @State private var isPulling = false
     @State private var awaitsSyncResult = false
+    @State private var continueAccent: CoverAccent?
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -291,10 +292,14 @@ struct LibraryHomeScreen: View {
         }
     }
 
+    private var continueTint: Color? {
+        if case .color(let color)? = continueAccent { color } else { nil }
+    }
+
     @ViewBuilder
     private var continueListening: some View {
         if isPlaceholder {
-            ContinueListeningCard(title: Self.placeholderAlbum, artist: Self.placeholderArtist, coverID: nil, covers: session.covers)
+            ContinueListeningCard(title: Self.placeholderAlbum, artist: Self.placeholderArtist, coverID: nil, accent: nil, covers: session.covers)
                 .padding(.horizontal, Self.margin)
         } else if let album = played.first {
             NavigationLink(value: MobileRoute.album(album.id)) {
@@ -302,18 +307,36 @@ struct LibraryHomeScreen: View {
                     title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
                     artist: album.artist,
                     coverID: album.coverArt,
+                    accent: continueTint,
                     covers: session.covers
                 )
             }
             .buttonStyle(PressStyle())
             .overlay(alignment: .bottomTrailing) {
-                CoverPlayButton(String(localized: "Play \(album.name)"), diameter: CoverPlayButton.large) {
+                Button {
                     session.playback.playInOrder(session.playback.albumTrackIDs(album.id))
+                } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: ContinueListeningCard.playGlyph, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
+                        .glassEffect(.regular.tint(continueTint ?? Palette.accent).interactive(), in: .circle)
+                        .padding(ContinueListeningCard.inset)
+                        .contentShape(.rect)
                 }
-                .padding(Spacing.l)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Play \(album.name)"))
             }
             .contextMenu { albumActions(album) }
             .padding(.horizontal, Self.margin)
+            .animation(Motion.standard, value: continueAccent)
+            .task(id: album.coverArt) {
+                guard let id = album.coverArt,
+                      let image = try? await session.covers.image(id: id, size: .grid) else { return }
+                let accent = await CoverAccent.extract(from: image)
+                guard !Task.isCancelled else { return }
+                continueAccent = accent
+            }
         }
     }
 
@@ -776,19 +799,26 @@ private struct ContinueListeningCard: View {
     let title: String
     let artist: String
     let coverID: String?
+    let accent: Color?
     let covers: CoverArtCache
 
     var body: some View {
         HStack(spacing: Spacing.l) {
             CoverView(id: coverID, size: .grid, covers: covers)
                 .frame(width: Self.coverSide)
-                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
+                .clipShape(.rect(cornerRadius: Self.coverRadius, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Self.coverRadius, style: .continuous)
+                        .strokeBorder(.primary.opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
+                }
                 .elevation(.tile)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text("Continue Listening")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
                     .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
+                    .tracking(0.4)
+                    .foregroundStyle(accent ?? Color.secondary)
+                    .padding(.bottom, Spacing.xxs)
                 Text(verbatim: title)
                     .font(.title3.weight(.bold))
                     .tracking(-0.3)
@@ -802,31 +832,40 @@ private struct ContinueListeningCard: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(.primary)
-        .padding(Spacing.l)
+        .padding(Self.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
                 Color(.secondarySystemBackground)
-                GeometryReader { proxy in
-                    let side = max(proxy.size.width, proxy.size.height)
-                    CoverView(id: coverID, size: .grid, covers: covers)
-                        .frame(width: side, height: side)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
+                if let accent {
+                    LinearGradient(
+                        colors: [accent.opacity(Self.washStrong), accent.opacity(Self.washFaint)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .transition(.opacity)
                 }
-                .blur(radius: Self.backdropBlur)
-                .opacity(Self.tintOpacity)
             }
         }
-        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-        .contentShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+        .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                .strokeBorder((accent ?? .primary).opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
+        }
+        .contentShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
 
+    static let inset: CGFloat = Spacing.m
+    static let playGlyph: CGFloat = 18
     private static let coverSide: CGFloat = 112
-    private static let playInset: CGFloat = CoverPlayButton.large + Spacing.m
-    private static let backdropBlur: CGFloat = 40
-    private static let tintOpacity = 0.3
+    private static let coverRadius: CGFloat = Radius.artwork
+    private static let cornerRadius: CGFloat = coverRadius + inset
+    private static let playInset: CGFloat = CoverPlayButton.large + Spacing.s
+    private static let washStrong = 0.26
+    private static let washFaint = 0.08
+    private static let edgeOpacity = 0.08
 }
 
 private enum LibraryHomeMetric {
