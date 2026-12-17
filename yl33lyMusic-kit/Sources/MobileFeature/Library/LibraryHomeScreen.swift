@@ -156,7 +156,7 @@ struct LibraryHomeScreen: View {
         .skeletonShimmer(isActive: isPlaceholder)
         .animation(Motion.standard, value: isPlaceholder)
         .onChange(of: app.syncProgress) { _, progress in
-            if syncPill != nil, let progress { syncPill = .syncing(progress) }
+            if case .syncing? = syncPill, !isPulling, let progress { syncPill = .syncing(progress) }
         }
         .task(id: SyncPhase(isSynchronizing: app.isSynchronizing, isPulling: isPulling)) {
             guard !isPulling else { return }
