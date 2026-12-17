@@ -89,6 +89,11 @@ struct MainTabView: View {
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
                 stack { RadioScreen(session: session) }
             }
+            Tab("More", systemImage: "ellipsis", value: Tabs.settings) {
+                NavigationStack {
+                    SettingsScreen(session: session)
+                }
+            }
             Tab(value: Tabs.search, role: .search) {
                 stack { SearchScreen(session: session) }
             }
@@ -120,12 +125,6 @@ struct MainTabView: View {
                 Tab(playlist.name, systemImage: "music.note.list", value: Tabs.playlist(playlist.id)) {
                     stack { PlaylistDetailScreen(session: session, playlistID: playlist.id) }
                 }
-            }
-        }
-        .defaultVisibility(.hidden, for: .tabBar)
-        Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
-            NavigationStack {
-                SettingsScreen(session: session)
             }
         }
         .defaultVisibility(.hidden, for: .tabBar)
