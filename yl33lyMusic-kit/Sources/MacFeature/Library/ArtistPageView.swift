@@ -35,9 +35,14 @@ struct ArtistPageView: View {
         GridItem(.flexible(), spacing: Spacing.xl, alignment: .top),
         GridItem(.flexible(), spacing: Spacing.xl, alignment: .top),
     ]
-    private static let heroHeight: CGFloat = 320
-    private static let backdropBlur: CGFloat = 60
-    private static let backdropOpacity = 0.55
+    private static let heroHeight: CGFloat = 380
+    private static let nameSize: CGFloat = 52
+    private static let buttonsWidth: CGFloat = 280
+    private static let backdropBlur: CGFloat = 36
+    private static let backdropOpacity = 0.85
+    private static let backdropSaturation = 1.3
+    private static let backdropFade = 0.35
+    private static let ringOpacity = 0.18
     private static let biographyLines = 3
     private static let biographyWidth: CGFloat = 640
     private static let popoverWidth: CGFloat = 440
@@ -63,7 +68,8 @@ struct ArtistPageView: View {
                         albumGrid(Text("Compilations & Appearances"), page.albums.appearances)
                     }
                 }
-                .padding(Spacing.xl)
+                .padding(.horizontal, Spacing.xxl)
+                .padding(.vertical, Spacing.xl)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -107,17 +113,22 @@ struct ArtistPageView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: Spacing.xl) {
+        HStack(alignment: .center, spacing: Spacing.xxl) {
             ArtistImage(id: coverID, size: .large, covers: session.covers)
                 .frame(width: CoverMetric.portrait, height: CoverMetric.portrait)
+                .overlay {
+                    Circle().strokeBorder(.white.opacity(Self.ringOpacity), lineWidth: Stroke.hairline * 2)
+                }
                 .elevation(.artwork)
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(name)
-                    .font(.largeTitle.weight(.bold))
+                    .font(.system(size: Self.nameSize, weight: .bold))
                     .lineLimit(2)
+                    .minimumScaleFactor(0.6)
                     .textSelection(.enabled)
                 if page.isReady {
                     Text(counts)
+                        .font(.title3.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
                 if let biography {
@@ -127,14 +138,15 @@ struct ArtistPageView: View {
                     play: { PagePlayback.play(page.trackIDs, with: playback) },
                     shuffle: { PagePlayback.shuffle(page.trackIDs, with: playback) }
                 )
-                .padding(.top, Spacing.xs)
+                .frame(width: Self.buttonsWidth)
+                .padding(.top, Spacing.s)
                 .disabled(page.trackIDs.isEmpty)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.top, Spacing.xxl)
-        .padding(.bottom, Spacing.l)
+        .padding(.horizontal, Spacing.xxl)
+        .padding(.top, Spacing.xxl * 2)
+        .padding(.bottom, Spacing.xl)
         .frame(maxWidth: .infinity, minHeight: Self.heroHeight, alignment: .bottomLeading)
         .background { backdrop }
         .animation(Motion.standard, value: biography)
@@ -144,10 +156,15 @@ struct ArtistPageView: View {
         CoverView(id: coverID, size: .large, covers: session.covers)
             .scaledToFill()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .blur(radius: Self.backdropBlur)
+            .saturation(Self.backdropSaturation)
+            .blur(radius: Self.backdropBlur, opaque: true)
             .opacity(Self.backdropOpacity)
             .mask {
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                LinearGradient(
+                    stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.backdropFade), .init(color: .clear, location: 1)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
             .clipped()
             .allowsHitTesting(false)
