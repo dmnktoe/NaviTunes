@@ -12,10 +12,6 @@ struct RadioScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                if let station = radio.station {
-                    RadioHeroCard(station: station, radio: radio)
-                        .transition(.opacity.combined(with: .scale(scale: Self.heroInsertionScale, anchor: .top)))
-                }
                 if let error = radio.error {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
@@ -28,7 +24,6 @@ struct RadioScreen: View {
             .padding(.horizontal, Spacing.l)
             .padding(.top, Spacing.s)
             .padding(.bottom, Spacing.xl)
-            .animation(Motion.standard, value: radio.station?.id)
         }
         .navigationTitle("Radio")
         .refreshable { await radio.loadStations() }
@@ -55,7 +50,6 @@ struct RadioScreen: View {
     private static let columns = [
         GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.l, alignment: .top)
     ]
-    private static let heroInsertionScale: CGFloat = 0.96
 
     @ViewBuilder
     private var placeholder: some View {
@@ -80,76 +74,6 @@ struct RadioScreen: View {
             }
         }
     }
-}
-
-private struct RadioHeroCard: View {
-    let station: InternetRadioStation
-    let radio: RadioPlayer
-
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.l) {
-            HStack(alignment: .center, spacing: Spacing.l) {
-                StationArtwork(station: station)
-                    .frame(width: Self.artworkSide, height: Self.artworkSide)
-                    .clipShape(.rect(cornerRadius: Radius.tile))
-                    .elevation(.tile)
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    LiveBadge(radio: radio)
-                    Text(station.name)
-                        .font(.title3.weight(.semibold))
-                        .tracking(-0.4)
-                        .lineLimit(2)
-                    if let title = radio.streamTitle ?? station.homePageURL?.host() {
-                        Text(title)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .contentTransition(.opacity)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(Motion.standard, value: radio.streamTitle)
-            }
-            controls
-        }
-        .padding(Spacing.l)
-        .background(.fill.quaternary, in: .rect(cornerRadius: Radius.artwork))
-        .contextMenu {
-            if let homePage = station.homePageURL {
-                Button("Open Homepage", systemImage: "safari") { openURL(homePage) }
-            }
-        }
-    }
-
-    private var controls: some View {
-        HStack(spacing: Spacing.m) {
-            Button {
-                radio.togglePlayPause()
-            } label: {
-                Label(radio.isPlaying ? "Pause" : "Play", systemImage: radio.isPlaying ? "pause.fill" : "play.fill")
-                    .labelStyle(.titleAndIcon)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glassProminent)
-            Button {
-                radio.stop()
-            } label: {
-                Label("Stop", systemImage: "stop.fill")
-                    .labelStyle(.titleAndIcon)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glass)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .controlSize(.large)
-        .fontWeight(.semibold)
-    }
-
-    private static let artworkSide: CGFloat = 112
 }
 
 private struct RadioStationTile: View {
