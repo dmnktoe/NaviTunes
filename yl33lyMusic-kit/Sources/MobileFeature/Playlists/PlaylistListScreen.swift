@@ -142,6 +142,8 @@ struct PlaylistListScreen: View {
 
     private func card(_ playlist: PlaylistsModel.Summary) -> some View {
         let ids = playlists.tracks(of: playlist.id)
+        let playback = session.playback
+        let isCurrent = playback.track != nil && playback.queue.sourceOrder.map(\.trackID) == ids
         return PlaylistGridCard(
             name: playlist.name,
             detail: songCount(ids.count),
@@ -150,7 +152,14 @@ struct PlaylistListScreen: View {
             isKept: session.downloads.isKept(playlist: playlist.id),
             covers: session.covers,
             open: { navigator?.show(.playlist(playlist.id)) },
-            play: ids.isEmpty ? nil : { session.playback.playInOrder(ids) }
+            isPlaying: isCurrent && playback.isPlaying,
+            play: ids.isEmpty ? nil : {
+                if isCurrent {
+                    playback.togglePlayPause()
+                } else {
+                    playback.playInOrder(ids)
+                }
+            }
         )
         .contextMenu { actions(for: playlist) }
     }
@@ -285,6 +294,7 @@ private struct PlaylistGridCard: View {
     let isKept: Bool
     let covers: CoverArtCache
     let open: () -> Void
+    let isPlaying: Bool
     let play: (() -> Void)?
 
     var body: some View {
@@ -311,16 +321,17 @@ private struct PlaylistGridCard: View {
 
     private func playButton(_ play: @escaping () -> Void) -> some View {
         Button(action: play) {
-            Image(systemName: "play.fill")
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(.white)
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width: PlaylistMetric.playButton, height: PlaylistMetric.playButton)
                 .glassEffect(.regular.tint(.accentColor), in: .circle)
                 .padding(Spacing.s)
                 .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel(Text("Play \(name)"))
+        .accessibilityLabel(isPlaying ? Text("Pause") : Text("Play \(name)"))
     }
 }
 
