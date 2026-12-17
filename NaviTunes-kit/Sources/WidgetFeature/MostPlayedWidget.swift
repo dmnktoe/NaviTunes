@@ -65,36 +65,42 @@ struct MostPlayedWidgetView: View {
     }
 
     private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Label {
+        VStack(alignment: .leading, spacing: Self.accessoryRowSpacing) {
+            HStack(spacing: Spacing.xs) {
+                BrandBars(height: Self.accessoryMarkHeight)
                 Text("Most Played", bundle: .module)
-            } icon: {
-                Image(systemName: "chart.bar.fill")
+                    .textCase(.uppercase)
+                    .tracking(Self.accessoryHeaderTracking)
             }
-            .font(.headline)
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(.secondary)
             .widgetAccentable()
+            .padding(.bottom, Spacing.xxs)
             if items.isEmpty {
                 Text("Songs you play often appear here.", bundle: .module)
                     .font(.caption)
                     .lineLimit(2)
             } else {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    HStack(spacing: Spacing.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                         Text(index + 1, format: .number)
-                            .font(.caption.weight(.semibold))
+                            .font(.caption2.weight(.semibold))
                             .fontDesign(.rounded)
                             .monospacedDigit()
+                            .foregroundStyle(.secondary)
                             .frame(width: Self.accessoryRankWidth, alignment: .leading)
                         Text(item.title)
+                            .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer(minLength: Spacing.xs)
                         if let count = item.playCount {
                             Text(count, format: .number)
+                                .font(.caption2)
+                                .fontDesign(.rounded)
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .font(.caption)
                 }
             }
         }
@@ -107,13 +113,13 @@ struct MostPlayedWidgetView: View {
             Label {
                 Text(first.title)
             } icon: {
-                Image(systemName: "chart.bar.fill")
+                Image(systemName: "music.note")
             }
         } else {
             Label {
                 Text("Most Played", bundle: .module)
             } icon: {
-                Image(systemName: "chart.bar.fill")
+                Image(systemName: "music.note")
             }
         }
     }
@@ -242,7 +248,10 @@ struct MostPlayedWidgetView: View {
     private static let mediumCover: CGFloat = 28
     private static let largeCover: CGFloat = 40
     private static let rankWidth: CGFloat = 16
-    private static let accessoryRankWidth: CGFloat = 12
+    private static let accessoryRankWidth: CGFloat = 10
+    private static let accessoryRowSpacing: CGFloat = 1
+    private static let accessoryMarkHeight: CGFloat = 8
+    private static let accessoryHeaderTracking: CGFloat = 0.6
     private static let glyphHeight: CGFloat = 14
     private static let headerMinimumScale: CGFloat = 0.8
     private static let hairline: CGFloat = 0.5
