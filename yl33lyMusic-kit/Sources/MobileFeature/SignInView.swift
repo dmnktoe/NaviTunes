@@ -41,7 +41,7 @@ struct SignInView: View {
                         if let message = error ?? (isAdding ? nil : app.launchError) {
                             Label(message, systemImage: "exclamationmark.triangle.fill")
                                 .font(.callout)
-                                .foregroundStyle(.red)
+                                .foregroundStyle(Palette.error)
                                 .padding(.horizontal, Spacing.l)
                         }
                     }

@@ -54,7 +54,7 @@ struct FavoritesView: View {
                         Formats.totalDuration(seconds: arrangement.duration)
                     ].joined(separator: " · "))
                         .font(.callout.weight(.medium))
-                        .foregroundStyle(.white.opacity(Self.secondaryOpacity))
+                        .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
                 }
                 .accessibilityElement(children: .combine)
                 PlayShuffleButtons(
@@ -113,7 +113,6 @@ struct FavoritesView: View {
     private static let height: CGFloat = 200
     private static let badgeSide: CGFloat = 64
     private static let buttonsWidth: CGFloat = 300
-    private static let secondaryOpacity = 0.75
     private static let minimumArtists = 3
     private static let artistLimit = 5
 }
@@ -134,7 +133,7 @@ private struct FavoriteArtistChip: View {
                     .font(.caption.weight(.medium))
                 Text(detail)
                     .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
             }
             .lineLimit(1)
         }

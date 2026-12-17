@@ -229,7 +229,7 @@ struct MostPlayedWidgetView: View {
                 if index > 0, family == .systemLarge {
                     Rectangle()
                         .fill(Color.primary.opacity(Self.hairlineOpacity))
-                        .frame(height: Self.hairline)
+                        .frame(height: Stroke.hairline)
                         .padding(.leading, textInset)
                 }
                 row(item, rank: index + 1)
@@ -307,7 +307,6 @@ struct MostPlayedWidgetView: View {
     private static let accessoryMarkHeight: CGFloat = 11
     private static let glyphHeight: CGFloat = 14
     private static let headerMinimumScale: CGFloat = 0.8
-    private static let hairline: CGFloat = 0.5
     private static let hairlineOpacity = 0.08
     private static let compactSkeletonCount = 2
     private static let largeSkeletonCount = 5

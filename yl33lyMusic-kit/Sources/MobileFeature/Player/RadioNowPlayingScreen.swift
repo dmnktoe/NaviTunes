@@ -88,7 +88,7 @@ struct RadioNowPlayingScreen: View {
                 if let error = radio.error {
                     Text(error)
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.warning)
                 }
             }
             .lineLimit(1)

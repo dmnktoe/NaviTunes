@@ -37,15 +37,34 @@ public struct Elevation: Sendable {
 
     public static let tile = Elevation(color: .black.opacity(0.18), radius: 6, y: 3)
     public static let artwork = Elevation(color: .black.opacity(0.35), radius: 24, y: 12)
+    public static let control = Elevation(color: .black.opacity(0.3), radius: 6, y: 2)
 }
 
 public enum Palette {
     public static let accent = Color("AccentColor")
     public static let favorite = accent
+    public static let success = Color.green
+    public static let warning = Color.orange
+    public static let error = Color.red
+    public static let idle = Color.gray
+    public static let hoverFill = Color.primary.opacity(0.08)
+    public static let selectedFill = Color.primary.opacity(0.14)
 
     #if os(macOS)
     public static let accentNSColor = NSColor(named: "AccentColor") ?? .controlAccentColor
     #endif
+}
+
+public enum Emphasis {
+    public static let secondaryOnArtwork = 0.75
+}
+
+public enum Stroke {
+    public static let hairline: CGFloat = 0.5
+}
+
+public enum BrandMark {
+    public static let layers: [(scale: CGFloat, opacity: Double)] = [(1, 0.35), (0.69, 0.6), (0.39, 1)]
 }
 
 public enum Motion {

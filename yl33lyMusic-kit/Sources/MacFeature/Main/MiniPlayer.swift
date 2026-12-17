@@ -4,6 +4,7 @@ import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 @Observable
 final class WindowState {
@@ -116,8 +117,8 @@ struct MiniPlayerView: View {
             .frame(width: Self.cover, height: Self.cover)
             .saturation(session?.playback.isPlaying == false && track != nil ? 0.55 : 1)
             .clipShape(.rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.14), lineWidth: 0.5) }
-            .shadow(color: .black.opacity(0.22), radius: 8, y: 3)
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.14), lineWidth: Stroke.hairline) }
+            .elevation(.tile)
             .animation(.smooth(duration: 0.6), value: session?.playback.isPlaying)
         }
         .buttonStyle(.plain)
@@ -241,7 +242,7 @@ private struct MiniButton: View {
                 .font(.system(size: symbolSize, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: diameter, height: diameter)
-                .background(.primary.opacity(isHovered && isEnabled ? 0.1 : 0), in: .circle)
+                .background(isHovered && isEnabled ? Palette.hoverFill : .clear, in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)

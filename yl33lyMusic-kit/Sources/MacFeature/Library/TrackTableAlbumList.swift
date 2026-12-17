@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import LibraryStore
+import Tokens
 
 struct AlbumGroup {
     var firstRow: Int
@@ -155,7 +156,7 @@ private final class ArtworkView: NSView {
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
         layer?.contentsGravity = .resizeAspectFill
-        layer?.borderWidth = 0.5
+        layer?.borderWidth = Stroke.hairline
         layer?.zPosition = 1
         setAccessibilityElement(false)
     }

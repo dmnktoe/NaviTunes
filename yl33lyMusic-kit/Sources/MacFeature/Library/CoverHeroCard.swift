@@ -20,14 +20,14 @@ struct CoverHeroCard: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(verbatim: eyebrow)
                     .font(.callout.weight(.semibold))
-                    .opacity(Self.secondaryOpacity)
+                    .opacity(Emphasis.secondaryOnArtwork)
                 Text(verbatim: title)
                     .font(.title.weight(.bold))
                     .lineLimit(2)
                 if !subtitle.isEmpty {
                     Text(verbatim: subtitle)
                         .font(.title3.weight(.medium))
-                        .opacity(Self.secondaryOpacity)
+                        .opacity(Emphasis.secondaryOnArtwork)
                         .lineLimit(1)
                 }
             }
@@ -71,6 +71,5 @@ struct CoverHeroCard: View {
     private static let coverSide: CGFloat = 148
     private static let backdropBlur: CGFloat = 60
     private static let scrimOpacity = 0.3
-    private static let secondaryOpacity = 0.8
 }
 #endif

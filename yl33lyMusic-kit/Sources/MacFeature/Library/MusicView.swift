@@ -43,7 +43,6 @@ struct ViewModeSwitch: View {
     private static let segment: CGFloat = 32
     private static let gap = Spacing.s
     private static let edge = Spacing.xs
-    private static let hoverFill = 0.08
     private static let disabledOpacity = 0.4
     static let width = (segment + gap) * CGFloat(MusicViewMode.allCases.count) - gap + edge * 2
 
@@ -64,7 +63,7 @@ struct ViewModeSwitch: View {
                                     .fill(.tint)
                                     .matchedGeometryEffect(id: "pill", in: pill)
                             } else if hovered == item {
-                                Circle().fill(.primary.opacity(Self.hoverFill))
+                                Circle().fill(Palette.hoverFill)
                             }
                         }
                         .contentShape(.circle)

@@ -163,7 +163,7 @@ private struct ArtistSpotlightCard: View {
                         .minimumScaleFactor(Self.titleMinimumScale)
                     Text(detail)
                         .font(.subheadline.weight(.medium))
-                        .opacity(Self.detailOpacity)
+                        .opacity(Emphasis.secondaryOnArtwork)
                         .lineLimit(1)
                 }
                 .foregroundStyle(.white)
@@ -182,7 +182,6 @@ private struct ArtistSpotlightCard: View {
     private static let cornerRadius: CGFloat = 22
     private static let scrimStart = 0.45
     private static let scrimOpacity = 0.7
-    private static let detailOpacity = 0.8
     private static let titleMinimumScale: CGFloat = 0.7
     private static let titleTrailingInset: CGFloat = 72
 }

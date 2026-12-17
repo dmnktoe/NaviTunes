@@ -199,7 +199,7 @@ struct NowPlayingScreen: View {
                 if let notice = playback.notice {
                     Text(notice)
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.warning)
                 }
             }
             .lineLimit(1)

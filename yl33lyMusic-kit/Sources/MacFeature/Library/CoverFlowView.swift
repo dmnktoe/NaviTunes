@@ -3,6 +3,7 @@ import AppKit
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct CoverFlowView: View {
     let session: AppModel.Session
@@ -143,7 +144,7 @@ struct CoverFlowView: View {
                 .transaction(value: album.id) { $0.animation = nil }
             Text(album.artist.isEmpty ? String(localized: "Unknown Artist") : album.artist)
                 .font(.system(size: 11.5))
-                .foregroundStyle(.white.opacity(0.62))
+                .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
                 .transaction(value: album.id) { $0.animation = nil }
             if count > 1 {
                 FlowScrubber(

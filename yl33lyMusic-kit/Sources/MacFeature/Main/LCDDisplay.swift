@@ -4,6 +4,7 @@ import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct LCDDisplay: View {
     let width: CGFloat
@@ -253,7 +254,7 @@ private struct LCDToggle: View {
             Image(systemName: systemImage)
                 .font(.system(size: 10, weight: .semibold))
                 .frame(width: 20, height: 18)
-                .background(.primary.opacity(isOn ? 0.14 : 0), in: .capsule)
+                .background(isOn ? Palette.selectedFill : .clear, in: .capsule)
                 .opacity(isOn ? 1 : 0.55)
                 .contentShape(.rect)
         }

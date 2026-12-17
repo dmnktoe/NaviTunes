@@ -117,7 +117,7 @@ struct ServerSetupView: View {
 
             if let message = error ?? (isAdding ? nil : app.launchError) {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Palette.error)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             }

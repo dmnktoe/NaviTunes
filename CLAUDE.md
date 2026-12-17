@@ -19,7 +19,7 @@ A native client for [Navidrome](https://www.navidrome.org) (Subsonic / OpenSubso
 
 | Target | Contents |
 | --- | --- |
-| `Tokens` | spacing, radii, cover sizes, elevation, motion; values only |
+| `Tokens` | spacing, radii, cover sizes, elevation, palette, strokes, motion; values only |
 | `NavidromeKit` | the Subsonic client: requests, models, errors, keychain |
 | `LibraryStore` | the SwiftData mirror, sync, cover cache, value rows (`TrackRow`, `AlbumRow`), sorting and filtering, edits, scrobble backlog |
 | `AudioEngine` | download, decoding, gapless mixdown, crossfade, `AudioPlayer`, `PlayQueue` |
@@ -28,7 +28,7 @@ A native client for [Navidrome](https://www.navidrome.org) (Subsonic / OpenSubso
 | `MacFeature` | the Mac app's windows, menus, views, app delegate, Sparkle |
 | `MobileFeature` | the iPhone and iPad screens and audio-session handling |
 
-Dependency direction is one-way: `Tokens` and `NavidromeKit` are leaves; `LibraryStore` sits on `NavidromeKit`; `DesignSystem` on `Tokens` and `LibraryStore`; `yl33lyMusicCore` on `NavidromeKit`, `LibraryStore` and `AudioEngine`; the two features on everything below them. Nothing below the feature layer knows about either app. `yl33lyMusicCore` never imports AppKit-only or UIKit-only feature code; a hook only one platform needs goes into that platform's feature (for example `HitchMonitor` and `SpaceKeyGuard` start in `AppDelegate`).
+Dependency direction is one-way: `Tokens` and `NavidromeKit` are leaves; `LibraryStore` sits on `NavidromeKit`; `DesignSystem` on `Tokens` and `LibraryStore`; `yl33lyMusicCore` on `Tokens`, `NavidromeKit`, `LibraryStore` and `AudioEngine`; the two features on everything below them. Nothing below the feature layer knows about either app. `yl33lyMusicCore` never imports AppKit-only or UIKit-only feature code; a hook only one platform needs goes into that platform's feature (for example `HitchMonitor` and `SpaceKeyGuard` start in `AppDelegate`).
 
 No umbrella re-exports: a file imports the modules it names. Reading the import block tells you which layers it touches.
 
@@ -45,7 +45,7 @@ The app folders (`yl33lyMusic/`, `yl33lyMusic-mac/`) hold an `@main` struct, `In
 - English everywhere: code, logs, tests, docs and the interface. German is a translation.
 - Interface text in the app layers is `String(localized:)` or a SwiftUI string literal; both look in the app bundle, so new strings go into `yl33lyMusic/Localizable.xcstrings` with their German translation. Modules that ship their own catalog (`NavidromeKit`, `AudioEngine`, `DesignSystem`) use `String(localized:bundle: .module)`. Stored keys and identifiers are never translated.
 - Swift API Design Guidelines; `lowerCamelCase` static members.
-- Use tokens (`Spacing`, `Radius`, `CoverMetric`, `Motion`) instead of raw numbers in views, unless the value is genuinely one-off.
+- Use tokens (`Spacing`, `Radius`, `CoverMetric`, `Elevation`, `Palette`, `Emphasis`, `Stroke`, `Motion`) instead of raw numbers in views, unless the value is genuinely one-off.
 - Log with `Logger(subsystem: AppProfile.bundleID, category: …)`. Titles, names, paths and server addresses are never logged `.public`.
 - No comments in code, configuration or scripts; names carry the meaning. `// MARK:` only to divide long files.
 

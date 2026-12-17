@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import NavidromeKit
 import NowPlayingShare
+import Tokens
 
 @MainActor
 public final class StationIcons {
@@ -66,10 +67,10 @@ public final class StationIcons {
         let transform = CGAffineTransform(translationX: side / 2, y: side / 2)
             .scaledBy(x: fit, y: fit)
             .translatedBy(x: -markExtent.midX, y: -markExtent.midY)
-        for (scale, alpha) in markLayers {
-            context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: alpha))
+        for layer in BrandMark.layers {
+            context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: layer.opacity))
             let shape = CGMutablePath()
-            shape.addPath(markPath(scale: scale), transform: transform)
+            shape.addPath(markPath(scale: layer.scale), transform: transform)
             context.addPath(shape)
             context.fillPath()
         }
@@ -88,7 +89,6 @@ public final class StationIcons {
     private nonisolated static let squareTolerance: CGFloat = 0.1
     private nonisolated static let logoInset: CGFloat = 0.14
     private nonisolated static let markShare: CGFloat = 0.5
-    private nonisolated static let markLayers: [(scale: CGFloat, alpha: CGFloat)] = [(1, 0.35), (0.69, 0.6), (0.39, 1)]
     private nonisolated static let markCorners = [CGPoint(x: 192.87, y: 32), CGPoint(x: 1024.3, y: 512), CGPoint(x: 192.87, y: 992)]
     private nonisolated static let markRadius: CGFloat = 163.2
     private nonisolated static let markExtent = markPath(scale: 1).boundingBox

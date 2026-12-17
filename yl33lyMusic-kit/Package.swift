@@ -49,7 +49,7 @@ let package = Package(
 
         .target(
             name: "yl33lyMusicCore",
-            dependencies: ["NavidromeKit", "LibraryStore", "AudioEngine", "NowPlayingShare"],
+            dependencies: ["Tokens", "NavidromeKit", "LibraryStore", "AudioEngine", "NowPlayingShare"],
             swiftSettings: appLayer
         ),
 

@@ -70,7 +70,7 @@ final class ScrubberControl: NSView {
         knob.shadowOpacity = 0.35
         knob.shadowRadius = 1.5
         knob.shadowOffset = CGSize(width: 0, height: -0.5)
-        knob.borderWidth = 0.5
+        knob.borderWidth = Stroke.hairline
         for sublayer in [track, buffer, fill, knob] { layer?.addSublayer(sublayer) }
         colorize()
     }

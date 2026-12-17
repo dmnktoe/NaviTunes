@@ -134,7 +134,7 @@ private struct AlbumCell: View {
         VStack(alignment: .leading, spacing: AlbumCellMetric.textGap) {
             CoverView(id: album.coverArt, size: .grid, covers: covers)
                 .clipShape(.rect(cornerRadius: AlbumCellMetric.coverRadius, style: .continuous))
-                .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                .elevation(.tile)
                 .overlay(alignment: .bottomLeading) {
                     if isCurrent {
                         Image(systemName: "speaker.wave.2.fill")

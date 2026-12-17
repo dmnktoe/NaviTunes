@@ -589,7 +589,7 @@ private struct SidebarAccountBar: View {
                                 .lineLimit(1)
                             HStack(spacing: 5) {
                                 Circle()
-                                    .fill(statusColor)
+                                    .fill(app.connection.statusColor)
                                     .frame(width: 6, height: 6)
                                 Text(statusText)
                                     .font(.system(size: 11))
@@ -639,15 +639,6 @@ private struct SidebarAccountBar: View {
         .frame(height: Self.height)
         .background(.bar, ignoresSafeAreaEdges: .bottom)
         .allowsWindowActivationEvents(true)
-    }
-
-    private var statusColor: Color {
-        switch app.connection {
-        case .online: .green
-        case .offline: .orange
-        case .unauthorized: .red
-        case .unknown: .secondary
-        }
     }
 
     private var statusText: String {
