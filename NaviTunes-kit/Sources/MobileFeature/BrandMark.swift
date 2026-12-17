@@ -45,8 +45,8 @@ struct BrandMark: View {
         }
     }
 
-    private static let innerShare: CGFloat = 540 / 700
-    private static let outerCornerShare: CGFloat = 200 / 700
+    private static let innerShare: CGFloat = 600 / 780
+    private static let outerCornerShare: CGFloat = 223 / 780
     private static let innerCornerShare: CGFloat = 120 / 540
     private static let barWidthShare: CGFloat = 0.089
     private static let barSpacingShare: CGFloat = 0.065
