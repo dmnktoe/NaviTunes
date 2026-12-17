@@ -10,21 +10,25 @@ struct RadioScreen: View {
     private var radio: RadioPlayer { session.radio }
 
     var body: some View {
-        List {
-            nowPlaying
-            if let error = radio.error {
-                Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                if let station = radio.station {
+                    RadioHeroCard(station: station, radio: radio)
+                        .transition(.opacity.combined(with: .scale(scale: Self.heroInsertionScale, anchor: .top)))
+                }
+                if let error = radio.error {
                     Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
                         .foregroundStyle(.orange)
                 }
-            }
-            if !radio.stations.isEmpty {
-                Section("Stations") {
-                    ForEach(radio.stations) { station in
-                        RadioStationRow(station: station, radio: radio)
-                    }
+                if !radio.stations.isEmpty {
+                    stations
                 }
             }
+            .padding(.horizontal, Spacing.l)
+            .padding(.top, Spacing.s)
+            .padding(.bottom, Spacing.xl)
+            .animation(Motion.standard, value: radio.station?.id)
         }
         .navigationTitle("Radio")
         .refreshable { await radio.loadStations() }
@@ -34,35 +38,24 @@ struct RadioScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var nowPlaying: some View {
-        if let station = radio.station {
-            Section("Now Playing") {
-                HStack(spacing: Spacing.m) {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(station.name)
-                            .font(.headline)
-                        Text(radio.streamTitle ?? radio.statusText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .lineLimit(2)
-                    Spacer()
-                    Button(
-                        radio.isPlaying ? "Pause" : "Play",
-                        systemImage: radio.isPlaying ? "pause.fill" : "play.fill"
-                    ) {
-                        radio.togglePlayPause()
-                    }
-                    .font(.title2)
-                    Button("Stop", systemImage: "stop.fill") { radio.stop() }
-                        .font(.title2)
+    private var stations: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Text("Stations")
+                .font(.title2.weight(.semibold))
+                .tracking(-0.4)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Spacing.xl) {
+                ForEach(radio.stations) { station in
+                    RadioStationTile(station: station, radio: radio)
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
             }
         }
     }
+
+    private static let columns = [
+        GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.l, alignment: .top)
+    ]
+    private static let heroInsertionScale: CGFloat = 0.96
 
     @ViewBuilder
     private var placeholder: some View {
@@ -89,7 +82,77 @@ struct RadioScreen: View {
     }
 }
 
-private struct RadioStationRow: View {
+private struct RadioHeroCard: View {
+    let station: InternetRadioStation
+    let radio: RadioPlayer
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            HStack(alignment: .center, spacing: Spacing.l) {
+                StationArtwork(station: station)
+                    .frame(width: Self.artworkSide, height: Self.artworkSide)
+                    .clipShape(.rect(cornerRadius: Radius.tile))
+                    .elevation(.tile)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    LiveBadge(radio: radio)
+                    Text(station.name)
+                        .font(.title3.weight(.semibold))
+                        .tracking(-0.4)
+                        .lineLimit(2)
+                    if let title = radio.streamTitle ?? station.homePageURL?.host() {
+                        Text(title)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .contentTransition(.opacity)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(Motion.standard, value: radio.streamTitle)
+            }
+            controls
+        }
+        .padding(Spacing.l)
+        .background(.fill.quaternary, in: .rect(cornerRadius: Radius.artwork))
+        .contextMenu {
+            if let homePage = station.homePageURL {
+                Button("Open Homepage", systemImage: "safari") { openURL(homePage) }
+            }
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: Spacing.m) {
+            Button {
+                radio.togglePlayPause()
+            } label: {
+                Label(radio.isPlaying ? "Pause" : "Play", systemImage: radio.isPlaying ? "pause.fill" : "play.fill")
+                    .labelStyle(.titleAndIcon)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            Button {
+                radio.stop()
+            } label: {
+                Label("Stop", systemImage: "stop.fill")
+                    .labelStyle(.titleAndIcon)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .controlSize(.large)
+        .fontWeight(.semibold)
+    }
+
+    private static let artworkSide: CGFloat = 112
+}
+
+private struct RadioStationTile: View {
     let station: InternetRadioStation
     let radio: RadioPlayer
 
@@ -100,47 +163,72 @@ private struct RadioStationRow: View {
     var body: some View {
         Button {
             if isCurrent {
-                radio.stop()
+                radio.togglePlayPause()
             } else {
                 radio.play(station)
             }
         } label: {
             label
         }
+        .buttonStyle(PressStyle())
         .disabled(station.streamURL == nil)
         .contextMenu {
+            if isCurrent {
+                Button(radio.isPlaying ? "Pause" : "Play", systemImage: radio.isPlaying ? "pause.fill" : "play.fill") {
+                    radio.togglePlayPause()
+                }
+                Button("Stop", systemImage: "stop.fill") { radio.stop() }
+            } else if station.streamURL != nil {
+                Button("Play", systemImage: "play.fill") { radio.play(station) }
+            }
             if let homePage = station.homePageURL {
                 Button("Open Homepage", systemImage: "safari") { openURL(homePage) }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(station.name)
+        .accessibilityValue(isCurrent ? radio.statusText : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
     private var label: some View {
-        HStack(spacing: Spacing.m) {
-            Image(systemName: isCurrent && radio.isPlaying ? "speaker.wave.2.fill" : "dot.radiowaves.left.and.right")
-                .foregroundStyle(.tint)
-                .frame(width: CoverMetric.accessory)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(station.name)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                if let homePage = station.homePageURL {
-                    Text(homePage.host() ?? homePage.absoluteString)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+        VStack(alignment: .leading, spacing: Spacing.s - Spacing.xxs) {
+            StationArtwork(station: station)
+                .clipShape(.rect(cornerRadius: Radius.tile))
+                .overlay(alignment: .bottomLeading) {
+                    if isCurrent {
+                        LiveLevelIndicator(isAnimating: radio.status == .playing)
+                            .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
+                            .foregroundStyle(.white)
+                            .padding(Spacing.s + Spacing.xxs)
+                            .glassEffect(.regular.tint(.accentColor), in: .circle)
+                            .padding(Spacing.s)
+                            .transition(.scale.combined(with: .opacity))
+                    }
                 }
-            }
-            Spacer()
-            if isCurrent {
-                Image(systemName: "stop.circle")
+                .elevation(.tile)
+                .animation(Motion.quick, value: isCurrent)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(station.name)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                Text(detail)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Stop")
             }
+            .lineLimit(1)
         }
         .contentShape(.rect)
     }
+
+    private var detail: String {
+        if isCurrent { return radio.streamTitle ?? radio.statusText }
+        return station.homePageURL?.host() ?? String(localized: "Internet Radio")
+    }
+
+    private static let indicatorWidth: CGFloat = 14
+    private static let indicatorHeight: CGFloat = 11
 }
 
 extension RadioPlayer {
@@ -154,4 +242,3 @@ extension RadioPlayer {
     }
 }
 #endif
-

@@ -14,7 +14,13 @@ struct MainTabView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tab = Tabs.library
     @State private var smartLists = SmartLists()
-    @State private var showsNowPlaying = false
+    @State private var nowPlaying: NowPlayingKind?
+
+    private enum NowPlayingKind: Identifiable {
+        case music, radio
+
+        var id: Self { self }
+    }
 
     private enum Tabs: Hashable {
         case library, playlists, radio, settings, search
@@ -36,10 +42,15 @@ struct MainTabView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayerBar(session: session) { showsNowPlaying = true }
+            MiniPlayerBar(session: session) {
+                nowPlaying = session.radio.isActive ? .radio : .music
+            }
         }
-        .sheet(isPresented: $showsNowPlaying) {
-            NowPlayingScreen(session: session)
+        .sheet(item: $nowPlaying) { kind in
+            switch kind {
+            case .music: NowPlayingScreen(session: session)
+            case .radio: RadioNowPlayingScreen(session: session)
+            }
         }
         .smartPlaylistSheets(session: session)
         .onChange(of: summaries, initial: true) { _, new in
