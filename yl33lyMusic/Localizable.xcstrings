@@ -3681,6 +3681,16 @@
         }
       }
     },
+    "Recently Favorited" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt favorisiert"
+          }
+        }
+      }
+    },
     "Recently Played" : {
       "localizations" : {
         "de" : {
@@ -5377,6 +5387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reihenfolge: Spaltenkopf ziehen"
+          }
+        }
+      }
+    },
+    "Top Artists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top-Interpreten"
           }
         }
       }
