@@ -436,6 +436,7 @@ struct NowPlayingCover: View {
     var body: some View {
         ZStack {
             Rectangle().fill(.quaternary)
+                .background(.background)
                 .overlay {
                     Image(systemName: "music.note")
                         .font(.largeTitle)
