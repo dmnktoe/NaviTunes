@@ -48,8 +48,8 @@ struct ServerSetupView: View {
                     .frame(width: Self.markSize, height: Self.markSize)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    Text("Welcome to yl33ly Music")
-                        .font(.system(size: 34, weight: .semibold))
+                    Text("Welcome to\n**yl33ly Music**")
+                        .font(.system(size: 34))
                         .tracking(-0.4)
                     Text("Your music, from your own server.")
                         .font(.title3)
