@@ -154,16 +154,33 @@ struct AlbumTileButton: View {
     let session: AppModel.Session
     let pages: LibraryPageStack
 
+    @State private var isHovered = false
+
     private var playback: Playback { session.playback }
+    private var isCurrent: Bool { playback.track?.albumID == album.id }
+    private var isPlayingHere: Bool { isCurrent && playback.isPlaying }
 
     var body: some View {
         Button {
             pages.open(.album(album.id))
         } label: {
-            AlbumTile(album: album, covers: session.covers)
-                .contentShape(.rect)
+            AlbumTile(album: album, covers: session.covers) {
+                if isHovered {
+                    CoverPlayButton(
+                        isPlayingHere ? String(localized: "Pause") : String(localized: "Play \(album.name)"),
+                        isPlaying: isPlayingHere,
+                        action: play
+                    )
+                    .allowsWindowActivationEvents(true)
+                    .padding(Spacing.s)
+                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                }
+            }
+            .animation(Motion.quick, value: isHovered)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
         .contextMenu {
             Button("Play") { playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0) }
@@ -171,6 +188,14 @@ struct AlbumTileButton: View {
             Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
             Divider()
             Button("Show Artist") { pages.open(.artist(album.artistKey)) }
+        }
+    }
+
+    private func play() {
+        if isCurrent {
+            playback.togglePlayPause()
+        } else {
+            playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
         }
     }
 }
