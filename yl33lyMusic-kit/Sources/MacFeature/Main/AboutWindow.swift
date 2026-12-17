@@ -48,7 +48,6 @@ struct AboutWindow: View {
         }
         .padding(.horizontal, Spacing.xxl)
         .frame(width: Self.width)
-        .background(alignment: .top) { glow }
         .onAppear {
             guard !isRevealed else { return }
             if reduceMotion {
@@ -60,35 +59,13 @@ struct AboutWindow: View {
     }
 
     private var emblem: some View {
-        ZStack {
-            ForEach(BrandMark.layers.indices, id: \.self) { index in
-                let layer = BrandMark.layers[index]
-                Circle()
-                    .stroke(Palette.accent.opacity(layer.opacity * Self.ringOpacity), lineWidth: Stroke.hairline * 2)
-                    .frame(width: Self.ringSide * layer.scale, height: Self.ringSide * layer.scale)
-                    .scaleEffect(isRevealed ? 1 : Self.hiddenScale)
-            }
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: Self.iconSide, height: Self.iconSide)
-                .elevation(.artwork)
-                .scaleEffect(isRevealed ? 1 : Self.hiddenScale)
-                .opacity(isRevealed ? 1 : 0)
-        }
-        .frame(height: Self.ringSide * BrandMark.layers[1].scale)
-        .accessibilityHidden(true)
-    }
-
-    private var glow: some View {
-        RadialGradient(
-            colors: [Palette.accent.opacity(Self.glowOpacity), .clear],
-            center: .top,
-            startRadius: 0,
-            endRadius: Self.glowRadius
-        )
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        Image(nsImage: NSApp.applicationIconImage)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: Self.iconSide, height: Self.iconSide)
+            .scaleEffect(isRevealed ? 1 : Self.hiddenScale)
+            .opacity(isRevealed ? 1 : 0)
+            .accessibilityHidden(true)
     }
 
     private var links: some View {
@@ -115,12 +92,8 @@ struct AboutWindow: View {
     private static let websiteURL = URL(string: "https://httpjpg.com")!
     private static let repositoryURL = URL(string: "https://github.com/dmnktoe/yl33ly-music-player")!
     private static let width: CGFloat = 320
-    private static let iconSide: CGFloat = 112
-    private static let ringSide: CGFloat = 260
-    private static let ringOpacity = 0.5
+    private static let iconSide: CGFloat = 128
     private static let hiddenScale: CGFloat = 0.85
-    private static let glowOpacity = 0.28
-    private static let glowRadius: CGFloat = 260
 }
 
 struct AboutCommands: Commands {
