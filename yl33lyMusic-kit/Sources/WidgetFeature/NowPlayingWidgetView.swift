@@ -92,7 +92,7 @@ struct NowPlayingWidgetView: View {
         if snapshot?.isLive == true {
             LiveTag()
         } else {
-            BrandBars(height: Self.glyphHeight)
+            LogoMark(height: Self.glyphHeight)
                 .foregroundStyle(WidgetText.secondary)
                 .widgetAccentable()
         }

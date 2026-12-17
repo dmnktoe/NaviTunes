@@ -37,23 +37,61 @@ struct WidgetBackground: View {
     }
 }
 
-struct BrandBars: View {
+struct LogoMark: View {
     let height: CGFloat
+    var isLayered = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: height * Self.gapShare) {
-            ForEach(Array(Self.heightShares.enumerated()), id: \.offset) { _, share in
-                Capsule()
-                    .frame(width: height * Self.barShare, height: height * share)
+        ZStack {
+            if isLayered {
+                ForEach(Array(Self.layers.enumerated()), id: \.offset) { _, layer in
+                    LogoGlyph(scale: layer.scale)
+                        .opacity(layer.opacity)
+                }
+            } else {
+                LogoGlyph(scale: 1)
             }
         }
-        .frame(height: height)
+        .frame(width: height * LogoGlyph.aspect, height: height)
         .accessibilityHidden(true)
     }
 
-    private static let heightShares: [CGFloat] = [0.4, 0.783, 1, 0.625, 0.317]
-    private static let barShare: CGFloat = 0.125
-    private static let gapShare: CGFloat = 0.092
+    private static let layers: [(scale: CGFloat, opacity: Double)] = [(1, 0.45), (0.69, 0.75), (0.39, 1)]
+}
+
+struct LogoGlyph: Shape {
+    let scale: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let outline = Self.outline(scale: 1).boundingRect
+        let fit = min(rect.width / outline.width, rect.height / outline.height)
+        let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY)
+            .scaledBy(x: fit, y: fit)
+            .translatedBy(x: -outline.midX, y: -outline.midY)
+        return Self.outline(scale: scale).applying(transform)
+    }
+
+    private static func outline(scale: CGFloat) -> Path {
+        let corners = [top, tip, bottom].map { point in
+            CGPoint(x: centroid.x + (point.x - centroid.x) * scale, y: centroid.y + (point.y - centroid.y) * scale)
+        }
+        let radius = cornerRadius * scale
+        var path = Path()
+        path.move(to: CGPoint(x: corners[0].x, y: centroid.y))
+        path.addArc(tangent1End: corners[0], tangent2End: corners[1], radius: radius)
+        path.addArc(tangent1End: corners[1], tangent2End: corners[2], radius: radius)
+        path.addArc(tangent1End: corners[2], tangent2End: corners[0], radius: radius)
+        path.closeSubpath()
+        return path
+    }
+
+    static let aspect: CGFloat = 668.2 / 721
+
+    private static let top = CGPoint(x: 192.87, y: 32)
+    private static let tip = CGPoint(x: 1024.3, y: 512)
+    private static let bottom = CGPoint(x: 192.87, y: 992)
+    private static let cornerRadius: CGFloat = 163.2
+    private static let centroid = CGPoint(x: (top.x + tip.x + bottom.x) / 3, y: 512)
 }
 
 struct WidgetCover: View {
@@ -72,7 +110,7 @@ struct WidgetCover: View {
                     Rectangle()
                         .fill(WidgetTint.brandGradient)
                         .overlay {
-                            BrandBars(height: proxy.size.width * Self.glyphShare)
+                            LogoMark(height: proxy.size.width * Self.glyphShare, isLayered: true)
                                 .foregroundStyle(.white)
                         }
                         .overlay {
