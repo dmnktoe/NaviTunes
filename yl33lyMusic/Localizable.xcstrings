@@ -981,6 +981,16 @@
         }
       }
     },
+    "Browse" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entdecken"
+          }
+        }
+      }
+    },
     "Browse Genres" : {
       "localizations" : {
         "de" : {
