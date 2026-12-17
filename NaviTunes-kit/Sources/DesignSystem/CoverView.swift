@@ -7,6 +7,7 @@ public struct CoverView: View {
     let covers: CoverArtCache
 
     @State private var image: CGImage?
+    @Environment(\.redactionReasons) private var redactionReasons
 
     public init(id: String?, size: CoverSize, covers: CoverArtCache) {
         self.id = id
@@ -23,9 +24,11 @@ public struct CoverView: View {
             } else {
                 Rectangle().fill(.quaternary)
                     .overlay {
-                        Image(systemName: "music.note")
-                            .font(.largeTitle)
-                            .foregroundStyle(.tertiary)
+                        if redactionReasons.isEmpty {
+                            Image(systemName: "music.note")
+                                .font(.largeTitle)
+                                .foregroundStyle(.tertiary)
+                        }
                     }
             }
         }

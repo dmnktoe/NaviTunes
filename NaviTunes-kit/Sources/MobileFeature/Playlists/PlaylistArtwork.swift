@@ -8,6 +8,8 @@ struct PlaylistArtwork: View {
     let coverIDs: [String]
     let covers: CoverArtCache
 
+    @Environment(\.redactionReasons) private var redactionReasons
+
     var body: some View {
         Group {
             if coverIDs.count == 4 {
@@ -27,9 +29,11 @@ struct PlaylistArtwork: View {
                 Rectangle()
                     .fill(.quaternary)
                     .overlay {
-                        Image(systemName: "music.note.list")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
+                        if redactionReasons.isEmpty {
+                            Image(systemName: "music.note.list")
+                                .font(.largeTitle)
+                                .foregroundStyle(.secondary)
+                        }
                     }
             }
         }
