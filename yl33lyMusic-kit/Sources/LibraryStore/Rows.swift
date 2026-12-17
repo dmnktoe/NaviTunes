@@ -27,6 +27,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
 
     public var rating: Int
     public var isStarred: Bool
+    public var dateStarred: Date?
     public var playCount: Int
     public var dateAdded: Date?
     public var lastPlayed: Date?
@@ -66,6 +67,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
         bitRate = track.bitRate
         rating = track.rating
         isStarred = track.starred != nil
+        dateStarred = track.starred
         playCount = track.playCount
         dateAdded = track.dateAdded
         lastPlayed = track.lastPlayed

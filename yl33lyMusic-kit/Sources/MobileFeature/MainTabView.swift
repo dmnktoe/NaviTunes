@@ -24,8 +24,8 @@ struct MainTabView: View {
     }
 
     private enum Tabs: Hashable {
-        case library, playlists, radio, settings, search
-        case albums, artists, songs, genres
+        case library, favorites, playlists, settings, search
+        case albums, artists, songs, genres, radio
         case playlist(String)
     }
 
@@ -102,11 +102,11 @@ struct MainTabView: View {
                     LibraryHomeScreen(session: session, smartLists: smartLists)
                 }
             }
+            Tab("Favorites", systemImage: "heart.fill", value: Tabs.favorites) {
+                stack { FavoritesScreen(session: session) }
+            }
             Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
                 stack { PlaylistListScreen(session: session, smartLists: smartLists) }
-            }
-            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
-                stack { RadioScreen(session: session) }
             }
             Tab("More", systemImage: "ellipsis.circle", value: Tabs.settings) {
                 NavigationStack {
@@ -146,6 +146,9 @@ struct MainTabView: View {
             }
             Tab("Genres", systemImage: "guitars", value: Tabs.genres) {
                 stack { GenreListScreen(session: session) }
+            }
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
+                stack { RadioScreen(session: session) }
             }
         }
         .defaultVisibility(.hidden, for: .tabBar)
