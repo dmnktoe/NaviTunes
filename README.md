@@ -30,26 +30,35 @@ A Navidrome client in the spirit of iTunes. The library's metadata is mirrored o
 
 <table>
   <tr>
-    <th>Mac</th>
+    <th colspan="2">Mac</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/mac.png" alt="The album grid and the song list on the Mac"></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/mac-grid-dark.png"><img src="docs/mac-grid-light.png" alt="The album grid on the Mac"></picture></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/mac-songs-dark.png"><img src="docs/mac-songs-light.png" alt="The song list on the Mac"></picture></td>
   </tr>
   <tr>
-    <td align="center">Album grid · Songs</td>
-  </tr>
-  <tr>
-    <th>iPhone</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/ios.png" alt="The library home, an artist, an album and the full player on the iPhone"></td>
-  </tr>
-  <tr>
-    <td align="center">Library · Artist · Album · Now Playing</td>
+    <td align="center">Album grid</td>
+    <td align="center">Songs</td>
   </tr>
 </table>
 
-The screenshots show a demo library with made-up artists and generated artwork.
+<table>
+  <tr>
+    <th colspan="4">iPhone</th>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ios-library-dark.png"><img src="docs/ios-library-light.png" alt="The library home on the iPhone"></picture></td>
+    <td align="center" width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ios-artist-dark.png"><img src="docs/ios-artist-light.png" alt="An artist on the iPhone"></picture></td>
+    <td align="center" width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ios-album-dark.png"><img src="docs/ios-album-light.png" alt="An album on the iPhone"></picture></td>
+    <td align="center" width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ios-player-dark.png"><img src="docs/ios-player-light.png" alt="The full player on the iPhone"></picture></td>
+  </tr>
+  <tr>
+    <td align="center">Library</td>
+    <td align="center">Artist</td>
+    <td align="center">Album</td>
+    <td align="center">Now Playing</td>
+  </tr>
+</table>
 
 ## Features
 
