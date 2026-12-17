@@ -1,4 +1,5 @@
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 0.0.0
+#include? "Version.xcconfig"
 CURRENT_PROJECT_VERSION = 1
 
 PRODUCT_NAME = NaviTunes

@@ -29,8 +29,6 @@ struct SettingsScreen: View {
     @State private var isConfirmingSignOut = false
     @State private var servers = ServerManagement()
 
-    private static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
-
     private var playback: Playback { session.playback }
 
     var body: some View {
@@ -46,10 +44,11 @@ struct SettingsScreen: View {
             DownloadSettingsSection(downloads: session.downloads)
             coverPrefetchSection
             Section {
+                LabeledContent("Version", value: AppProfile.version)
+                Link("Release Notes", destination: AppProfile.releaseNotesURL)
+            }
+            Section {
                 Button("Sign Out…", role: .destructive) { isConfirmingSignOut = true }
-            } footer: {
-                Text("NaviTunes \(Self.version)")
-                    .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle("Settings")

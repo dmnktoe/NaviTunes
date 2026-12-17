@@ -44,6 +44,7 @@ struct SignInView: View {
                                 .padding(.horizontal, Spacing.l)
                         }
                     }
+                    connectBar
                 }
                 .padding(.horizontal, Spacing.xl)
                 .padding(.top, isAdding ? Spacing.xl : Self.topInset)
@@ -55,7 +56,6 @@ struct SignInView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background { backdrop }
-        .safeAreaInset(edge: .bottom) { connectBar }
         .onSubmit(advance)
         .onAppear(perform: prefill)
     }
@@ -133,9 +133,6 @@ struct SignInView: View {
         .controlSize(.extraLarge)
         .fontWeight(.semibold)
         .disabled(!canConnect)
-        .frame(maxWidth: Self.contentWidth - Spacing.xl * 2)
-        .padding(.horizontal, Spacing.xl)
-        .padding(.bottom, Spacing.s)
     }
 
     private var backdrop: some View {
