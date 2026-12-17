@@ -1,0 +1,100 @@
+import LibraryStore
+import SwiftUI
+import Tokens
+
+public struct FavoritesBackdrop: View {
+    let coverIDs: [String]
+    let covers: CoverArtCache
+
+    public init(coverIDs: [String], covers: CoverArtCache) {
+        self.coverIDs = coverIDs
+        self.covers = covers
+    }
+
+    public var body: some View {
+        ZStack {
+            LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
+            VStack(spacing: Spacing.m) {
+                CoverMarquee(coverIDs: coverIDs, covers: covers, speed: Self.speed)
+                CoverMarquee(coverIDs: coverIDs.reversed(), covers: covers, speed: -Self.speed)
+                CoverMarquee(
+                    coverIDs: Array(coverIDs.dropFirst(coverIDs.count / 2) + coverIDs.prefix(coverIDs.count / 2)),
+                    covers: covers, speed: Self.speed * Self.thirdRowShare
+                )
+            }
+            .rotationEffect(.degrees(Self.tilt))
+            .scaleEffect(Self.marqueeScale)
+            .opacity(Self.marqueeOpacity)
+            RadialGradient(
+                colors: [.pink.opacity(Self.glow), .clear],
+                center: .bottom, startRadius: 0, endRadius: Self.glowRadius
+            )
+            LinearGradient(
+                stops: [
+                    .init(color: Self.night.opacity(Self.topShade), location: 0),
+                    .init(color: .clear, location: 0.3),
+                    .init(color: Self.plum.opacity(Self.bottomShade), location: 0.62),
+                    .init(color: Self.plum, location: 1)
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    public static let night = Color(red: 0.06, green: 0.02, blue: 0.06)
+    public static let plum = Color(red: 0.24, green: 0.03, blue: 0.15)
+
+    private static let speed: CGFloat = 18
+    private static let thirdRowShare: CGFloat = 0.7
+    private static let tilt: Double = -10
+    private static let marqueeScale: CGFloat = 1.25
+    private static let marqueeOpacity = 0.6
+    private static let glow = 0.55
+    private static let glowRadius: CGFloat = 360
+    private static let topShade = 0.55
+    private static let bottomShade = 0.85
+}
+
+public struct CoverMarquee: View {
+    let coverIDs: [String]
+    let covers: CoverArtCache
+    let speed: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(coverIDs: [String], covers: CoverArtCache, speed: CGFloat) {
+        self.coverIDs = coverIDs
+        self.covers = covers
+        self.speed = speed
+    }
+
+    public var body: some View {
+        let tiles = repeated
+        let cycle = CGFloat(tiles.count) * (Self.tileSide + Spacing.m)
+        TimelineView(.animation(paused: reduceMotion || tiles.isEmpty)) { context in
+            let travel = CGFloat(context.date.timeIntervalSinceReferenceDate) * speed
+            let phase = travel.truncatingRemainder(dividingBy: max(cycle, 1))
+            HStack(spacing: Spacing.m) {
+                ForEach(Array((tiles + tiles).enumerated()), id: \.offset) { _, id in
+                    CoverView(id: id, size: .grid, covers: covers)
+                        .frame(width: Self.tileSide, height: Self.tileSide)
+                        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+                }
+            }
+            .offset(x: phase > 0 ? phase - cycle : phase)
+        }
+        .frame(height: Self.tileSide)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var repeated: [String] {
+        guard !coverIDs.isEmpty else { return [] }
+        let copies = Int((Self.minimumTiles + coverIDs.count - 1) / coverIDs.count)
+        return Array(repeating: coverIDs, count: max(copies, 1)).flatMap { $0 }
+    }
+
+    private static let tileSide: CGFloat = 108
+    private static let minimumTiles = 8
+}

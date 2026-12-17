@@ -120,6 +120,10 @@ struct MainView: View {
                 session.playlists.reveal = selection
                 session.playlists.selection = .music
             }
+        case .smart(.favorites):
+            FavoritesView(session: session, pages: pages, search: search)
+        case .smart(.mostPlayed) where search.isEmpty:
+            TopSongsView(session: session, smartLists: smartLists, pages: pages)
         case .smart(let list):
             SmartListView(list: list, lists: smartLists, session: session, search: search)
                 .id(list)

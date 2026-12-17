@@ -97,7 +97,11 @@ struct TopSongsScreen: View {
         Button {
             playback.play(trackIDs: rows.map(\.id), startAt: rank - 1)
         } label: {
-            PodiumTile(rank: rank, track: track, covers: session.covers)
+            PodiumTile(
+                rank: rank, coverID: track.coverArt, title: track.title,
+                detail: Formats.count(track.playCount, one: String(localized: "play"), many: String(localized: "plays")),
+                covers: session.covers, side: rank == 1 ? Self.firstPodium : Self.otherPodium
+            )
         }
         .buttonStyle(PressStyle())
         .contextMenu { TrackMenu(track: track, session: session) }
@@ -105,68 +109,8 @@ struct TopSongsScreen: View {
 
     private static let margin: CGFloat = Spacing.l + Spacing.xs
     private static let buttonsMaxWidth: CGFloat = 520
-}
-
-// MARK: - Podium
-
-private struct PodiumTile: View {
-    let rank: Int
-    let track: TrackRow
-    let covers: CoverArtCache
-
-    var body: some View {
-        VStack(spacing: Spacing.s) {
-            CoverView(id: track.coverArt, size: rank == 1 ? .large : .grid, covers: covers)
-                .frame(width: side, height: side)
-                .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-                .elevation(rank == 1 ? .artwork : .tile)
-                .overlay(alignment: .bottom) {
-                    RankMedal(rank: rank)
-                        .offset(y: Self.medalSize / 2)
-                }
-                .padding(.bottom, Self.medalSize / 2)
-            VStack(spacing: 1) {
-                Text(verbatim: track.title)
-                    .font(.footnote.weight(.semibold))
-                Text(Formats.count(track.playCount, one: String(localized: "play"), many: String(localized: "plays")))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            .frame(width: side)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var side: CGFloat { rank == 1 ? Self.firstSide : Self.otherSide }
-
-    private static let firstSide: CGFloat = 136
-    private static let otherSide: CGFloat = 100
-    static let medalSize: CGFloat = 34
-}
-
-private struct RankMedal: View {
-    let rank: Int
-
-    var body: some View {
-        Text(verbatim: rank.formatted())
-            .font(.subheadline.weight(.heavy))
-            .fontDesign(.rounded)
-            .monospacedDigit()
-            .foregroundStyle(.white)
-            .frame(width: PodiumTile.medalSize, height: PodiumTile.medalSize)
-            .glassEffect(.regular.tint(tint), in: .circle)
-            .accessibilityHidden(true)
-    }
-
-    private var tint: Color {
-        switch rank {
-        case 1: Color(red: 0.93, green: 0.72, blue: 0.2)
-        case 2: Color(red: 0.62, green: 0.66, blue: 0.72)
-        default: Color(red: 0.76, green: 0.5, blue: 0.3)
-        }
-    }
+    private static let firstPodium: CGFloat = 136
+    private static let otherPodium: CGFloat = 100
 }
 
 // MARK: - Rows
@@ -199,14 +143,8 @@ private struct TopSongRow: View {
             }
             .lineLimit(1)
             Spacer(minLength: Spacing.s)
-            Label {
-                Text(verbatim: track.playCount.formatted())
-            } icon: {
-                Image(systemName: "play.fill")
-                    .imageScale(.small)
-            }
-            .labelStyle(PlayCountLabelStyle())
-            .accessibilityLabel(Text(Formats.count(track.playCount, one: String(localized: "play"), many: String(localized: "plays"))))
+            PlayCountBadge(count: track.playCount)
+                .accessibilityLabel(Text(Formats.count(track.playCount, one: String(localized: "play"), many: String(localized: "plays"))))
             Menu {
                 TrackMenu(track: track, session: session)
             } label: {
@@ -228,21 +166,6 @@ private struct TopSongRow: View {
     private static let menuSize: CGFloat = 32
 }
 
-private struct PlayCountLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Spacing.xs) {
-            configuration.icon
-            configuration.title
-        }
-        .font(.caption.weight(.semibold))
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, Spacing.s)
-        .padding(.vertical, Spacing.xs)
-        .background(.fill.tertiary, in: .capsule)
-    }
-}
-
 // MARK: - Backdrop
 
 private struct TopSongsBackdrop: View {
@@ -251,23 +174,14 @@ private struct TopSongsBackdrop: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color(.systemBackground)
-            LinearGradient(
-                stops: [
-                    .init(color: .pink.opacity(Self.glow), location: 0),
-                    .init(color: .orange.opacity(Self.glow * Self.midShare), location: 0.55),
-                    .init(color: .orange.opacity(0), location: 1)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: Self.height)
-            .offset(y: -max(scrollOffset, 0))
+            TopSongsGlow()
+                .frame(height: Self.height)
+                .offset(y: -max(scrollOffset, 0))
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 
-    private static let glow = 0.38
-    private static let midShare = 0.4
     private static let height: CGFloat = 560
 }
 #endif
