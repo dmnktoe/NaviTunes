@@ -121,7 +121,7 @@ struct PlaylistsOverview: View {
     ]
 }
 
-private struct PlaylistCard: View {
+struct PlaylistCard: View {
     let name: String
     let detail: String
     let coverIDs: [String]
@@ -178,7 +178,7 @@ private struct PlaylistCard: View {
 
 }
 
-private struct SmartPlaylistCard: View {
+struct SmartPlaylistCard: View {
     let title: String
     let detail: String
     let systemImage: String

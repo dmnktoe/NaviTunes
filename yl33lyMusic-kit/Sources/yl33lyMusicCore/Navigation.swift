@@ -1,6 +1,7 @@
 import Foundation
 
 public enum SidebarItem: Hashable {
+    case home
     case music
     case artists
     case albums
@@ -16,6 +17,7 @@ public enum SidebarItem: Hashable {
 extension SidebarItem {
     public var storageKey: String {
         switch self {
+        case .home: "home"
         case .music: "music"
         case .artists: "artists"
         case .albums: "albums"
@@ -31,6 +33,7 @@ extension SidebarItem {
 
     public init?(storageKey: String) {
         switch storageKey {
+        case "home": self = .home
         case "music": self = .music
         case "artists": self = .artists
         case "albums": self = .albums

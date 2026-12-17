@@ -118,7 +118,7 @@ struct LibraryCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     private static let views: [(title: String, item: SidebarItem, key: KeyEquivalent)] = [
-        (String(localized: "Songs"), .music, "1"), (String(localized: "Artists"), .artists, "2"),
+        (String(localized: "Home"), .home, "0"), (String(localized: "Songs"), .music, "1"), (String(localized: "Artists"), .artists, "2"),
         (String(localized: "Albums"), .albums, "3"), (String(localized: "Genres"), .genres, "4"),
     ]
 
