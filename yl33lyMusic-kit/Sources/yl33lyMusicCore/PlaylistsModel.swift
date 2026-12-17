@@ -60,7 +60,6 @@ public final class PlaylistsModel {
     public var all: [Summary] = [] {
         didSet { dropConfirmed() }
     }
-    public var error: String?
     public var reveal: BrowserSelection?
     public private(set) var pendingTracks: [String: [String]] = [:]
 
@@ -70,9 +69,12 @@ public final class PlaylistsModel {
     @ObservationIgnored private var pendingCount: [String: Int] = [:]
     @ObservationIgnored private let selectionKey: String
 
-    public init(library: Library, client: SubsonicClient) {
+    @ObservationIgnored public let notices: NoticeCenter
+
+    public init(library: Library, client: SubsonicClient, notices: NoticeCenter = NoticeCenter()) {
         self.library = library
         self.client = client
+        self.notices = notices
         selectionKey = Self.selectionKey(forServer: library.location.serverID)
         if let stored = AppProfile.defaults.string(forKey: selectionKey),
            let item = SidebarItem(storageKey: stored) {
@@ -107,7 +109,7 @@ public final class PlaylistsModel {
 
     public func create(trackIDs: [String] = []) {
         let name = unusedName()
-        enqueue(failure: String(localized: "The playlist couldn’t be created.")) { [self] in
+        enqueue(failure: .create) { [self] in
             let id = try await library.createPlaylist(name: name, trackIDs: trackIDs, using: client)
             Self.log.info("Created: “\(name)” with \(trackIDs.count) tracks")
             selection = .playlist(id)
@@ -118,7 +120,7 @@ public final class PlaylistsModel {
     public func create(named name: String, trackIDs: [String]) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = trimmed.isEmpty ? unusedName() : trimmed
-        enqueue(failure: String(localized: "The playlist couldn’t be created.")) { [self] in
+        enqueue(failure: .create) { [self] in
             let id = try await library.createPlaylist(name: name, trackIDs: trackIDs, using: client)
             Self.log.info("Created from a file with \(trackIDs.count) tracks")
             selection = .playlist(id)
@@ -134,7 +136,7 @@ public final class PlaylistsModel {
                 model.rename(id, to: previous, undoManager: manager)
             }
         }
-        enqueue(failure: String(localized: "The playlist couldn’t be renamed."), refreshing: id) { [self] in
+        enqueue(failure: .rename, refreshing: id) { [self] in
             try await library.renamePlaylist(id: id, to: name, using: client)
             Self.log.info("Renamed to “\(name)”")
         }
@@ -149,7 +151,7 @@ public final class PlaylistsModel {
             }
         }
         if selection == .playlist(id) { selection = .music }
-        enqueue(failure: String(localized: "The playlist couldn’t be deleted.")) { [self] in
+        enqueue(failure: .delete) { [self] in
             try await library.deletePlaylist(id: id, using: client)
             Self.log.info("Deleted: \(id, privacy: .public)")
         }
@@ -160,7 +162,7 @@ public final class PlaylistsModel {
         undoManager.registerEdit(on: self, named: String(localized: "Delete Playlist")) { model, manager in
             if let id = created.id { model.delete(id, undoManager: manager) }
         }
-        enqueue(failure: String(localized: "The playlist couldn’t be created.")) { [self] in
+        enqueue(failure: .create) { [self] in
             let id = try await library.createPlaylist(name: name, trackIDs: trackIDs, using: client)
             Self.log.info("Created again with \(trackIDs.count) tracks")
             created.id = id
@@ -177,9 +179,11 @@ public final class PlaylistsModel {
         }
         show(tracks(of: id) + trackIDs, for: id)
         var result: [String]?
-        enqueue(failure: String(localized: "The songs couldn’t be added."), refreshing: id) { [self] in
+        let name = all.first { $0.id == id }?.name ?? Self.untitled
+        enqueue(failure: .addSongs, refreshing: id) { [self] in
             result = try await library.addToPlaylist(id: id, trackIDs: trackIDs, using: client)
             Self.log.info("\(trackIDs.count) tracks added")
+            notices.post(.addedToPlaylist(name: name, count: trackIDs.count))
         } finally: { [self] in confirm(id, result: result) }
     }
 
@@ -196,7 +200,7 @@ public final class PlaylistsModel {
         }
         show(trackIDs, for: id)
         var result: [String]?
-        enqueue(failure: String(localized: "The playlist couldn’t be changed."), refreshing: id) { [self] in
+        enqueue(failure: .change, refreshing: id) { [self] in
             result = try await library.setPlaylistTracks(id: id, trackIDs: trackIDs, basedOn: base, using: client)
             Self.log.info("Contents replaced: \(trackIDs.count) tracks")
         } finally: { [self] in confirm(id, result: result) }
@@ -242,7 +246,7 @@ public final class PlaylistsModel {
     }
 
     private func enqueue(
-        failure: String,
+        failure: Notice.PlaylistEdit,
         refreshing id: String? = nil,
         _ work: @escaping () async throws -> Void,
         finally done: @escaping () -> Void = {}
@@ -255,7 +259,7 @@ public final class PlaylistsModel {
             } catch {
                 Self.log.error("Edit failed: \(String(describing: error), privacy: .public)")
                 if let id { try? await library.refreshPlaylist(id: id, using: client) }
-                self.error = failure + " " + error.localizedDescription
+                notices.post(.playlistEdit(failure, error))
             }
             done()
         }

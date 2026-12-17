@@ -61,14 +61,6 @@ private struct SmartPlaylistSheets: ViewModifier {
             } message: { _ in
                 Text("The songs stay in the library.")
             }
-            .alert(
-                "Smart Playlist Not Saved",
-                isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
-            ) {
-                Button("OK") { model.error = nil }
-            } message: {
-                Text(model.error ?? "")
-            }
     }
 }
 

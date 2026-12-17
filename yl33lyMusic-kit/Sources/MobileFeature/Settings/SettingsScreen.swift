@@ -128,11 +128,6 @@ struct SettingsScreen: View {
             LabeledContent("Address", value: session.account.baseURL.absoluteString)
             LabeledContent("Username", value: session.account.username)
             LabeledContent("Status", value: status)
-            if let warning = app.credentialWarning {
-                Text(warning)
-                    .font(.footnote)
-                    .foregroundStyle(Palette.warning)
-            }
         }
     }
 
@@ -162,9 +157,7 @@ struct SettingsScreen: View {
         } header: {
             Text("Sync")
         } footer: {
-            if let error = app.syncError {
-                Text(error).foregroundStyle(Palette.error)
-            } else if let last = app.lastRefresh {
+            if let last = app.lastRefresh {
                 Text("Last synced: \(last.formatted(date: .abbreviated, time: .shortened))")
             }
         }

@@ -123,14 +123,6 @@ struct MusicView: View {
             session.playlists.reveal = nil
             reveal(wanted)
         }
-        .alert(
-            "Change Not Saved",
-            isPresented: Binding(get: { content.editError != nil }, set: { if !$0 { content.editError = nil } })
-        ) {
-            Button("OK") { content.editError = nil }
-        } message: {
-            Text(content.editError ?? "")
-        }
     }
 
     @ViewBuilder

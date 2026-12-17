@@ -48,9 +48,7 @@ struct LCDDisplay: View {
     @ViewBuilder
     private var content: some View {
         let playback = session.playback
-        if let text = playback.notice {
-            message(String(localized: "Unable to Play"), text)
-        } else if let track = playback.track {
+        if let track = playback.track {
             NowPlaying(track: track, playback: playback, session: session, width: width, isLoading: showsLoading)
         } else if let progress = app.syncProgress {
             VStack(spacing: 2) {
@@ -97,7 +95,7 @@ struct LCDDisplay: View {
         case .unauthorized:
             (String(localized: "Sign-In Failed"), String(localized: "Enter the password again under “Server”."))
         case .online, .unknown:
-            app.syncError.map { (String(localized: "Sync Failed"), $0) }
+            nil
         }
     }
 }

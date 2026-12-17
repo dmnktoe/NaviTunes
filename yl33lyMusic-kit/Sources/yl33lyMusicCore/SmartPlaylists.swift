@@ -25,7 +25,6 @@ public final class SmartPlaylists {
     public private(set) var trackIDs: [String: [String]] = [:]
     public var draft: Draft?
     public var confirmingDeletion: SmartPlaylistDefinition?
-    public var error: String?
 
     private let file: SmartPlaylistFile
     private let content: LibraryContent
@@ -37,9 +36,12 @@ public final class SmartPlaylists {
         var edits: Int
     }
 
-    public init(location: LibraryLocation, content: LibraryContent) {
+    @ObservationIgnored private let notices: NoticeCenter
+
+    public init(location: LibraryLocation, content: LibraryContent, notices: NoticeCenter = NoticeCenter()) {
         file = SmartPlaylistFile(location: location)
         self.content = content
+        self.notices = notices
         definitions = Self.sorted(file.load())
     }
 
@@ -125,9 +127,8 @@ public final class SmartPlaylists {
     private func persist() {
         do {
             try file.save(definitions)
-            error = nil
         } catch {
-            self.error = String(localized: "The smart playlists couldn’t be saved on this device.")
+            notices.post(.smartPlaylistsNotSaved)
             Self.log.error("Saving smart playlists failed: \(String(describing: error), privacy: .private)")
         }
     }

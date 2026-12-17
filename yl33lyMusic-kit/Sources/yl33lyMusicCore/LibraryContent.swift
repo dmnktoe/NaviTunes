@@ -16,7 +16,6 @@ public final class LibraryContent {
     public private(set) var revision = 0
     public private(set) var totalDuration = 0
     public private(set) var totalSize = 0
-    public var editError: String?
     public private(set) var loadError: String?
 
     private let library: Library
@@ -32,9 +31,12 @@ public final class LibraryContent {
     @ObservationIgnored private var overlaySerial = 0
     @ObservationIgnored private var tail: Task<Void, Never>?
 
-    public init(library: Library, client: SubsonicClient) {
+    @ObservationIgnored public let notices: NoticeCenter
+
+    public init(library: Library, client: SubsonicClient, notices: NoticeCenter = NoticeCenter()) {
         self.library = library
         self.client = client
+        self.notices = notices
     }
 
     // MARK: - Loading
@@ -175,7 +177,7 @@ public final class LibraryContent {
                 }
             }
         }
-        change(ids, { $0.rating = rating }, failure: String(localized: "The rating couldn’t be saved.")) { library, client in
+        change(ids, { $0.rating = rating }, failure: .rating) { library, client in
             try await library.setRating(rating, trackIDs: ids, using: client)
         }
     }
@@ -194,7 +196,7 @@ public final class LibraryContent {
             row.isStarred = starred
             row.dateStarred = starred ? row.dateStarred ?? date : nil
         }
-        change(ids, apply, failure: String(localized: "The favorite couldn’t be saved.")) { library, client in
+        change(ids, apply, failure: .favorite) { library, client in
             try await library.setStarred(starred, trackIDs: ids, using: client)
         }
     }
@@ -209,7 +211,7 @@ public final class LibraryContent {
     private func change(
         _ ids: [String],
         _ apply: @escaping (inout TrackRow) -> Void,
-        failure: String,
+        failure: Notice.LibraryEdit,
         send: @escaping (Library, SubsonicClient?) async throws -> Void
     ) {
         guard !ids.isEmpty else { return }
@@ -231,7 +233,7 @@ public final class LibraryContent {
                 Self.log.error("Edit failed: \(String(describing: error), privacy: .public)")
                 overlays[key] = nil
                 await reload()
-                editError = failure + " " + error.localizedDescription
+                notices.post(.libraryEdit(failure, error))
             }
         }
     }

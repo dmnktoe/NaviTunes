@@ -29,6 +29,7 @@ struct RootView: View {
         .task {
             let isFirstStart = AppDelegate.model == nil
             AppDelegate.model = app
+            SystemNotices.shared.install(on: app.notices)
             await app.start()
             if isFirstStart, AppProfile.defaults.bool(forKey: SettingsKey.miniPlayerOpen) {
                 openWindow(id: "mini")
@@ -62,6 +63,8 @@ struct SearchCommands: Commands {
 struct MainView: View {
     let session: AppModel.Session
 
+    @Environment(AppModel.self) private var app
+
     @State private var search = ""
     @State private var searchScope = SearchScope.all
     @State private var tint = CoverTint()
@@ -86,6 +89,7 @@ struct MainView: View {
                 }
                 .toolbar(removing: .title)
                 .environment(\.openLibraryPage, pages.openAction)
+                .overlay(alignment: .top) { NoticeBanner(center: app.notices) }
         }
         .searchable(text: $search, placement: .sidebar, prompt: "Search")
         .searchFocused($searchFocused)
@@ -111,6 +115,12 @@ struct MainView: View {
         .task(id: session.content.revision) {
             await smartLists.update(from: session.content)
             await session.smartPlaylists.update()
+        }
+        .onChange(of: app.notices.pendingAction, initial: true) { _, action in
+            guard action == .signIn else { return }
+            app.notices.pendingAction = nil
+            leaveSearch()
+            session.playlists.selection = .server
         }
     }
 

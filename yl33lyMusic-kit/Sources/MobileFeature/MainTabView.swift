@@ -38,9 +38,6 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        let content = session.content
-        let playlistsModel = session.playlists
-
         tabs
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -65,21 +62,11 @@ struct MainTabView: View {
             await smartLists.update(from: session.content)
             await session.smartPlaylists.update()
         }
-        .alert(
-            "Not Saved",
-            isPresented: Binding(get: { content.editError != nil }, set: { if !$0 { content.editError = nil } })
-        ) {
-            Button("OK") { content.editError = nil }
-        } message: {
-            Text(content.editError ?? "")
-        }
-        .alert(
-            "Playlist",
-            isPresented: Binding(get: { playlistsModel.error != nil }, set: { if !$0 { playlistsModel.error = nil } })
-        ) {
-            Button("OK") { playlistsModel.error = nil }
-        } message: {
-            Text(playlistsModel.error ?? "")
+        .onChange(of: session.playback.notices.pendingAction, initial: true) { _, action in
+            guard action == .signIn else { return }
+            session.playback.notices.pendingAction = nil
+            isPlayerOpen = false
+            tab = .settings
         }
     }
 

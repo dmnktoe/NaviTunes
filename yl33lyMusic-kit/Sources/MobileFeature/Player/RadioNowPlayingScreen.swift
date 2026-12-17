@@ -80,11 +80,6 @@ struct RadioNowPlayingScreen: View {
                     text: radio.streamTitle ?? String(localized: "Internet Radio"),
                     style: .body, color: .secondaryLabel
                 )
-                if let error = radio.error {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.warning)
-                }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
