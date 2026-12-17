@@ -1,8 +1,8 @@
 {
   "fill": {
     "linear-gradient": [
-      "extended-srgb:0.01569,0.47843,0.54118,1.00000",
-      "extended-srgb:0.00000,0.10196,0.13333,1.00000"
+      "extended-srgb:0.03922,0.33333,0.37647,1.00000",
+      "extended-srgb:0.00784,0.10980,0.13333,1.00000"
     ]
   },
   "groups": [
@@ -39,7 +39,7 @@
           "glass": true,
           "image-name": "cover.svg",
           "name": "cover",
-          "opacity": 0.72
+          "opacity": 1
         }
       ],
       "shadow": {
@@ -49,10 +49,9 @@
       "specular": true,
       "lighting": "individual",
       "translucency": {
-        "enabled": true,
-        "value": 0.5
-      },
-      "blur-material": 0.15
+        "enabled": false,
+        "value": 0
+      }
     },
     {
       "name": "Middle",
@@ -61,7 +60,7 @@
           "glass": true,
           "image-name": "middle.svg",
           "name": "middle",
-          "opacity": 0.7
+          "opacity": 1
         }
       ],
       "shadow": {
@@ -71,8 +70,8 @@
       "specular": true,
       "lighting": "individual",
       "translucency": {
-        "enabled": true,
-        "value": 0.45
+        "enabled": false,
+        "value": 0
       }
     },
     {
@@ -82,7 +81,7 @@
           "glass": true,
           "image-name": "back.svg",
           "name": "back",
-          "opacity": 0.8
+          "opacity": 1
         }
       ],
       "shadow": {
@@ -92,8 +91,8 @@
       "specular": true,
       "lighting": "individual",
       "translucency": {
-        "enabled": true,
-        "value": 0.4
+        "enabled": false,
+        "value": 0
       }
     }
   ],
