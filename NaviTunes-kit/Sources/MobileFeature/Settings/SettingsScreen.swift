@@ -4,6 +4,7 @@ import DesignSystem
 import LibraryStore
 import NaviTunesCore
 import SwiftUI
+import Tokens
 
 struct SettingsScreen: View {
     let session: AppModel.Session
@@ -34,16 +35,62 @@ struct SettingsScreen: View {
 
     var body: some View {
         Form {
-            serverSection
-            ServerListSection(management: servers)
+            Section {
+                NavigationLink {
+                    Form {
+                        serverSection
+                        ServerListSection(management: servers)
+                    }
+                    .navigationTitle("Server")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .serverManagement(servers)
+                } label: {
+                    ServerCard(
+                        title: app.accountList.title(for: session.account),
+                        address: serverDetail,
+                        status: status,
+                        color: statusColor
+                    )
+                }
+            }
             if app.connection == .unauthorized { passwordSection }
-            syncSection
-            playbackSection
-            StreamingQualitySection()
-            equalizerSection
-            storageSection
-            DownloadSettingsSection(downloads: session.downloads)
-            coverPrefetchSection
+            Section {
+                NavigationLink {
+                    page("Playback") {
+                        playbackSection
+                        StreamingQualitySection()
+                    }
+                } label: {
+                    SettingsLabel(title: "Playback", systemImage: "play.fill", color: .red)
+                }
+                NavigationLink {
+                    EqualizerScreen(playback: playback)
+                } label: {
+                    SettingsLabel(title: "Equalizer", systemImage: "slider.vertical.3", color: .pink)
+                }
+                NavigationLink {
+                    page("Downloads") {
+                        DownloadSettingsSection(downloads: session.downloads)
+                    }
+                } label: {
+                    SettingsLabel(title: "Downloads", systemImage: "arrow.down", color: .green)
+                }
+            }
+            Section {
+                NavigationLink {
+                    page("Sync") { syncSection }
+                } label: {
+                    SettingsLabel(title: "Sync", systemImage: "arrow.triangle.2.circlepath", color: .blue)
+                }
+                NavigationLink {
+                    page("Storage") {
+                        storageSection
+                        coverPrefetchSection
+                    }
+                } label: {
+                    SettingsLabel(title: "Storage", systemImage: "internaldrive.fill", color: .gray)
+                }
+            }
             Section {
                 LabeledContent("Version", value: AppProfile.version)
                 Link("Release Notes", destination: AppProfile.releaseNotesURL)
@@ -52,8 +99,7 @@ struct SettingsScreen: View {
                 Button("Sign Out…", role: .destructive) { isConfirmingSignOut = true }
             }
         }
-        .navigationTitle("Settings")
-        .serverManagement(servers)
+        .navigationTitle("More")
         .task { await measure() }
         .onChange(of: crossfade) { playback.playbackSettingsChanged() }
         .onChange(of: crossfadeSeconds) { playback.playbackSettingsChanged() }
@@ -80,6 +126,12 @@ struct SettingsScreen: View {
         } message: {
             Text("The password is removed from the keychain. The music on the server isn’t affected.")
         }
+    }
+
+    private func page(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        Form { content() }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Server
@@ -140,6 +192,22 @@ struct SettingsScreen: View {
         }
     }
 
+    private var serverDetail: String {
+        let url = session.account.baseURL
+        let host = url.host().map { host in url.port.map { "\(host):\($0)" } ?? host } ?? url.absoluteString
+        return "\(session.account.username) · \(host)"
+    }
+
+    private var statusColor: Color {
+        if app.isSynchronizing { return .accentColor }
+        return switch app.connection {
+        case .online: .green
+        case .offline: .orange
+        case .unauthorized: .red
+        case .unknown: .gray
+        }
+    }
+
     private var status: String {
         if app.isSynchronizing { return String(localized: "Syncing…") }
         return switch app.connection {
@@ -193,36 +261,6 @@ struct SettingsScreen: View {
         }
     }
 
-    private var equalizerSection: some View {
-        Section("Equalizer") {
-            Toggle("Equalizer", isOn: Binding(
-                get: { playback.equalizer.isEnabled },
-                set: { isEnabled in
-                    var equalizer = playback.equalizer
-                    equalizer.isEnabled = isEnabled
-                    playback.setEqualizer(equalizer)
-                }
-            ))
-            Picker("Preset", selection: Binding(
-                get: { playback.equalizer.preset?.name ?? "" },
-                set: { name in
-                    guard let preset = Equalizer.Preset.all.first(where: { $0.name == name }) else { return }
-                    var equalizer = playback.equalizer
-                    equalizer.apply(preset)
-                    playback.setEqualizer(equalizer)
-                }
-            )) {
-                if playback.equalizer.preset == nil {
-                    Text("Custom").tag("")
-                }
-                ForEach(Equalizer.Preset.all) { preset in
-                    Text(preset.name).tag(preset.name)
-                }
-            }
-            .disabled(!playback.equalizer.isEnabled)
-        }
-    }
-
     // MARK: - Storage
 
     private var storageSection: some View {
@@ -269,6 +307,72 @@ struct SettingsScreen: View {
         coverBytes = await session.covers.diskUsage()
         databaseBytes = session.library.databaseSize()
     }
+}
+
+private struct ServerCard: View {
+    let title: String
+    let address: String
+    let status: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: Spacing.l) {
+            Text(verbatim: monogram)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: Self.side, height: Self.side)
+                .background(Color.accentColor.gradient, in: .circle)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(verbatim: title)
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+                Text(verbatim: address)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                HStack(spacing: Spacing.xs + Spacing.xxs) {
+                    Circle()
+                        .fill(color)
+                        .frame(width: Self.dot, height: Self.dot)
+                    Text(status)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var monogram: String {
+        title.first.map { String($0).uppercased() } ?? "N"
+    }
+
+    private static let side: CGFloat = 60
+    private static let dot: CGFloat = 8
+}
+
+private struct SettingsLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: Self.side, height: Self.side)
+                .background(color.gradient, in: .rect(cornerRadius: Self.radius, style: .continuous))
+        }
+    }
+
+    private static let side: CGFloat = 29
+    private static let radius: CGFloat = 7
 }
 #endif
 
