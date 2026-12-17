@@ -25,6 +25,7 @@ struct MiniPlayerBar: View {
         }
         .labelStyle(.iconOnly)
         .font(.title3)
+        .tint(.primary)
         .padding(.horizontal, Spacing.l)
     }
 
