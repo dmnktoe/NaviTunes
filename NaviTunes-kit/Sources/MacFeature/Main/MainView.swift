@@ -68,7 +68,6 @@ struct MainView: View {
     @State private var detailWidth: CGFloat = 900
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
-    @AppStorage(SettingsKey.musicViewMode) private var viewMode = MusicViewMode.grid
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -85,8 +84,7 @@ struct MainView: View {
                 .toolbar {
                     PlayerToolbar(layout: toolbarLayout, session: session, tint: tint)
                     ToolbarItem(placement: .primaryAction) {
-                        ViewModeSwitch(mode: $viewMode)
-                            .disabled((session.playlists.selection ?? .music) != .music)
+                        ToolbarViewModeSwitch(playlists: session.playlists)
                     }
                 }
                 .toolbar(removing: .title)
@@ -142,6 +140,17 @@ struct MainView: View {
             PlaylistView(playlistID: id, session: session, search: search)
                 .id(id)
         }
+    }
+}
+
+private struct ToolbarViewModeSwitch: View {
+    let playlists: PlaylistsModel
+
+    @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.grid
+
+    var body: some View {
+        ViewModeSwitch(mode: $mode)
+            .disabled((playlists.selection ?? .music) != .music)
     }
 }
 
