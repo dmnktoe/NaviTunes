@@ -40,7 +40,6 @@ struct ViewModeSwitch: View {
 
     private static let segment: CGFloat = 32
     private static let inset: CGFloat = 2
-    private static let selectedFill = 0.2
     private static let hoverFill = 0.08
     static let width = (segment + inset) * CGFloat(MusicViewMode.allCases.count) + inset
 
@@ -53,12 +52,12 @@ struct ViewModeSwitch: View {
                 } label: {
                     Image(systemName: item.systemImage)
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                         .frame(width: Self.segment, height: Self.segment)
                         .background {
                             if isSelected {
                                 Circle()
-                                    .fill(.primary.opacity(Self.selectedFill))
+                                    .fill(.tint)
                                     .matchedGeometryEffect(id: "pill", in: pill)
                             } else if hovered == item {
                                 Circle().fill(.primary.opacity(Self.hoverFill))
