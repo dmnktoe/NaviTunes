@@ -77,9 +77,14 @@ struct AlbumGridScreen: View {
                     }
                 }
         }
-        .navigationTitle(heroCoverID == nil || isPastHero ? title : "")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(scope.artistKey == nil ? .automatic : .inline)
         .toolbar {
+            if heroCoverID != nil {
+                ToolbarItem(placement: .principal) {
+                    HeroBarTitle(title: title, isShown: isPastHero)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Sort", systemImage: "arrow.up.arrow.down") {
                     Picker("Sort By", selection: $storedOrder) {
