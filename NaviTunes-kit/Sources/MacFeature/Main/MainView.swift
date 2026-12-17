@@ -68,6 +68,7 @@ struct MainView: View {
     @State private var detailWidth: CGFloat = 900
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
+    @AppStorage(SettingsKey.musicViewMode) private var viewMode = MusicViewMode.grid
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -81,7 +82,13 @@ struct MainView: View {
                     transaction.disablesAnimations = true
                     withTransaction(transaction) { detailWidth = width }
                 }
-                .toolbar { PlayerToolbar(layout: toolbarLayout, session: session, tint: tint) }
+                .toolbar {
+                    PlayerToolbar(layout: toolbarLayout, session: session, tint: tint)
+                    ToolbarItem(placement: .primaryAction) {
+                        ViewModeSwitch(mode: $viewMode)
+                            .disabled((session.playlists.selection ?? .music) != .music)
+                    }
+                }
                 .toolbar(removing: .title)
         }
         .searchable(text: $search, placement: .sidebar, prompt: "Search")

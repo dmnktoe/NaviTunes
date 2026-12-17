@@ -36,6 +36,7 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
 struct ViewModeSwitch: View {
     @Binding var mode: MusicViewMode
 
+    @Environment(\.isEnabled) private var isEnabled
     @Namespace private var pill
     @State private var hovered: MusicViewMode?
 
@@ -43,6 +44,7 @@ struct ViewModeSwitch: View {
     private static let gap = Spacing.s
     private static let edge = Spacing.xs
     private static let hoverFill = 0.08
+    private static let disabledOpacity = 0.4
     static let width = (segment + gap) * CGFloat(MusicViewMode.allCases.count) - gap + edge * 2
 
     var body: some View {
@@ -75,6 +77,7 @@ struct ViewModeSwitch: View {
             }
         }
         .padding(.horizontal, Self.edge)
+        .opacity(isEnabled ? 1 : Self.disabledOpacity)
         .animation(.snappy(duration: 0.28), value: mode)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("View")
@@ -110,11 +113,6 @@ struct MusicView: View {
                 )
             case .coverFlow:
                 CoverFlowView(session: session, search: search, target: $flowTarget, onReveal: reveal)
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                ViewModeSwitch(mode: $mode)
             }
         }
         .onChange(of: mode, initial: true) {
