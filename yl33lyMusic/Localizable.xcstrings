@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ still available on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@ frei auf diesem Gerät."
+          }
+        }
+      }
+    },
     "%@, %@ and %@\non %@" : {
       "localizations" : {
         "de" : {
@@ -1297,6 +1307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cover"
+          }
+        }
+      }
+    },
+    "Covers and the library database are copies from the server and are downloaded again when needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover und Mediathek-Datenbank sind Kopien vom Server und werden bei Bedarf neu geladen."
           }
         }
       }
@@ -3217,6 +3237,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein"
+          }
+        }
+      }
+    },
+    "On the Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Server"
+          }
+        }
+      }
+    },
+    "On This Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät"
           }
         }
       }
@@ -5797,6 +5837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "yl33ly Music kann keine Dateien auf dem Server löschen. Entferne nicht benötigte Kopien aus dem Musikordner und gleiche dann die Mediathek ab."
+          }
+        }
+      }
+    },
+    "Your music on the server, by file format." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Musik auf dem Server, nach Dateiformat."
           }
         }
       }

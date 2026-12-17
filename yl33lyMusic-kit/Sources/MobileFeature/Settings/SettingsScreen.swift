@@ -17,13 +17,6 @@ struct SettingsScreen: View {
     private var crossfadeSeconds = SettingsKey.defaultCrossfadeSeconds
     @AppStorage(SettingsKey.volumeAdjustment)
     private var volumeAdjustment = VolumeAdjustment.Mode.off.rawValue
-    @AppStorage(SettingsKey.coverCacheLimit)
-    private var coverCacheLimit = SettingsKey.defaultCoverCacheLimit
-
-    @AppStorage(SettingsKey.prefetchCovers) private var prefetchCovers = true
-
-    @State private var coverBytes: Int?
-    @State private var databaseBytes: Int?
     @State private var password = ""
     @State private var passwordError: String?
     @State private var isSigningIn = false
@@ -61,34 +54,31 @@ struct SettingsScreen: View {
                         StreamingQualitySection()
                     }
                 } label: {
-                    SettingsLabel(title: "Playback", systemImage: "play.fill", color: .red)
+                    SettingsLabel(title: "Playback", systemImage: "play.fill")
                 }
                 NavigationLink {
                     EqualizerScreen(playback: playback)
                 } label: {
-                    SettingsLabel(title: "Equalizer", systemImage: "slider.vertical.3", color: .pink)
+                    SettingsLabel(title: "Equalizer", systemImage: "slider.vertical.3")
                 }
                 NavigationLink {
                     page("Downloads") {
                         DownloadSettingsSection(downloads: session.downloads)
                     }
                 } label: {
-                    SettingsLabel(title: "Downloads", systemImage: "arrow.down", color: .green)
+                    SettingsLabel(title: "Downloads", systemImage: "arrow.down")
                 }
             }
             Section {
                 NavigationLink {
                     page("Sync") { syncSection }
                 } label: {
-                    SettingsLabel(title: "Sync", systemImage: "arrow.triangle.2.circlepath", color: .blue)
+                    SettingsLabel(title: "Sync", systemImage: "arrow.triangle.2.circlepath")
                 }
                 NavigationLink {
-                    page("Storage") {
-                        storageSection
-                        coverPrefetchSection
-                    }
+                    StorageScreen(session: session)
                 } label: {
-                    SettingsLabel(title: "Storage", systemImage: "internaldrive.fill", color: .gray)
+                    SettingsLabel(title: "Storage", systemImage: "internaldrive.fill")
                 }
             }
             Section {
@@ -100,21 +90,9 @@ struct SettingsScreen: View {
             }
         }
         .navigationTitle("More")
-        .task { await measure() }
         .onChange(of: crossfade) { playback.playbackSettingsChanged() }
         .onChange(of: crossfadeSeconds) { playback.playbackSettingsChanged() }
         .onChange(of: volumeAdjustment) { playback.playbackSettingsChanged() }
-        .onChange(of: prefetchCovers) { app.prefetchCovers() }
-        .onChange(of: app.coverPrefetch == nil) {
-            Task { await measure() }
-        }
-        .onChange(of: coverCacheLimit) {
-            app.pruneCoverCache()
-            Task {
-                try? await Task.sleep(for: .milliseconds(300))
-                await measure()
-            }
-        }
         .confirmationDialog("Sign Out of the Server?", isPresented: $isConfirmingSignOut, titleVisibility: .visible) {
             Button("Sign Out") {
                 Task { await app.signOut(deletingData: false) }
@@ -260,53 +238,6 @@ struct SettingsScreen: View {
             Text("Consecutive songs from an album are never crossfaded; they play without a gap. Volume adjustment uses the ReplayGain information in the files.")
         }
     }
-
-    // MARK: - Storage
-
-    private var storageSection: some View {
-        Section {
-            LabeledContent("Library Database", value: databaseBytes.map(Formats.size) ?? "–")
-            LabeledContent("Covers", value: coverBytes.map(Formats.size) ?? "–")
-            Picker("Cover Cache Limit", selection: $coverCacheLimit) {
-                Text("250 MB").tag(250)
-                Text("500 MB").tag(500)
-                Text("1 GB").tag(1000)
-                Text("2 GB").tag(2000)
-                Text("Unlimited").tag(0)
-            }
-            Button("Clear Cover Cache") {
-                Task {
-                    await session.covers.removeAll()
-                    await measure()
-                }
-            }
-            .disabled(coverBytes == 0)
-        } header: {
-            Text("Storage")
-        } footer: {
-            Text("Both are copies from the server and are downloaded again when needed.")
-        }
-    }
-
-    private var coverPrefetchSection: some View {
-        Section {
-            Toggle("Preload Album Covers", isOn: $prefetchCovers)
-            if let progress = app.coverPrefetch {
-                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
-                    Text("\(progress.done.formatted()) of \(progress.total.formatted()) album covers")
-                }
-            } else {
-                Button("Load All Album Covers Now") { app.prefetchCovers(manual: true) }
-            }
-        } footer: {
-            Text(app.coverPrefetchNote ?? String(localized: "After every sync, yl33ly Music downloads the covers of all albums instead of waiting until you scroll. Automatically only on Wi-Fi; the button also downloads over cellular."))
-        }
-    }
-
-    private func measure() async {
-        coverBytes = await session.covers.diskUsage()
-        databaseBytes = session.library.databaseSize()
-    }
 }
 
 private struct ServerCard: View {
@@ -357,22 +288,19 @@ private struct ServerCard: View {
 private struct SettingsLabel: View {
     let title: LocalizedStringKey
     let systemImage: String
-    let color: Color
 
     var body: some View {
         Label {
             Text(title)
         } icon: {
             Image(systemName: systemImage)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: Self.side, height: Self.side)
-                .background(color.gradient, in: .rect(cornerRadius: Self.radius, style: .continuous))
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
+                .frame(width: Self.side)
         }
     }
 
     private static let side: CGFloat = 29
-    private static let radius: CGFloat = 7
 }
 #endif
 
