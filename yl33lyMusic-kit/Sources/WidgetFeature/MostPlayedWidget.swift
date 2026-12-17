@@ -128,11 +128,7 @@ struct MostPlayedWidgetView: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             header
             if items.isEmpty {
-                Spacer(minLength: 0)
-                Text("Songs you play often appear here.", bundle: .module)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
+                emptyState
             } else {
                 list
             }
@@ -141,6 +137,61 @@ struct MostPlayedWidgetView: View {
         .containerBackground(for: .widget) {
             ChartsBackground()
         }
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            VStack(alignment: .leading, spacing: skeletonSpacing) {
+                ForEach(0..<skeletonCount, id: \.self) { index in
+                    skeletonRow(index)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .accessibilityHidden(true)
+            Text("Songs you play often appear here.", bundle: .module)
+                .font(family == .systemSmall ? .caption2 : .footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func skeletonRow(_ index: Int) -> some View {
+        HStack(spacing: Spacing.s) {
+            RoundedRectangle(cornerRadius: Radius.thumbnail, style: .continuous)
+                .frame(width: skeletonCover, height: skeletonCover)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Capsule()
+                    .frame(height: Self.barHeight)
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        width * Self.titleShares[index % Self.titleShares.count]
+                    }
+                Capsule()
+                    .frame(height: Self.barHeight * Self.subtitleBarShare)
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        width * Self.subtitleShares[index % Self.subtitleShares.count]
+                    }
+            }
+        }
+        .foregroundStyle(Color.primary.opacity(Self.skeletonOpacity * fade(index)))
+        .widgetAccentable()
+    }
+
+    private func fade(_ index: Int) -> Double {
+        guard skeletonCount > 1 else { return 1 }
+        return 1 - Double(index) / Double(skeletonCount - 1) * Self.skeletonFadeDepth
+    }
+
+    private var skeletonCount: Int {
+        family == .systemLarge ? Self.largeSkeletonCount : Self.compactSkeletonCount
+    }
+
+    private var skeletonCover: CGFloat {
+        cover ?? Self.smallSkeletonCover
+    }
+
+    private var skeletonSpacing: CGFloat {
+        family == .systemLarge ? Spacing.m : Spacing.s
     }
 
     private var items: [WidgetItem] {
@@ -256,6 +307,15 @@ struct MostPlayedWidgetView: View {
     private static let headerMinimumScale: CGFloat = 0.8
     private static let hairline: CGFloat = 0.5
     private static let hairlineOpacity = 0.08
+    private static let compactSkeletonCount = 2
+    private static let largeSkeletonCount = 5
+    private static let smallSkeletonCover: CGFloat = 28
+    private static let barHeight: CGFloat = 7
+    private static let subtitleBarShare: CGFloat = 0.8
+    private static let titleShares: [CGFloat] = [0.42, 0.34, 0.46, 0.3, 0.38]
+    private static let subtitleShares: [CGFloat] = [0.26, 0.2, 0.3, 0.22, 0.18]
+    private static let skeletonOpacity = 0.14
+    private static let skeletonFadeDepth = 0.7
 }
 
 struct ChartsBackground: View {
@@ -273,6 +333,7 @@ struct ChartsBackground: View {
     MostPlayedWidget()
 } timeline: {
     MostPlayedEntry.placeholder()
+    MostPlayedEntry(date: .now, shelf: WidgetShelf())
 }
 
 #Preview("Medium", as: .systemMedium) {
@@ -292,5 +353,6 @@ struct ChartsBackground: View {
     MostPlayedWidget()
 } timeline: {
     MostPlayedEntry.placeholder()
+    MostPlayedEntry(date: .now, shelf: WidgetShelf())
 }
 #endif
