@@ -36,6 +36,7 @@ struct Sidebar: View {
             Section("Library") {
                 SidebarRow(Text("Songs"), systemImage: "music.note")
                     .tag(SidebarItem.music)
+                    .background(OverlayScroller())
                 SidebarRow(Text("Artists"), systemImage: "music.mic")
                     .tag(SidebarItem.artists)
                 SidebarRow(Text("Albums"), systemImage: "square.stack")
@@ -81,7 +82,6 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
-        .scrollIndicators(.never)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear
                 .frame(height: artworkInset + SidebarAccountBar.height)
@@ -661,6 +661,35 @@ private struct SidebarAccountBar: View {
         case .offline: String(localized: "Server unreachable")
         case .unauthorized: String(localized: "Sign-in failed")
         case .unknown: String(localized: "Connecting…")
+        }
+    }
+}
+
+private struct OverlayScroller: NSViewRepresentable {
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) {}
+
+    static func dismantleNSView(_ probe: Probe, coordinator: ()) { probe.stop() }
+
+    final class Probe: NSView {
+        private var observation: NSKeyValueObservation?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil, let scrollView = enclosingScrollView else { return }
+            scrollView.scrollerStyle = .overlay
+            observation = scrollView.observe(\.scrollerStyle) { scrollView, _ in
+                MainActor.assumeIsolated {
+                    if scrollView.scrollerStyle != .overlay { scrollView.scrollerStyle = .overlay }
+                }
+            }
+        }
+
+        func stop() {
+            observation?.invalidate()
+            observation = nil
         }
     }
 }
