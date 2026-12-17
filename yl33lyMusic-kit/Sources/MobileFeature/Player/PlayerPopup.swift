@@ -86,13 +86,13 @@ struct PlayerPopup: View {
             image: image
         ) {
             ToolbarItemGroup(placement: .popupBar) {
-                Button(
-                    playback.isPlaying ? "Pause" : "Play",
+                PopupBarButton(
+                    title: playback.isPlaying ? "Pause" : "Play",
                     systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
                 ) {
                     playback.togglePlayPause()
                 }
-                Button("Next", systemImage: "forward.fill") { playback.next() }
+                PopupBarButton(title: "Next", systemImage: "forward.fill") { playback.next() }
                     .disabled(playback.nextEntry == nil)
             }
         }
@@ -106,13 +106,13 @@ struct PlayerPopup: View {
             image: Image(systemName: "dot.radiowaves.left.and.right")
         ) {
             ToolbarItemGroup(placement: .popupBar) {
-                Button(
-                    radio.isPlaying ? "Pause" : "Play",
+                PopupBarButton(
+                    title: radio.isPlaying ? "Pause" : "Play",
                     systemImage: radio.isPlaying ? "pause.fill" : "play.fill"
                 ) {
                     radio.togglePlayPause()
                 }
-                Button("Stop", systemImage: "stop.fill") { radio.stop() }
+                PopupBarButton(title: "Stop", systemImage: "stop.fill") { radio.stop() }
             }
         }
     }
@@ -124,5 +124,23 @@ struct PlayerPopup: View {
             thumbnails[id] = Image(decorative: image, scale: 1)
         }
     }
+}
+
+private struct PopupBarButton: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(uiImage: UIImage(systemName: systemImage, withConfiguration: Self.symbol) ?? UIImage())
+            }
+        }
+    }
+
+    private static let symbol = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
 }
 #endif
