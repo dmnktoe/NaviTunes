@@ -3901,6 +3901,26 @@
         }
       }
     },
+    "Server Details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serverdetails"
+          }
+        }
+      }
+    },
+    "Server Options" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveroptionen"
+          }
+        }
+      }
+    },
     "Server Unreachable" : {
       "localizations" : {
         "de" : {

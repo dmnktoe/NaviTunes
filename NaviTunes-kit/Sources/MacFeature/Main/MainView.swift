@@ -79,9 +79,7 @@ struct MainView: View {
                 .toolbar { PlayerToolbar(layout: toolbarLayout, session: session, tint: tint) }
                 .toolbar(removing: .title)
         }
-        .searchable(text: $search, placement: .toolbar, prompt: "Search")
-        .background(ToolbarSearchWidth(width: PlayerToolbar.Layout.searchWidth, token: session.playlists.selection))
-        .background(ToolbarSearchWidth(width: PlayerToolbar.Layout.searchWidth, token: pages.current))
+        .searchable(text: $search, placement: .sidebar, prompt: "Search")
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("NaviTunes")
@@ -138,10 +136,9 @@ struct PlayerToolbar: ToolbarContent {
         var lcdWidth: CGFloat
         var showsVolume: Bool
 
-        static let searchWidth: CGFloat = 200
         static let controlsWidth: CGFloat = 142
         static let volumeWidth: CGFloat = 134
-        static let trailingWidth: CGFloat = searchWidth + 50
+        static let trailingWidth: CGFloat = 50
 
         init(available: CGFloat) {
             let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
@@ -259,44 +256,5 @@ private struct VolumeSlider: View {
     }
 }
 
-private struct ToolbarSearchWidth<Token: Equatable>: NSViewRepresentable {
-    let width: CGFloat
-    let token: Token
-
-    func makeNSView(context: Context) -> Probe { Probe(width: width) }
-
-    func updateNSView(_ probe: Probe, context: Context) {
-        probe.width = width
-        probe.applySoon()
-    }
-
-    final class Probe: NSView {
-        var width: CGFloat
-
-        init(width: CGFloat) {
-            self.width = width
-            super.init(frame: .zero)
-        }
-
-        required init?(coder: NSCoder) { fatalError("not used") }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            applySoon()
-        }
-
-        func applySoon() {
-            apply()
-            DispatchQueue.main.async { [weak self] in self?.apply() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.apply() }
-        }
-
-        private func apply() {
-            for case let item as NSSearchToolbarItem in window?.toolbar?.items ?? [] {
-                if item.preferredWidthForSearchField != width { item.preferredWidthForSearchField = width }
-            }
-        }
-    }
-}
 #endif
 
