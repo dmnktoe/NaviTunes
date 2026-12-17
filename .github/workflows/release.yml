@@ -46,9 +46,6 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Kit tests
-        run: scripts/test.sh
-
       - name: Generate project
         run: |
           brew install xcodegen

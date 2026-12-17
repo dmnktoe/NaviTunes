@@ -3,15 +3,28 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: &release-only
+      - CHANGELOG.md
+      - .release-please-manifest.json
+      - version.txt
+      - "**/*.md"
+      - docs/**
+      - LICENSE
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+    paths-ignore: *release-only
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   kit:
     name: Kit tests
+    if: github.event.action != 'closed' && !github.event.pull_request.draft
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -22,6 +35,7 @@ jobs:
 
   audio-device:
     name: Player tests (audio device)
+    if: github.event_name == 'push'
     runs-on: xcode-27
     timeout-minutes: 20
     continue-on-error: true
@@ -33,6 +47,7 @@ jobs:
 
   apps:
     name: ${{ matrix.name }}
+    if: github.event.action != 'closed' && !github.event.pull_request.draft
     runs-on: xcode-27
     timeout-minutes: 30
     strategy:
