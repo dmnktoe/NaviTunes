@@ -5,6 +5,7 @@ public enum SidebarItem: Hashable {
     case artists
     case albums
     case genres
+    case playlists
     case server
     case radio
     case smart(SmartList)
@@ -19,6 +20,7 @@ extension SidebarItem {
         case .artists: "artists"
         case .albums: "albums"
         case .genres: "genres"
+        case .playlists: "playlists"
         case .server: "server"
         case .radio: "radio"
         case .smart(let list): "smart:" + list.rawValue
@@ -33,6 +35,7 @@ extension SidebarItem {
         case "artists": self = .artists
         case "albums": self = .albums
         case "genres": self = .genres
+        case "playlists": self = .playlists
         case "server": self = .server
         case "radio": self = .radio
         default:
