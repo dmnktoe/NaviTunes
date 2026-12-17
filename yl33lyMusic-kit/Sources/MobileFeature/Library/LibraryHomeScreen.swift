@@ -290,6 +290,10 @@ struct LibraryHomeScreen: View {
         }
     }
 
+    private func cardPalette(for album: AlbumRow) -> ArtworkPalette? {
+        album.coverArt == nil ? nil : continuePalette ?? .neutral
+    }
+
     @ViewBuilder
     private var continueListening: some View {
         if isPlaceholder {
@@ -301,7 +305,7 @@ struct LibraryHomeScreen: View {
                     title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
                     artist: album.artist,
                     coverID: album.coverArt,
-                    palette: continuePalette,
+                    palette: cardPalette(for: album),
                     covers: session.covers
                 )
             }
@@ -312,10 +316,10 @@ struct LibraryHomeScreen: View {
                 } label: {
                     Image(systemName: "play.fill")
                         .font(.system(size: ContinueListeningCard.playGlyph, weight: .bold))
-                        .foregroundStyle(continuePalette == nil ? Color.white : Color.black)
+                        .foregroundStyle(cardPalette(for: album) == nil ? Color.white : Color.black)
                         .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
                         .glassEffect(
-                            .regular.tint(continuePalette == nil ? Palette.accent : .white.opacity(ContinueListeningCard.playTint)).interactive(),
+                            .regular.tint(cardPalette(for: album) == nil ? Palette.accent : .white.opacity(ContinueListeningCard.playTint)).interactive(),
                             in: .circle
                         )
                         .padding(.trailing, ContinueListeningCard.playTrailing)
@@ -842,7 +846,6 @@ private struct ContinueListeningCard: View {
                             endPoint: .center
                         )
                     }
-                    .transition(.opacity)
             } else {
                 Color(.secondarySystemBackground)
             }
