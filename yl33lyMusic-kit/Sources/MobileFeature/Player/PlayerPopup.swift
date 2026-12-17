@@ -7,6 +7,7 @@ import SwiftUI
 
 struct PlayerPopup: View {
     let session: AppModel.Session
+    let close: () -> Void
 
     @State private var thumbnails: [String: Image] = [:]
 
@@ -26,6 +27,9 @@ struct PlayerPopup: View {
             } else {
                 NowPlayingScreen(session: session)
             }
+        }
+        .overlay(alignment: .top) {
+            PlayerGrabber(close: close)
         }
         .popupItems(selection: selection) {
             for item in items {
@@ -142,5 +146,27 @@ private struct PopupBarButton: View {
     }
 
     private static let symbol = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+}
+
+private struct PlayerGrabber: View {
+    let close: () -> Void
+
+    var body: some View {
+        Button(action: close) {
+            Capsule()
+                .fill(Self.fill)
+                .frame(width: Self.width, height: Self.height)
+                .frame(width: Self.hitWidth, height: Self.hitHeight)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Close"))
+    }
+
+    private static let width: CGFloat = 56
+    private static let height: CGFloat = 6
+    private static let hitWidth: CGFloat = 88
+    private static let hitHeight: CGFloat = 24
+    private static let fill = Color.white.opacity(0.6)
 }
 #endif

@@ -42,14 +42,14 @@ struct MainTabView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
-            PlayerPopup(session: session)
+            PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in
                     isPlayerOpen = false
                     tab = .library
                     libraryNavigator.show(route)
                 })
         }
-        .popupCloseButtonStyle(.grabber)
+        .popupCloseButtonStyle(.none)
         .popupBarProgressViewStyle(.none)
         .popupBarCustomizer { bar in
             bar.tintColor = .label
