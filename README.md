@@ -28,30 +28,22 @@ NaviTunes mirrors the metadata of your [Navidrome](https://www.navidrome.org) li
 
 <table>
   <tr>
-    <th colspan="4">Mac</th>
+    <th>Mac</th>
   </tr>
   <tr>
-    <td colspan="2" align="center" width="50%"><img src="docs/mac-grid.png" alt="The album grid with the current album in the sidebar"></td>
-    <td colspan="2" align="center" width="50%"><img src="docs/mac-songs.png" alt="The song list with ratings and play counts"></td>
+    <td align="center"><img src="docs/mac.png" alt="The album grid and the song list on the Mac"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center">Album grid</td>
-    <td colspan="2" align="center">Songs</td>
+    <td align="center">Album grid · Songs</td>
   </tr>
   <tr>
-    <th colspan="4">iPhone</th>
+    <th>iPhone</th>
   </tr>
   <tr>
-    <td align="center" width="25%"><img src="docs/ios-home.jpg" width="200" alt="The library home with recently played and recently added albums"></td>
-    <td align="center" width="25%"><img src="docs/ios-artist.jpg" width="200" alt="An artist page with a full-width image and biography"></td>
-    <td align="center" width="25%"><img src="docs/ios-album.jpg" width="200" alt="An album with its tracks"></td>
-    <td align="center" width="25%"><img src="docs/ios-player.jpg" width="200" alt="The full player"></td>
+    <td align="center"><img src="docs/ios.png" alt="The library home, an artist, an album and the full player on the iPhone"></td>
   </tr>
   <tr>
-    <td align="center">Library</td>
-    <td align="center">Artist</td>
-    <td align="center">Album</td>
-    <td align="center">Now Playing</td>
+    <td align="center">Library · Artist · Album · Now Playing</td>
   </tr>
 </table>
 
