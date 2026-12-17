@@ -90,11 +90,19 @@ struct PlayerPopup: View {
             image: image
         ) {
             ToolbarItemGroup(placement: .popupBar) {
-                PopupBarButton(
-                    title: playback.isPlaying ? "Pause" : "Play",
-                    systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
-                ) {
-                    playback.togglePlayPause()
+                if playback.status == .loading, entry.id == playback.queue.current?.id {
+                    Button { playback.togglePlayPause() } label: {
+                        LoadingRing(systemImage: "pause.fill")
+                    }
+                    .accessibilityLabel(Text("Pause"))
+                    .accessibilityValue(Text("Loading…"))
+                } else {
+                    PopupBarButton(
+                        title: playback.isPlaying ? "Pause" : "Play",
+                        systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
+                    ) {
+                        playback.togglePlayPause()
+                    }
                 }
                 PopupBarButton(title: "Next", systemImage: "forward.fill") { playback.next() }
                     .disabled(playback.nextEntry == nil)
@@ -128,6 +136,36 @@ struct PlayerPopup: View {
             thumbnails[id] = Image(decorative: image, scale: 1)
         }
     }
+}
+
+private struct LoadingRing: View {
+    let systemImage: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { context in
+            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
+            ZStack {
+                Circle()
+                    .stroke(.tint.opacity(Self.trackOpacity), lineWidth: Self.lineWidth)
+                Circle()
+                    .trim(from: 0, to: Self.arc)
+                    .stroke(.tint, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(turn * 360 - 90))
+                Image(systemName: systemImage)
+                    .font(.system(size: Self.glyph, weight: .semibold))
+            }
+            .frame(width: Self.side, height: Self.side)
+        }
+    }
+
+    private static let side: CGFloat = 30
+    private static let glyph: CGFloat = 13
+    private static let lineWidth: CGFloat = 2
+    private static let arc: CGFloat = 0.28
+    private static let trackOpacity = 0.15
+    private static let period: Double = 0.9
 }
 
 private struct PopupBarButton: View {
