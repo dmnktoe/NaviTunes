@@ -154,12 +154,18 @@ struct TrackMenu: View {
             if artists.count > 1 {
                 Menu("Go to Artist", systemImage: "music.mic") {
                     ForEach(artists) { artist in
-                        Button(artist.name) { navigator.show(.artist(key: artist.key, name: artist.name)) }
+                        Button {
+                            navigator.show(.artist(key: artist.key, name: artist.name))
+                        } label: {
+                            Label { Text(verbatim: artist.name) } icon: { ArtistMenuIcon.image(for: artist, in: session) }
+                        }
                     }
                 }
             } else if let artist = artists.first {
-                Button("Go to Artist", systemImage: "music.mic") {
+                Button {
                     navigator.show(.artist(key: artist.key, name: artist.name))
+                } label: {
+                    Label { Text("Go to Artist") } icon: { ArtistMenuIcon.image(for: artist, in: session) }
                 }
             }
         }

@@ -40,6 +40,10 @@ struct NowPlayingScreen: View {
             LyricsScreen(session: session)
                 .preferredColorScheme(.dark)
         }
+        .task(id: playback.track?.id) {
+            guard let track = playback.track else { return }
+            await ArtistMenuIcon.preload(track.linkedArtists, in: session)
+        }
         .task(id: playback.track?.coverArt) {
             guard let id = playback.track?.coverArt,
                   let image = try? await session.covers.image(id: id, size: .large) else {
