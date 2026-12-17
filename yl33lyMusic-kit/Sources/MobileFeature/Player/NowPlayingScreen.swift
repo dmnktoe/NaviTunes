@@ -9,14 +9,12 @@ import Tokens
 struct NowPlayingScreen: View {
     let session: AppModel.Session
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(Navigator.self) private var navigator: Navigator?
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
-    @GestureState private var pull: CGFloat = 0
 
     private var playback: Playback { session.playback }
 
@@ -31,9 +29,6 @@ struct NowPlayingScreen: View {
             }
         }
         .background { ArtworkBackground(palette: palette) }
-        .overlay(alignment: .top) { grabber }
-        .offset(y: pull)
-        .animation(Motion.quick, value: pull == 0)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
@@ -54,9 +49,6 @@ struct NowPlayingScreen: View {
             guard !Task.isCancelled else { return }
             palette = extracted
         }
-        .onChange(of: playback.track == nil) { _, isEmpty in
-            if isEmpty { dismiss() }
-        }
     }
 
     private var narrowLayout: some View {
@@ -72,46 +64,12 @@ struct NowPlayingScreen: View {
                     .ignoresSafeArea(edges: .top)
                 VStack(spacing: Spacing.xl) {
                     Spacer(minLength: 0)
-                    VStack(spacing: Spacing.xl) {
-                        controls
-                    }
-                    .contentShape(.rect)
-                    .simultaneousGesture(pullToClose)
+                    controls
                 }
                 .padding(.horizontal, Spacing.xl)
                 .padding(.bottom, Spacing.l)
             }
         }
-    }
-
-    private var pullToClose: some Gesture {
-        DragGesture(minimumDistance: Self.pullStart, coordinateSpace: .global)
-            .updating($pull) { value, pull, _ in
-                guard Self.isDownward(value.translation) else { return }
-                pull = value.translation.height
-            }
-            .onEnded { value in
-                guard Self.isDownward(value.translation) else { return }
-                if value.translation.height > Self.pullToCloseDistance || value.predictedEndTranslation.height > Self.flingToCloseDistance {
-                    dismiss()
-                }
-            }
-    }
-
-    private static func isDownward(_ translation: CGSize) -> Bool {
-        translation.height > 0 && translation.height > abs(translation.width)
-    }
-
-    private var grabber: some View {
-        Button { dismiss() } label: {
-            Capsule()
-                .fill(.white.opacity(Self.grabberOpacity))
-                .frame(width: Self.grabberWidth, height: Self.grabberHeight)
-                .frame(width: Self.grabberHitSide, height: Self.grabberHitSide / 2)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Close"))
     }
 
     private var wideLayout: some View {
@@ -322,14 +280,7 @@ struct NowPlayingScreen: View {
     private static let glowFadeStart = 0.35
     private static let glowBlur: CGFloat = 60
     private static let glowOpacity = 0.7
-    private static let grabberWidth: CGFloat = 36
-    private static let grabberHeight: CGFloat = 5
-    private static let grabberHitSide: CGFloat = 64
-    private static let grabberOpacity = 0.6
     private static let pausedScale = 0.86
-    private static let pullStart: CGFloat = 12
-    private static let pullToCloseDistance: CGFloat = 120
-    private static let flingToCloseDistance: CGFloat = 320
     private static let playSymbolSize: CGFloat = 48
     private static let playSymbolSpeed = 2.0
     private static let playButtonSide: CGFloat = 64

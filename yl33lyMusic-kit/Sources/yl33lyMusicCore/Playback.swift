@@ -253,6 +253,21 @@ public final class Playback {
         }
     }
 
+    public func skipBack() {
+        guard track != nil, previousEntry != nil else { return }
+        start(queue.goBack(), playing: status != .paused)
+    }
+
+    public var previousEntry: Queue.Entry? {
+        guard let index = queue.currentIndex else { return nil }
+        if index > 0 { return queue.order[index - 1] }
+        return repeatMode == .all ? queue.order.last : nil
+    }
+
+    public var nextEntry: Queue.Entry? {
+        queue.upcoming.first ?? (repeatMode == .all ? queue.order.first : nil)
+    }
+
     public func seek(to seconds: TimeInterval) {
         guard track != nil else { return }
         let target = min(max(seconds, 0), max(duration, 0))

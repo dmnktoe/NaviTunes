@@ -8,7 +8,6 @@ import Tokens
 struct RadioNowPlayingScreen: View {
     let session: AppModel.Session
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.openURL) private var openURL
@@ -24,10 +23,6 @@ struct RadioNowPlayingScreen: View {
             } else {
                 narrowLayout
             }
-        }
-        .presentationDragIndicator(.visible)
-        .onChange(of: radio.isActive) { _, isActive in
-            if !isActive { dismiss() }
         }
     }
 
