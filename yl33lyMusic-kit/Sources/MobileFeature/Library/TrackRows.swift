@@ -11,15 +11,13 @@ struct TrackRowView: View {
     var number: Int?
 
     @Environment(AppModel.self) private var app
-    @Environment(Navigator.self) private var navigator: Navigator?
 
     var body: some View {
         TrackLabel(
             track: track, covers: session.covers,
             leading: number.map { .number($0) } ?? .artwork,
             isCurrent: session.playback.track?.id == track.id,
-            isDownloaded: isDownloaded,
-            openArtist: navigator.map { navigator in { navigator.show(.artist(key: $0.key, name: $0.name)) } }
+            isDownloaded: isDownloaded
         ) {
             Menu {
                 TrackMenu(track: track, session: session)
