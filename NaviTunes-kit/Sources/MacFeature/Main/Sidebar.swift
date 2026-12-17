@@ -139,18 +139,25 @@ private struct SectionHeader: View {
     let addTitle: String
     let action: () -> Void
 
+    @State private var isHovered = false
+
     var body: some View {
-        HStack {
+        HStack(spacing: 0) {
             Text(title)
-            Spacer()
+            Spacer(minLength: 4)
             HeaderAddButton(action: action)
+                .opacity(isHovered ? 1 : 0)
                 .padding(.trailing, Self.chevronClearance)
                 .accessibilityLabel(addTitle)
                 .help(addTitle)
         }
+        .contentShape(.rect)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering }
+        }
     }
 
-    private static let chevronClearance: CGFloat = 22
+    private static let chevronClearance: CGFloat = 4
 }
 
 private struct HeaderAddButton: View {
@@ -160,7 +167,7 @@ private struct HeaderAddButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "plus")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(isHovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .frame(width: 18, height: 18)
                 .background(.quaternary.opacity(isHovered ? 1 : 0), in: .rect(cornerRadius: 5))
