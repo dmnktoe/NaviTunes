@@ -127,7 +127,7 @@ public final class Playback {
         queue.setShuffled(defaults.bool(forKey: SettingsKey.shuffle))
 
         let player = player
-        tasks.append(Task {
+        tasks.append(Task(priority: .medium) {
             for await command in stream { await command(player) }
         })
         tasks.append(Task { [weak self] in
