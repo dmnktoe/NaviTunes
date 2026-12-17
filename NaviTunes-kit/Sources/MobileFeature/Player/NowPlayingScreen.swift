@@ -30,9 +30,10 @@ struct NowPlayingScreen: View {
             }
         }
         .background { ArtworkBackground(palette: palette) }
+        .overlay(alignment: .top) { grabber }
+        .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
-        .presentationDragIndicator(.visible)
         .sheet(isPresented: $showsQueue) {
             QueueScreen(session: session)
                 .presentationDetents([.medium, .large])
@@ -59,7 +60,9 @@ struct NowPlayingScreen: View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 heroArtwork
-                    .frame(width: proxy.size.width, height: proxy.size.width)
+                    .frame(width: proxy.size.width, height: proxy.size.width + proxy.safeAreaInsets.top)
+                    .clipped()
+                    .ignoresSafeArea(edges: .top)
                 VStack(spacing: Spacing.xl) {
                     Spacer(minLength: 0)
                     controls
@@ -68,6 +71,18 @@ struct NowPlayingScreen: View {
                 .padding(.bottom, Spacing.l)
             }
         }
+    }
+
+    private var grabber: some View {
+        Button { dismiss() } label: {
+            Capsule()
+                .fill(.white.opacity(Self.grabberOpacity))
+                .frame(width: Self.grabberWidth, height: Self.grabberHeight)
+                .frame(width: Self.grabberHitSide, height: Self.grabberHitSide / 2)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Close"))
     }
 
     private var wideLayout: some View {
@@ -91,6 +106,7 @@ struct NowPlayingScreen: View {
 
     private var heroArtwork: some View {
         CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
+            .scaledToFill()
             .mask {
                 LinearGradient(
                     stops: [
@@ -101,7 +117,6 @@ struct NowPlayingScreen: View {
                     endPoint: .bottom
                 )
             }
-            .ignoresSafeArea(edges: .top)
             .accessibilityHidden(true)
     }
 
@@ -227,6 +242,10 @@ struct NowPlayingScreen: View {
     }
 
     private static let fadeStart = 0.6
+    private static let grabberWidth: CGFloat = 36
+    private static let grabberHeight: CGFloat = 5
+    private static let grabberHitSide: CGFloat = 64
+    private static let grabberOpacity = 0.6
     private static let pausedScale = 0.86
     private static let playSymbolSize: CGFloat = 48
     private static let playButtonSide: CGFloat = 64
