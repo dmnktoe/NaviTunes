@@ -11,7 +11,7 @@ struct SearchScreen: View {
 
     @State private var text = ""
     @State private var isSearching = false
-    @State private var found = Found()
+    @State private var found = LibrarySearch.Results()
     @State private var genres: [GenreTile] = []
 
     nonisolated struct GenreTile: Sendable, Identifiable, Equatable {
@@ -21,22 +21,14 @@ struct SearchScreen: View {
         var id: String { name }
     }
 
-    nonisolated struct Found: Sendable {
-        var query = ""
-        var artists: [ColumnBrowser.Artist] = []
-        var albums: [AlbumRow] = []
-        var tracks: [TrackRow] = []
-        var trackTotal = 0
-
-        var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty }
-    }
-
     private struct Inputs: Equatable {
         var text: String
         var revision: Int
     }
 
-    private nonisolated static let trackLimit = 100
+    private static let artistLimit = 8
+    private static let albumLimit = 30
+    private static let trackLimit = 100
 
     var body: some View {
         Group {
@@ -56,14 +48,12 @@ struct SearchScreen: View {
         .task(id: Inputs(text: text, revision: session.content.revision)) {
             let query = text.trimmingCharacters(in: .whitespaces)
             guard !query.isEmpty else {
-                found = Found()
+                found = LibrarySearch.Results()
                 return
             }
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
-            let result = await Self.search(
-                query, tracks: session.content.tracks, albums: session.content.albums, browser: session.content.browser
-            )
+            let result = await LibrarySearch.run(query, tracks: session.content.tracks, albums: session.content.albums)
             guard !Task.isCancelled else { return }
             found = result
         }
@@ -110,7 +100,7 @@ struct SearchScreen: View {
         List {
             if !found.artists.isEmpty {
                 Section("Artists") {
-                    ForEach(found.artists) { artist in
+                    ForEach(found.artists.prefix(Self.artistLimit)) { artist in
                         NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
                             Label(artist.name, systemImage: "music.mic")
                         }
@@ -121,7 +111,7 @@ struct SearchScreen: View {
                 Section("Albums") {
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: Spacing.l) {
-                            ForEach(found.albums) { album in
+                            ForEach(found.albums.prefix(Self.albumLimit)) { album in
                                 NavigationLink(value: MobileRoute.album(album.id)) {
                                     AlbumTile(album: album, covers: session.covers)
                                         .frame(width: CoverMetric.shelf)
@@ -139,12 +129,12 @@ struct SearchScreen: View {
             }
             if !found.tracks.isEmpty {
                 Section {
-                    TrackRows(rows: found.tracks, session: session)
+                    TrackRows(rows: Array(found.tracks.prefix(Self.trackLimit)), session: session)
                 } header: {
                     Text("Songs")
                 } footer: {
-                    if found.trackTotal > found.tracks.count {
-                        Text("and \((found.trackTotal - found.tracks.count).formatted()) more")
+                    if found.tracks.count > Self.trackLimit {
+                        Text("and \((found.tracks.count - Self.trackLimit).formatted()) more")
                     }
                 }
             }
@@ -167,26 +157,6 @@ struct SearchScreen: View {
         return genres
             .sorted { (songs[$0] ?? 0, $1) > (songs[$1] ?? 0, $0) }
             .map { GenreTile(name: $0, coverArt: covers[$0]?.id) }
-    }
-
-    @concurrent
-    private nonisolated static func search(
-        _ query: String, tracks: [TrackRow], albums: [AlbumRow], browser: ColumnBrowser
-    ) async -> Found {
-        let filter = TrackFilter(search: query)
-        let words = SortKey.fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
-        let matchingTracks = filter.apply(to: tracks).sorted(using: TrackSort(.title))
-        let artists = browser.artists(genre: nil).filter { artist in
-            let name = SortKey.fold(artist.name)
-            return words.allSatisfy { name.contains($0) }
-        }
-        return Found(
-            query: query,
-            artists: Array(artists.prefix(8)),
-            albums: Array(filter.apply(to: albums).prefix(30)),
-            tracks: Array(matchingTracks.prefix(trackLimit)),
-            trackTotal: matchingTracks.count
-        )
     }
 }
 

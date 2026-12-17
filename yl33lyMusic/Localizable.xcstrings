@@ -1911,6 +1911,26 @@
         }
       }
     },
+    "Filter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtern"
+          }
+        }
+      }
+    },
+    "Filter this list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Liste filtern"
+          }
+        }
+      }
+    },
     "Find" : {
       "localizations" : {
         "de" : {
@@ -4061,6 +4081,16 @@
         }
       }
     },
+    "Results for “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnisse für „%@“"
+          }
+        }
+      }
+    },
     "Roomy" : {
       "localizations" : {
         "de" : {
@@ -5487,6 +5517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Top-Bewertungen"
+          }
+        }
+      }
+    },
+    "Top Result" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top-Treffer"
           }
         }
       }

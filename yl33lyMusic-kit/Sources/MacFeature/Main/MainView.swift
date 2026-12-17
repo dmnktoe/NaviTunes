@@ -63,6 +63,7 @@ struct MainView: View {
     let session: AppModel.Session
 
     @State private var search = ""
+    @State private var searchScope = SearchScope.all
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
     @State private var windowWidth: CGFloat = 1200
@@ -94,6 +95,10 @@ struct MainView: View {
             transaction.disablesAnimations = true
             withTransaction(transaction) { windowWidth = width }
         }
+        .onChange(of: session.playlists.selection) { leaveSearch() }
+        .onChange(of: search.isEmpty) { _, isEmpty in
+            if isEmpty { searchScope = .all }
+        }
         .task(id: session.playback.track?.coverArt) {
             await tint.update(coverID: session.playback.track?.coverArt, covers: session.covers)
         }
@@ -103,34 +108,50 @@ struct MainView: View {
         }
     }
 
+    private var isSearchShown: Bool {
+        !search.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private func leaveSearch() {
+        search = ""
+    }
+
     @ViewBuilder
     private var detail: some View {
+        if isSearchShown {
+            SearchView(query: search, scope: $searchScope, session: session, pages: pages, leave: leaveSearch)
+        } else {
+            library
+        }
+    }
+
+    @ViewBuilder
+    private var library: some View {
         switch session.playlists.selection ?? .music {
         case .home:
             HomeView(session: session, smartLists: smartLists, pages: pages)
         case .music:
-            MusicView(session: session, search: $search)
+            MusicView(session: session)
         case .artists:
-            CategoryView(kind: .artists, session: session, search: $search)
+            CategoryView(kind: .artists, session: session)
         case .genres:
-            CategoryView(kind: .genres, session: session, search: $search)
+            CategoryView(kind: .genres, session: session)
         case .albums:
             AlbumGridView(
-                content: session.content, covers: session.covers, playback: session.playback,
-                filter: TrackFilter(search: search)
+                content: session.content, covers: session.covers, playback: session.playback, filter: TrackFilter()
             ) { selection in
                 session.playlists.reveal = selection
                 session.playlists.selection = .music
             }
         case .smart(.favorites):
-            FavoritesView(session: session, pages: pages, search: search)
-        case .smart(.mostPlayed) where search.isEmpty:
+            FavoritesView(session: session, pages: pages)
+        case .smart(.mostPlayed):
             TopSongsView(session: session, smartLists: smartLists, pages: pages)
         case .smart(let list):
-            SmartListView(list: list, lists: smartLists, session: session, search: search)
+            SmartListView(list: list, lists: smartLists, session: session)
                 .id(list)
         case .smartPlaylist(let id):
-            SmartListView(smartPlaylist: id, session: session, search: search)
+            SmartListView(smartPlaylist: id, session: session)
                 .id(id)
         case .playlists:
             PlaylistsOverview(session: session, smartLists: smartLists)
@@ -139,7 +160,7 @@ struct MainView: View {
         case .radio:
             RadioView(session: session)
         case .playlist(let id):
-            PlaylistView(playlistID: id, session: session, search: search)
+            PlaylistView(playlistID: id, session: session)
                 .id(id)
         }
     }

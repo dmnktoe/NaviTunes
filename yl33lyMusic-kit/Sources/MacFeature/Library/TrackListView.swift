@@ -21,6 +21,7 @@ struct TrackListView: View {
     @State private var arranged = Arranged()
     @State private var selection = Set<TrackRow.ID>()
     @State private var selectionTotals: (count: Int, duration: Int, size: Int)?
+    @State private var filterText = ""
 
     @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
     @AppStorage(SettingsKey.trackSortAscending) private var sortAscending = true
@@ -47,7 +48,13 @@ struct TrackListView: View {
 
     private var sort: TrackSort { TrackSort(sortField, order: sortAscending ? .forward : .reverse) }
 
-    private var query: Query { Query(revision: content.revision, filter: filter, sort: sort) }
+    private var shownFilter: TrackFilter {
+        var shown = filter
+        shown.search = filterText
+        return shown
+    }
+
+    private var query: Query { Query(revision: content.revision, filter: shownFilter, sort: sort) }
 
     private var shown: Arranged {
         arranged.isReady ? arranged : Self.recent[query] ?? arranged
@@ -65,7 +72,7 @@ struct TrackListView: View {
         let shown = shown
         Group {
             if !content.isLoaded || (shown.isReady && shown.rows.isEmpty) {
-                LibraryEmptyState(search: filter.search, isFiltered: !filter.isEmpty)
+                LibraryEmptyState(search: filterText, isFiltered: !filter.isEmpty)
             } else {
                 TrackTable(
                     rows: shown.rows, generation: shown.generation, layout: shown.layout,
@@ -79,7 +86,10 @@ struct TrackListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            StatusBar(text: status(shown), tools: covers == nil ? .tracks : .albumList)
+            StatusBar(
+                text: status(shown), tools: covers == nil ? .tracks : .albumList,
+                filter: covers == nil ? $filterText : nil
+            )
         }
         .task(id: query) {
             guard content.isLoaded else { return }
@@ -92,6 +102,7 @@ struct TrackListView: View {
             }
             let clock = ContinuousClock()
             let started = clock.now
+            let filter = shownFilter
             var result = await Self.arrange(content.tracks, filter: filter, sort: sort)
             guard !Task.isCancelled else { return }
             result.generation = arranged.generation + 1

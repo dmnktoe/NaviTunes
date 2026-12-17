@@ -6,7 +6,6 @@ import SwiftUI
 
 struct CoverFlowView: View {
     let session: AppModel.Session
-    let search: String
     @Binding var target: String?
     let onReveal: (BrowserSelection) -> Void
 
@@ -25,10 +24,10 @@ struct CoverFlowView: View {
     private var playback: Playback { session.playback }
 
     var body: some View {
-        let albums = TrackFilter(search: search).apply(to: content.albums)
+        let albums = content.albums
         Group {
             if albums.isEmpty {
-                LibraryEmptyState(search: search, isFiltered: false)
+                LibraryEmptyState(search: "", isFiltered: false)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .safeAreaInset(edge: .bottom, spacing: 0) { StatusBar(text: "") }
             } else {

@@ -8,7 +8,6 @@ import Tokens
 struct FavoritesView: View {
     let session: AppModel.Session
     let pages: LibraryPageStack
-    let search: String
 
     @State private var arrangement = FavoritesArrangement()
     @State private var sort: TrackSort?
@@ -18,18 +17,16 @@ struct FavoritesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !arrangement.rows.isEmpty, search.isEmpty {
+            if !arrangement.rows.isEmpty {
                 banner
-                    .transition(.move(edge: .top).combined(with: .opacity))
             }
-            NumberedTrackList(trackIDs: ids, session: session, search: search, sort: $sort, editing: nil) {
+            NumberedTrackList(trackIDs: ids, session: session, sort: $sort, editing: nil) {
                 ContentUnavailableView(
                     SmartList.favorites.title, systemImage: SmartList.favorites.systemImage,
                     description: Text(SmartList.favorites.emptyDescription)
                 )
             }
         }
-        .animation(Motion.standard, value: search.isEmpty)
         .task(id: session.content.revision) {
             let arranged = await FavoritesArrangement.arrange(session.content.tracks, order: .dateStarred)
             guard !Task.isCancelled else { return }

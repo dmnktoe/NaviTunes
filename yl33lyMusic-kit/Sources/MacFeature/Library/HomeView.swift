@@ -81,14 +81,18 @@ struct HomeView: View {
     @ViewBuilder
     private var continueListening: some View {
         if isPlaceholder {
-            HomeContinueCard(title: Self.placeholderAlbum, artist: Self.placeholderArtist, coverID: nil, covers: session.covers)
+            CoverHeroCard(
+                eyebrow: String(localized: "Continue Listening"), title: Self.placeholderAlbum, subtitle: Self.placeholderArtist,
+                coverID: nil, covers: session.covers
+            )
         } else if let album = played.first {
             Button {
                 pages.open(.album(album.id))
             } label: {
-                HomeContinueCard(
+                CoverHeroCard(
+                    eyebrow: String(localized: "Continue Listening"),
                     title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
-                    artist: album.artist, coverID: album.coverArt, covers: session.covers
+                    subtitle: album.artist, coverID: album.coverArt, covers: session.covers
                 )
             }
             .buttonStyle(.plain)
@@ -251,63 +255,6 @@ struct HomeView: View {
     ]
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"
-}
-
-private struct HomeContinueCard: View {
-    let title: String
-    let artist: String
-    let coverID: String?
-    let covers: CoverArtCache
-
-    var body: some View {
-        HStack(spacing: Spacing.xl) {
-            CoverView(id: coverID, size: .grid, covers: covers)
-                .frame(width: Self.coverSide, height: Self.coverSide)
-                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
-                .elevation(.tile)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Continue Listening")
-                    .font(.callout.weight(.semibold))
-                    .opacity(Self.secondaryOpacity)
-                Text(verbatim: title)
-                    .font(.title.weight(.bold))
-                    .lineLimit(2)
-                Text(verbatim: artist)
-                    .font(.title3.weight(.medium))
-                    .opacity(Self.secondaryOpacity)
-                    .lineLimit(1)
-            }
-            .padding(.trailing, Self.playInset)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(.white)
-        .padding(Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                Color.accentColor
-                GeometryReader { proxy in
-                    let side = max(proxy.size.width, proxy.size.height)
-                    CoverView(id: coverID, size: .grid, covers: covers)
-                        .frame(width: side, height: side)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                }
-                .blur(radius: Self.backdropBlur)
-                Color.black.opacity(Self.scrimOpacity)
-            }
-        }
-        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-        .elevation(.tile)
-        .contentShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private static let coverSide: CGFloat = 148
-    private static let playInset: CGFloat = CoverPlayButton.large + Spacing.xl * 2
-    private static let backdropBlur: CGFloat = 60
-    private static let scrimOpacity = 0.3
-    private static let secondaryOpacity = 0.8
 }
 
 private struct HomeTileSkeleton: View {
