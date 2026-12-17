@@ -22,7 +22,7 @@ struct LibraryHomeScreen: View {
     @State private var isBadgeShown = false
     @State private var isPulling = false
     @State private var awaitsSyncResult = false
-    @State private var continueAccent: CoverAccent?
+    @State private var continuePalette: ArtworkPalette?
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -292,14 +292,10 @@ struct LibraryHomeScreen: View {
         }
     }
 
-    private var continueTint: Color? {
-        if case .color(let color)? = continueAccent { ContinueListeningCard.vivid(color) } else { nil }
-    }
-
     @ViewBuilder
     private var continueListening: some View {
         if isPlaceholder {
-            ContinueListeningCard(title: Self.placeholderAlbum, artist: Self.placeholderArtist, coverID: nil, accent: nil, covers: session.covers)
+            ContinueListeningCard(title: Self.placeholderAlbum, artist: Self.placeholderArtist, coverID: nil, palette: nil, covers: session.covers)
                 .padding(.horizontal, Self.margin)
         } else if let album = played.first {
             NavigationLink(value: MobileRoute.album(album.id)) {
@@ -307,7 +303,7 @@ struct LibraryHomeScreen: View {
                     title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
                     artist: album.artist,
                     coverID: album.coverArt,
-                    accent: continueTint,
+                    palette: continuePalette,
                     covers: session.covers
                 )
             }
@@ -318,9 +314,12 @@ struct LibraryHomeScreen: View {
                 } label: {
                     Image(systemName: "play.fill")
                         .font(.system(size: ContinueListeningCard.playGlyph, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(continuePalette == nil ? Color.white : Color.black)
                         .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
-                        .glassEffect(.regular.tint(continueTint ?? Palette.accent).interactive(), in: .circle)
+                        .glassEffect(
+                            .regular.tint(continuePalette == nil ? Palette.accent : .white.opacity(ContinueListeningCard.playTint)).interactive(),
+                            in: .circle
+                        )
                         .padding(.trailing, ContinueListeningCard.playTrailing)
                         .padding(.vertical, ContinueListeningCard.inset)
                         .contentShape(.rect)
@@ -330,13 +329,13 @@ struct LibraryHomeScreen: View {
             }
             .contextMenu { albumActions(album) }
             .padding(.horizontal, Self.margin)
-            .animation(Motion.standard, value: continueAccent)
+            .animation(Motion.standard, value: continuePalette)
             .task(id: album.coverArt) {
                 guard let id = album.coverArt,
                       let image = try? await session.covers.image(id: id, size: .grid) else { return }
-                let accent = await CoverAccent.extract(from: image)
+                let palette = await ArtworkPalette.extract(from: image)
                 guard !Task.isCancelled else { return }
-                continueAccent = accent
+                continuePalette = palette
             }
         }
     }
@@ -800,7 +799,7 @@ private struct ContinueListeningCard: View {
     let title: String
     let artist: String
     let coverID: String?
-    let accent: Color?
+    let palette: ArtworkPalette?
     let covers: CoverArtCache
 
     var body: some View {
@@ -810,15 +809,15 @@ private struct ContinueListeningCard: View {
                 .clipShape(.rect(cornerRadius: Self.coverRadius, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: Self.coverRadius, style: .continuous)
-                        .strokeBorder(.primary.opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
+                        .strokeBorder(.white.opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
                 }
-                .elevation(.tile)
+                .shadow(color: .black.opacity(Self.coverShadowOpacity), radius: Self.coverShadowRadius, y: Self.coverShadowOffset)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text("Continue Listening")
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
                     .tracking(0.4)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isTinted ? AnyShapeStyle(.white.opacity(Self.eyebrowOpacity)) : AnyShapeStyle(.secondary))
                     .padding(.bottom, Spacing.xxs)
                 Text(verbatim: title)
                     .font(.title3.weight(.bold))
@@ -826,58 +825,65 @@ private struct ContinueListeningCard: View {
                     .lineLimit(2)
                 Text(verbatim: artist)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isTinted ? AnyShapeStyle(.white.opacity(Self.artistOpacity)) : AnyShapeStyle(.secondary))
                     .lineLimit(1)
             }
             .padding(.trailing, Self.playInset)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(isTinted ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
         .padding(Self.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            ZStack {
-                if accent == nil { Color(.secondarySystemBackground) } else { Color(.systemBackground) }
-                if let accent {
-                    LinearGradient(
-                        colors: [accent.opacity(Self.washStrong), accent.opacity(Self.washFaint)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+            if let palette {
+                MeshGradient(width: 3, height: 3, points: Self.meshPoints, colors: palette.colors)
+                    .overlay {
+                        LinearGradient(
+                            colors: [.white.opacity(Self.sheenOpacity), .clear],
+                            startPoint: .top,
+                            endPoint: .center
+                        )
+                    }
                     .transition(.opacity)
-                }
+            } else {
+                Color(.secondarySystemBackground)
             }
         }
         .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                .strokeBorder((accent ?? .primary).opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
+                .strokeBorder(isTinted ? AnyShapeStyle(.white.opacity(Self.edgeOpacity)) : AnyShapeStyle(.primary.opacity(Self.edgeOpacity)), lineWidth: Stroke.hairline)
         }
         .contentShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
+        .environment(\.colorScheme, isTinted ? .dark : colorScheme)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
 
-    static func vivid(_ color: Color) -> Color {
-        var hue: CGFloat = 0
-        var saturation: CGFloat = 0
-        var brightness: CGFloat = 0
-        UIColor(color).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: nil)
-        return Color(hue: hue, saturation: max(saturation, minimumSaturation), brightness: max(brightness, minimumBrightness))
-    }
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isTinted: Bool { palette != nil }
 
     static let inset: CGFloat = Spacing.m
     static let playTrailing: CGFloat = Spacing.l + Spacing.xs
     static let playGlyph: CGFloat = 18
-    private static let minimumSaturation: CGFloat = 0.7
-    private static let minimumBrightness: CGFloat = 0.85
+    static let playTint = 0.85
     private static let coverSide: CGFloat = 112
     private static let coverRadius: CGFloat = Radius.artwork
     private static let cornerRadius: CGFloat = coverRadius + inset
     private static let playInset: CGFloat = CoverPlayButton.large + playTrailing
-    private static let washStrong = 0.24
-    private static let washFaint = 0.06
-    private static let edgeOpacity = 0.08
+    private static let meshPoints: [SIMD2<Float>] = [
+        [0, 0], [0.5, 0], [1, 0],
+        [0, 0.5], [0.6, 0.45], [1, 0.5],
+        [0, 1], [0.5, 1], [1, 1],
+    ]
+    private static let sheenOpacity = 0.1
+    private static let eyebrowOpacity = 0.65
+    private static let artistOpacity = 0.75
+    private static let edgeOpacity = 0.12
+    private static let coverShadowOpacity = 0.35
+    private static let coverShadowRadius: CGFloat = 12
+    private static let coverShadowOffset: CGFloat = 6
 }
 
 private enum LibraryHomeMetric {
