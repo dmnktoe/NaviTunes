@@ -15,6 +15,7 @@ struct MainTabView: View {
     @State private var tab = Tabs.library
     @State private var smartLists = SmartLists()
     @State private var nowPlaying: NowPlayingKind?
+    @State private var libraryNavigator = Navigator()
 
     private enum NowPlayingKind: Identifiable {
         case music, radio
@@ -48,7 +49,13 @@ struct MainTabView: View {
         }
         .sheet(item: $nowPlaying) { kind in
             switch kind {
-            case .music: NowPlayingScreen(session: session)
+            case .music:
+                NowPlayingScreen(session: session)
+                    .environment(Navigator { route in
+                        nowPlaying = nil
+                        tab = .library
+                        libraryNavigator.show(route)
+                    })
             case .radio: RadioNowPlayingScreen(session: session)
             }
         }
@@ -81,7 +88,9 @@ struct MainTabView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
-                stack { LibraryHomeScreen(session: session, smartLists: smartLists) }
+                TabStack(session: session, smartLists: smartLists, navigator: libraryNavigator) {
+                    LibraryHomeScreen(session: session, smartLists: smartLists)
+                }
             }
             Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
                 stack { PlaylistListScreen(session: session) }
@@ -139,8 +148,18 @@ struct MainTabView: View {
 final class Navigator {
     var path: [MobileRoute] = []
 
+    @ObservationIgnored private let forward: ((MobileRoute) -> Void)?
+
+    init(forward: ((MobileRoute) -> Void)? = nil) {
+        self.forward = forward
+    }
+
     func show(_ route: MobileRoute) {
-        path.append(route)
+        if let forward {
+            forward(route)
+        } else {
+            path.append(route)
+        }
     }
 }
 
@@ -149,12 +168,13 @@ private struct TabStack<Root: View>: View {
     let smartLists: SmartLists
     let root: Root
 
-    @State private var navigator = Navigator()
+    @State private var navigator: Navigator
 
-    init(session: AppModel.Session, smartLists: SmartLists, @ViewBuilder root: () -> Root) {
+    init(session: AppModel.Session, smartLists: SmartLists, navigator: Navigator = Navigator(), @ViewBuilder root: () -> Root) {
         self.session = session
         self.smartLists = smartLists
         self.root = root()
+        _navigator = State(initialValue: navigator)
     }
 
     var body: some View {

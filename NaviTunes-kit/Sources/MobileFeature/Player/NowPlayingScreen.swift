@@ -12,8 +12,10 @@ struct NowPlayingScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(Navigator.self) private var navigator: Navigator?
     @State private var showsQueue = false
     @State private var showsLyrics = false
+    @State private var palette = ArtworkPalette.neutral
 
     private var playback: Playback { session.playback }
 
@@ -27,6 +29,9 @@ struct NowPlayingScreen: View {
                 narrowLayout
             }
         }
+        .background { ArtworkBackground(palette: palette) }
+        .environment(\.colorScheme, .dark)
+        .tint(.white)
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showsQueue) {
             QueueScreen(session: session)
@@ -35,25 +40,44 @@ struct NowPlayingScreen: View {
         .sheet(isPresented: $showsLyrics) {
             LyricsScreen(session: session)
         }
+        .task(id: playback.track?.coverArt) {
+            guard let id = playback.track?.coverArt,
+                  let image = try? await session.covers.image(id: id, size: .large) else {
+                palette = .neutral
+                return
+            }
+            let extracted = await ArtworkPalette.extract(from: image)
+            guard !Task.isCancelled else { return }
+            palette = extracted
+        }
         .onChange(of: playback.track == nil) { _, isEmpty in
             if isEmpty { dismiss() }
         }
     }
 
     private var narrowLayout: some View {
-        VStack(spacing: Spacing.xl) {
-            cover
-                .frame(maxWidth: CoverMetric.heroMaximum, maxHeight: .infinity)
-            controls
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                heroArtwork
+                    .frame(width: proxy.size.width, height: proxy.size.width)
+                VStack(spacing: Spacing.xl) {
+                    Spacer(minLength: 0)
+                    controls
+                }
+                .padding(.horizontal, Spacing.xl)
+                .padding(.bottom, Spacing.l)
+            }
         }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.top, Spacing.xxl)
-        .padding(.bottom, Spacing.l)
     }
 
     private var wideLayout: some View {
         HStack(spacing: Spacing.xxl) {
-            cover
+            CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
+                .clipShape(.rect(cornerRadius: Radius.artwork))
+                .elevation(.artwork)
+                .scaleEffect(playback.isPlaying ? 1 : Self.pausedScale)
+                .animation(Motion.standard, value: playback.isPlaying)
+                .accessibilityHidden(true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(spacing: Spacing.xl) {
                 Spacer(minLength: 0)
@@ -65,12 +89,19 @@ struct NowPlayingScreen: View {
         .padding(Spacing.xxl)
     }
 
-    private var cover: some View {
+    private var heroArtwork: some View {
         CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
-            .clipShape(.rect(cornerRadius: Radius.artwork))
-            .elevation(.artwork)
-            .scaleEffect(playback.isPlaying ? 1 : 0.86)
-            .animation(Motion.standard, value: playback.isPlaying)
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: Self.fadeStart),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .ignoresSafeArea(edges: .top)
             .accessibilityHidden(true)
     }
 
@@ -90,7 +121,19 @@ struct NowPlayingScreen: View {
                     text: playback.track?.title ?? String(localized: "Not Playing"),
                     style: .title3, weight: .semibold
                 )
-                MarqueeText(text: playback.track?.artist ?? "", style: .body, color: .secondaryLabel)
+                if let track = playback.track {
+                    Button {
+                        navigator?.show(.artist(key: track.albumArtistKey, name: track.albumArtist))
+                    } label: {
+                        MarqueeText(text: track.artist, style: .title3, color: .secondaryLabel)
+                            .allowsHitTesting(false)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(navigator == nil)
+                    .accessibilityLabel(Text(track.artist))
+                    .accessibilityHint(Text("Go to Artist"))
+                }
                 if let notice = playback.notice {
                     Text(notice)
                         .font(.footnote)
@@ -108,14 +151,17 @@ struct NowPlayingScreen: View {
                 ) {
                     session.content.setStarred(!row.isStarred, for: [row.id])
                 }
-                .foregroundStyle(row.isStarred ? AnyShapeStyle(.pink) : AnyShapeStyle(.primary))
-                Menu("More", systemImage: "ellipsis.circle") {
+                .buttonStyle(CircleStyle())
+                .contentTransition(.symbolEffect(.replace))
+                Menu {
                     TrackMenu(track: row, session: session)
+                } label: {
+                    Label("More", systemImage: "ellipsis")
+                        .modifier(CircleLabel())
                 }
             }
         }
         .labelStyle(.iconOnly)
-        .font(.title3)
     }
 
     private var transport: some View {
@@ -130,8 +176,8 @@ struct NowPlayingScreen: View {
             ) {
                 playback.togglePlayPause()
             }
-            .font(.system(size: 48))
-            .frame(width: 64, height: 64)
+            .font(.system(size: Self.playSymbolSize))
+            .frame(width: Self.playButtonSide, height: Self.playButtonSide)
             .contentTransition(.symbolEffect(.replace))
             Spacer()
             Button("Next", systemImage: "forward.fill") { playback.next() }
@@ -148,25 +194,25 @@ struct NowPlayingScreen: View {
             Button("Shuffle", systemImage: "shuffle") {
                 playback.setShuffled(!playback.isShuffled)
             }
-            .foregroundStyle(playback.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            .buttonStyle(ToggleStyle(isOn: playback.isShuffled))
             .accessibilityValue(playback.isShuffled ? "On" : "Off")
             Spacer()
             Button("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat") {
                 playback.cycleRepeatMode()
             }
-            .foregroundStyle(playback.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            .buttonStyle(ToggleStyle(isOn: playback.repeatMode != .off))
             .accessibilityValue(repeatDescription)
             Spacer()
             RoutePickerButton()
-                .frame(width: 28, height: 28)
+                .frame(width: Self.routeSide, height: Self.routeSide)
                 .accessibilityLabel("Output Device")
             Spacer()
             Button("Lyrics", systemImage: "quote.bubble") { showsLyrics = true }
-                .foregroundStyle(.secondary)
+                .buttonStyle(ToggleStyle(isOn: false))
                 .disabled(playback.track == nil)
             Spacer()
             Button("Up Next", systemImage: "list.bullet") { showsQueue = true }
-                .foregroundStyle(.secondary)
+                .buttonStyle(ToggleStyle(isOn: false))
         }
         .labelStyle(.iconOnly)
         .font(.title3)
@@ -178,6 +224,45 @@ struct NowPlayingScreen: View {
         case .all: String(localized: "All")
         case .one: String(localized: "One Song")
         }
+    }
+
+    private static let fadeStart = 0.6
+    private static let pausedScale = 0.86
+    private static let playSymbolSize: CGFloat = 48
+    private static let playButtonSide: CGFloat = 64
+    private static let routeSide: CGFloat = 28
+}
+
+private struct CircleLabel: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.body.weight(.semibold))
+            .foregroundStyle(.primary)
+            .frame(width: Self.side, height: Self.side)
+            .background(.white.opacity(Self.fillOpacity), in: .circle)
+    }
+
+    static let side: CGFloat = 34
+    static let fillOpacity = 0.16
+}
+
+private struct CircleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .modifier(CircleLabel())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+private struct ToggleStyle: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .padding(Spacing.xs + Spacing.xxs)
+            .background(.white.opacity(isOn ? CircleLabel.fillOpacity : 0), in: .rect(cornerRadius: Radius.tile, style: .continuous))
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
