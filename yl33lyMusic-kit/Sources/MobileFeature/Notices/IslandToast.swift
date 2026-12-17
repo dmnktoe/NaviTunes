@@ -54,9 +54,9 @@ struct IslandToastHost: View {
         ) {
             if let action = notice.action { center.perform(action) }
         }
-        .padding(.horizontal, Spacing.l)
-        .padding(.top, island.hasIsland ? IslandGeometry.band + Spacing.xs : Spacing.m)
-        .padding(.bottom, Spacing.m + (island.hasIsland ? Spacing.xxs : 0))
+        .padding(.horizontal, island.hasIsland ? Spacing.xl : Spacing.l)
+        .padding(.top, island.hasIsland ? IslandGeometry.band + Spacing.s : Spacing.m)
+        .padding(.bottom, island.hasIsland ? Spacing.xl : Spacing.m)
         .frame(width: island.toastWidth)
         .opacity(isExpanded ? 1 : 0)
         .blur(radius: isExpanded || reduceMotion ? 0 : Self.entryBlur)
@@ -175,7 +175,7 @@ private struct IslandGeometry {
             x: (size.width - Self.pill.width) / 2, y: Self.pillCenter - Self.pill.height / 2,
             width: Self.pill.width, height: Self.pill.height
         )
-        toastWidth = min(size.width - (hasIsland ? Spacing.s : Spacing.l) * 2, Self.maximumWidth)
+        toastWidth = min(size.width - (hasIsland ? Spacing.m : Spacing.l) * 2, Self.maximumWidth)
         restingTop = max(safeTop, Spacing.l) + Spacing.xs
     }
 
