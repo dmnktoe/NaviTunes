@@ -105,7 +105,6 @@ targets:
       - path: yl33lyMusic-mac
         excludes:
           - Info.plist
-      - path: yl33lyMusic/AppIcon.icon
       - path: yl33lyMusic/Assets.xcassets
       - path: yl33lyMusic/Localizable.xcstrings
       - path: yl33lyMusic/InfoPlist.xcstrings
