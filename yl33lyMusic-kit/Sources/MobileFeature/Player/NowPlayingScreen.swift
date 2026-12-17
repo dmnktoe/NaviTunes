@@ -334,6 +334,7 @@ private struct PlaybackScrubber: View {
     private static let activeBarHeight: CGFloat = 12
     private static let touchHeight: CGFloat = 28
     private static let accessibilityStep: TimeInterval = 15
+    private static let bufferedOpacity = 0.14
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
@@ -345,12 +346,23 @@ private struct PlaybackScrubber: View {
         let duration = max(playback.duration, 1)
         let position = min(scrub ?? playbackPosition, duration)
         let isScrubbing = scrub != nil
+        let isLoading = playback.status == .loading
 
         return VStack(spacing: Spacing.s) {
             GeometryReader { proxy in
                 let width = max(proxy.size.width, 1)
                 Capsule()
                     .fill(.white.opacity(0.22))
+                    .overlay(alignment: .leading) {
+                        if let downloaded = playback.downloaded, downloaded < 1 {
+                            Rectangle()
+                                .fill(.white.opacity(Self.bufferedOpacity))
+                                .frame(width: width * downloaded)
+                        }
+                    }
+                    .overlay {
+                        if isLoading { LoadingSweep() }
+                    }
                     .overlay(alignment: .leading) {
                         Rectangle()
                             .fill(.white.opacity(isScrubbing ? 1 : 0.8))
@@ -392,8 +404,10 @@ private struct PlaybackScrubber: View {
             HStack {
                 Text(Formats.trackTime(seconds: Int(position)))
                 Spacer()
-                if playback.status == .loading {
+                if isLoading {
                     Text("Loading…")
+                        .skeletonShimmer()
+                        .transition(.opacity)
                     Spacer()
                 }
                 Text("−" + Formats.trackTime(seconds: Int(duration - position)))
@@ -401,8 +415,47 @@ private struct PlaybackScrubber: View {
             .font(.caption)
             .monospacedDigit()
             .foregroundStyle(isScrubbing ? .primary : .secondary)
+            .animation(Motion.standard, value: isLoading)
         }
     }
+}
+
+private struct LoadingSweep: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
+            GeometryReader { proxy in
+                let band = proxy.size.width * Self.bandFraction
+                if reduceMotion {
+                    Rectangle()
+                        .fill(.white.opacity(Self.peakOpacity * (0.5 + 0.5 * sin(phase * 2 * .pi))))
+                } else {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white.opacity(0), location: 0),
+                            .init(color: .white.opacity(Self.peakOpacity), location: 0.7),
+                            .init(color: .white.opacity(0), location: 1),
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: band)
+                    .offset(x: -band + (proxy.size.width + band) * Self.ease(phase))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private static func ease(_ t: Double) -> Double {
+        t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
+    }
+
+    private static let period: Double = 1.4
+    private static let bandFraction: CGFloat = 0.45
+    private static let peakOpacity = 0.55
 }
 #endif
 
