@@ -68,12 +68,13 @@ struct MostPlayedWidgetView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: Self.accessoryRowSpacing) {
             HStack(spacing: Spacing.xs) {
-                BrandBars(height: Self.accessoryMarkHeight)
+                LogoMark(height: Self.accessoryMarkHeight)
                 Text("Most Played", bundle: .module)
             }
-            .font(.caption2.weight(.bold))
+            .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
             .widgetAccentable()
+            .padding(.bottom, Spacing.xs)
             if items.isEmpty {
                 Text("Songs you play often appear here.", bundle: .module)
                     .font(.caption)
@@ -81,29 +82,30 @@ struct MostPlayedWidgetView: View {
             } else {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s - Spacing.xxs) {
-                        Text(index + 1, format: .number.precision(.integerLength(2)))
-                            .font(.caption.weight(.heavy))
-                            .fontDesign(.rounded)
+                        Text(index + 1, format: .number)
+                            .font(.footnote.weight(.heavy))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
+                            .frame(width: Self.accessoryRankWidth, alignment: .leading)
                         Text(item.title)
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
                             .tracking(Self.accessoryTitleTracking)
                             .lineLimit(1)
                         Spacer(minLength: Spacing.xs)
                         if let count = item.playCount {
                             Text(verbatim: count.formatted() + "×")
-                                .font(.caption2.weight(.medium))
-                                .fontDesign(.rounded)
+                                .font(.caption.weight(.medium))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
+                                .fixedSize()
                         }
                     }
                 }
             }
         }
+        .fontDesign(.rounded)
         .padding(.horizontal, Spacing.s + Spacing.xxs)
-        .padding(.vertical, Spacing.xs)
+        .padding(.vertical, Spacing.xs + Spacing.xxs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
@@ -214,7 +216,7 @@ struct MostPlayedWidgetView: View {
                 .widgetAccentable()
             Spacer(minLength: Spacing.s)
             if family != .systemSmall {
-                BrandBars(height: Self.glyphHeight)
+                LogoMark(height: Self.glyphHeight)
                     .foregroundStyle(.secondary)
                     .widgetAccentable()
             }
@@ -293,15 +295,16 @@ struct MostPlayedWidgetView: View {
 
     private static let smallCount = 3
     private static let mediumCount = 3
-    private static let rectangularCount = 3
+    private static let rectangularCount = 2
     private static let largeCount = WidgetShelf.mostPlayedLimit
     private static let leadingRanks = 3
     private static let mediumCover: CGFloat = 28
     private static let largeCover: CGFloat = 40
     private static let rankWidth: CGFloat = 16
-    private static let accessoryTitleTracking: CGFloat = -0.2
     private static let accessoryRowSpacing: CGFloat = 0
-    private static let accessoryMarkHeight: CGFloat = 8
+    private static let accessoryTitleTracking: CGFloat = -0.4
+    private static let accessoryRankWidth: CGFloat = 11
+    private static let accessoryMarkHeight: CGFloat = 11
     private static let glyphHeight: CGFloat = 14
     private static let headerMinimumScale: CGFloat = 0.8
     private static let hairline: CGFloat = 0.5
@@ -319,17 +322,10 @@ struct MostPlayedWidgetView: View {
 
 private struct AccessoryCard: View {
     var body: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            LinearGradient(
-                colors: [.white.opacity(Self.glowOpacity), .clear],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-        }
-        .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
+        AccessoryWidgetBackground()
+            .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
     }
 
-    private static let glowOpacity = 0.14
     private static let cornerRadius: CGFloat = 14
 }
 
