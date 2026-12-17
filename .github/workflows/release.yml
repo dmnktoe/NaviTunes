@@ -133,6 +133,7 @@ jobs:
           if [ -f dist/updates/appcast.xml ]; then assets+=(dist/updates/appcast.xml); fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
+            gh release edit "$TAG" --title "yl33ly Music $VERSION"
           else
             gh release create "$TAG" --title "yl33ly Music $VERSION" --generate-notes "${assets[@]}"
           fi
