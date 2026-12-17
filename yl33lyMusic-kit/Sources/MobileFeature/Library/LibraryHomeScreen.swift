@@ -293,7 +293,7 @@ struct LibraryHomeScreen: View {
     }
 
     private var continueTint: Color? {
-        if case .color(let color)? = continueAccent { color } else { nil }
+        if case .color(let color)? = continueAccent { ContinueListeningCard.vivid(color) } else { nil }
     }
 
     @ViewBuilder
@@ -312,7 +312,7 @@ struct LibraryHomeScreen: View {
                 )
             }
             .buttonStyle(PressStyle())
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .trailing) {
                 Button {
                     session.playback.playInOrder(session.playback.albumTrackIDs(album.id))
                 } label: {
@@ -321,7 +321,8 @@ struct LibraryHomeScreen: View {
                         .foregroundStyle(.white)
                         .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
                         .glassEffect(.regular.tint(continueTint ?? Palette.accent).interactive(), in: .circle)
-                        .padding(ContinueListeningCard.inset)
+                        .padding(.trailing, ContinueListeningCard.playTrailing)
+                        .padding(.vertical, ContinueListeningCard.inset)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -817,7 +818,7 @@ private struct ContinueListeningCard: View {
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
                     .tracking(0.4)
-                    .foregroundStyle(accent ?? Color.secondary)
+                    .foregroundStyle(.secondary)
                     .padding(.bottom, Spacing.xxs)
                 Text(verbatim: title)
                     .font(.title3.weight(.bold))
@@ -836,7 +837,7 @@ private struct ContinueListeningCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                Color(.secondarySystemBackground)
+                if accent == nil { Color(.secondarySystemBackground) } else { Color(.systemBackground) }
                 if let accent {
                     LinearGradient(
                         colors: [accent.opacity(Self.washStrong), accent.opacity(Self.washFaint)],
@@ -857,14 +858,25 @@ private struct ContinueListeningCard: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    static func vivid(_ color: Color) -> Color {
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        UIColor(color).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: nil)
+        return Color(hue: hue, saturation: max(saturation, minimumSaturation), brightness: max(brightness, minimumBrightness))
+    }
+
     static let inset: CGFloat = Spacing.m
+    static let playTrailing: CGFloat = Spacing.l + Spacing.xs
     static let playGlyph: CGFloat = 18
+    private static let minimumSaturation: CGFloat = 0.7
+    private static let minimumBrightness: CGFloat = 0.85
     private static let coverSide: CGFloat = 112
     private static let coverRadius: CGFloat = Radius.artwork
     private static let cornerRadius: CGFloat = coverRadius + inset
-    private static let playInset: CGFloat = CoverPlayButton.large + Spacing.s
-    private static let washStrong = 0.26
-    private static let washFaint = 0.08
+    private static let playInset: CGFloat = CoverPlayButton.large + playTrailing
+    private static let washStrong = 0.24
+    private static let washFaint = 0.06
     private static let edgeOpacity = 0.08
 }
 
