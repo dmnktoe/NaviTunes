@@ -6,6 +6,6 @@ import WidgetKit
 struct NaviTunesWidgets: WidgetBundle {
     var body: some Widget {
         NowPlayingWidget()
+        MostPlayedWidget()
     }
 }
-

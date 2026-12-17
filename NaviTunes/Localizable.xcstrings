@@ -2681,6 +2681,16 @@
         }
       }
     },
+    "Next Song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Titel"
+          }
+        }
+      }
+    },
     "Next Station" : {
       "localizations" : {
         "de" : {
@@ -3311,12 +3321,32 @@
         }
       }
     },
+    "Play or Pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergeben oder pausieren"
+          }
+        }
+      }
+    },
     "Play Similar Songs" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ähnliche Titel spielen"
+          }
+        }
+      }
+    },
+    "Play Song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel wiedergeben"
           }
         }
       }

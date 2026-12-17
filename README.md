@@ -31,7 +31,7 @@ NaviTunes mirrors the metadata of your [Navidrome](https://www.navidrome.org) li
 | **Library** | Local mirror with background sync, search that ignores case and accents, ratings, favourites, playlists, smart playlists with rules, several servers, offline downloads, undo |
 | **Playback** | Gapless, crossfade, ReplayGain, ten-band equalizer, queue shared with the server, lyrics, internet radio, similar-song mixes, scrobbling to Navidrome |
 | **Mac** | Track table, column browser, album grid, Cover Flow, mini player, menu bar player, Get Info, duplicate and gap checks, a shortcut for everything, updates through [Sparkle](https://sparkle-project.org) |
-| **iPhone and iPad** | Library, search, playlists, full player, background audio, AirPlay, CarPlay and a Now Playing widget. Not part of a release yet |
+| **iPhone and iPad** | Library, search, playlists, full player, background audio, AirPlay, CarPlay and Now Playing and Most Played widgets. Not part of a release yet |
 
 English, with a German translation.
 
@@ -59,7 +59,7 @@ The app folders hold an entry point and resources. All real code lives in the lo
 
 | Module | Contents |
 |---|---|
-| `MacFeature`, `MobileFeature`, `WidgetFeature` | The Mac app, the iOS app and the widget |
+| `MacFeature`, `MobileFeature`, `WidgetFeature` | The Mac app, the iOS app and the widgets |
 | `NaviTunesCore` | App state both apps share: session, library in memory, playback, playlists |
 | `DesignSystem`, `Tokens` | Shared views and their spacing, sizes and timings |
 | `LibraryStore` | The SwiftData mirror, sync, cover cache, sorting and filtering, edits, downloads |
@@ -79,7 +79,6 @@ Pushing a tag like `v1.2.0` builds the Mac app and attaches a DMG, a Sparkle ZIP
 - Crossfade applies at the natural end of a track, not when you skip by hand.
 - Internet radio plays only stations with an `https://` address.
 - Offline downloads run while the app is open; there is no background transfer yet.
-- The widget shows what is playing but has no controls.
 
 ## License
 

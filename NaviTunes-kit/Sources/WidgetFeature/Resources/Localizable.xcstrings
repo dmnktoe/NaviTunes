@@ -1,12 +1,112 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld plays" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld play"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld plays"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld-mal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld-mal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Album Title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumtitel"
+          }
+        }
+      }
+    },
+    "Albums you play appear here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben, die du hörst, erscheinen hier."
+          }
+        }
+      }
+    },
     "Artist" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interpret"
+          }
+        }
+      }
+    },
+    "Live" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        }
+      }
+    },
+    "Most Played" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meistgespielt"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Titel"
+          }
+        }
+      }
+    },
+    "Next Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Sender"
           }
         }
       }
@@ -26,27 +126,47 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Läuft gerade"
+            "value" : "Jetzt läuft"
           }
         }
       }
     },
-    "Paused" : {
+    "Pause" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Angehalten"
+            "value" : "Pause"
           }
         }
       }
     },
-    "Playing" : {
+    "Pick something to play." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird abgespielt"
+            "value" : "Wähle etwas zum Abspielen aus."
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergeben"
+          }
+        }
+      }
+    },
+    "Recently Played" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt gespielt"
           }
         }
       }
@@ -61,12 +181,32 @@
         }
       }
     },
-    "The song NaviTunes is playing." : {
+    "Songs you play often appear here." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Titel, den NaviTunes gerade spielt."
+            "value" : "Titel, die du oft hörst, erscheinen hier."
+          }
+        }
+      }
+    },
+    "The song NaviTunes is playing, with the albums you played last." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Titel, den NaviTunes gerade spielt, und die Alben, die du zuletzt gehört hast."
+          }
+        }
+      }
+    },
+    "The songs you play most often." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Titel, die du am häufigsten hörst."
           }
         }
       }

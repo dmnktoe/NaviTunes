@@ -1,7 +1,8 @@
 #if os(iOS)
+import AppIntents
+import NowPlayingShare
 import SwiftUI
 import Tokens
-import UIKit
 import WidgetKit
 
 struct NowPlayingWidgetView: View {
@@ -11,86 +12,186 @@ struct NowPlayingWidgetView: View {
 
     var body: some View {
         Group {
-            if family == .systemMedium {
-                medium
-            } else {
-                small
+            switch family {
+            case .systemMedium: medium
+            case .systemLarge: large
+            default: small
             }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .foregroundStyle(.white)
+        .containerBackground(for: .widget) {
+            WidgetBackground(tint: entry.snapshot?.tint)
+        }
     }
 
+    private var snapshot: NowPlayingSnapshot? { entry.snapshot }
+    private var isPlaying: Bool { snapshot?.isPlaying ?? false }
+
+    // MARK: - Families
+
     private var small: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                cover
-                    .frame(width: CoverMetric.listItem, height: CoverMetric.listItem)
+                cover(cornerRadius: Radius.thumbnail)
+                    .frame(width: Self.smallCover, height: Self.smallCover)
                 Spacer(minLength: 0)
-                stateIcon
+                badge
             }
-            Spacer(minLength: 0)
-            titles
+            Spacer(minLength: Spacing.xs)
+            titles(titleFont: .subheadline.weight(.semibold), lines: 1)
+            Spacer(minLength: Spacing.xs)
+            playButton
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var medium: some View {
         HStack(spacing: Spacing.l) {
-            cover
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                stateIcon
-                Spacer(minLength: 0)
-                titles
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            cover(cornerRadius: Radius.tile)
+            nowPlayingColumn
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
-    private var cover: some View {
-        ZStack {
-            if let data = entry.cover, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(1, contentMode: .fill)
+    private var large: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(spacing: Spacing.l) {
+                cover(cornerRadius: Radius.tile)
+                    .frame(width: Self.largeCover, height: Self.largeCover)
+                nowPlayingColumn
+            }
+            .frame(height: Self.largeCover)
+            Rectangle()
+                .fill(WidgetText.separator)
+                .frame(height: Self.hairline)
+            WidgetSectionHeader(title: String(localized: "Recently Played", bundle: .module))
+            if entry.recentlyPlayed.isEmpty {
+                Text("Albums you play appear here.", bundle: .module)
+                    .font(.footnote)
+                    .foregroundStyle(WidgetText.secondary)
             } else {
-                Rectangle().fill(.quaternary)
-                    .overlay {
-                        Image(systemName: "music.note")
-                            .foregroundStyle(.secondary)
+                VStack(spacing: Spacing.s) {
+                    ForEach(entry.recentlyPlayed) { item in
+                        recentRow(item)
                     }
+                }
             }
+            Spacer(minLength: 0)
         }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(.rect(cornerRadius: Radius.thumbnail))
-        .accessibilityHidden(true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var titles: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(entry.snapshot?.title ?? String(localized: "Not Playing", bundle: .module))
-                .font(.headline)
-                .lineLimit(2)
-            if let artist = entry.snapshot?.artist, !artist.isEmpty {
-                Text(artist)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        }
+    // MARK: - Parts
+
+    private func cover(cornerRadius: CGFloat) -> some View {
+        WidgetCover(key: snapshot?.cover, cornerRadius: cornerRadius)
     }
 
     @ViewBuilder
-    private var stateIcon: some View {
-        if let snapshot = entry.snapshot {
-            Image(systemName: snapshot.isPlaying ? "waveform" : "pause.fill")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(Text(stateLabel(isPlaying: snapshot.isPlaying)))
+    private var badge: some View {
+        if snapshot?.isLive == true {
+            LiveTag()
+        } else {
+            BrandBars(height: Self.glyphHeight)
+                .foregroundStyle(WidgetText.secondary)
+                .widgetAccentable()
         }
     }
 
-    private func stateLabel(isPlaying: Bool) -> String {
-        isPlaying ? String(localized: "Playing", bundle: .module) : String(localized: "Paused", bundle: .module)
+    private var nowPlayingColumn: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                WidgetSectionHeader(title: String(localized: "Now Playing", bundle: .module))
+                Spacer(minLength: Spacing.xs)
+                badge
+            }
+            Spacer(minLength: Spacing.xs)
+            titles(titleFont: .headline, lines: 2)
+            Spacer(minLength: Spacing.s)
+            HStack(spacing: Spacing.s) {
+                playButton
+                if snapshot != nil {
+                    Button(intent: NextTrackIntent()) {
+                        WidgetRoundLabel(
+                            title: snapshot?.isLive == true ? WidgetText.nextStationTitle : WidgetText.nextTitle,
+                            systemImage: "forward.fill", diameter: Self.controlHeight
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    private func titles(titleFont: Font, lines: Int) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(snapshot?.title ?? String(localized: "Not Playing", bundle: .module))
+                .font(titleFont)
+                .lineLimit(lines)
+            Text(snapshot?.artist ?? String(localized: "Pick something to play.", bundle: .module))
+                .font(.footnote)
+                .foregroundStyle(WidgetText.secondary)
+                .lineLimit(1)
+        }
+    }
+
+    private var playButton: some View {
+        Button(intent: TogglePlaybackIntent()) {
+            WidgetCapsuleLabel(
+                title: isPlaying ? WidgetText.pauseTitle : WidgetText.playTitle,
+                systemImage: isPlaying ? "pause.fill" : "play.fill"
+            )
+            .frame(height: Self.controlHeight)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func recentRow(_ item: WidgetItem) -> some View {
+        HStack(spacing: Spacing.m) {
+            WidgetCover(key: item.cover, cornerRadius: Radius.thumbnail)
+                .frame(width: Self.rowCover, height: Self.rowCover)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(item.title)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                Text(item.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(WidgetText.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: Spacing.s)
+            Button(intent: PlayAlbumIntent(albumID: item.id)) {
+                WidgetRoundLabel(title: WidgetText.playTitle, systemImage: "play.fill", diameter: Self.controlHeight)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private static let smallCover: CGFloat = 56
+    private static let largeCover: CGFloat = 116
+    private static let rowCover: CGFloat = CoverMetric.row
+    private static let glyphHeight: CGFloat = 14
+    private static let controlHeight: CGFloat = 28
+    private static let hairline: CGFloat = 0.5
+}
+
+#Preview("Small", as: .systemSmall) {
+    NowPlayingWidget()
+} timeline: {
+    NowPlayingEntry.placeholder()
+    NowPlayingEntry(date: .now, snapshot: nil, shelf: WidgetShelf())
+}
+
+#Preview("Medium", as: .systemMedium) {
+    NowPlayingWidget()
+} timeline: {
+    NowPlayingEntry.placeholder()
+}
+
+#Preview("Large", as: .systemLarge) {
+    NowPlayingWidget()
+} timeline: {
+    NowPlayingEntry.placeholder()
 }
 #endif
-
