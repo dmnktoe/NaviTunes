@@ -54,31 +54,31 @@ struct SettingsScreen: View {
                         StreamingQualitySection()
                     }
                 } label: {
-                    SettingsLabel(title: "Playback", systemImage: "play.fill", color: .red)
+                    SettingsLabel(title: "Playback", systemImage: "play.fill")
                 }
                 NavigationLink {
                     EqualizerScreen(playback: playback)
                 } label: {
-                    SettingsLabel(title: "Equalizer", systemImage: "slider.vertical.3", color: .pink)
+                    SettingsLabel(title: "Equalizer", systemImage: "slider.vertical.3")
                 }
                 NavigationLink {
                     page("Downloads") {
                         DownloadSettingsSection(downloads: session.downloads)
                     }
                 } label: {
-                    SettingsLabel(title: "Downloads", systemImage: "arrow.down", color: .green)
+                    SettingsLabel(title: "Downloads", systemImage: "arrow.down")
                 }
             }
             Section {
                 NavigationLink {
                     page("Sync") { syncSection }
                 } label: {
-                    SettingsLabel(title: "Sync", systemImage: "arrow.triangle.2.circlepath", color: .blue)
+                    SettingsLabel(title: "Sync", systemImage: "arrow.triangle.2.circlepath")
                 }
                 NavigationLink {
                     StorageScreen(session: session)
                 } label: {
-                    SettingsLabel(title: "Storage", systemImage: "internaldrive.fill", color: .gray)
+                    SettingsLabel(title: "Storage", systemImage: "internaldrive.fill")
                 }
             }
             Section {
@@ -288,22 +288,19 @@ private struct ServerCard: View {
 private struct SettingsLabel: View {
     let title: LocalizedStringKey
     let systemImage: String
-    let color: Color
 
     var body: some View {
         Label {
             Text(title)
         } icon: {
             Image(systemName: systemImage)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: Self.side, height: Self.side)
-                .background(color.gradient, in: .rect(cornerRadius: Self.radius, style: .continuous))
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
+                .frame(width: Self.side)
         }
     }
 
     private static let side: CGFloat = 29
-    private static let radius: CGFloat = 7
 }
 #endif
 
