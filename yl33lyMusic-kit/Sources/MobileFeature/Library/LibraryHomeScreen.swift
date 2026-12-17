@@ -51,6 +51,23 @@ struct LibraryHomeScreen: View {
         .scrollDisabled(isPlaceholder)
         .navigationTitle("Library")
         .toolbar {
+            if syncPill == .done {
+                ToolbarItem(placement: .topBarLeading) {
+                    Image(systemName: "checkmark")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: Self.upToDateSide, height: Self.upToDateSide)
+                        .glassEffect(.regular.tint(Palette.success), in: .circle)
+                        .transition(.symbolEffect(.appear))
+                        .accessibilityLabel(Text("Up to Date"))
+                }
+                .sharedBackgroundVisibility(.hidden)
+            } else if let syncPill {
+                ToolbarItem(placement: .topBarLeading) {
+                    SyncPill(state: syncPill)
+                        .fixedSize()
+                }
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Shuffle All", systemImage: "shuffle") {
                     session.playback.playShuffled(content.tracks.map(\.id))
@@ -94,13 +111,6 @@ struct LibraryHomeScreen: View {
 
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            if let syncPill {
-                SyncPill(state: syncPill)
-                    .unredacted()
-                    .transition(.opacity.combined(with: .scale(scale: Self.pillEntryScale, anchor: .leading)))
-                    .padding(.horizontal, Self.margin)
-                    .padding(.bottom, -Spacing.l)
-            }
             statusCards
             recentlyPlayed
             libraryList
@@ -489,7 +499,7 @@ struct LibraryHomeScreen: View {
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let placeholderCount = 4
     private static let refreshHold: Duration = .milliseconds(700)
-    private static let pillEntryScale: CGFloat = 0.92
+    private static let upToDateSide: CGFloat = 44
     private static let pillDelay: Duration = .milliseconds(600)
     private static let pillLinger: Duration = .milliseconds(1400)
     private static let pinnedCount = 6
@@ -531,9 +541,6 @@ private struct SyncPill: View {
         .font(.footnote.weight(.semibold))
         .foregroundStyle(.secondary)
         .lineLimit(1)
-        .padding(.horizontal, Spacing.m)
-        .padding(.vertical, Spacing.s)
-        .glassEffect(.regular, in: .capsule)
         .accessibilityElement(children: .combine)
     }
 }
