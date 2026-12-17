@@ -62,15 +62,17 @@ public final class StationIcons {
         if let gradient = CGGradient(colorsSpace: context.colorSpace, colors: colors as CFArray, locations: [0, 1]) {
             context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: side), options: [])
         }
-        context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
-        let width = side * markBarWidth
-        for (index, share) in markBarHeights.enumerated() {
-            let height = side * share
-            let x = side * (markFirstBarCenter + markBarPitch * CGFloat(index)) - width / 2
-            let bar = CGRect(x: x, y: (side - height) / 2, width: width, height: height)
-            context.addPath(CGPath(roundedRect: bar, cornerWidth: width / 2, cornerHeight: width / 2, transform: nil))
+        let fit = side * markShare / markExtent.width
+        let transform = CGAffineTransform(translationX: side / 2, y: side / 2)
+            .scaledBy(x: fit, y: fit)
+            .translatedBy(x: -markExtent.midX, y: -markExtent.midY)
+        for (scale, alpha) in markLayers {
+            context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: alpha))
+            let shape = CGMutablePath()
+            shape.addPath(markPath(scale: scale), transform: transform)
+            context.addPath(shape)
+            context.fillPath()
         }
-        context.fillPath()
         return context.makeImage()
     }()
 
@@ -85,10 +87,23 @@ public final class StationIcons {
     private nonisolated static let tileBackground: CGFloat = 0.96
     private nonisolated static let squareTolerance: CGFloat = 0.1
     private nonisolated static let logoInset: CGFloat = 0.14
-    private nonisolated static let markBarHeights: [CGFloat] = [0.1654, 0.3240, 0.4136, 0.2585, 0.1310]
-    private nonisolated static let markBarWidth: CGFloat = 0.0517
-    private nonisolated static let markBarPitch: CGFloat = 0.0896
-    private nonisolated static let markFirstBarCenter: CGFloat = 0.3208
+    private nonisolated static let markShare: CGFloat = 0.5
+    private nonisolated static let markLayers: [(scale: CGFloat, alpha: CGFloat)] = [(1, 0.35), (0.69, 0.6), (0.39, 1)]
+    private nonisolated static let markCorners = [CGPoint(x: 192.87, y: 32), CGPoint(x: 1024.3, y: 512), CGPoint(x: 192.87, y: 992)]
+    private nonisolated static let markRadius: CGFloat = 163.2
+    private nonisolated static let markExtent = markPath(scale: 1).boundingBox
+
+    private nonisolated static func markPath(scale: CGFloat) -> CGPath {
+        let center = CGPoint(x: markCorners.map(\.x).reduce(0, +) / 3, y: markCorners.map(\.y).reduce(0, +) / 3)
+        let corners = markCorners.map { CGPoint(x: center.x + ($0.x - center.x) * scale, y: center.y + ($0.y - center.y) * scale) }
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: corners[0].x, y: center.y))
+        path.addArc(tangent1End: corners[0], tangent2End: corners[1], radius: markRadius * scale)
+        path.addArc(tangent1End: corners[1], tangent2End: corners[2], radius: markRadius * scale)
+        path.addArc(tangent1End: corners[2], tangent2End: corners[0], radius: markRadius * scale)
+        path.closeSubpath()
+        return path
+    }
 
     private static func key(for station: InternetRadioStation) -> String? {
         station.homePageURL?.host()?.lowercased()
