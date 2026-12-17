@@ -213,7 +213,7 @@ struct NowPlayingScreen: View {
                 ) {
                     session.content.setStarred(!row.isStarred, for: [row.id])
                 }
-                .buttonStyle(CircleStyle())
+                .buttonStyle(CircleStyle(highlight: row.isStarred ? Palette.favorite : nil))
                 .contentTransition(.symbolEffect(.replace))
                 Menu {
                     TrackMenu(track: row, session: session)
@@ -304,10 +304,12 @@ struct NowPlayingScreen: View {
 }
 
 private struct CircleLabel: ViewModifier {
+    var highlight: Color?
+
     func body(content: Content) -> some View {
         content
             .font(.body.weight(.semibold))
-            .foregroundStyle(.primary)
+            .foregroundStyle(highlight.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             .frame(width: Self.side, height: Self.side)
             .background(.white.opacity(Self.fillOpacity), in: .circle)
     }
@@ -317,9 +319,11 @@ private struct CircleLabel: ViewModifier {
 }
 
 private struct CircleStyle: ButtonStyle {
+    var highlight: Color?
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .modifier(CircleLabel())
+            .modifier(CircleLabel(highlight: highlight))
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
