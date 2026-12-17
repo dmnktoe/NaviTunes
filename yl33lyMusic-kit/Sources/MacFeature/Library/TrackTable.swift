@@ -93,8 +93,15 @@ struct TrackTable: NSViewRepresentable {
 
         static func columnWidth(cover: CGFloat) -> CGFloat { cover + 2 * sidePadding }
 
-        static func minimumRows(cover: CGFloat, rowHeight: CGFloat) -> Int {
-            Int(((cover + 2 * topPadding) / rowHeight).rounded(.up))
+        static func minimumRows(for appearance: TrackListAppearance) -> Int {
+            let caption = appearance.coverSize >= AlbumCaptionMetrics.minimumCover
+                ? AlbumCaptionMetrics(fontSize: appearance.fontSize).height : 0
+            return Int(((appearance.coverSize + 2 * topPadding + caption) / appearance.rowHeight).rounded(.up))
+        }
+
+        static func needsReload(from old: TrackListAppearance, to new: TrackListAppearance) -> Bool {
+            old.rowHeight != new.rowHeight || old.fontSize != new.fontSize || old.stripes != new.stripes
+                || old.lines != new.lines || minimumRows(for: old) != minimumRows(for: new)
         }
         static let groupingFields: Set<TrackSortField> = [.album, .albumArtist, .artist, .year]
     }
@@ -263,7 +270,8 @@ struct TrackTable: NSViewRepresentable {
             defer { isUpdating = false }
 
             let appearanceChanged = appearance != parent.appearance
-            let anchor = appearanceChanged ? scrollAnchor(in: table) : nil
+            let needsReload = appearanceChanged && Artwork.needsReload(from: appearance, to: parent.appearance)
+            let anchor = needsReload ? scrollAnchor(in: table) : nil
             if appearanceChanged { apply(parent.appearance, to: table) }
 
             let oldMark = mark
@@ -272,7 +280,7 @@ struct TrackTable: NSViewRepresentable {
                 reloadTitles(of: [oldMark?.id, mark?.id])
             }
 
-            if generation != parent.generation || appearanceChanged {
+            if generation != parent.generation || needsReload {
                 if generation == -1 {
                     DispatchQueue.main.async { [weak table] in table?.fitColumns() }
                 }
@@ -290,8 +298,11 @@ struct TrackTable: NSViewRepresentable {
                 overlay?.reload(groups)
                 select(parent.selection, in: table, scroll: layoutChanged)
                 if let anchor, !layoutChanged { restore(anchor, in: table) }
-            } else if selectedIDs(in: table) != parent.selection {
-                select(parent.selection, in: table, scroll: false)
+            } else {
+                if appearanceChanged { refreshArtworkEdge(in: table) }
+                if selectedIDs(in: table) != parent.selection {
+                    select(parent.selection, in: table, scroll: false)
+                }
             }
 
             let descriptor = parent.sort.map { NSSortDescriptor(key: $0.field.rawValue, ascending: $0.order == .forward) }
@@ -307,6 +318,7 @@ struct TrackTable: NSViewRepresentable {
             numberFont = NSFont.monospacedDigitSystemFont(ofSize: new.fontSize, weight: .regular)
             playingFont = NSFont.systemFont(ofSize: new.fontSize, weight: .semibold)
             table.rowHeight = new.rowHeight
+            overlay?.metrics = AlbumCaptionMetrics(fontSize: new.fontSize)
             if parent.artwork == nil {
                 table.usesAlternatingRowBackgroundColors = new.stripes
                 table.gridStyleMask = new.lines ? .solidHorizontalGridLineMask : []
@@ -320,6 +332,15 @@ struct TrackTable: NSViewRepresentable {
                     (table as? TrackTableView)?.fitColumns()
                 }
             }
+        }
+
+        private func refreshArtworkEdge(in table: NSTableView) {
+            let column = table.column(withIdentifier: Artwork.column)
+            let edge = display != nil && column >= 0 ? table.rect(ofColumn: column).maxX : 0
+            table.enumerateAvailableRowViews { view, _ in
+                (view as? AlbumRowView)?.artworkEdge = edge
+            }
+            overlay?.layout()
         }
 
         private func scrollAnchor(in table: NSTableView) -> (track: Int, offset: CGFloat)? {
@@ -385,7 +406,7 @@ struct TrackTable: NSViewRepresentable {
             display.reserveCapacity(rows.count + rows.count / 2)
             var tableRows = [Int](repeating: 0, count: rows.count)
             var groups = [AlbumGroup]()
-            let minimumRows = Artwork.minimumRows(cover: appearance.coverSize, rowHeight: appearance.rowHeight)
+            let minimumRows = Artwork.minimumRows(for: appearance)
             var start = 0
             while start < rows.count {
                 let album = rows[start].albumID ?? rows[start].album
@@ -397,7 +418,13 @@ struct TrackTable: NSViewRepresentable {
                     display.append(index)
                 }
                 display.append(contentsOf: repeatElement(-1, count: max(0, minimumRows - (end - start))))
-                groups.append(AlbumGroup(firstRow: first, rowCount: display.count - first, coverID: rows[start].coverArt))
+                let lead = rows[start]
+                groups.append(AlbumGroup(
+                    firstRow: first, rowCount: display.count - first, coverID: lead.coverArt,
+                    title: lead.album.isEmpty ? String(localized: "Unknown Album") : lead.album,
+                    artist: lead.albumArtist.isEmpty ? lead.artist : lead.albumArtist,
+                    details: [lead.genre, lead.year > 0 ? String(lead.year) : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                ))
                 start = end
             }
             self.display = display
