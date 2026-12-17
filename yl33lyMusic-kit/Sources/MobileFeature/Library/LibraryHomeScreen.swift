@@ -63,6 +63,9 @@ struct LibraryHomeScreen: View {
             app.refresh()
             try? await Task.sleep(for: Self.refreshHold)
         }
+        .task {
+            if !session.radio.hasLoadedStations { await session.radio.loadStations() }
+        }
         .task(id: content.revision) {
             let isLoaded = content.isLoaded
             recent = await Self.recentAlbums(content.albums)
