@@ -11,6 +11,7 @@ public final class LibraryContent {
     public private(set) var tracks: [TrackRow] = []
     public private(set) var albums: [AlbumRow] = []
     public private(set) var browser = ColumnBrowser(albums: [])
+    public private(set) var artistCovers = ArtistCovers()
     public private(set) var isLoaded = false
     public private(set) var revision = 0
     public private(set) var totalDuration = 0
@@ -50,7 +51,8 @@ public final class LibraryContent {
             } else {
                 async let tracks = library.trackRows()
                 async let albums = library.albumRows()
-                loaded = await Self.prepare(tracks: try tracks, albums: try albums)
+                async let artistCovers = library.artistCovers()
+                loaded = await Self.prepare(tracks: try tracks, albums: try albums, artistCovers: try artistCovers)
             }
             guard current == generation else { return }
             var tracks = loaded.tracks
@@ -63,6 +65,7 @@ public final class LibraryContent {
             self.tracks = tracks
             albums = loaded.albums
             browser = loaded.browser
+            artistCovers = loaded.artistCovers
             positions = loaded.positions
             totalDuration = loaded.totalDuration
             totalSize = loaded.totalSize
@@ -84,13 +87,14 @@ public final class LibraryContent {
         var tracks: [TrackRow]
         var albums: [AlbumRow]
         var browser: ColumnBrowser
+        var artistCovers = ArtistCovers()
         var positions: [String: Int]
         var totalDuration: Int
         var totalSize: Int
     }
 
     @concurrent
-    private nonisolated static func prepare(tracks: [TrackRow], albums: [AlbumRow]) async -> Loaded {
+    private nonisolated static func prepare(tracks: [TrackRow], albums: [AlbumRow], artistCovers: ArtistCovers) async -> Loaded {
         var positions: [String: Int] = [:]
         positions.reserveCapacity(tracks.count)
         var duration = 0
@@ -104,7 +108,7 @@ public final class LibraryContent {
             ($0.artistSort, $0.year, $0.sortName, $0.id) < ($1.artistSort, $1.year, $1.sortName, $1.id)
         }
         return Loaded(
-            tracks: tracks, albums: sorted, browser: ColumnBrowser(albums: albums),
+            tracks: tracks, albums: sorted, browser: ColumnBrowser(albums: albums), artistCovers: artistCovers,
             positions: positions, totalDuration: duration, totalSize: size
         )
     }
@@ -146,7 +150,7 @@ public final class LibraryContent {
             ))
             albumIndex += 1
         }
-        return await prepare(tracks: tracks, albums: albums)
+        return await prepare(tracks: tracks, albums: albums, artistCovers: ArtistCovers())
     }
 
     // MARK: - Lookup

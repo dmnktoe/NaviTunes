@@ -82,6 +82,9 @@ struct ArtistPageView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
+            ArtistImage(id: session.content.artistCovers.coverArt(artistKey: artistKey), size: .large, covers: session.covers)
+                .frame(width: CoverMetric.portrait, height: CoverMetric.portrait)
+                .padding(.bottom, Spacing.s)
             Text(name)
                 .font(.largeTitle.weight(.bold))
                 .lineLimit(3)

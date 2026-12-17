@@ -157,6 +157,22 @@ struct BrowseTests {
         #expect(browser.albums(genre: "Chanson", artistKey: "a1").isEmpty)
     }
 
+    @Test("Artist covers come from the artist records; artists known only by name have none")
+    func artistCovers() async throws {
+        let (harness, _, albums) = try await synced()
+        let covers = try await harness.library.artistCovers()
+        let browser = ColumnBrowser(albums: albums)
+
+        #expect(browser.artists(genre: "Pop").map { covers.coverArt(artistKey: $0.id) } == ["ar-a3"])
+        #expect(covers.coverArt(artistKey: ArtistKey.make(id: nil, sortName: "alphas")) == nil)
+        #expect(covers.coverArt(artistKey: "") == nil)
+
+        let listed = ArtistCovers(["a1": "ar-a1_5f2c", "a2": nil])
+        #expect(listed.coverArt(artistKey: "a1") == "ar-a1_5f2c")
+        #expect(listed.coverArt(artistKey: "a2") == nil)
+        #expect(listed.coverArt(artistKey: "a9") == "ar-a9")
+    }
+
     // MARK: - Ratings and favorites
 
     @Test("A play is counted in the mirror and its time is remembered")

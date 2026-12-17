@@ -10,6 +10,10 @@ struct AlbumGridScreen: View {
         case all
         case artist(String)
         case genre(String)
+
+        var artistKey: String? {
+            if case .artist(let key) = self { key } else { nil }
+        }
     }
 
     nonisolated enum Order: String, CaseIterable, Identifiable, Sendable {
@@ -69,6 +73,7 @@ struct AlbumGridScreen: View {
                 }
         }
         .navigationTitle(title)
+        .navigationBarTitleDisplayMode(scope.artistKey == nil ? .automatic : .inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Sort", systemImage: "arrow.up.arrow.down") {
@@ -95,6 +100,9 @@ struct AlbumGridScreen: View {
 
     private var grid: some View {
         ScrollView {
+            if let key = scope.artistKey {
+                artistHeader(key: key)
+            }
             if scope != .all, !albums.isEmpty {
                 PlayShuffleButtons(
                     play: { playback.playInOrder(scopeTrackIDs()) },
@@ -113,6 +121,21 @@ struct AlbumGridScreen: View {
             .padding(.trailing, sections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
             .padding(.bottom, Spacing.xl)
         }
+    }
+
+    private func artistHeader(key: String) -> some View {
+        VStack(spacing: Spacing.m) {
+            ArtistImage(id: session.content.artistCovers.coverArt(artistKey: key), size: .large, covers: session.covers)
+                .frame(width: CoverMetric.portrait, height: CoverMetric.portrait)
+            Text(title.isEmpty ? String(localized: "Unknown Artist") : title)
+                .font(.title2.weight(.semibold))
+                .tracking(-0.4)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Spacing.xxl)
+        .padding(.top, Spacing.s)
+        .padding(.bottom, Spacing.l)
     }
 
     private var anchors: [String: String] {
