@@ -64,8 +64,8 @@ struct SignInView: View {
         VStack(spacing: Spacing.m) {
             BrandMark(size: isAdding ? Self.sheetMarkSize : Self.markSize)
                 .padding(.bottom, Spacing.s)
-            Text(isAdding ? "Add a Server" : "Welcome to yl33ly Music")
-                .font(isAdding ? .title.weight(.semibold) : .largeTitle.weight(.semibold))
+            Text(isAdding ? "Add a Server" : "Welcome to\n**yl33ly Music**")
+                .font(isAdding ? .title.weight(.semibold) : .largeTitle)
                 .tracking(-0.4)
                 .multilineTextAlignment(.center)
             Text(isAdding ? "Sign in to another Navidrome server. You can switch between servers at any time." : "Sign in to your Navidrome server.")

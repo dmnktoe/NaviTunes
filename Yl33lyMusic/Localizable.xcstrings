@@ -5541,12 +5541,12 @@
         }
       }
     },
-    "Welcome to yl33ly Music" : {
+    "Welcome to\n**yl33ly Music**" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Willkommen bei yl33ly Music"
+            "value" : "Willkommen bei\n**yl33ly Music**"
           }
         }
       }
