@@ -271,9 +271,10 @@ struct SearchView: View {
             }
         case .playlist(let playlist):
             let ids = playlists.tracks(of: playlist.id)
+            let mosaic = PlaylistArtwork.coverIDs(of: content.rows(for: ids))
             hero(
                 eyebrow: String(localized: "Playlist"), title: playlist.name, subtitle: songCount(ids.count),
-                coverID: PlaylistArtwork.coverIDs(of: content.rows(for: ids)).first,
+                coverID: mosaic.first, mosaicIDs: mosaic,
                 open: { openPlaylist(playlist.id) }, play: { PagePlayback.play(ids, with: playback) }
             )
             .contextMenu { collectionMenu { ids } }
@@ -282,11 +283,12 @@ struct SearchView: View {
 
     private func hero(
         eyebrow: String, title: String, subtitle: String, coverID: String?, isRound: Bool = false,
-        open: @escaping () -> Void, play: @escaping () -> Void
+        mosaicIDs: [String] = [], open: @escaping () -> Void, play: @escaping () -> Void
     ) -> some View {
         Button(action: open) {
             CoverHeroCard(
-                eyebrow: eyebrow, title: title, subtitle: subtitle, coverID: coverID, isRound: isRound, covers: session.covers
+                eyebrow: eyebrow, title: title, subtitle: subtitle, coverID: coverID, isRound: isRound,
+                mosaicIDs: mosaicIDs, covers: session.covers
             )
         }
         .buttonStyle(.plain)
