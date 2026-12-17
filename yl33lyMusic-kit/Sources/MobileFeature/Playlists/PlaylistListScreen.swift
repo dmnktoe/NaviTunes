@@ -33,15 +33,9 @@ struct PlaylistListScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @AppStorage("mobilePlaylistLayout") private var storedLayout = Layout.grid.rawValue
-    @State private var coverIDs: [String: [String]] = [:]
     @State private var newName = ""
     @State private var renamingID: String?
     @State private var deleting: PlaylistsModel.Summary?
-
-    private struct Inputs: Equatable {
-        var revision: Int
-        var playlists: [PlaylistsModel.Summary]
-    }
 
     private struct GridLine: Identifiable {
         var items: [PlaylistsModel.Summary]
@@ -69,7 +63,7 @@ struct PlaylistListScreen: View {
             .listSectionSeparator(.hidden, edges: .top)
             Section {
                 smartHeader
-                smartRows
+                smartGrid
             }
             .listSectionSeparator(.hidden)
         }
@@ -88,13 +82,6 @@ struct PlaylistListScreen: View {
                 }
                 Button("New Playlist", systemImage: "plus") { playlists.create() }
             }
-        }
-        .task(id: Inputs(revision: session.content.revision, playlists: playlists.all)) {
-            var result: [String: [String]] = [:]
-            for playlist in playlists.all {
-                result[playlist.id] = PlaylistArtwork.coverIDs(of: session.content.rows(for: playlists.tracks(of: playlist.id)))
-            }
-            coverIDs = result
         }
         .onChange(of: playlists.renaming) { _, id in
             guard let id else { return }
@@ -134,7 +121,8 @@ struct PlaylistListScreen: View {
         Text(verbatim: overviewText)
             .font(.title3.weight(.semibold))
             .foregroundStyle(.secondary)
-            .listRowInsets(EdgeInsets(top: 0, leading: Self.margin, bottom: Spacing.s, trailing: Self.margin))
+            .padding(.top, -Spacing.m)
+            .listRowInsets(EdgeInsets(top: 0, leading: Spacing.l, bottom: Spacing.s, trailing: Self.margin))
             .listRowSeparator(.hidden)
     }
 
@@ -174,7 +162,7 @@ struct PlaylistListScreen: View {
         return PlaylistGridCard(
             name: playlist.name,
             detail: songCount(ids.count),
-            coverIDs: coverIDs[playlist.id] ?? [],
+            coverIDs: coverIDs(of: ids),
             isReadOnly: playlist.isReadOnly,
             isKept: session.downloads.isKept(playlist: playlist.id),
             covers: session.covers,
@@ -190,7 +178,7 @@ struct PlaylistListScreen: View {
                 PlaylistListRow(
                     name: playlist.name,
                     detail: songCount(playlists.tracks(of: playlist.id).count),
-                    coverIDs: coverIDs[playlist.id] ?? [],
+                    coverIDs: coverIDs(of: playlists.tracks(of: playlist.id)),
                     isReadOnly: playlist.isReadOnly,
                     isKept: session.downloads.isKept(playlist: playlist.id),
                     covers: session.covers
@@ -251,33 +239,45 @@ struct PlaylistListScreen: View {
                 .buttonStyle(.borderless)
                 .font(.title3.weight(.medium))
         }
-        .listRowInsets(EdgeInsets(top: Spacing.xl, leading: Self.margin, bottom: Spacing.s, trailing: Self.margin))
+        .listRowInsets(EdgeInsets(top: Spacing.xxl, leading: Self.margin, bottom: Spacing.m, trailing: Self.margin))
         .listRowSeparator(.hidden)
     }
 
-    @ViewBuilder
-    private var smartRows: some View {
-        ForEach(SmartList.allCases.filter { $0 != .favorites }) { list in
-            NavigationLink(value: MobileRoute.smartList(list)) {
-                SmartPlaylistRow(
-                    title: list.title, detail: songCount(smartLists.count(list)),
-                    systemImage: list.systemImage, color: list.color
-                )
+    private var smartGrid: some View {
+        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: Spacing.l) {
+            ForEach(SmartList.allCases.filter { $0 != .favorites }) { list in
+                Button {
+                    navigator?.show(.smartList(list))
+                } label: {
+                    SmartPlaylistCard(
+                        title: list.title, detail: songCount(smartLists.count(list)), systemImage: list.systemImage
+                    )
+                }
+                .buttonStyle(PressStyle())
+            }
+            ForEach(session.smartPlaylists.definitions) { playlist in
+                Button {
+                    navigator?.show(.smartPlaylist(playlist.id))
+                } label: {
+                    SmartPlaylistCard(
+                        title: playlist.name, detail: songCount(session.smartPlaylists.count(playlist.id)),
+                        systemImage: SmartPlaylists.systemImage
+                    )
+                }
+                .buttonStyle(PressStyle())
+                .contextMenu {
+                    Button("Edit", systemImage: "slider.horizontal.3") { session.smartPlaylists.edit(playlist.id) }
+                    Button("Duplicate", systemImage: "plus.square.on.square") { _ = session.smartPlaylists.duplicate(playlist.id) }
+                    Button("Delete", systemImage: "trash", role: .destructive) { session.smartPlaylists.confirmingDeletion = playlist }
+                }
             }
         }
-        ForEach(session.smartPlaylists.definitions) { playlist in
-            NavigationLink(value: MobileRoute.smartPlaylist(playlist.id)) {
-                SmartPlaylistRow(
-                    title: playlist.name, detail: songCount(session.smartPlaylists.count(playlist.id)),
-                    systemImage: SmartPlaylists.systemImage, color: .accentColor
-                )
-            }
-            .contextMenu {
-                Button("Edit", systemImage: "slider.horizontal.3") { session.smartPlaylists.edit(playlist.id) }
-                Button("Duplicate", systemImage: "plus.square.on.square") { _ = session.smartPlaylists.duplicate(playlist.id) }
-                Button("Delete", systemImage: "trash", role: .destructive) { session.smartPlaylists.confirmingDeletion = playlist }
-            }
-        }
+        .listRowInsets(EdgeInsets(top: 0, leading: Self.margin, bottom: Spacing.xxl, trailing: Self.margin))
+        .listRowSeparator(.hidden)
+    }
+
+    private func coverIDs(of trackIDs: [String]) -> [String] {
+        PlaylistArtwork.coverIDs(of: session.content.rows(for: trackIDs))
     }
 
     private func songCount(_ count: Int) -> String {
@@ -390,30 +390,44 @@ private struct PlaylistCaption: View {
     }
 }
 
-private struct SmartPlaylistRow: View {
+private struct SmartPlaylistCard: View {
     let title: String
     let detail: String
     let systemImage: String
-    let color: Color
 
     var body: some View {
-        HStack(spacing: Spacing.m) {
-            Image(systemName: systemImage)
-                .symbolVariant(.fill)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: PlaylistMetric.smartIcon, height: PlaylistMetric.smartIcon)
-                .background(color.gradient, in: .rect(cornerRadius: PlaylistMetric.rowRadius, style: .continuous))
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack {
+                Image(systemName: systemImage)
+                    .symbolVariant(.fill)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: PlaylistMetric.smartIcon, height: PlaylistMetric.smartIcon)
+                    .background(.fill.tertiary, in: .circle)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
+                    .font(.headline)
+                    .tracking(-0.2)
+                    .foregroundStyle(.primary)
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
         }
-        .padding(.vertical, Spacing.xxs)
+        .padding(Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: PlaylistMetric.smartRadius, style: .continuous))
+        .contentShape(.rect(cornerRadius: PlaylistMetric.smartRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -421,19 +435,8 @@ private enum PlaylistMetric {
     static let cardRadius: CGFloat = 14
     static let rowArtwork: CGFloat = 56
     static let rowRadius: CGFloat = 10
-    static let smartIcon: CGFloat = 44
+    static let smartIcon: CGFloat = 40
+    static let smartRadius: CGFloat = 20
     static let playButton: CGFloat = 36
-}
-
-private extension SmartList {
-    var color: Color {
-        switch self {
-        case .favorites: .pink
-        case .recentlyAdded: .blue
-        case .recentlyPlayed: .purple
-        case .mostPlayed: .green
-        case .topRated: .orange
-        }
-    }
 }
 #endif
