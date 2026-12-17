@@ -7,7 +7,11 @@ import Tokens
 struct RadioScreen: View {
     let session: AppModel.Session
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
     private var radio: RadioPlayer { session.radio }
+    private var columnCount: Int { sizeClass == .regular || verticalSizeClass == .compact ? 5 : 3 }
 
     var body: some View {
         ScrollView {
@@ -39,7 +43,7 @@ struct RadioScreen: View {
                 .font(.title2.weight(.semibold))
                 .tracking(-0.4)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Spacing.xl) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.l) {
                 ForEach(radio.stations) { station in
                     RadioStationTile(station: station, radio: radio)
                 }
@@ -47,9 +51,9 @@ struct RadioScreen: View {
         }
     }
 
-    private static let columns = [
-        GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.l, alignment: .top)
-    ]
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.m, alignment: .top), count: columnCount)
+    }
 
     @ViewBuilder
     private var placeholder: some View {
@@ -125,9 +129,9 @@ private struct RadioStationTile: View {
                         LiveLevelIndicator(isAnimating: radio.status == .playing)
                             .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
                             .foregroundStyle(.white)
-                            .padding(Spacing.s + Spacing.xxs)
-                            .glassEffect(.regular.tint(.accentColor), in: .circle)
                             .padding(Spacing.s)
+                            .glassEffect(.regular.tint(.accentColor), in: .circle)
+                            .padding(Spacing.xs)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
