@@ -10,6 +10,7 @@ struct CoverHeroCard: View {
     let subtitle: String
     let coverID: String?
     var isRound = false
+    var mosaicIDs: [String] = []
     let covers: CoverArtCache
 
     var body: some View {
@@ -61,6 +62,9 @@ struct CoverHeroCard: View {
     private var artwork: some View {
         if isRound {
             ArtistImage(id: coverID, size: .grid, covers: covers)
+        } else if !mosaicIDs.isEmpty {
+            PlaylistArtwork(coverIDs: mosaicIDs, covers: covers)
+                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
         } else {
             CoverView(id: coverID, size: .grid, covers: covers)
                 .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
