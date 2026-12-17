@@ -45,7 +45,6 @@ struct MiniPlayerBar: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(playback.track == nil)
             .accessibilityLabel(accessibilityTitle)
             .accessibilityHint("Opens Now Playing")
 
