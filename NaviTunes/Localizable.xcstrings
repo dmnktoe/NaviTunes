@@ -2021,6 +2021,16 @@
         }
       }
     },
+    "Internet Radio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internetradio"
+          }
+        }
+      }
+    },
     "is" : {
       "localizations" : {
         "de" : {
@@ -2667,6 +2677,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nächster Titel"
+          }
+        }
+      }
+    },
+    "Next Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Sender"
           }
         }
       }
@@ -3457,6 +3477,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorheriger Titel"
+          }
+        }
+      }
+    },
+    "Previous Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriger Sender"
           }
         }
       }

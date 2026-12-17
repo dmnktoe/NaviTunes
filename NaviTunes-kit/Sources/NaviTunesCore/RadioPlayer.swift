@@ -29,6 +29,7 @@ public final class RadioPlayer {
 
     public var isActive: Bool { station != nil }
     public var isPlaying: Bool { status == .playing || status == .loading }
+    public var canSwitchStations: Bool { stations.filter { $0.streamURL != nil }.count > 1 }
 
     private let client: SubsonicClient
     @ObservationIgnored private weak var playback: Playback?
@@ -142,12 +143,27 @@ public final class RadioPlayer {
         Self.log.info("Radio stopped")
     }
 
+    public func playAdjacentStation(by offset: Int) {
+        let playable = stations.filter { $0.streamURL != nil }
+        guard !playable.isEmpty else { return }
+        let index = station.flatMap { current in playable.firstIndex { $0.id == current.id } }
+        let next: Int
+        if let index {
+            next = (index + offset % playable.count + playable.count) % playable.count
+        } else {
+            next = offset < 0 ? playable.count - 1 : 0
+        }
+        play(playable[next])
+    }
+
     func handle(_ command: NowPlayingCenter.Command) {
         switch command {
         case .play: resume()
         case .pause: pause()
         case .toggle: togglePlayPause()
-        case .next, .previous, .seek: break
+        case .next: playAdjacentStation(by: 1)
+        case .previous: playAdjacentStation(by: -1)
+        case .seek: break
         }
     }
 
