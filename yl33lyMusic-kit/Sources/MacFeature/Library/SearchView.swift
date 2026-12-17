@@ -106,8 +106,6 @@ struct SearchView: View {
         selection.formIntersection(result.tracks.map(\.id))
     }
 
-    // MARK: - Header
-
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Text("Results for “\(trimmed)”")
@@ -130,8 +128,6 @@ struct SearchView: View {
         .padding(.top, Spacing.l)
         .padding(.bottom, Spacing.s)
     }
-
-    // MARK: - Results
 
     @ViewBuilder
     private var results: some View {
@@ -237,8 +233,6 @@ struct SearchView: View {
         return Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: count)
     }
 
-    // MARK: - Top result
-
     @ViewBuilder
     private func topResult(_ top: LibrarySearch.TopResult) -> some View {
         switch top {
@@ -303,8 +297,6 @@ struct SearchView: View {
         }
     }
 
-    // MARK: - Songs
-
     private func songRows(_ rows: [TrackRow]) -> some View {
         ForEach(rows) { row in
             let isCurrent = playback.track?.id == row.id
@@ -337,8 +329,6 @@ struct SearchView: View {
             playback.play(trackIDs: chosen, startAt: 0)
         }
     }
-
-    // MARK: - Artists and playlists
 
     private func artistTile(_ artist: LibrarySearch.Artist) -> some View {
         Button {
@@ -386,8 +376,6 @@ struct SearchView: View {
         )
         .contextMenu { collectionMenu { ids } }
     }
-
-    // MARK: - Actions
 
     @ViewBuilder
     private func collectionMenu(_ ids: @escaping () -> [String]) -> some View {
