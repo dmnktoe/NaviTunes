@@ -15,6 +15,7 @@ struct LibraryHomeScreen: View {
     @State private var played: [AlbumRow] = []
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var showsSettings = false
+    @State private var isArranged = false
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -24,7 +25,7 @@ struct LibraryHomeScreen: View {
     private var content: LibraryContent { session.content }
     private var playlists: PlaylistsModel { session.playlists }
     private var isCompact: Bool { sizeClass != .regular }
-    private var isPlaceholder: Bool { !content.isLoaded && content.loadError == nil }
+    private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && isArranged) }
 
     var body: some View {
         ScrollView {
@@ -48,6 +49,13 @@ struct LibraryHomeScreen: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Library")
         .toolbar {
+            if app.isSynchronizing, !isPlaceholder {
+                ToolbarItem(placement: .topBarLeading) {
+                    ProgressView()
+                        .accessibilityLabel(Text("Syncing library…"))
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Settings", systemImage: "person.crop.circle") { showsSettings = true }
             }
@@ -64,8 +72,11 @@ struct LibraryHomeScreen: View {
         }
         .refreshable { await app.refreshAndWait() }
         .task(id: content.revision) {
+            let isLoaded = content.isLoaded
             recent = await Self.recentAlbums(content.albums)
             played = await Self.playedAlbums(tracks: content.tracks, albums: content.albums)
+            guard !Task.isCancelled, isLoaded else { return }
+            isArranged = true
         }
         .task(id: PlaylistInputs(revision: content.revision, playlists: playlists.all)) {
             var covers: [String: [String]] = [:]
@@ -80,7 +91,7 @@ struct LibraryHomeScreen: View {
                     "Library Unavailable", systemImage: "externaldrive.badge.exclamationmark",
                     description: Text("\(error) Pull down to try again.")
                 )
-            } else if content.tracks.isEmpty, !app.isSynchronizing {
+            } else if content.isLoaded, content.tracks.isEmpty, !app.isSynchronizing {
                 ContentUnavailableView(
                     "No Music Yet", systemImage: "music.note.house",
                     description: Text("No songs were found on the server. Pull down to sync again.")
@@ -340,20 +351,6 @@ struct LibraryHomeScreen: View {
 
     @ViewBuilder
     private var statusCards: some View {
-        if let progress = app.syncProgress {
-            statusCard {
-                HStack(spacing: Spacing.m) {
-                    if let fraction = progress.fraction {
-                        ProgressView(value: fraction)
-                            .progressViewStyle(.circular)
-                    } else {
-                        ProgressView()
-                    }
-                    Text("Syncing library…")
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
         switch app.connection {
         case .offline(let reason):
             statusCard {
