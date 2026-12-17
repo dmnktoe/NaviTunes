@@ -18,7 +18,7 @@ struct LibraryHomeScreen: View {
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
     @State private var artistCount = 0
-    @State private var syncPill: SyncPill.State?
+    @State private var syncPill: SyncStatus?
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -51,6 +51,28 @@ struct LibraryHomeScreen: View {
         .scrollDisabled(isPlaceholder)
         .navigationTitle("Library")
         .toolbar {
+            if case .syncing(let progress)? = syncPill {
+                ToolbarItem(placement: .topBarLeading) {
+                    SyncPill(progress: progress)
+                        .fixedSize()
+                }
+            } else if syncPill == .done {
+                ToolbarItem(placement: .topBarLeading) {
+                    SyncBadge(systemImage: "checkmark", tint: Palette.success)
+                        .accessibilityLabel(Text("Up to Date"))
+                }
+                .sharedBackgroundVisibility(.hidden)
+            } else if syncPill == .failed {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { app.refresh() } label: {
+                        SyncBadge(systemImage: "exclamationmark", tint: Palette.error)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Sync Failed"))
+                    .accessibilityHint(Text("Try Again"))
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Shuffle All", systemImage: "shuffle") {
                     session.playback.playShuffled(content.tracks.map(\.id))
@@ -94,13 +116,6 @@ struct LibraryHomeScreen: View {
 
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            if let syncPill {
-                SyncPill(state: syncPill)
-                    .unredacted()
-                    .transition(.opacity.combined(with: .scale(scale: Self.pillEntryScale, anchor: .leading)))
-                    .padding(.horizontal, Self.margin)
-                    .padding(.bottom, -Spacing.l)
-            }
             statusCards
             recentlyPlayed
             libraryList
@@ -124,6 +139,8 @@ struct LibraryHomeScreen: View {
                 try? await Task.sleep(for: Self.pillDelay)
                 guard !Task.isCancelled, let progress = app.syncProgress else { return }
                 withAnimation(Motion.standard) { syncPill = .syncing(progress) }
+            } else if app.syncError != nil {
+                withAnimation(Motion.standard) { syncPill = .failed }
             } else if syncPill != nil {
                 withAnimation(Motion.standard) { syncPill = .done }
                 try? await Task.sleep(for: Self.pillLinger)
@@ -489,9 +506,8 @@ struct LibraryHomeScreen: View {
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let placeholderCount = 4
     private static let refreshHold: Duration = .milliseconds(700)
-    private static let pillEntryScale: CGFloat = 0.92
     private static let pillDelay: Duration = .milliseconds(600)
-    private static let pillLinger: Duration = .milliseconds(1400)
+    private static let pillLinger: Duration = .seconds(3)
     private static let pinnedCount = 6
     private static let minimumSpotlight = 3
     private static let recentCount = 8
@@ -501,41 +517,49 @@ struct LibraryHomeScreen: View {
     private static let placeholderDetail = "24 songs"
 }
 
-private struct SyncPill: View {
-    enum State: Equatable {
-        case syncing(SyncProgress)
-        case done
-    }
+private enum SyncStatus: Equatable {
+    case syncing(SyncProgress)
+    case done
+    case failed
+}
 
-    let state: State
+private struct SyncPill: View {
+    let progress: SyncProgress
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            switch state {
-            case .syncing(let progress):
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
-                Text(progress.label)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            case .done:
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.tint)
-                    .transition(.symbolEffect(.appear))
-                Text("Up to Date")
-            }
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+            Text(progress.label)
+                .monospacedDigit()
+                .contentTransition(.numericText())
         }
-        .animation(Motion.quick, value: state)
         .font(.footnote.weight(.semibold))
         .foregroundStyle(.secondary)
         .lineLimit(1)
-        .padding(.horizontal, Spacing.m)
-        .padding(.vertical, Spacing.s)
-        .glassEffect(.regular, in: .capsule)
         .accessibilityElement(children: .combine)
     }
+}
+
+private struct SyncBadge: View {
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(.white)
+            .frame(width: Self.dot, height: Self.dot)
+            .background(tint, in: .circle)
+            .frame(width: Self.side, height: Self.side)
+            .glassEffect(.regular, in: .circle)
+            .transition(.symbolEffect(.appear))
+    }
+
+    private static let side: CGFloat = 44
+    private static let dot: CGFloat = 28
 }
 
 private struct TilePlaceholder: View {
