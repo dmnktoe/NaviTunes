@@ -18,6 +18,7 @@ struct LibraryHomeScreen: View {
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
     @State private var artistCount = 0
+    @State private var syncPill: SyncPill.State?
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -50,13 +51,6 @@ struct LibraryHomeScreen: View {
         .scrollDisabled(isPlaceholder)
         .navigationTitle("Library")
         .toolbar {
-            if app.isSynchronizing, !isPlaceholder {
-                ToolbarItem(placement: .topBarLeading) {
-                    ProgressView()
-                        .accessibilityLabel(Text("Syncing library…"))
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Shuffle All", systemImage: "shuffle") {
                     session.playback.playShuffled(content.tracks.map(\.id))
@@ -65,7 +59,10 @@ struct LibraryHomeScreen: View {
                 libraryMenu
             }
         }
-        .refreshable { await app.refreshAndWait() }
+        .refreshable {
+            app.refresh()
+            try? await Task.sleep(for: Self.refreshHold)
+        }
         .task(id: content.revision) {
             let isLoaded = content.isLoaded
             recent = await Self.recentAlbums(content.albums)
@@ -94,14 +91,23 @@ struct LibraryHomeScreen: View {
 
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            if !librarySentence.isEmpty {
-                Text(verbatim: librarySentence)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Spacing.l)
-                    .padding(.top, -Spacing.l)
-                    .padding(.bottom, -Spacing.l)
+            if !librarySentence.isEmpty || syncPill != nil {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    if !librarySentence.isEmpty {
+                        Text(verbatim: librarySentence)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let syncPill {
+                        SyncPill(state: syncPill)
+                            .unredacted()
+                            .transition(.opacity.combined(with: .scale(scale: Self.pillEntryScale, anchor: .leading)))
+                    }
+                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.top, -Spacing.l)
+                .padding(.bottom, -Spacing.l)
             }
             statusCards
             recentlyPlayed
@@ -116,7 +122,23 @@ struct LibraryHomeScreen: View {
         .padding(.bottom, Spacing.xxl)
         .redacted(reason: isPlaceholder ? .placeholder : [])
         .disabled(isPlaceholder)
-        .modifier(SkeletonPulse(isActive: isPlaceholder))
+        .modifier(SkeletonShimmer(isActive: isPlaceholder))
+        .animation(Motion.standard, value: isPlaceholder)
+        .onChange(of: app.syncProgress) { _, progress in
+            if syncPill != nil, let progress { syncPill = .syncing(progress) }
+        }
+        .task(id: app.isSynchronizing) {
+            if app.isSynchronizing {
+                try? await Task.sleep(for: Self.pillDelay)
+                guard !Task.isCancelled, let progress = app.syncProgress else { return }
+                withAnimation(Motion.standard) { syncPill = .syncing(progress) }
+            } else if syncPill != nil {
+                withAnimation(Motion.standard) { syncPill = .done }
+                try? await Task.sleep(for: Self.pillLinger)
+                guard !Task.isCancelled else { return }
+                withAnimation(Motion.standard) { syncPill = nil }
+            }
+        }
     }
 
     private var librarySentence: String {
@@ -125,7 +147,7 @@ struct LibraryHomeScreen: View {
         let albums = content.albums.count == 1 ? String(localized: "1 album") : String(localized: "\(content.albums.count.formatted()) albums")
         let songs = content.tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(content.tracks.count.formatted()) songs")
         let server = app.accountList.title(for: session.account)
-        return String(localized: "\(artists), \(albums) and \(songs) on \(server)")
+        return String(localized: "\(artists), \(albums) and \(songs)\non \(server)")
     }
 
     // MARK: Menu
@@ -160,24 +182,24 @@ struct LibraryHomeScreen: View {
     private var libraryList: some View {
         VStack(spacing: 0) {
             NavigationLink(value: MobileRoute.artists) {
-                ListRow(title: "Artists", systemImage: "music.mic")
+                ListRow(title: "Artists", systemImage: "music.mic", count: artistCount)
             }
             NavigationLink(value: MobileRoute.albums) {
-                ListRow(title: "Albums", systemImage: "square.stack")
+                ListRow(title: "Albums", systemImage: "square.stack", count: content.albums.count)
             }
             NavigationLink(value: MobileRoute.tracks) {
-                ListRow(title: "Songs", systemImage: "music.note")
+                ListRow(title: "Songs", systemImage: "music.note", count: content.tracks.count)
             }
             NavigationLink(value: MobileRoute.genres) {
-                ListRow(title: "Genres", systemImage: "guitars")
+                ListRow(title: "Genres", systemImage: "guitars", count: content.browser.genres.count)
             }
             NavigationLink(value: MobileRoute.radio) {
-                ListRow(title: "Radio", systemImage: "dot.radiowaves.left.and.right")
+                ListRow(title: "Radio", systemImage: "dot.radiowaves.left.and.right", count: session.radio.stations.count)
             }
             NavigationLink {
                 DownloadsScreen(session: session)
             } label: {
-                ListRow(title: "Downloaded", systemImage: "arrow.down.circle", isLast: true)
+                ListRow(title: "Downloaded", systemImage: "arrow.down.circle", count: session.downloads.downloadedIDs.count, isLast: true)
             }
         }
         .buttonStyle(RowStyle())
@@ -505,6 +527,10 @@ struct LibraryHomeScreen: View {
     private static let margin = LibraryHomeMetric.margin
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let placeholderCount = 4
+    private static let refreshHold: Duration = .milliseconds(700)
+    private static let pillEntryScale: CGFloat = 0.92
+    private static let pillDelay: Duration = .milliseconds(600)
+    private static let pillLinger: Duration = .milliseconds(1400)
     private static let pinnedCount = 6
     private static let playSize: CGFloat = 48
     private static let minimumSpotlight = 3
@@ -515,21 +541,81 @@ struct LibraryHomeScreen: View {
     private static let placeholderDetail = "24 songs"
 }
 
-private struct SkeletonPulse: ViewModifier {
+private struct SkeletonShimmer: ViewModifier {
     let isActive: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        if isActive, !reduceMotion {
-            content.phaseAnimator([1, 0.6]) { view, opacity in
-                view.opacity(opacity)
-            } animation: { _ in
-                .easeInOut(duration: 0.9)
+        if isActive {
+            content.mask {
+                if reduceMotion {
+                    Color.black.opacity(Self.restingOpacity)
+                } else {
+                    TimelineView(.animation) { context in
+                        let cycle = context.date.timeIntervalSinceReferenceDate
+                            .truncatingRemainder(dividingBy: Self.period) / Self.period
+                        GeometryReader { proxy in
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black.opacity(Self.restingOpacity), location: Self.bandStart),
+                                    .init(color: .black, location: 0.5),
+                                    .init(color: .black.opacity(Self.restingOpacity), location: 1 - Self.bandStart)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                            .frame(width: proxy.size.width * Self.sweep, height: proxy.size.height)
+                            .offset(x: proxy.size.width * (cycle * (Self.sweep - 1) - (Self.sweep - 1)))
+                        }
+                    }
+                }
             }
         } else {
             content
         }
+    }
+
+    private static let restingOpacity = 0.45
+    private static let bandStart = 0.38
+    private static let sweep: CGFloat = 3
+    private static let period: TimeInterval = 1.6
+}
+
+private struct SyncPill: View {
+    enum State: Equatable {
+        case syncing(SyncProgress)
+        case done
+    }
+
+    let state: State
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            switch state {
+            case .syncing(let progress):
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                Text(progress.label)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            case .done:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.tint)
+                    .transition(.symbolEffect(.appear))
+                Text("Up to Date")
+            }
+        }
+        .animation(Motion.quick, value: state)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, Spacing.s)
+        .glassEffect(.regular, in: .capsule)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -650,6 +736,7 @@ private struct PinnedTile: View {
 private struct ListRow: View {
     let title: LocalizedStringKey
     let systemImage: String
+    var count = 0
     var isLast = false
 
     var body: some View {
@@ -663,6 +750,13 @@ private struct ListRow: View {
                     .font(.title3)
                     .foregroundStyle(.primary)
                 Spacer(minLength: Spacing.s)
+                if count > 0 {
+                    Text(count, format: .number)
+                        .font(.body)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                }
                 Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)

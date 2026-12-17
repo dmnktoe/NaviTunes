@@ -101,12 +101,12 @@
         }
       }
     },
-    "%@, %@ and %@ on %@" : {
+    "%@, %@ and %@\non %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@ und %3$@ auf %4$@"
+            "value" : "%1$@, %2$@ und %3$@\nauf %4$@"
           }
         }
       }
@@ -5627,6 +5627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Als Nächstes"
+          }
+        }
+      }
+    },
+    "Up to Date" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell"
           }
         }
       }
