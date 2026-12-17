@@ -53,7 +53,6 @@ struct PlaylistListScreen: View {
                 if playlists.all.isEmpty {
                     emptyState
                 } else {
-                    overview
                     switch layout {
                     case .grid: grid
                     case .list: rows
@@ -117,24 +116,6 @@ struct PlaylistListScreen: View {
     }
 
     // MARK: Playlists
-
-    private var overview: some View {
-        Text(verbatim: overviewText)
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.top, -Spacing.m)
-            .frame(minHeight: 0)
-            .listRowInsets(EdgeInsets(top: 0, leading: Spacing.l, bottom: Spacing.s, trailing: Self.margin))
-            .listRowSeparator(.hidden)
-    }
-
-    private var overviewText: String {
-        let songs = playlists.all.reduce(0) { $0 + playlists.tracks(of: $1.id).count }
-        return [
-            Formats.count(playlists.all.count, one: String(localized: "playlist"), many: String(localized: "playlists")),
-            songCount(songs)
-        ].joined(separator: " · ")
-    }
 
     private var grid: some View {
         ForEach(gridLines) { line in
@@ -291,7 +272,7 @@ struct PlaylistListScreen: View {
         renamingID = playlist.id
     }
 
-    private static let margin: CGFloat = Spacing.l + Spacing.xs
+    private static let margin: CGFloat = Spacing.l
 }
 
 // MARK: - Rows and Cards

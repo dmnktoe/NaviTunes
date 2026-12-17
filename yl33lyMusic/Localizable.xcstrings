@@ -3541,16 +3541,6 @@
         }
       }
     },
-    "playlist" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playlist"
-          }
-        }
-      }
-    },
     "Playlist Name" : {
       "localizations" : {
         "de" : {
@@ -3572,16 +3562,6 @@
       }
     },
     "Playlists" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playlists"
-          }
-        }
-      }
-    },
-    "playlists" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {

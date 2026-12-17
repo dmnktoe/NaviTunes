@@ -94,34 +94,23 @@ struct LibraryHomeScreen: View {
 
     private var sections: some View {
         LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            if !librarySentence.isEmpty || syncPill != nil {
-                VStack(alignment: .leading, spacing: Spacing.m) {
-                    if !librarySentence.isEmpty {
-                        Text(verbatim: librarySentence)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let syncPill {
-                        SyncPill(state: syncPill)
-                            .unredacted()
-                            .transition(.opacity.combined(with: .scale(scale: Self.pillEntryScale, anchor: .leading)))
-                    }
-                }
-                .padding(.horizontal, Spacing.l)
-                .padding(.top, -Spacing.l)
-                .padding(.bottom, -Spacing.l)
+            if let syncPill {
+                SyncPill(state: syncPill)
+                    .unredacted()
+                    .transition(.opacity.combined(with: .scale(scale: Self.pillEntryScale, anchor: .leading)))
+                    .padding(.horizontal, Self.margin)
+                    .padding(.bottom, -Spacing.l)
             }
             statusCards
             recentlyPlayed
             libraryList
+                .padding(.vertical, -Spacing.m)
             recentlyAdded
             playlistShelf
             smartPlaylistShelf
             artistSpotlight
             summary
         }
-        .padding(.top, Spacing.s)
         .padding(.bottom, Spacing.xxl)
         .redacted(reason: isPlaceholder ? .placeholder : [])
         .disabled(isPlaceholder)
@@ -142,15 +131,6 @@ struct LibraryHomeScreen: View {
                 withAnimation(Motion.standard) { syncPill = nil }
             }
         }
-    }
-
-    private var librarySentence: String {
-        guard content.isLoaded, !content.tracks.isEmpty, artistCount > 0 else { return "" }
-        let artists = artistCount == 1 ? String(localized: "1 artist") : String(localized: "\(artistCount.formatted()) artists")
-        let albums = content.albums.count == 1 ? String(localized: "1 album") : String(localized: "\(content.albums.count.formatted()) albums")
-        let songs = content.tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(content.tracks.count.formatted()) songs")
-        let server = app.accountList.title(for: session.account)
-        return String(localized: "\(artists), \(albums) and \(songs)\non \(server)")
     }
 
     // MARK: Menu
@@ -446,11 +426,29 @@ struct LibraryHomeScreen: View {
     @ViewBuilder
     private var summary: some View {
         if content.isLoaded, !content.tracks.isEmpty {
-            Text(Formats.summary(tracks: content.tracks.count, seconds: content.totalDuration, bytes: content.totalSize))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
+            VStack(spacing: Spacing.xs) {
+                if !librarySentence.isEmpty {
+                    Text(verbatim: librarySentence)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                Text(Formats.summary(tracks: content.tracks.count, seconds: content.totalDuration, bytes: content.totalSize))
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Self.margin)
         }
+    }
+
+    private var librarySentence: String {
+        guard artistCount > 0 else { return "" }
+        let artists = artistCount == 1 ? String(localized: "1 artist") : String(localized: "\(artistCount.formatted()) artists")
+        let albums = content.albums.count == 1 ? String(localized: "1 album") : String(localized: "\(content.albums.count.formatted()) albums")
+        let songs = content.tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(content.tracks.count.formatted()) songs")
+        let server = app.accountList.title(for: session.account)
+        return String(localized: "\(artists), \(albums) and \(songs)\non \(server)")
     }
 
     // MARK: Status
@@ -721,7 +719,7 @@ private struct PinnedTile: View {
     let covers: CoverArtCache
 
     var body: some View {
-        VStack(spacing: Spacing.s - Spacing.xxs) {
+        VStack(alignment: .leading, spacing: Spacing.s - Spacing.xxs) {
             CoverView(id: coverID, size: .grid, covers: covers)
                 .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
                 .elevation(.tile)
@@ -729,7 +727,7 @@ private struct PinnedTile: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -838,14 +836,14 @@ private struct ContinueListeningCard: View {
     }
 
     private static let coverSide: CGFloat = 112
-    private static let playInset: CGFloat = 48
+    private static let playInset: CGFloat = 48 + Spacing.m
     private static let backdropBlur: CGFloat = 40
     private static let scrimOpacity = 0.3
     private static let secondaryOpacity = 0.8
 }
 
 private enum LibraryHomeMetric {
-    static let margin: CGFloat = Spacing.l + Spacing.xs
+    static let margin: CGFloat = Spacing.l
 }
 
 private struct PlaylistCard: View {
