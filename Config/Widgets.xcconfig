@@ -4,3 +4,5 @@ PRODUCT_NAME = yl33lyMusicWidgets
 PRODUCT_BUNDLE_IDENTIFIER = dev.yl33ly.Music.Widgets
 
 TARGETED_DEVICE_FAMILY = 1,2
+
+CODE_SIGN_ENTITLEMENTS = yl33lyMusic-widgets/yl33lyMusicWidgets.entitlements
