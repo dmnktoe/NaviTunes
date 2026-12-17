@@ -66,11 +66,6 @@ struct MainView: View {
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
     @State private var windowWidth: CGFloat = 1200
-    @State private var detailWidth: CGFloat = 900
-    @State private var layoutWidth: CGFloat = 900
-    @State private var sidebarShare: CGFloat = 280
-    @State private var sidebarInLayout = true
-    @State private var isTogglingSidebar = false
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
     @FocusState private var searchFocused: Bool
@@ -81,16 +76,9 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
-                .onGeometryChange(for: CGFloat.self) { PlayerToolbar.Layout.step($0.size.width) } action: { width in
-                    detailWidth = width
-                    guard !isTogglingSidebar else { return }
-                    withoutAnimation { layoutWidth = width }
-                    if columns != .detailOnly {
-                        sidebarShare = windowWidth - width
-                    }
-                }
                 .toolbar {
-                    PlayerToolbar(layout: toolbarLayout, session: session, tint: tint)
+                    PlayerToolbar(layout: PlayerToolbar.Layout(windowWidth: windowWidth), session: session, tint: tint)
+                    ToolbarSpacer(.flexible, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
                     }
@@ -101,28 +89,10 @@ struct MainView: View {
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("yl33ly Music")
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            windowWidth = width
-        }
-        .task(id: columns) {
-            let showsSidebar = columns != .detailOnly
-            isTogglingSidebar = true
-            if showsSidebar {
-                withoutAnimation {
-                    sidebarInLayout = true
-                    layoutWidth = min(layoutWidth, PlayerToolbar.Layout.step(windowWidth - sidebarShare))
-                }
-            }
-            try? await Task.sleep(for: PlayerToolbar.Layout.sidebarSettle)
-            guard !Task.isCancelled else { return }
-            withoutAnimation {
-                sidebarInLayout = showsSidebar
-                layoutWidth = detailWidth
-            }
-            if showsSidebar {
-                sidebarShare = windowWidth - detailWidth
-            }
-            isTogglingSidebar = false
+        .onGeometryChange(for: CGFloat.self) { PlayerToolbar.Layout.step($0.size.width) } action: { width in
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { windowWidth = width }
         }
         .task(id: session.playback.track?.coverArt) {
             await tint.update(coverID: session.playback.track?.coverArt, covers: session.covers)
@@ -131,19 +101,6 @@ struct MainView: View {
             await smartLists.update(from: session.content)
             await session.smartPlaylists.update()
         }
-    }
-
-    private var toolbarLayout: PlayerToolbar.Layout {
-        PlayerToolbar.Layout(
-            available: layoutWidth - MusicViewMode.pickerWidth,
-            sidebarHidden: !sidebarInLayout
-        )
-    }
-
-    private func withoutAnimation(_ change: () -> Void) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction, change)
     }
 
     @ViewBuilder
@@ -199,18 +156,16 @@ struct PlayerToolbar: ToolbarContent {
         static let controlsWidth: CGFloat = 142
         static let volumeWidth: CGFloat = 134
         static let trailingWidth: CGFloat = 50
-        static let hiddenSidebarChrome: CGFloat = 230
+        static let sidebarAllowance: CGFloat = 320
         static let widthStep: CGFloat = 16
-        static let sidebarSettle = Duration.milliseconds(450)
 
         static func step(_ width: CGFloat) -> CGFloat {
             (width / widthStep).rounded(.down) * widthStep
         }
 
-
-        init(available: CGFloat, sidebarHidden: Bool) {
-            let chrome = sidebarHidden ? Self.hiddenSidebarChrome : 0
-            let withVolume = available - chrome - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
+        init(windowWidth: CGFloat) {
+            let available = windowWidth - Self.sidebarAllowance - MusicViewMode.pickerWidth
+            let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
             showsVolume = withVolume >= LCDDisplay.minimumWidth + 120
             lcdWidth = max(LCDDisplay.minimumWidth, showsVolume ? withVolume : withVolume + Self.volumeWidth)
         }
