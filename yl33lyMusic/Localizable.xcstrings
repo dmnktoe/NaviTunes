@@ -1221,6 +1221,16 @@
         }
       }
     },
+    "Continue Listening" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterhören"
+          }
+        }
+      }
+    },
     "Controls" : {
       "localizations" : {
         "de" : {

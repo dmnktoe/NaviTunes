@@ -104,12 +104,12 @@ struct LibraryHomeScreen: View {
                     .padding(.bottom, -Spacing.l)
             }
             statusCards
-            artistSpotlight
             recentlyPlayed
             libraryList
             recentlyAdded
             playlistShelf
             smartPlaylistShelf
+            artistSpotlight
             summary
         }
         .padding(.top, Spacing.s)
@@ -191,35 +191,78 @@ struct LibraryHomeScreen: View {
             ArtistSpotlightShelf(
                 session: session, artists: spotlight, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
             )
-            .padding(.vertical, -Self.sectionSpacing / 2)
+            .padding(.bottom, -Self.sectionSpacing / 2)
         }
     }
 
     @ViewBuilder
     private var recentlyPlayed: some View {
         if isPlaceholder || !played.isEmpty {
-            LazyVGrid(columns: columns(isCompact ? 3 : 6), alignment: .leading, spacing: Spacing.l) {
-                if isPlaceholder {
-                    ForEach(0..<Self.pinnedCount, id: \.self) { _ in
-                        PinnedTile(title: Self.placeholderAlbum, coverID: nil, covers: session.covers)
-                    }
-                } else {
-                    ForEach(played.prefix(Self.pinnedCount)) { album in
-                        NavigationLink(value: MobileRoute.album(album.id)) {
-                            PinnedTile(
-                                title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
-                                coverID: album.coverArt,
-                                covers: session.covers
-                            )
+            VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+                continueListening
+                let earlier = Array(played.dropFirst().prefix(Self.pinnedCount - 1))
+                if isPlaceholder || !earlier.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.l) {
+                        header("Recently Played")
+                        shelf {
+                            if isPlaceholder {
+                                ForEach(0..<Self.placeholderCount, id: \.self) { _ in
+                                    PinnedTile(title: Self.placeholderAlbum, coverID: nil, covers: session.covers)
+                                        .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
+                                }
+                            } else {
+                                ForEach(earlier) { album in
+                                    NavigationLink(value: MobileRoute.album(album.id)) {
+                                        PinnedTile(
+                                            title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
+                                            coverID: album.coverArt,
+                                            covers: session.covers
+                                        )
+                                    }
+                                    .buttonStyle(PressStyle())
+                                    .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
+                                    .contextMenu { albumActions(album) }
+                                }
+                            }
                         }
-                        .buttonStyle(PressStyle())
-                        .contextMenu { albumActions(album) }
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var continueListening: some View {
+        if isPlaceholder {
+            ContinueListeningCard(title: Self.placeholderAlbum, artist: Self.placeholderArtist, coverID: nil, covers: session.covers)
+                .padding(.horizontal, Self.margin)
+        } else if let album = played.first {
+            NavigationLink(value: MobileRoute.album(album.id)) {
+                ContinueListeningCard(
+                    title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
+                    artist: album.artist,
+                    coverID: album.coverArt,
+                    covers: session.covers
+                )
+            }
+            .buttonStyle(PressStyle())
+            .overlay(alignment: .bottomTrailing) {
+                Button {
+                    session.playback.playInOrder(session.playback.albumTrackIDs(album.id))
+                } label: {
+                    Image(systemName: "play.fill")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: Self.playSize, height: Self.playSize)
+                        .glassEffect(.regular.tint(.accentColor), in: .circle)
+                        .padding(Spacing.l)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(Text("Play \(album.name)"))
+            }
+            .contextMenu { albumActions(album) }
             .padding(.horizontal, Self.margin)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Recently Played"))
         }
     }
 
@@ -463,6 +506,7 @@ struct LibraryHomeScreen: View {
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let placeholderCount = 4
     private static let pinnedCount = 6
+    private static let playSize: CGFloat = 48
     private static let minimumSpotlight = 3
     private static let recentCount = 8
     private static let placeholderArtist = "Artist Name"
@@ -642,6 +686,65 @@ private struct RowStyle: ButtonStyle {
         configuration.label
             .background(configuration.isPressed ? Color(.systemFill) : .clear)
     }
+}
+
+private struct ContinueListeningCard: View {
+    let title: String
+    let artist: String
+    let coverID: String?
+    let covers: CoverArtCache
+
+    var body: some View {
+        HStack(spacing: Spacing.l) {
+            CoverView(id: coverID, size: .grid, covers: covers)
+                .frame(width: Self.coverSide)
+                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
+                .elevation(.tile)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Continue Listening")
+                    .font(.caption.weight(.semibold))
+                    .textCase(.uppercase)
+                    .opacity(Self.secondaryOpacity)
+                Text(verbatim: title)
+                    .font(.title3.weight(.bold))
+                    .tracking(-0.3)
+                    .lineLimit(2)
+                Text(verbatim: artist)
+                    .font(.subheadline.weight(.medium))
+                    .opacity(Self.secondaryOpacity)
+                    .lineLimit(1)
+            }
+            .padding(.trailing, Self.playInset)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                Color.accentColor
+                GeometryReader { proxy in
+                    let side = max(proxy.size.width, proxy.size.height)
+                    CoverView(id: coverID, size: .grid, covers: covers)
+                        .frame(width: side, height: side)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+                .blur(radius: Self.backdropBlur)
+                Color.black.opacity(Self.scrimOpacity)
+            }
+        }
+        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+        .elevation(.tile)
+        .contentShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private static let coverSide: CGFloat = 112
+    private static let playInset: CGFloat = 48
+    private static let backdropBlur: CGFloat = 40
+    private static let scrimOpacity = 0.3
+    private static let secondaryOpacity = 0.8
 }
 
 private enum LibraryHomeMetric {
