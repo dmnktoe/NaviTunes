@@ -5,8 +5,10 @@ public struct PlayShuffleButtons: View {
     public enum Emphasis: Sendable {
         case accent
         case neutral
+        case tinted(Color)
     }
 
+    @Environment(\.self) private var environment
     let emphasis: Emphasis
     let play: () -> Void
     let shuffle: () -> Void
@@ -31,26 +33,40 @@ public struct PlayShuffleButtons: View {
         .minimumScaleFactor(0.8)
         .controlSize(.large)
         .fontWeight(.semibold)
-        if emphasis == .neutral {
-            buttons.tint(Color.primary)
-        } else {
+        switch emphasis {
+        case .accent:
             buttons
+        case .neutral:
+            buttons.tint(Color.primary)
+        case .tinted(let color):
+            buttons.tint(color)
         }
     }
 
     @ViewBuilder
     private var playButton: some View {
-        let button = Button(action: play) {
-            Label(String(localized: "Play", bundle: .module), systemImage: "play.fill")
-                .labelStyle(.titleAndIcon)
-                .frame(maxWidth: .infinity)
-        }
+        let label = Label(String(localized: "Play", bundle: .module), systemImage: "play.fill")
+            .labelStyle(.titleAndIcon)
+            .frame(maxWidth: .infinity)
         switch emphasis {
         case .accent:
-            button.buttonStyle(.glassProminent)
+            Button(action: play) { label }
+                .buttonStyle(.glassProminent)
+        case .tinted(let color):
+            Button(action: play) { label.foregroundStyle(labelColor(on: color)) }
+                .buttonStyle(.glassProminent)
         case .neutral:
-            button.buttonStyle(.glass)
+            Button(action: play) { label }
+                .buttonStyle(.glass)
         }
     }
-}
 
+    private func labelColor(on tint: Color) -> Color {
+        let resolved = tint.resolve(in: environment)
+        let luminance = 0.2126 * resolved.linearRed + 0.7152 * resolved.linearGreen + 0.0722 * resolved.linearBlue
+        let contrastWithWhite = 1.05 / (luminance + 0.05)
+        return contrastWithWhite < Self.minimumWhiteContrast ? .black : .white
+    }
+
+    private static let minimumWhiteContrast: Float = 3
+}
