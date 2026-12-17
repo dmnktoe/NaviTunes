@@ -43,6 +43,7 @@ struct ArtistPageView: View {
     private static let backdropSaturation = 1.3
     private static let backdropFade = 0.35
     private static let ringOpacity = 0.18
+    private static let heroShade = 0.03
     private static let biographyLines = 3
     private static let biographyWidth: CGFloat = 640
     private static let popoverWidth: CGFloat = 440
@@ -135,6 +136,7 @@ struct ArtistPageView: View {
                     biographyPreview(biography)
                 }
                 PlayShuffleButtons(
+                    emphasis: .neutral,
                     play: { PagePlayback.play(page.trackIDs, with: playback) },
                     shuffle: { PagePlayback.shuffle(page.trackIDs, with: playback) }
                 )
@@ -148,7 +150,13 @@ struct ArtistPageView: View {
         .padding(.top, Spacing.xxl * 2)
         .padding(.bottom, Spacing.xl)
         .frame(maxWidth: .infinity, minHeight: Self.heroHeight, alignment: .bottomLeading)
-        .background { backdrop }
+        .background {
+            ZStack {
+                Color.black.opacity(Self.heroShade)
+                backdrop
+            }
+        }
+        .clipped()
         .animation(Motion.standard, value: biography)
     }
 
