@@ -167,6 +167,24 @@ struct NowPlayingScreen: View {
         bottomRow
     }
 
+    private var titleLine: some View {
+        let albumID = playback.track?.albumID
+        return Button {
+            if let albumID { navigator?.show(.album(albumID)) }
+        } label: {
+            MarqueeText(
+                text: playback.track?.title ?? String(localized: "Not Playing"),
+                style: .title3, weight: .semibold
+            )
+            .allowsHitTesting(false)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(navigator == nil || albumID == nil)
+        .accessibilityLabel(Text(playback.track?.title ?? String(localized: "Not Playing")))
+        .accessibilityHint(Text("Go to Album"))
+    }
+
     @ViewBuilder
     private func artistLine(_ track: TrackRow) -> some View {
         let artists = track.linkedArtists
@@ -202,10 +220,7 @@ struct NowPlayingScreen: View {
     private var titleRow: some View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                MarqueeText(
-                    text: playback.track?.title ?? String(localized: "Not Playing"),
-                    style: .title3, weight: .semibold
-                )
+                titleLine
                 if let track = playback.track {
                     artistLine(track)
                 }
