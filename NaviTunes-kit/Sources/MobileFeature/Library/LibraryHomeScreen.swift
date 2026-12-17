@@ -24,6 +24,7 @@ struct LibraryHomeScreen: View {
     private var content: LibraryContent { session.content }
     private var playlists: PlaylistsModel { session.playlists }
     private var isCompact: Bool { sizeClass != .regular }
+    private var isPlaceholder: Bool { !content.isLoaded && content.loadError == nil }
 
     var body: some View {
         ScrollView {
@@ -39,7 +40,11 @@ struct LibraryHomeScreen: View {
             }
             .padding(.top, Spacing.s)
             .padding(.bottom, Spacing.xxl)
+            .redacted(reason: isPlaceholder ? .placeholder : [])
+            .disabled(isPlaceholder)
+            .modifier(SkeletonPulse(isActive: isPlaceholder))
         }
+        .scrollDisabled(isPlaceholder)
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Library")
         .toolbar {
@@ -75,8 +80,6 @@ struct LibraryHomeScreen: View {
                     "Library Unavailable", systemImage: "externaldrive.badge.exclamationmark",
                     description: Text("\(error) Pull down to try again.")
                 )
-            } else if !content.isLoaded {
-                ProgressView("Loading library…")
             } else if content.tracks.isEmpty, !app.isSynchronizing {
                 ContentUnavailableView(
                     "No Music Yet", systemImage: "music.note.house",
@@ -151,10 +154,19 @@ struct LibraryHomeScreen: View {
 
     @ViewBuilder
     private var recentlyPlayed: some View {
-        if !played.isEmpty {
+        if isPlaceholder || !played.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 header("Recently Played")
                 shelf {
+                    if isPlaceholder {
+                        ForEach(0..<Self.placeholderCount, id: \.self) { _ in
+                            CoverCard(
+                                eyebrow: Self.placeholderArtist, title: Self.placeholderAlbum, coverID: nil,
+                                covers: session.covers
+                            )
+                            .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 3, span: isCompact ? 3 : 1, spacing: Spacing.m)
+                        }
+                    }
                     ForEach(played) { album in
                         NavigationLink(value: MobileRoute.album(album.id)) {
                             CoverCard(
@@ -174,10 +186,16 @@ struct LibraryHomeScreen: View {
 
     @ViewBuilder
     private var recentlyAdded: some View {
-        if !recent.isEmpty {
+        if isPlaceholder || !recent.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 header("Recently Added")
                 shelf {
+                    if isPlaceholder {
+                        ForEach(0..<Self.placeholderCount, id: \.self) { _ in
+                            TilePlaceholder(title: Self.placeholderAlbum, detail: Self.placeholderArtist, covers: session.covers)
+                                .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 6, span: isCompact ? 4 : 1, spacing: Spacing.m)
+                        }
+                    }
                     ForEach(recent) { album in
                         NavigationLink(value: MobileRoute.album(album.id)) {
                             AlbumTile(album: album, covers: session.covers)
@@ -192,7 +210,7 @@ struct LibraryHomeScreen: View {
 
     @ViewBuilder
     private var playlistShelf: some View {
-        if !playlists.all.isEmpty {
+        if isPlaceholder || !playlists.all.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 header("Playlists") {
                     NavigationLink {
@@ -208,6 +226,15 @@ struct LibraryHomeScreen: View {
                     }
                 }
                 shelf {
+                    if isPlaceholder, playlists.all.isEmpty {
+                        ForEach(0..<Self.placeholderCount, id: \.self) { _ in
+                            PlaylistCard(
+                                name: Self.placeholderPlaylist, detail: Self.placeholderDetail, coverIDs: [],
+                                covers: session.covers
+                            )
+                            .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 6, span: isCompact ? 4 : 1, spacing: Spacing.m)
+                        }
+                    }
                     ForEach(playlists.all) { playlist in
                         NavigationLink(value: MobileRoute.playlist(playlist.id)) {
                             PlaylistCard(
@@ -400,6 +427,52 @@ struct LibraryHomeScreen: View {
     private static let margin: CGFloat = Spacing.l
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let cardRadius: CGFloat = 18
+    private static let placeholderCount = 4
+    private static let placeholderArtist = "Artist Name"
+    private static let placeholderAlbum = "Album Title"
+    private static let placeholderPlaylist = "Playlist"
+    private static let placeholderDetail = "24 songs"
+}
+
+private struct SkeletonPulse: ViewModifier {
+    let isActive: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if isActive, !reduceMotion {
+            content.phaseAnimator([1, 0.6]) { view, opacity in
+                view.opacity(opacity)
+            } animation: { _ in
+                .easeInOut(duration: 0.9)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct TilePlaceholder: View {
+    let title: String
+    let detail: String
+    let covers: CoverArtCache
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s - Spacing.xxs) {
+            CoverView(id: nil, size: .grid, covers: covers)
+                .clipShape(.rect(cornerRadius: Radius.tile))
+                .elevation(.tile)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: title)
+                    .font(.subheadline.weight(.medium))
+                Text(verbatim: detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 // MARK: - Cards
@@ -477,10 +550,13 @@ private struct SmartCard: View {
 private struct ActionCircle: View {
     let systemImage: String
 
+    @Environment(\.redactionReasons) private var redactionReasons
+
     var body: some View {
         Image(systemName: systemImage)
             .font(.footnote.weight(.bold))
             .foregroundStyle(.secondary)
+            .opacity(redactionReasons.isEmpty ? 1 : 0)
             .frame(width: CardMetric.action, height: CardMetric.action)
             .background(Color(.tertiarySystemFill), in: .circle)
             .accessibilityHidden(true)
@@ -499,14 +575,17 @@ private struct Shortcut: View {
     let systemImage: String
     let count: Int
 
+    @Environment(\.redactionReasons) private var redactionReasons
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(alignment: .top) {
                 Image(systemName: systemImage)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
+                    .opacity(redactionReasons.isEmpty ? 1 : 0)
                     .frame(width: Self.badge, height: Self.badge)
-                    .background(.tint, in: .circle)
+                    .background(redactionReasons.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .circle)
                 Spacer(minLength: Spacing.s)
                 Text(count, format: .number)
                     .font(.system(.title, design: .rounded, weight: .bold))
