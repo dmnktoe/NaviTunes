@@ -5,6 +5,7 @@ public struct PlayShuffleButtons: View {
     public enum Emphasis: Sendable {
         case accent
         case neutral
+        case monochrome
     }
 
     let emphasis: Emphasis
@@ -31,26 +32,28 @@ public struct PlayShuffleButtons: View {
         .minimumScaleFactor(0.8)
         .controlSize(.large)
         .fontWeight(.semibold)
-        if emphasis == .neutral {
-            buttons.tint(Color.primary)
-        } else {
+        if emphasis == .accent {
             buttons
+        } else {
+            buttons.tint(Color.primary)
         }
     }
 
     @ViewBuilder
     private var playButton: some View {
-        let button = Button(action: play) {
-            Label(String(localized: "Play", bundle: .module), systemImage: "play.fill")
-                .labelStyle(.titleAndIcon)
-                .frame(maxWidth: .infinity)
-        }
+        let label = Label(String(localized: "Play", bundle: .module), systemImage: "play.fill")
+            .labelStyle(.titleAndIcon)
+            .frame(maxWidth: .infinity)
         switch emphasis {
         case .accent:
-            button.buttonStyle(.glassProminent)
+            Button(action: play) { label }
+                .buttonStyle(.glassProminent)
+        case .monochrome:
+            Button(action: play) { label.foregroundStyle(.background) }
+                .buttonStyle(.glassProminent)
         case .neutral:
-            button.buttonStyle(.glass)
+            Button(action: play) { label }
+                .buttonStyle(.glass)
         }
     }
 }
-

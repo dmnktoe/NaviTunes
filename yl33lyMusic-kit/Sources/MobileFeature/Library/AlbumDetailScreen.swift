@@ -14,7 +14,7 @@ struct AlbumDetailScreen: View {
     @Environment(Navigator.self) private var navigator: Navigator?
     @State private var lines: [Line] = []
     @State private var isReady = false
-    @State private var coverAccent: Color?
+    @State private var coverAccent: CoverAccent?
 
     nonisolated struct Line: Sendable {
         var track: TrackRow
@@ -132,13 +132,14 @@ struct AlbumDetailScreen: View {
             }
 
             PlayShuffleButtons(
+                emphasis: coverAccent == .monochrome ? .monochrome : .accent,
                 play: { playback.playInOrder(tracks.map(\.id)) },
                 shuffle: { playback.playShuffled(tracks.map(\.id)) }
             )
             .disabled(tracks.isEmpty)
         }
         .padding(.bottom, Spacing.s)
-        .tint(coverAccent ?? Palette.accent)
+        .tint(accentColor)
         .animation(Motion.standard, value: coverAccent)
         .task(id: album?.coverArt) {
             guard let id = album?.coverArt,
@@ -146,6 +147,14 @@ struct AlbumDetailScreen: View {
             let accent = await CoverAccent.extract(from: image)
             guard !Task.isCancelled else { return }
             coverAccent = accent
+        }
+    }
+
+    private var accentColor: Color {
+        switch coverAccent {
+        case .color(let color): color
+        case .monochrome: Color.primary
+        case nil: Palette.accent
         }
     }
 
