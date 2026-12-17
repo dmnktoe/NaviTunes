@@ -14,6 +14,14 @@ public enum PlaybackSession {
         try session.setActive(true)
     }
 
+    public static func activate() async throws {
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playback {
+            try configure()
+        }
+        _ = try await session.activate(options: [])
+    }
+
     public static func deactivate() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }

@@ -83,10 +83,12 @@ public final class RadioPlayer {
         playback?.pause()
         stopPlayer()
         #if os(iOS)
-        do {
-            try PlaybackSession.activate()
-        } catch {
-            Self.log.error("Audio session not active: \(String(describing: error), privacy: .public)")
+        Task {
+            do {
+                try await PlaybackSession.activate()
+            } catch {
+                Self.log.error("Audio session not active: \(String(describing: error), privacy: .public)")
+            }
         }
         #endif
 
