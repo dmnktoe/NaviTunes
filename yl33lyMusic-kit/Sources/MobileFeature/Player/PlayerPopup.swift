@@ -4,6 +4,7 @@ import LNPopupUI
 import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct PlayerPopup: View {
     let session: AppModel.Session
@@ -90,20 +91,12 @@ struct PlayerPopup: View {
             image: image
         ) {
             ToolbarItemGroup(placement: .popupBar) {
-                if playback.status == .loading, entry.id == playback.queue.current?.id {
-                    Button { playback.togglePlayPause() } label: {
-                        LoadingRing(systemImage: "pause.fill")
-                    }
-                    .accessibilityLabel(Text("Pause"))
-                    .accessibilityValue(Text("Loading…"))
-                } else {
-                    PopupBarButton(
-                        title: playback.isPlaying ? "Pause" : "Play",
-                        systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
-                    ) {
-                        playback.togglePlayPause()
-                    }
+                let isLoading = playback.status == .loading && entry.id == playback.queue.current?.id
+                Button { playback.togglePlayPause() } label: {
+                    LoadingRing(systemImage: playback.isPlaying ? "pause.fill" : "play.fill", isLoading: isLoading)
                 }
+                .accessibilityLabel(playback.isPlaying ? Text("Pause") : Text("Play"))
+                .accessibilityValue(isLoading ? Text("Loading…") : Text(verbatim: ""))
                 PopupBarButton(title: "Next", systemImage: "forward.fill") { playback.next() }
                     .disabled(playback.nextEntry == nil)
             }
@@ -140,23 +133,29 @@ struct PlayerPopup: View {
 
 private struct LoadingRing: View {
     let systemImage: String
+    let isLoading: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        TimelineView(.animation(paused: reduceMotion || !isLoading)) { context in
             let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
             ZStack {
-                Circle()
-                    .stroke(.tint.opacity(Self.trackOpacity), lineWidth: Self.lineWidth)
-                Circle()
-                    .trim(from: 0, to: Self.arc)
-                    .stroke(.tint, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(turn * 360 - 90))
+                Group {
+                    Circle()
+                        .stroke(.tint.opacity(Self.trackOpacity), lineWidth: Self.lineWidth)
+                    Circle()
+                        .trim(from: 0, to: Self.arc)
+                        .stroke(.tint, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
+                        .rotationEffect(.degrees(turn * 360 - 90))
+                }
+                .opacity(isLoading ? 1 : 0)
                 Image(systemName: systemImage)
                     .font(.system(size: Self.glyph, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: Self.side, height: Self.side)
+            .animation(Motion.quick, value: isLoading)
         }
     }
 
