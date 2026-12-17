@@ -47,7 +47,7 @@ struct IslandToastHost: View {
     private func toast(_ notice: Notice, island: IslandGeometry) -> some View {
         let morphs = island.hasIsland && !reduceMotion
         let open = isExpanded || !morphs
-        let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: true)
+        let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: false)
         return NoticeLabel(
             systemImage: notice.systemImage, title: notice.title, message: notice.message,
             tint: notice.severity.tint, actionTitle: notice.action?.title
