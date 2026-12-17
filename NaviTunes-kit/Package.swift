@@ -23,7 +23,7 @@ let package = Package(
         .library(name: "WidgetFeature", targets: ["WidgetFeature"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
     ],
     targets: [
         // MARK: - Foundation
