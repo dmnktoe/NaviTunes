@@ -27,13 +27,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld-mal"
+                  "value" : "%lldx"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld-mal"
+                  "value" : "%lldx"
                 }
               }
             }
