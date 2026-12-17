@@ -33,7 +33,7 @@ struct TopSongsScreen: View {
                             playback.play(trackIDs: rows.map(\.id), startAt: index)
                         } label: {
                             TopSongRow(
-                                rank: index + 1, track: track, session: session,
+                                rank: index + 1, count: rows.count, track: track, session: session,
                                 isCurrent: playback.track?.id == track.id
                             )
                         }
@@ -117,6 +117,7 @@ struct TopSongsScreen: View {
 
 private struct TopSongRow: View {
     let rank: Int
+    let count: Int
     let track: TrackRow
     let session: AppModel.Session
     let isCurrent: Bool
@@ -128,6 +129,7 @@ private struct TopSongRow: View {
                 .fontDesign(.rounded)
                 .monospacedDigit()
                 .foregroundStyle(rank <= 3 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .opacity(rankOpacity)
                 .frame(width: Self.rankWidth)
             CoverView(id: track.coverArt, size: .thumbnail, covers: session.covers)
                 .frame(width: Self.coverSide, height: Self.coverSide)
@@ -161,6 +163,13 @@ private struct TopSongRow: View {
         .contentShape(.rect)
     }
 
+    private var rankOpacity: Double {
+        let fromEnd = count - rank
+        guard rank > 3, fromEnd < Self.fadingRanks else { return 1 }
+        return 1 - Double(Self.fadingRanks - fromEnd) / Double(Self.fadingRanks + 1)
+    }
+
+    private static let fadingRanks = 5
     private static let rankWidth: CGFloat = 36
     private static let coverSide: CGFloat = 48
     private static let menuSize: CGFloat = 32
