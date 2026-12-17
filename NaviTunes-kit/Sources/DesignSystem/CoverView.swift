@@ -25,9 +25,12 @@ public struct CoverView: View {
                 Rectangle().fill(.quaternary)
                     .overlay {
                         if redactionReasons.isEmpty {
-                            Image(systemName: "music.note")
-                                .font(.largeTitle)
-                                .foregroundStyle(.tertiary)
+                            GeometryReader { proxy in
+                                Image(systemName: "music.note")
+                                    .font(.system(size: proxy.size.width * Self.symbolScale, weight: .medium))
+                                    .foregroundStyle(.tertiary)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
                         }
                     }
             }
@@ -44,5 +47,7 @@ public struct CoverView: View {
             }
         }
     }
+
+    private static let symbolScale: CGFloat = 0.38
 }
 

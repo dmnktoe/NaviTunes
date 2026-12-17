@@ -123,6 +123,7 @@ struct SignInView: View {
             HStack(spacing: Spacing.s) {
                 if isConnecting {
                     ProgressView()
+                        .controlSize(.small)
                 }
                 Text(isConnecting ? "Connecting…" : "Connect")
             }
