@@ -14,7 +14,7 @@ struct StationArtwork: View {
     var body: some View {
         ZStack {
             if let image {
-                Rectangle().fill(.fill.quaternary)
+                Rectangle().fill(.white)
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .aspectRatio(1, contentMode: .fill)
