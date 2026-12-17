@@ -47,16 +47,18 @@ struct IslandToastHost: View {
     private func toast(_ notice: Notice, island: IslandGeometry) -> some View {
         let morphs = island.hasIsland && !reduceMotion
         let open = isExpanded || !morphs
-        let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: true)
+        let shape = island.hasIsland
+            ? AnyShape(RoundedRectangle(cornerRadius: Self.islandRadius, style: .continuous))
+            : AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: true))
         return NoticeLabel(
             systemImage: notice.systemImage, title: notice.title, message: notice.message,
             tint: notice.severity.tint, actionTitle: notice.action?.title
         ) {
             if let action = notice.action { center.perform(action) }
         }
-        .padding(.horizontal, Spacing.l)
-        .padding(.top, island.hasIsland ? IslandGeometry.band + Spacing.xs : Spacing.m)
-        .padding(.bottom, island.hasIsland ? Spacing.l + Spacing.xs : Spacing.m)
+        .padding(.horizontal, island.hasIsland ? Spacing.xl : Spacing.l)
+        .padding(.top, island.hasIsland ? IslandGeometry.band + Spacing.s : Spacing.m)
+        .padding(.bottom, island.hasIsland ? Spacing.xl : Spacing.m)
         .frame(width: island.toastWidth)
         .opacity(isExpanded ? 1 : 0)
         .blur(radius: isExpanded || reduceMotion ? 0 : Self.entryBlur)
@@ -151,6 +153,7 @@ struct IslandToastHost: View {
         AccessibilityNotification.Announcement(text).post()
     }
 
+    private static let islandRadius: CGFloat = 32
     private static let entryBlur: CGFloat = 8
     private static let entryScale: CGFloat = 0.86
     private static let offscreen: CGFloat = 220
@@ -175,7 +178,7 @@ private struct IslandGeometry {
             x: (size.width - Self.pill.width) / 2, y: Self.pillCenter - Self.pill.height / 2,
             width: Self.pill.width, height: Self.pill.height
         )
-        toastWidth = min(size.width - (hasIsland ? Spacing.s : Spacing.l) * 2, Self.maximumWidth)
+        toastWidth = min(size.width - (hasIsland ? Spacing.m : Spacing.l) * 2, Self.maximumWidth)
         restingTop = max(safeTop, Spacing.l) + Spacing.xs
     }
 
