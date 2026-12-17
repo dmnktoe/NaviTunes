@@ -330,7 +330,9 @@ private struct SidebarArtwork: View {
                 session.playlists.selection = .music
             } label: {
                 NowPlayingCover(id: track.coverArt, covers: session.covers)
-                    .frame(width: width, height: width)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: width)
+                    .clipped()
             }
             .buttonStyle(.plain)
             .allowsWindowActivationEvents(true)
