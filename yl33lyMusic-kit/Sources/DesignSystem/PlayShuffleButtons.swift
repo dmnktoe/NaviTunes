@@ -18,7 +18,7 @@ public struct PlayShuffleButtons: View {
     }
 
     public var body: some View {
-        HStack(spacing: Spacing.m) {
+        let buttons = HStack(spacing: Spacing.m) {
             playButton
             Button(action: shuffle) {
                 Label(String(localized: "Shuffle", bundle: .module), systemImage: "shuffle")
@@ -31,7 +31,11 @@ public struct PlayShuffleButtons: View {
         .minimumScaleFactor(0.8)
         .controlSize(.large)
         .fontWeight(.semibold)
-        .tint(emphasis == .neutral ? Color.primary : nil)
+        if emphasis == .neutral {
+            buttons.tint(Color.primary)
+        } else {
+            buttons
+        }
     }
 
     @ViewBuilder
