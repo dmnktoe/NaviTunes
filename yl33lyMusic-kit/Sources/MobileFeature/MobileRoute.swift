@@ -16,6 +16,13 @@ enum MobileRoute: Hashable {
     case playlist(String)
     case radio
     case smartPlaylist(String)
+
+    func showsSamePage(as other: MobileRoute) -> Bool {
+        if case .artist(let key, _) = self, case .artist(let otherKey, _) = other {
+            return key == otherKey
+        }
+        return self == other
+    }
 }
 
 extension View {
