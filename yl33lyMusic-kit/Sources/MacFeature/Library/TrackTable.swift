@@ -542,11 +542,19 @@ struct TrackTable: NSViewRepresentable {
                 cell.control.onChange = { [weak self] starred in self?.parent.onStar(starred, item.id) }
                 return cell
             case .text where field == .artist:
-                let cell = tableView.makeView(withIdentifier: ArtistLinksCell.identifier, owner: nil) as? ArtistLinksCell ?? ArtistLinksCell()
+                let cell = tableView.makeView(withIdentifier: LinksCell.identifier, owner: nil) as? LinksCell ?? LinksCell()
+                let credits = item.artistCredits
                 cell.field.font = textFont
                 cell.field.fallback = item.artist
-                cell.field.credits = item.artistCredits
-                cell.field.onOpen = { [weak self] credit in self?.showArtist(credit.key) }
+                cell.field.links = credits.map(\.name)
+                cell.field.onOpen = { [weak self] index in self?.showArtist(credits[index].key) }
+                return cell
+            case .text where field == .album:
+                let cell = tableView.makeView(withIdentifier: LinksCell.identifier, owner: nil) as? LinksCell ?? LinksCell()
+                cell.field.font = textFont
+                cell.field.fallback = item.album
+                cell.field.links = item.albumID == nil || item.album.isEmpty ? [] : [item.album]
+                cell.field.onOpen = { [weak self] _ in self?.showAlbum(item) }
                 return cell
             case .text, .number:
                 let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
@@ -566,6 +574,14 @@ struct TrackTable: NSViewRepresentable {
                     cell.setIcon(nil, label: nil)
                 }
                 return cell
+            }
+        }
+
+        private func showAlbum(_ row: TrackRow) {
+            if let openPage, let albumID = row.albumID {
+                openPage(.album(albumID))
+            } else {
+                parent.onReveal(BrowserSelection(artistKey: row.albumArtistKey, albumID: row.albumID))
             }
         }
 

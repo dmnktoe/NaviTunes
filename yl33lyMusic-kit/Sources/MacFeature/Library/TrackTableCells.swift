@@ -78,8 +78,8 @@ final class TrackTableView: NSTableView {
         if responder is RatingIndicator || responder is FavoriteControl {
             return true
         }
-        if let links = responder as? ArtistLinksField, let event {
-            return links.credit(at: links.convert(event.locationInWindow, from: nil)) != nil
+        if let links = responder as? LinksField, let event {
+            return links.link(at: links.convert(event.locationInWindow, from: nil)) != nil
         }
         return super.validateProposedFirstResponder(responder, for: event)
     }
@@ -170,9 +170,9 @@ final class TextCell: NSTableCellView {
     }
 }
 
-final class ArtistLinksCell: NSTableCellView {
-    static let identifier = NSUserInterfaceItemIdentifier("artistLinks")
-    let field = ArtistLinksField()
+final class LinksCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("links")
+    let field = LinksField()
 
     init() {
         super.init(frame: .zero)
@@ -198,8 +198,8 @@ final class ArtistLinksCell: NSTableCellView {
     }
 }
 
-final class ArtistLinksField: NSTextField {
-    var credits: [ArtistCredit] = [] {
+final class LinksField: NSTextField {
+    var links: [String] = [] {
         didSet {
             hovered = nil
             render()
@@ -208,7 +208,7 @@ final class ArtistLinksField: NSTextField {
     var fallback = "" {
         didSet { render() }
     }
-    var onOpen: ((ArtistCredit) -> Void)?
+    var onOpen: ((Int) -> Void)?
     var isEmphasized = false {
         didSet { if isEmphasized != oldValue { render() } }
     }
@@ -239,7 +239,7 @@ final class ArtistLinksField: NSTextField {
         didSet { render() }
     }
 
-    func credit(at point: NSPoint) -> Int? {
+    func link(at point: NSPoint) -> Int? {
         let x = point.x - Self.textInset
         guard bounds.contains(point), x <= bounds.width - Self.textInset * 2 else { return nil }
         return spans.firstIndex { $0.contains(x) }
@@ -254,14 +254,14 @@ final class ArtistLinksField: NSTextField {
             .foregroundColor: color,
             .paragraphStyle: paragraph,
         ]
-        guard !credits.isEmpty else {
+        guard !links.isEmpty else {
             spans = []
             attributedStringValue = NSAttributedString(string: fallback, attributes: attributes)
             return
         }
         let text = NSMutableAttributedString()
         var spans: [ClosedRange<CGFloat>] = []
-        for (index, credit) in credits.enumerated() {
+        for (index, name) in links.enumerated() {
             if index > 0 {
                 text.append(NSAttributedString(string: ", ", attributes: attributes))
             }
@@ -270,7 +270,7 @@ final class ArtistLinksField: NSTextField {
             if index == hovered {
                 linkAttributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
             }
-            text.append(NSAttributedString(string: credit.name, attributes: linkAttributes))
+            text.append(NSAttributedString(string: name, attributes: linkAttributes))
             spans.append(start...text.size().width)
         }
         self.spans = spans
@@ -297,7 +297,7 @@ final class ArtistLinksField: NSTextField {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        hovered = credit(at: convert(event.locationInWindow, from: nil))
+        hovered = link(at: convert(event.locationInWindow, from: nil))
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -310,16 +310,16 @@ final class ArtistLinksField: NSTextField {
     }
 
     override func mouseDown(with event: NSEvent) {
-        pressed = credit(at: convert(event.locationInWindow, from: nil))
+        pressed = link(at: convert(event.locationInWindow, from: nil))
         if pressed == nil { super.mouseDown(with: event) }
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil }
-        guard let pressed, pressed == credit(at: convert(event.locationInWindow, from: nil)), credits.indices.contains(pressed) else {
+        guard let pressed, pressed == link(at: convert(event.locationInWindow, from: nil)), links.indices.contains(pressed) else {
             return
         }
-        onOpen?(credits[pressed])
+        onOpen?(pressed)
     }
 }
 
