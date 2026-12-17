@@ -126,6 +126,8 @@ struct MainView: View {
         case .smartPlaylist(let id):
             SmartListView(smartPlaylist: id, session: session, search: search)
                 .id(id)
+        case .playlists:
+            PlaylistsOverview(session: session, smartLists: smartLists)
         case .server:
             ServerSummaryView(session: session)
         case .radio:

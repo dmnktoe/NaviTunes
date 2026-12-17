@@ -1,19 +1,22 @@
-#if os(iOS)
-import DesignSystem
 import LibraryStore
-import yl33lyMusicCore
 import SwiftUI
 
-struct PlaylistArtwork: View {
+public struct PlaylistArtwork: View {
     let coverIDs: [String]
     let covers: CoverArtCache
-    var isThumbnail = false
+    let isThumbnail: Bool
+
+    public init(coverIDs: [String], covers: CoverArtCache, isThumbnail: Bool = false) {
+        self.coverIDs = coverIDs
+        self.covers = covers
+        self.isThumbnail = isThumbnail
+    }
 
     @Environment(\.redactionReasons) private var redactionReasons
 
     private var tileSize: CoverSize { isThumbnail ? .thumbnail : .grid }
 
-    var body: some View {
+    public var body: some View {
         Group {
             if coverIDs.count == 4 {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
@@ -44,7 +47,7 @@ struct PlaylistArtwork: View {
         .accessibilityHidden(true)
     }
 
-    static func coverIDs(of rows: some Sequence<TrackRow>) -> [String] {
+    public static func coverIDs(of rows: some Sequence<TrackRow>) -> [String] {
         var seen = Set<String>()
         var ids: [String] = []
         for row in rows {
@@ -55,4 +58,3 @@ struct PlaylistArtwork: View {
         return ids
     }
 }
-#endif
