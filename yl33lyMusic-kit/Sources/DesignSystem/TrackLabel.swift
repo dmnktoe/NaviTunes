@@ -63,7 +63,7 @@ public struct TrackLabel<Accessory: View>: View {
             if track.isStarred {
                 Image(systemName: "heart.fill")
                     .font(.caption)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityLabel(Text("Favorite", bundle: .module))
             }
             if isDownloaded {
