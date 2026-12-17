@@ -83,7 +83,7 @@ struct Sidebar: View {
                 SidebarArtwork(session: session, reserved: $artworkInset)
                 SidebarAccountBar(session: session, servers: servers)
             }
-            .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
+            .ignoresSafeArea(.container, edges: .bottom)
         }
         .contextMenu {
             Button("New Playlist") { model.create() }
