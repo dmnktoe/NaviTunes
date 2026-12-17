@@ -87,7 +87,7 @@ struct LibraryHomeScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Shuffle All", systemImage: "shuffle") {
+                Button("Shuffle All", systemImage: "dice.fill") {
                     session.playback.playShuffled(content.tracks.map(\.id))
                 }
                 .disabled(content.tracks.isEmpty)
