@@ -130,6 +130,7 @@ public final class AppModel {
             SettingsKey.coverCacheLimit: SettingsKey.defaultCoverCacheLimit,
             SettingsKey.prefetchCovers: true,
             SettingsKey.backgroundNotifications: true,
+            SettingsKey.songNotifications: true,
         ])
         notices.handler = { [weak self] action in self?.handle(action) ?? false }
     }

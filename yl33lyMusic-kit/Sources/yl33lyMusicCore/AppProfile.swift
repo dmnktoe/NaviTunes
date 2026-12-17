@@ -110,6 +110,7 @@ public enum SettingsKey {
     public static let miniPlayerFloats = "miniPlayerFloats"
     public static let showsMenuBarPlayer = "showsMenuBarPlayer"
     public static let backgroundNotifications = "backgroundNotifications"
+    public static let songNotifications = "songNotifications"
 
     public static let downloadOverCellular = "downloadOverCellular"
     public static let keptOffline = "keptOffline"

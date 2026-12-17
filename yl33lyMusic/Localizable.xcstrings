@@ -3421,6 +3421,16 @@
         }
       }
     },
+    "Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur, solange yl33ly Music nicht aktiv ist. Ein fehlgeschlagener Abgleich oder Download erscheint als Mitteilung, ebenso jeder neue Titel, mit einer Taste für den nächsten."
+          }
+        }
+      }
+    },
     "Open Homepage" : {
       "localizations" : {
         "de" : {
@@ -4477,6 +4487,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ im Hauptfenster zeigen"
+          }
+        }
+      }
+    },
+    "Show a notification when the song changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilung bei Titelwechsel"
           }
         }
       }
@@ -6007,16 +6027,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuigkeiten, Quellcode, Nach Updates suchen …"
-          }
-        }
-      }
-    },
-    "When a sync or a download fails while yl33ly Music isn’t the active app, macOS shows a notification." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn ein Abgleich oder ein Download fehlschlägt, während yl33ly Music nicht aktiv ist, zeigt macOS eine Mitteilung."
           }
         }
       }
