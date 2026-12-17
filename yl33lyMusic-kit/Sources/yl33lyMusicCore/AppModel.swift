@@ -52,6 +52,11 @@ public final class AppModel {
         case online
         case offline(String)
         case unauthorized
+
+        public var isOffline: Bool {
+            if case .offline = self { return true }
+            return false
+        }
     }
 
     public enum SignInError: LocalizedError {
@@ -68,14 +73,17 @@ public final class AppModel {
 
     private static let log = Logger(subsystem: AppProfile.bundleID, category: "App")
 
+    public let notices: NoticeCenter
+
     public private(set) var stage: Stage = .launching
     public private(set) var session: Session?
-    public private(set) var connection: Connection = .unknown
+    public private(set) var connection: Connection = .unknown {
+        didSet { announce(connection, after: oldValue) }
+    }
 
     public private(set) var syncProgress: SyncProgress?
     public private(set) var syncError: String?
     public private(set) var lastRefresh: Date?
-    public private(set) var credentialWarning: String?
     public private(set) var launchError: String?
     public private(set) var pendingAccount: Account?
 
@@ -111,15 +119,19 @@ public final class AppModel {
 
     public init(
         credentials: any CredentialStore = AppModel.defaultCredentials,
-        defaults: UserDefaults = AppProfile.defaults
+        defaults: UserDefaults = AppProfile.defaults,
+        notices: NoticeCenter = NoticeCenter()
     ) {
         self.credentials = credentials
         self.defaults = defaults
+        self.notices = notices
         defaults.register(defaults: [
             SettingsKey.syncOnActivate: true,
             SettingsKey.coverCacheLimit: SettingsKey.defaultCoverCacheLimit,
             SettingsKey.prefetchCovers: true,
+            SettingsKey.backgroundNotifications: true,
         ])
+        notices.handler = { [weak self] action in self?.handle(action) ?? false }
     }
 
     // MARK: - Start
@@ -191,17 +203,17 @@ public final class AppModel {
         let client = SubsonicClient(configuration: configuration)
         let library = try Library(configuration: configuration)
         let covers = CoverArtCache(client: client, location: library.location)
-        let content = LibraryContent(library: library, client: client)
-        let playback = Playback(client: client, library: library, content: content, covers: covers)
-        let downloads = DownloadsModel(library: library, client: client, content: content)
+        let content = LibraryContent(library: library, client: client, notices: notices)
+        let playback = Playback(client: client, library: library, content: content, covers: covers, notices: notices)
+        let downloads = DownloadsModel(library: library, client: client, content: content, notices: notices)
         let downloadStore = downloads.store
         playback.localFile = { downloadStore.localURL(for: $0) }
         return Session(
             account: account, client: client, library: library, covers: covers, content: content, playback: playback,
-            playlists: PlaylistsModel(library: library, client: client),
-            radio: RadioPlayer(client: client, playback: playback),
+            playlists: PlaylistsModel(library: library, client: client, notices: notices),
+            radio: RadioPlayer(client: client, playback: playback, notices: notices),
             lyrics: LyricsModel(client: client, playback: playback),
-            smartPlaylists: SmartPlaylists(location: library.location, content: content),
+            smartPlaylists: SmartPlaylists(location: library.location, content: content, notices: notices),
             downloads: downloads
         )
     }
@@ -233,7 +245,7 @@ public final class AppModel {
         self.session = nil
         connection = .unknown
         syncError = nil
-        credentialWarning = nil
+        notices.dismissAll()
     }
 
     // MARK: - Signing In and Out
@@ -288,9 +300,8 @@ public final class AppModel {
     private func store(_ password: String, for account: Account) {
         do {
             try credentials.setPassword(password, for: account.credentialKey)
-            credentialWarning = nil
         } catch {
-            credentialWarning = String(localized: "The password couldn’t be saved in the keychain. You’ll need to enter it again next time you open the app.")
+            notices.post(.passwordNotSaved)
             Self.log.error("Keychain not writable: \(String(describing: error), privacy: .public)")
         }
     }
@@ -384,16 +395,48 @@ public final class AppModel {
             Self.log.info(
                 "Sync finished in \(seconds, format: .fixed(precision: 2)) s: library loaded=\(summary.didSyncLibrary), tracks +\(summary.tracks.added) ~\(summary.tracks.updated) -\(summary.tracks.removed), albums +\(summary.albums.added) ~\(summary.albums.updated) -\(summary.albums.removed), playlists +\(summary.playlists.added) ~\(summary.playlists.updated) -\(summary.playlists.removed), favorites ~\(summary.favoritesChanged)"
             )
-        } catch is CancellationError {
-        } catch let error as NavidromeError where error.isAuthenticationFailure {
-            connection = .unauthorized
-            Self.log.error("Sync: sign-in rejected")
-        } catch let error as NavidromeError where error.isConnectivityProblem {
-            connection = .offline(error.localizedDescription)
-            Self.log.error("Sync: server unreachable (\(String(describing: error), privacy: .public))")
         } catch {
-            syncError = error.localizedDescription
-            Self.log.error("Sync failed: \(String(describing: error), privacy: .private)")
+            switch Notice.sync(error) {
+            case nil:
+                break
+            case .signInRejected:
+                connection = .unauthorized
+                Self.log.error("Sync: sign-in rejected")
+            case .serverUnreachable(let reason):
+                connection = .offline(reason)
+                Self.log.error("Sync: server unreachable (\(String(describing: error), privacy: .public))")
+            case let notice?:
+                syncError = error.localizedDescription
+                notices.post(notice)
+                Self.log.error("Sync failed: \(String(describing: error), privacy: .private)")
+            }
+        }
+    }
+
+    // MARK: - Notices
+
+    private func announce(_ connection: Connection, after previous: Connection) {
+        switch connection {
+        case .offline(let reason) where !previous.isOffline:
+            notices.post(.serverUnreachable(reason: reason))
+        case .unauthorized where previous != .unauthorized:
+            notices.post(.signInRejected)
+        default:
+            break
+        }
+    }
+
+    private func handle(_ action: Notice.Action) -> Bool {
+        switch action {
+        case .retrySync:
+            refresh()
+            return true
+        case .retryStation(let id):
+            guard let radio = session?.radio, let station = radio.stations.first(where: { $0.id == id }) else { return false }
+            radio.play(station)
+            return true
+        case .signIn:
+            return false
         }
     }
 

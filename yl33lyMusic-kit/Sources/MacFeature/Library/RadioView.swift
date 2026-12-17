@@ -16,10 +16,6 @@ struct RadioView: View {
                 Text("Radio")
                     .font(.largeTitle.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
-                if let error = radio.error {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Palette.warning)
-                }
                 if !radio.stations.isEmpty {
                     LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Spacing.xl) {
                         ForEach(radio.stations) { station in

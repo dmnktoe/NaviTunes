@@ -25,6 +25,7 @@ public struct MobileScene: Scene {
             MobileRootView()
                 .environment(app)
                 .tint(Palette.accent)
+                .noticeWindow(app.notices)
                 .task {
                     interruptions.start { [app] in app.session?.playback }
                     NowPlayingWidgetPublisher.shared.start(app: app)

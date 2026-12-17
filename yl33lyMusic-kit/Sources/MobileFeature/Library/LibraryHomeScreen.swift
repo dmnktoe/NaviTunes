@@ -469,12 +469,6 @@ struct LibraryHomeScreen: View {
         case .unknown, .online:
             EmptyView()
         }
-        if let error = app.syncError {
-            statusCard {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Palette.error)
-            }
-        }
     }
 
     private func statusCard(@ViewBuilder content: () -> some View) -> some View {

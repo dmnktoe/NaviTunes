@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ songs couldn’t be downloaded. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Titel konnten nicht geladen werden. %@"
+          }
+        }
+      }
+    },
     "%@ still available on this device." : {
       "localizations" : {
         "de" : {
@@ -241,6 +251,16 @@
         }
       }
     },
+    "A song couldn’t be downloaded. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Titel konnte nicht geladen werden. %@"
+          }
+        }
+      }
+    },
     "About yl33ly Music" : {
       "localizations" : {
         "de" : {
@@ -337,6 +357,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zur Warteschlange hinzufügen"
+          }
+        }
+      }
+    },
+    "Added to Queue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Warteschlange hinzugefügt"
+          }
+        }
+      }
+    },
+    "Added to “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%@“ hinzugefügt"
           }
         }
       }
@@ -981,6 +1021,26 @@
         }
       }
     },
+    "Can’t Play Song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel nicht abspielbar"
+          }
+        }
+      }
+    },
+    "Can’t Play Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender nicht abspielbar"
+          }
+        }
+      }
+    },
     "Can’t Reach Server" : {
       "localizations" : {
         "de" : {
@@ -1007,16 +1067,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mobilfunk"
-          }
-        }
-      }
-    },
-    "Change Not Saved" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Änderung nicht gespeichert"
           }
         }
       }
@@ -1551,6 +1601,16 @@
         }
       }
     },
+    "Dismiss" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        }
+      }
+    },
     "does not contain" : {
       "localizations" : {
         "de" : {
@@ -1597,6 +1657,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albumcover im Voraus laden"
+          }
+        }
+      }
+    },
+    "Download Failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download fehlgeschlagen"
           }
         }
       }
@@ -1867,6 +1937,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Als Playlist exportieren …"
+          }
+        }
+      }
+    },
+    "Export Failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export fehlgeschlagen"
           }
         }
       }
@@ -2157,6 +2237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kennungen"
+          }
+        }
+      }
+    },
+    "Import Failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import fehlgeschlagen"
           }
         }
       }
@@ -3051,12 +3141,12 @@
         }
       }
     },
-    "No similar songs found." : {
+    "No Similar Songs" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine ähnlichen Titel gefunden."
+            "value" : "Keine ähnlichen Titel"
           }
         }
       }
@@ -3217,6 +3307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nichts fehlt"
+          }
+        }
+      }
+    },
+    "Notify me about problems in the background" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Hintergrund über Probleme informieren"
           }
         }
       }
@@ -3407,6 +3507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passwort"
+          }
+        }
+      }
+    },
+    "Password Not Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort nicht gesichert"
           }
         }
       }
@@ -3611,12 +3721,12 @@
         }
       }
     },
-    "Playback stopped: several songs in a row couldn’t be played." : {
+    "Playback Stopped" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabe angehalten: Mehrere Titel ließen sich nacheinander nicht abspielen."
+            "value" : "Wiedergabe gestoppt"
           }
         }
       }
@@ -3627,6 +3737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach dem laufenden Titel endet die Wiedergabe."
+          }
+        }
+      }
+    },
+    "Playing Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt als Nächstes"
           }
         }
       }
@@ -3647,6 +3767,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name der Playlist"
+          }
+        }
+      }
+    },
+    "Playlist Not Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist nicht gespeichert"
           }
         }
       }
@@ -4111,6 +4241,16 @@
         }
       }
     },
+    "Retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen"
+          }
+        }
+      }
+    },
     "Roomy" : {
       "localizations" : {
         "de" : {
@@ -4297,6 +4437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mehrere Server"
+          }
+        }
+      }
+    },
+    "Several songs in a row couldn’t be played." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Titel hintereinander ließen sich nicht abspielen."
           }
         }
       }
@@ -4711,16 +4861,6 @@
         }
       }
     },
-    "Smart Playlist Not Saved" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intelligente Playlist nicht gesichert"
-          }
-        }
-      }
-    },
     "Smart Playlists" : {
       "localizations" : {
         "de" : {
@@ -4737,6 +4877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intelligente Playlists werden nur auf diesem Gerät gesichert. Der Server und deine anderen Geräte sehen sie nicht."
+          }
+        }
+      }
+    },
+    "Smart Playlists Not Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente Playlists nicht gesichert"
           }
         }
       }
@@ -4827,16 +4977,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel über dieser Bitrate wandelt der Server beim Streamen in MP3 um. Geladene Titel spielen immer in Originalqualität."
-          }
-        }
-      }
-    },
-    "Songs are found by their path on the server, or by artist, title and duration." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titel werden über ihren Pfad auf dem Server gefunden oder über Interpret, Titel und Dauer."
           }
         }
       }
@@ -5191,12 +5331,12 @@
         }
       }
     },
-    "The file couldn’t be read." : {
+    "The file couldn’t be read. %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Datei konnte nicht gelesen werden."
+            "value" : "Die Datei konnte nicht gelesen werden. %@"
           }
         }
       }
@@ -5301,12 +5441,12 @@
         }
       }
     },
-    "The playlist couldn’t be exported." : {
+    "The playlist couldn’t be exported. %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Playlist konnte nicht exportiert werden."
+            "value" : "Die Playlist konnte nicht exportiert werden. %@"
           }
         }
       }
@@ -5411,22 +5551,22 @@
         }
       }
     },
-    "The station can’t be played." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Sender kann nicht wiedergegeben werden."
-          }
-        }
-      }
-    },
     "There are no songs for this selection." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zu dieser Auswahl gibt es keine Titel."
+          }
+        }
+      }
+    },
+    "There’s nothing like this song in your library yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner Mediathek gibt es noch nichts, das diesem Titel ähnelt."
           }
         }
       }
@@ -5477,16 +5617,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Liste verwaltet der Server."
-          }
-        }
-      }
-    },
-    "This station has no stream address." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Sender hat keine Streamadresse."
           }
         }
       }
@@ -5627,16 +5757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erneut versuchen"
-          }
-        }
-      }
-    },
-    "Unable to Play" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wiedergabe nicht möglich"
           }
         }
       }
@@ -5891,6 +6011,16 @@
         }
       }
     },
+    "When a sync or a download fails while yl33ly Music isn’t the active app, macOS shows a notification." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein Abgleich oder ein Download fehlschlägt, während yl33ly Music nicht aktiv ist, zeigt macOS eine Mitteilung."
+          }
+        }
+      }
+    },
     "Wi-Fi" : {
       "localizations" : {
         "de" : {
@@ -5981,12 +6111,32 @@
         }
       }
     },
+    "“%@” can’t be played right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ lässt sich gerade nicht abspielen."
+          }
+        }
+      }
+    },
     "“%@” can’t be played. %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ lässt sich nicht abspielen. %@"
+          }
+        }
+      }
+    },
+    "“%@” has no stream address." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hat keine Stream-Adresse."
           }
         }
       }

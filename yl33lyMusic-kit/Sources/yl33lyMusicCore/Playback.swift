@@ -27,7 +27,6 @@ public final class Playback {
     public private(set) var positionAnchor = PositionAnchor.zero
     public private(set) var downloaded: Double?
     public private(set) var queue = Queue()
-    public private(set) var notice: String?
     public private(set) var volume: Double
     public private(set) var equalizer: Equalizer
 
@@ -79,7 +78,6 @@ public final class Playback {
     @ObservationIgnored private var consecutiveFailures = 0
     @ObservationIgnored private var needsReload = false
     private let scrobbles: ScrobbleBacklog
-    @ObservationIgnored private var noticeSerial = 0
 
     @ObservationIgnored private var startedAt = Date()
     @ObservationIgnored private var listened: Duration = .zero
@@ -108,8 +106,14 @@ public final class Playback {
     @ObservationIgnored private var isOnExpensiveNetwork = false
     #endif
 
-    public init(client: SubsonicClient, library: Library, content: LibraryContent, covers: CoverArtCache, defaults: UserDefaults = AppProfile.defaults) {
+    @ObservationIgnored public let notices: NoticeCenter
+
+    public init(
+        client: SubsonicClient, library: Library, content: LibraryContent, covers: CoverArtCache,
+        defaults: UserDefaults = AppProfile.defaults, notices: NoticeCenter = NoticeCenter()
+    ) {
         self.client = client
+        self.notices = notices
         self.library = library
         self.content = content
         self.defaults = defaults
@@ -348,6 +352,7 @@ public final class Playback {
             queue.insertNext(trackIDs)
             planNext()
             scheduleSave()
+            notices.post(.addedToQueue(count: trackIDs.count, placement: .next))
         }
     }
 
@@ -359,6 +364,7 @@ public final class Playback {
             queue.append(trackIDs)
             planNext()
             scheduleSave()
+            notices.post(.addedToQueue(count: trackIDs.count, placement: .later))
         }
     }
 
@@ -546,7 +552,7 @@ public final class Playback {
                 return
             }
             Self.log.error("“\(track.title)” not playable: \(failure.message, privacy: .public)")
-            show(notice: String(localized: "“\(track.title)” can’t be played. \(failure.message)"))
+            notices.post(.playback(failure, title: track.title))
             skipAfterFailure(playing: status != .paused)
         }
     }
@@ -628,21 +634,11 @@ public final class Playback {
         consecutiveFailures += 1
         if consecutiveFailures >= 3 || !queue.hasNext {
             if consecutiveFailures >= 3 {
-                show(notice: String(localized: "Playback stopped: several songs in a row couldn’t be played."))
+                notices.post(.playbackStopped)
             }
             giveUp()
         } else {
             start(queue.advance(manually: true), playing: playing)
-        }
-    }
-
-    private func show(notice text: String) {
-        noticeSerial += 1
-        let serial = noticeSerial
-        notice = text
-        Task {
-            try? await Task.sleep(for: .seconds(8))
-            if noticeSerial == serial { notice = nil }
         }
     }
 
@@ -897,14 +893,10 @@ public final class Playback {
         }
     }
 
-    // MARK: - Radio and Notices
+    // MARK: - Radio
 
     public func radioDidStop() {
         publish()
-    }
-
-    public func showNotice(_ text: String) {
-        show(notice: text)
     }
 
     // MARK: - Media Keys and Control Center

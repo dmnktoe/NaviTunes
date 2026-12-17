@@ -29,6 +29,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
     @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
     @State private var updater = AppUpdater.shared
 
     var body: some View {
@@ -42,6 +43,11 @@ private struct GeneralSettings: View {
                 Toggle("Show in menu bar", isOn: $showsMenuBarPlayer)
             } footer: {
                 Text("A small player with the current song, the controls and the next songs.")
+            }
+            Section {
+                Toggle("Notify me about problems in the background", isOn: $backgroundNotifications)
+            } footer: {
+                Text("When a sync or a download fails while yl33ly Music isn’t the active app, macOS shows a notification.")
             }
             Section("Updates") {
                 if updater.isAvailable {

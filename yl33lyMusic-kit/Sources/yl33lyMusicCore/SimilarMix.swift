@@ -25,7 +25,7 @@ extension AppModel.Session {
         }
         Self.mixLog.info("Similar songs: \(ids.count) tracks, from the server=\(fromServer)")
         guard !ids.isEmpty else {
-            playback.showNotice(String(localized: "No similar songs found."))
+            playback.notices.post(.noSimilarSongs)
             return
         }
         playback.play(trackIDs: ids, startAt: 0)

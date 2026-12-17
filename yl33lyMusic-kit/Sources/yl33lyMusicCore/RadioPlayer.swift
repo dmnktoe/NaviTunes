@@ -27,7 +27,6 @@ public final class RadioPlayer {
     public private(set) var status: Status = .stopped
     public private(set) var streamTitle: String?
     public private(set) var stationImage: CGImage?
-    public private(set) var error: String?
 
     public var isActive: Bool { station != nil }
     public var isPlaying: Bool { status == .playing || status == .loading }
@@ -41,8 +40,11 @@ public final class RadioPlayer {
     @ObservationIgnored private var imageTask: Task<Void, Never>?
     @ObservationIgnored private var wantsToPlay = false
 
-    public init(client: SubsonicClient, playback: Playback) {
+    @ObservationIgnored private let notices: NoticeCenter
+
+    public init(client: SubsonicClient, playback: Playback, notices: NoticeCenter = NoticeCenter()) {
         self.client = client
+        self.notices = notices
         self.playback = playback
         playback.radio = self
     }
@@ -77,7 +79,7 @@ public final class RadioPlayer {
 
     public func play(_ station: InternetRadioStation) {
         guard let url = station.streamURL else {
-            error = String(localized: "This station has no stream address.")
+            notices.post(.stationWithoutStream(name: station.name))
             return
         }
         playback?.pause()
@@ -108,7 +110,6 @@ public final class RadioPlayer {
         if self.station?.id != station.id { loadImage(for: station) }
         self.station = station
         streamTitle = nil
-        error = nil
         wantsToPlay = true
         status = .loading
         player.play()
@@ -226,8 +227,9 @@ public final class RadioPlayer {
 
     private func fail(_ underlying: (any Error)?) {
         Self.log.error("Station not playable: \(String(describing: underlying), privacy: .private)")
+        let failed = station
         stop()
-        error = String(localized: "The station can’t be played.")
+        if let failed { notices.post(.stationUnplayable(name: failed.name, stationID: failed.id)) }
     }
 
     private func show(streamTitle title: String, stationID: String) {

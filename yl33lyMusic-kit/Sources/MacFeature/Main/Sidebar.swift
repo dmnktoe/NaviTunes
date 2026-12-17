@@ -120,14 +120,6 @@ struct Sidebar: View {
         } message: { _ in
             Text("The playlist is also deleted on the server. The songs stay in the library.")
         }
-        .alert(
-            "Change Not Saved",
-            isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
-        ) {
-            Button("OK") { model.error = nil }
-        } message: {
-            Text(model.error ?? "")
-        }
     }
 
     @ViewBuilder

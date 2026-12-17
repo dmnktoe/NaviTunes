@@ -44,7 +44,7 @@ final class LibraryTools {
             Self.log.info("Exported \(rows.count) tracks")
         } catch {
             Self.log.error("Export failed: \(String(describing: error), privacy: .private)")
-            Self.alert(String(localized: "The playlist couldn’t be exported."), detail: error.localizedDescription)
+            AppDelegate.model?.notices.post(.playlistExportFailed(reason: error.localizedDescription))
         }
     }
 
@@ -73,25 +73,23 @@ final class LibraryTools {
             data = try Data(contentsOf: url)
         } catch {
             Self.log.error("Reading a playlist file failed: \(String(describing: error), privacy: .private)")
-            Self.alert(String(localized: "The file couldn’t be read."), detail: error.localizedDescription)
+            session.content.notices.post(.playlistFileUnreadable(reason: error.localizedDescription))
             return
         }
         let name = url.deletingPathExtension().lastPathComponent
         let tracks = session.content.tracks
         let playlists = session.playlists
+        let notices = session.content.notices
         let open = openWindow
         Task {
             let (total, match) = await Self.match(data, in: tracks)
             Self.log.info("Import: \(match.trackIDs.count) of \(total) entries matched")
             guard total > 0 else {
-                Self.alert(String(localized: "The file contains no songs."), detail: "")
+                notices.post(.playlistFileEmpty)
                 return
             }
             guard !match.trackIDs.isEmpty else {
-                Self.alert(
-                    String(localized: "None of the songs in the file were found in the library."),
-                    detail: String(localized: "Songs are found by their path on the server, or by artist, title and duration.")
-                )
+                notices.post(.playlistFileUnmatched)
                 return
             }
             playlists.create(named: name, trackIDs: match.trackIDs)

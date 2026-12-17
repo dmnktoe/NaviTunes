@@ -9,16 +9,11 @@ extension AppModel {
                 let cameBack = isSatisfied && !wasSatisfied
                 wasSatisfied = isSatisfied
                 guard let self else { return }
-                if cameBack || (isSatisfied && self.isOffline) {
+                if cameBack || (isSatisfied && self.connection.isOffline) {
                     self.refresh()
                 }
             }
         }
-    }
-
-    private var isOffline: Bool {
-        if case .offline = connection { return true }
-        return false
     }
 }
 

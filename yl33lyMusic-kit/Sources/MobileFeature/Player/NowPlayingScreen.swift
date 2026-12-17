@@ -182,11 +182,6 @@ struct NowPlayingScreen: View {
                 if let track = playback.track {
                     artistLine(track)
                 }
-                if let notice = playback.notice {
-                    Text(notice)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.warning)
-                }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)

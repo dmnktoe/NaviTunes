@@ -66,14 +66,6 @@ private struct SmartPlaylistEditing: ViewModifier {
             } message: { _ in
                 Text("The songs stay in the library.")
             }
-            .alert(
-                "Smart Playlist Not Saved",
-                isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
-            ) {
-                Button("OK") { model.error = nil }
-            } message: {
-                Text(model.error ?? "")
-            }
             .onChange(of: model.definitions.map { $0.id }, initial: true) { _, ids in
                 if case .smartPlaylist(let id) = session.playlists.selection, !ids.contains(id) {
                     session.playlists.selection = .music

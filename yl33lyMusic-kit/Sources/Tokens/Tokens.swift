@@ -70,6 +70,7 @@ public enum BrandMark {
 public enum Motion {
     public static let quick: Animation = .snappy(duration: 0.2)
     public static let standard: Animation = .smooth(duration: 0.35)
+    public static let notice: Animation = .spring(response: 0.48, dampingFraction: 0.78)
 }
 
 extension View {

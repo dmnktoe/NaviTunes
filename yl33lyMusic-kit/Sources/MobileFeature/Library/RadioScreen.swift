@@ -17,11 +17,6 @@ struct RadioScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                if let error = radio.error {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.warning)
-                }
                 if !radio.stations.isEmpty {
                     stations
                 }

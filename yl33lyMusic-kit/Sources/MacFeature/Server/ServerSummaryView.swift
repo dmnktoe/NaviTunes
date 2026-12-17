@@ -288,15 +288,6 @@ struct ServerSummaryView: View {
                         Text(progress.label).foregroundStyle(.secondary).monospacedDigit()
                     }
                     .font(.callout)
-                } else if let error = app.syncError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Palette.error)
-                        .font(.callout)
-                }
-                if let warning = app.credentialWarning {
-                    Label(warning, systemImage: "key.slash")
-                        .foregroundStyle(Palette.warning)
-                        .font(.callout)
                 }
             }
             .card()

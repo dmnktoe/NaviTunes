@@ -34,8 +34,14 @@ public final class DownloadsModel {
     @ObservationIgnored private var waitingTask: Task<Void, Never>?
     @ObservationIgnored private var waiting: [DownloadStore.Request] = []
 
-    public init(library: Library, client: SubsonicClient, content: LibraryContent, defaults: UserDefaults = AppProfile.defaults) {
+    @ObservationIgnored private let notices: NoticeCenter
+
+    public init(
+        library: Library, client: SubsonicClient, content: LibraryContent,
+        defaults: UserDefaults = AppProfile.defaults, notices: NoticeCenter = NoticeCenter()
+    ) {
         store = DownloadStore(client: client, location: library.location)
+        self.notices = notices
         self.library = library
         self.content = content
         self.defaults = defaults
@@ -281,6 +287,7 @@ public final class DownloadsModel {
         case .failed(let reason):
             clearTransfer(id)
             failures[id] = reason
+            notices.post(.downloads(failed: failures.count, reason: reason))
         case .notDownloaded:
             clearTransfer(id)
             clearFailure(id)
