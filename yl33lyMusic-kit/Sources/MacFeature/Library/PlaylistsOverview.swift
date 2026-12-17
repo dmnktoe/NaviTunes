@@ -117,7 +117,7 @@ struct PlaylistsOverview: View {
         GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.xl, alignment: .top)
     ]
     private static let smartColumns = [
-        GridItem(.adaptive(minimum: 200, maximum: 280), spacing: Spacing.m, alignment: .top)
+        GridItem(.adaptive(minimum: 240, maximum: 320), spacing: Spacing.m, alignment: .top)
     ]
 }
 
