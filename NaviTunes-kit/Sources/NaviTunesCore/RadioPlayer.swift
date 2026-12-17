@@ -1,5 +1,6 @@
 import AudioEngine
 import AVFoundation
+import CoreGraphics
 import Foundation
 import NavidromeKit
 import Observation
@@ -25,6 +26,7 @@ public final class RadioPlayer {
     public private(set) var station: InternetRadioStation?
     public private(set) var status: Status = .stopped
     public private(set) var streamTitle: String?
+    public private(set) var stationImage: CGImage?
     public private(set) var error: String?
 
     public var isActive: Bool { station != nil }
@@ -36,6 +38,7 @@ public final class RadioPlayer {
     @ObservationIgnored private var player: AVPlayer?
     @ObservationIgnored private var titles: StreamTitleReceiver?
     @ObservationIgnored private var watcher: Task<Void, Never>?
+    @ObservationIgnored private var imageTask: Task<Void, Never>?
     @ObservationIgnored private var wantsToPlay = false
 
     public init(client: SubsonicClient, playback: Playback) {
@@ -100,6 +103,7 @@ public final class RadioPlayer {
         player.volume = currentVolume
         self.player = player
         titles = receiver
+        if self.station?.id != station.id { loadImage(for: station) }
         self.station = station
         streamTitle = nil
         error = nil
@@ -138,6 +142,8 @@ public final class RadioPlayer {
         station = nil
         status = .stopped
         streamTitle = nil
+        imageTask?.cancel()
+        stationImage = nil
         wantsToPlay = false
         playback?.radioDidStop()
         Self.log.info("Radio stopped")
@@ -228,9 +234,25 @@ public final class RadioPlayer {
         publish()
     }
 
+    private func loadImage(for station: InternetRadioStation) {
+        imageTask?.cancel()
+        stationImage = StationIcons.shared.cachedImage(for: station).flatMap(StationIcons.tile)
+        guard stationImage == nil else { return }
+        let stationID = station.id
+        imageTask = Task { [weak self] in
+            let image = await StationIcons.shared.image(for: station)
+            guard let self, !Task.isCancelled, self.station?.id == stationID, let image else { return }
+            self.stationImage = StationIcons.tile(image)
+            self.publish()
+        }
+    }
+
     private func publish() {
         guard let station else { return }
-        NowPlayingCenter.showStation(name: station.name, streamTitle: streamTitle, isPlaying: isPlaying)
+        NowPlayingCenter.showStation(
+            name: station.name, streamTitle: streamTitle, isPlaying: isPlaying, artwork: stationImage,
+            canSwitchStations: canSwitchStations
+        )
     }
 }
 

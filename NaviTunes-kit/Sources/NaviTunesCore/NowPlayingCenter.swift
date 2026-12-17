@@ -30,6 +30,7 @@ public final class NowPlayingCenter {
             registration.command.removeTarget(registration.target)
         }
         registrations = []
+        Self.commandMode = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         Self.report(.stopped)
     }
@@ -71,6 +72,7 @@ public final class NowPlayingCenter {
             Self.report(.stopped)
             return
         }
+        Self.configureCommands(.music)
         if shownTrackID != track.id {
             shownTrackID = track.id
             artwork = nil
@@ -123,16 +125,87 @@ public final class NowPlayingCenter {
 }
 
 extension NowPlayingCenter {
-    public static func showStation(name: String, streamTitle: String?, isPlaying: Bool) {
+    public static func showStation(name: String, streamTitle: String?, isPlaying: Bool, artwork: CGImage?, canSwitchStations: Bool) {
+        configureCommands(.radio(canSwitchStations: canSwitchStations))
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: name,
             MPNowPlayingInfoPropertyIsLiveStream: true,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
-        if let streamTitle { info[MPMediaItemPropertyArtist] = streamTitle }
+        switch streamTitle.map(StreamSong.init) {
+        case .some(let song?):
+            info[MPMediaItemPropertyTitle] = song.title
+            info[MPMediaItemPropertyArtist] = song.artist
+            info[MPMediaItemPropertyAlbumTitle] = name
+        case .some(nil):
+            info[MPMediaItemPropertyTitle] = streamTitle
+            info[MPMediaItemPropertyArtist] = name
+            info[MPMediaItemPropertyAlbumTitle] = name
+        case nil:
+            info[MPMediaItemPropertyTitle] = name
+        }
+        if let image = artwork ?? StationIcons.brandTile {
+            info[MPMediaItemPropertyArtwork] = makeArtwork(image)
+        }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         report(isPlaying ? .playing : .paused)
     }
+
+    enum CommandMode: Equatable {
+        case music
+        case radio(canSwitchStations: Bool)
+    }
+
+    private static var commandMode: CommandMode?
+
+    static func configureCommands(_ mode: CommandMode) {
+        guard mode != commandMode else { return }
+        commandMode = mode
+        let center = MPRemoteCommandCenter.shared()
+        let canSkip: Bool
+        let canSeek: Bool
+        switch mode {
+        case .music:
+            canSkip = true
+            canSeek = true
+        case .radio(let canSwitchStations):
+            canSkip = canSwitchStations
+            canSeek = false
+        }
+        center.playCommand.isEnabled = true
+        center.pauseCommand.isEnabled = true
+        center.togglePlayPauseCommand.isEnabled = true
+        center.nextTrackCommand.isEnabled = canSkip
+        center.previousTrackCommand.isEnabled = canSkip
+        center.changePlaybackPositionCommand.isEnabled = canSeek
+        for command in [
+            center.stopCommand, center.skipForwardCommand, center.skipBackwardCommand,
+            center.seekForwardCommand, center.seekBackwardCommand, center.changePlaybackRateCommand,
+        ] {
+            command.isEnabled = false
+        }
+    }
+}
+
+nonisolated struct StreamSong: Equatable, Sendable {
+    let artist: String
+    let title: String
+
+    init?(_ streamTitle: String) {
+        guard let separator = Self.separators.first(where: streamTitle.contains) else { return nil }
+        let parts = streamTitle.components(separatedBy: separator)
+        guard parts.count == 2 else { return nil }
+        let artist = parts[0].trimmingCharacters(in: .whitespaces)
+        let title = parts[1].trimmingCharacters(in: .whitespaces)
+        guard !artist.isEmpty, !title.isEmpty else { return nil }
+        self.init(artist: artist, title: title)
+    }
+
+    init(artist: String, title: String) {
+        self.artist = artist
+        self.title = title
+    }
+
+    private static let separators = [" - ", " – ", " — "]
 }
 
