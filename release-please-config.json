@@ -4,6 +4,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
+      "release-as": "1.0.0",
       "package-name": "NaviTunes",
       "changelog-path": "CHANGELOG.md",
       "changelog-sections": [
