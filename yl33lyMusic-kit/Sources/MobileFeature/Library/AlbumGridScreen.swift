@@ -214,7 +214,7 @@ struct AlbumGridScreen: View {
             }
             .padding(.horizontal, Spacing.l)
             .padding(.top, -Self.titleOverlap)
-            .padding(.bottom, biography == nil ? 0 : Spacing.l)
+            .padding(.bottom, biography == nil ? -Spacing.xs : Spacing.l)
         }
         .animation(Motion.standard, value: biography)
     }
