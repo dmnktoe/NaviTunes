@@ -46,6 +46,7 @@ struct AlbumGridScreen: View {
     @AppStorage("mobileAlbumOrder") private var storedOrder = Order.artist.rawValue
     @State private var albums: [AlbumRow] = []
     @State private var sections: [LetterSection<AlbumRow>] = []
+    @State private var isPastHero = false
     @State private var isReady = false
 
     private struct Inputs: Equatable {
@@ -72,7 +73,7 @@ struct AlbumGridScreen: View {
                     }
                 }
         }
-        .navigationTitle(title)
+        .navigationTitle(heroCoverID == nil || isPastHero ? title : "")
         .navigationBarTitleDisplayMode(scope.artistKey == nil ? .automatic : .inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -98,9 +99,15 @@ struct AlbumGridScreen: View {
         }
     }
 
+    private var heroCoverID: String? {
+        scope.artistKey.flatMap { session.content.artistCovers.coverArt(artistKey: $0) }
+    }
+
     private var grid: some View {
         ScrollView {
-            if let key = scope.artistKey {
+            if let coverID = heroCoverID {
+                artistHero(coverID: coverID)
+            } else if let key = scope.artistKey {
                 artistHeader(key: key)
             }
             if scope != .all, !albums.isEmpty {
@@ -121,7 +128,56 @@ struct AlbumGridScreen: View {
             .padding(.trailing, sections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
             .padding(.bottom, Spacing.xl)
         }
+        .ignoresSafeArea(.container, edges: heroCoverID == nil ? [] : .top)
+        .scrollEdgeEffectHidden(heroCoverID != nil && !isPastHero, for: .top)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > geometry.containerSize.width * Self.heroTitleThreshold
+        } action: { _, isPast in
+            isPastHero = isPast
+        }
     }
+
+    private func artistHero(coverID: String) -> some View {
+        Color.clear
+            .aspectRatio(Self.heroAspectRatio, contentMode: .fit)
+            .overlay {
+                CoverView(id: coverID, size: .large, covers: session.covers)
+                    .aspectRatio(contentMode: .fill)
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0),
+                                .init(color: .black, location: 0.5),
+                                .init(color: .black.opacity(0.35), location: 0.78),
+                                .init(color: .clear, location: 1)
+                            ],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
+                    .visualEffect { content, proxy in
+                        let y = proxy.frame(in: .scrollView(axis: .vertical)).minY
+                        let height = max(proxy.size.height, 1)
+                        return content
+                            .scaleEffect(y > 0 ? (height + y) / height : 1, anchor: .top)
+                            .offset(y: y > 0 ? -y : -y * Self.heroParallax)
+                    }
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(title.isEmpty ? String(localized: "Unknown Artist") : title)
+                    .font(.largeTitle.weight(.bold))
+                    .tracking(-0.6)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.m)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.bottom, Spacing.m)
+    }
+
+    private static let heroAspectRatio: CGFloat = 1
+    private static let heroParallax: CGFloat = 0.45
+    private static let heroTitleThreshold: CGFloat = 0.75
 
     private func artistHeader(key: String) -> some View {
         VStack(spacing: Spacing.m) {
