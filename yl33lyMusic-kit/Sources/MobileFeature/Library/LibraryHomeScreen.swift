@@ -549,14 +549,17 @@ private struct SyncBadge: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.title3.weight(.bold))
+            .font(.footnote.weight(.bold))
             .foregroundStyle(.white)
+            .frame(width: Self.dot, height: Self.dot)
+            .background(tint, in: .circle)
             .frame(width: Self.side, height: Self.side)
-            .glassEffect(.regular.tint(tint), in: .circle)
+            .glassEffect(.regular, in: .circle)
             .transition(.symbolEffect(.appear))
     }
 
     private static let side: CGFloat = 44
+    private static let dot: CGFloat = 28
 }
 
 private struct TilePlaceholder: View {
