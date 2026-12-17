@@ -87,6 +87,7 @@ struct AlbumGridScreen: View {
                         }
                     }
                 }
+                .tint(heroCoverID == nil ? nil : Color.primary)
             }
         }
         .task(id: Inputs(revision: session.content.revision, order: storedOrder)) {
@@ -213,7 +214,7 @@ struct AlbumGridScreen: View {
             }
             .padding(.horizontal, Spacing.l)
             .padding(.top, -Self.titleOverlap)
-            .padding(.bottom, Spacing.l)
+            .padding(.bottom, biography == nil ? 0 : Spacing.l)
         }
         .animation(Motion.standard, value: biography)
     }
