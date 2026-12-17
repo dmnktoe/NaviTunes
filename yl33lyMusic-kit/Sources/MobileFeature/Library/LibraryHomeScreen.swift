@@ -20,6 +20,8 @@ struct LibraryHomeScreen: View {
     @State private var artistCount = 0
     @State private var syncPill: SyncStatus?
     @State private var isBadgeShown = false
+    @State private var isPulling = false
+    @State private var awaitsSyncResult = false
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -65,6 +67,7 @@ struct LibraryHomeScreen: View {
                                 .accessibilityLabel(Text("Up to Date"))
                         }
                     }
+                    .frame(width: SyncBadge.side, height: SyncBadge.side)
                 }
                 .sharedBackgroundVisibility(.hidden)
             } else if syncPill == .failed {
@@ -79,6 +82,7 @@ struct LibraryHomeScreen: View {
                             .accessibilityHint(Text("Try Again"))
                         }
                     }
+                    .frame(width: SyncBadge.side, height: SyncBadge.side)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -91,8 +95,16 @@ struct LibraryHomeScreen: View {
             }
         }
         .refreshable {
-            app.refresh()
-            try? await Task.sleep(for: Self.refreshHold)
+            await Task {
+                isPulling = true
+                awaitsSyncResult = true
+                app.refresh()
+                try? await Task.sleep(for: Self.refreshHold)
+            }.value
+            Task {
+                try? await Task.sleep(for: Self.refreshSettle)
+                isPulling = false
+            }
         }
         .task {
             if !session.radio.hasLoadedStations { await session.radio.loadStations() }
@@ -146,16 +158,19 @@ struct LibraryHomeScreen: View {
         .onChange(of: app.syncProgress) { _, progress in
             if syncPill != nil, let progress { syncPill = .syncing(progress) }
         }
-        .task(id: app.isSynchronizing) {
+        .task(id: SyncPhase(isSynchronizing: app.isSynchronizing, isPulling: isPulling)) {
+            guard !isPulling else { return }
             if app.isSynchronizing {
                 try? await Task.sleep(for: Self.pillDelay)
                 guard !Task.isCancelled, let progress = app.syncProgress else { return }
                 isBadgeShown = false
                 withAnimation(Motion.standard) { syncPill = .syncing(progress) }
             } else if app.syncError != nil {
+                awaitsSyncResult = false
                 syncPill = .failed
                 await morphBadge(in: true)
-            } else if syncPill != nil {
+            } else if syncPill != nil || awaitsSyncResult {
+                awaitsSyncResult = false
                 syncPill = .done
                 await morphBadge(in: true)
                 try? await Task.sleep(for: Self.pillLinger)
@@ -529,6 +544,7 @@ struct LibraryHomeScreen: View {
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let placeholderCount = 4
     private static let refreshHold: Duration = .milliseconds(700)
+    private static let refreshSettle: Duration = .milliseconds(500)
     private static let pillDelay: Duration = .milliseconds(600)
     private static let pillLinger: Duration = .seconds(3)
     private static let badgeSettle: Duration = .milliseconds(50)
@@ -541,6 +557,11 @@ struct LibraryHomeScreen: View {
     private static let placeholderAlbum = "Album Title"
     private static let placeholderPlaylist = "Playlist"
     private static let placeholderDetail = "24 songs"
+}
+
+private struct SyncPhase: Equatable {
+    let isSynchronizing: Bool
+    let isPulling: Bool
 }
 
 private enum SyncStatus: Equatable {
@@ -584,7 +605,7 @@ private struct SyncBadge: View {
             .glassEffectTransition(.materialize)
     }
 
-    private static let side: CGFloat = 44
+    static let side: CGFloat = 44
     private static let dot: CGFloat = 28
 }
 
