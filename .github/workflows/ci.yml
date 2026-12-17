@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Player tests
-        run: NAVITUNES_AUDIO_DEVICE_TESTS=1 swift test --package-path NaviTunes-kit --filter AudioEngineTests
+        run: YL33LY_MUSIC_AUDIO_DEVICE_TESTS=1 swift test --package-path Yl33lyMusic-kit --filter AudioEngineTests
 
   apps:
     name: ${{ matrix.name }}
@@ -40,11 +40,11 @@ jobs:
       matrix:
         include:
           - name: Mac App
-            scheme: NaviTunes-mac
+            scheme: Yl33lyMusic-mac
             destination: platform=macOS
             options: ""
           - name: iOS App
-            scheme: NaviTunes
+            scheme: Yl33lyMusic
             destination: generic/platform=iOS Simulator
             options: CODE_SIGNING_ALLOWED=NO
     steps:
@@ -57,5 +57,5 @@ jobs:
 
       - name: Build app
         run: |
-          xcodebuild -project NaviTunes.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Debug \
+          xcodebuild -project Yl33lyMusic.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Debug \
             -derivedDataPath build -destination "${{ matrix.destination }}" ${{ matrix.options }} build
