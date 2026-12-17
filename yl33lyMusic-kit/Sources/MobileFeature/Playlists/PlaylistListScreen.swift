@@ -1,66 +1,100 @@
 #if os(iOS)
 import DesignSystem
+import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
 struct PlaylistListScreen: View {
-    let session: AppModel.Session
+    nonisolated enum Layout: String, CaseIterable, Identifiable, Sendable {
+        case grid, list
 
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .grid: String(localized: "Grid")
+            case .list: String(localized: "List")
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .grid: "square.grid.2x2"
+            case .list: "list.bullet"
+            }
+        }
+    }
+
+    let session: AppModel.Session
+    let smartLists: SmartLists
+
+    @Environment(Navigator.self) private var navigator: Navigator?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @AppStorage("mobilePlaylistLayout") private var storedLayout = Layout.grid.rawValue
+    @State private var coverIDs: [String: [String]] = [:]
     @State private var newName = ""
     @State private var renamingID: String?
     @State private var deleting: PlaylistsModel.Summary?
 
+    private struct Inputs: Equatable {
+        var revision: Int
+        var playlists: [PlaylistsModel.Summary]
+    }
+
+    private struct GridLine: Identifiable {
+        var items: [PlaylistsModel.Summary]
+
+        var id: String { items.first?.id ?? "" }
+    }
+
     private var playlists: PlaylistsModel { session.playlists }
+    private var layout: Layout { Layout(rawValue: storedLayout) ?? .grid }
+    private var columnCount: Int { sizeClass == .regular || verticalSizeClass == .compact ? 4 : 2 }
 
     var body: some View {
         List {
-            ForEach(playlists.all) { playlist in
-                NavigationLink(value: MobileRoute.playlist(playlist.id)) {
-                    Label {
-                        VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text(playlist.name)
-                            Text(Formats.count(playlists.tracks(of: playlist.id).count, one: String(localized: "song"), many: String(localized: "songs")))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: playlist.isReadOnly ? "gearshape" : "music.note.list")
-                    }
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if !playlist.isReadOnly {
-                        Button("Delete", systemImage: "trash") { deleting = playlist }
-                            .tint(.red)
-                        Button("Rename", systemImage: "pencil") { beginRenaming(playlist) }
-                    }
-                }
-                .contextMenu {
-                    let ids = playlists.tracks(of: playlist.id)
-                    Button("Play", systemImage: "play") { session.playback.playInOrder(ids) }
-                    Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(ids) }
-                    if !playlist.isReadOnly {
-                        Divider()
-                        Button("Rename", systemImage: "pencil") { beginRenaming(playlist) }
-                        Button("Delete", systemImage: "trash", role: .destructive) { deleting = playlist }
+            Section {
+                if playlists.all.isEmpty {
+                    emptyState
+                } else {
+                    overview
+                    switch layout {
+                    case .grid: grid
+                    case .list: rows
                     }
                 }
             }
+            .listSectionSeparator(.hidden, edges: .top)
+            Section {
+                smartHeader
+                smartRows
+            }
+            .listSectionSeparator(.hidden)
         }
         .listStyle(.plain)
         .navigationTitle("Playlists")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if !playlists.all.isEmpty {
+                    Menu("View", systemImage: layout.systemImage) {
+                        Picker("View", selection: $storedLayout) {
+                            ForEach(Layout.allCases) { layout in
+                                Label(layout.title, systemImage: layout.systemImage).tag(layout.rawValue)
+                            }
+                        }
+                    }
+                }
                 Button("New Playlist", systemImage: "plus") { playlists.create() }
             }
         }
-        .overlay {
-            if playlists.all.isEmpty {
-                ContentUnavailableView(
-                    "No Playlists", systemImage: "music.note.list",
-                    description: Text("Tap the plus button to create one.")
-                )
+        .task(id: Inputs(revision: session.content.revision, playlists: playlists.all)) {
+            var result: [String: [String]] = [:]
+            for playlist in playlists.all {
+                result[playlist.id] = PlaylistArtwork.coverIDs(of: session.content.rows(for: playlists.tracks(of: playlist.id)))
             }
+            coverIDs = result
         }
         .onChange(of: playlists.renaming) { _, id in
             guard let id else { return }
@@ -94,10 +128,312 @@ struct PlaylistListScreen: View {
         }
     }
 
+    // MARK: Playlists
+
+    private var overview: some View {
+        Text(verbatim: overviewText)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .listRowInsets(EdgeInsets(top: 0, leading: Self.margin, bottom: Spacing.s, trailing: Self.margin))
+            .listRowSeparator(.hidden)
+    }
+
+    private var overviewText: String {
+        let songs = playlists.all.reduce(0) { $0 + playlists.tracks(of: $1.id).count }
+        return [
+            Formats.count(playlists.all.count, one: String(localized: "playlist"), many: String(localized: "playlists")),
+            songCount(songs)
+        ].joined(separator: " · ")
+    }
+
+    private var grid: some View {
+        ForEach(gridLines) { line in
+            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 0) {
+                ForEach(line.items) { playlist in
+                    card(playlist)
+                }
+            }
+            .listRowInsets(EdgeInsets(top: Spacing.s, leading: Self.margin, bottom: Spacing.m, trailing: Self.margin))
+            .listRowSeparator(.hidden)
+        }
+    }
+
+    private var gridLines: [GridLine] {
+        let all = playlists.all
+        return stride(from: 0, to: all.count, by: columnCount).map { start in
+            GridLine(items: Array(all[start..<min(start + columnCount, all.count)]))
+        }
+    }
+
+    private var gridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: columnCount)
+    }
+
+    private func card(_ playlist: PlaylistsModel.Summary) -> some View {
+        let ids = playlists.tracks(of: playlist.id)
+        return PlaylistGridCard(
+            name: playlist.name,
+            detail: songCount(ids.count),
+            coverIDs: coverIDs[playlist.id] ?? [],
+            isReadOnly: playlist.isReadOnly,
+            isKept: session.downloads.isKept(playlist: playlist.id),
+            covers: session.covers,
+            open: { navigator?.show(.playlist(playlist.id)) },
+            play: ids.isEmpty ? nil : { session.playback.playInOrder(ids) }
+        )
+        .contextMenu { actions(for: playlist) }
+    }
+
+    private var rows: some View {
+        ForEach(playlists.all) { playlist in
+            NavigationLink(value: MobileRoute.playlist(playlist.id)) {
+                PlaylistListRow(
+                    name: playlist.name,
+                    detail: songCount(playlists.tracks(of: playlist.id).count),
+                    coverIDs: coverIDs[playlist.id] ?? [],
+                    isReadOnly: playlist.isReadOnly,
+                    isKept: session.downloads.isKept(playlist: playlist.id),
+                    covers: session.covers
+                )
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if !playlist.isReadOnly {
+                    Button("Delete", systemImage: "trash") { deleting = playlist }
+                        .tint(.red)
+                    Button("Rename", systemImage: "pencil") { beginRenaming(playlist) }
+                }
+            }
+            .contextMenu { actions(for: playlist) }
+        }
+    }
+
+    @ViewBuilder
+    private func actions(for playlist: PlaylistsModel.Summary) -> some View {
+        let ids = playlists.tracks(of: playlist.id)
+        Button("Play", systemImage: "play") { session.playback.playInOrder(ids) }
+        Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(ids) }
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+            session.playback.playNext(ids)
+        }
+        Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
+            session.playback.enqueue(ids)
+        }
+        if !playlist.isReadOnly {
+            Divider()
+            Button("Rename", systemImage: "pencil") { beginRenaming(playlist) }
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = playlist }
+        }
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No Playlists", systemImage: "music.note.list")
+        } description: {
+            Text("Tap the plus button to create one.")
+        } actions: {
+            Button("New Playlist", systemImage: "plus") { playlists.create() }
+                .buttonStyle(.glassProminent)
+        }
+        .listRowSeparator(.hidden)
+    }
+
+    // MARK: Smart Playlists
+
+    private var smartHeader: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Smart Playlists")
+                .font(.title2.weight(.semibold))
+                .tracking(-0.4)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Spacing.m)
+            Button("New Smart Playlist", systemImage: "plus") { session.smartPlaylists.createNew() }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .font(.title3.weight(.medium))
+        }
+        .listRowInsets(EdgeInsets(top: Spacing.xl, leading: Self.margin, bottom: Spacing.s, trailing: Self.margin))
+        .listRowSeparator(.hidden)
+    }
+
+    @ViewBuilder
+    private var smartRows: some View {
+        ForEach(SmartList.allCases.filter { $0 != .favorites }) { list in
+            NavigationLink(value: MobileRoute.smartList(list)) {
+                SmartPlaylistRow(
+                    title: list.title, detail: songCount(smartLists.count(list)),
+                    systemImage: list.systemImage, color: list.color
+                )
+            }
+        }
+        ForEach(session.smartPlaylists.definitions) { playlist in
+            NavigationLink(value: MobileRoute.smartPlaylist(playlist.id)) {
+                SmartPlaylistRow(
+                    title: playlist.name, detail: songCount(session.smartPlaylists.count(playlist.id)),
+                    systemImage: SmartPlaylists.systemImage, color: .accentColor
+                )
+            }
+            .contextMenu {
+                Button("Edit", systemImage: "slider.horizontal.3") { session.smartPlaylists.edit(playlist.id) }
+                Button("Duplicate", systemImage: "plus.square.on.square") { _ = session.smartPlaylists.duplicate(playlist.id) }
+                Button("Delete", systemImage: "trash", role: .destructive) { session.smartPlaylists.confirmingDeletion = playlist }
+            }
+        }
+    }
+
+    private func songCount(_ count: Int) -> String {
+        Formats.count(count, one: String(localized: "song"), many: String(localized: "songs"))
+    }
+
     private func beginRenaming(_ playlist: PlaylistsModel.Summary) {
         newName = playlist.name
         renamingID = playlist.id
     }
+
+    private static let margin: CGFloat = Spacing.l + Spacing.xs
+}
+
+// MARK: - Rows and Cards
+
+private struct PlaylistGridCard: View {
+    let name: String
+    let detail: String
+    let coverIDs: [String]
+    let isReadOnly: Bool
+    let isKept: Bool
+    let covers: CoverArtCache
+    let open: () -> Void
+    let play: (() -> Void)?
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                PlaylistArtwork(coverIDs: coverIDs, covers: covers)
+                    .clipShape(.rect(cornerRadius: PlaylistMetric.cardRadius, style: .continuous))
+                    .elevation(.tile)
+                PlaylistCaption(name: name, detail: detail, isReadOnly: isReadOnly, isKept: isKept)
+                    .font(.subheadline.weight(.semibold))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .overlay(alignment: .top) {
+            if let play {
+                Color.clear
+                    .allowsHitTesting(false)
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay(alignment: .bottomTrailing) { playButton(play) }
+            }
+        }
+    }
+
+    private func playButton(_ play: @escaping () -> Void) -> some View {
+        Button(action: play) {
+            Image(systemName: "play.fill")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: PlaylistMetric.playButton, height: PlaylistMetric.playButton)
+                .glassEffect(.regular.tint(.accentColor), in: .circle)
+                .padding(Spacing.s)
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(Text("Play \(name)"))
+    }
+}
+
+private struct PlaylistListRow: View {
+    let name: String
+    let detail: String
+    let coverIDs: [String]
+    let isReadOnly: Bool
+    let isKept: Bool
+    let covers: CoverArtCache
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            PlaylistArtwork(coverIDs: coverIDs, covers: covers, isThumbnail: true)
+                .frame(width: PlaylistMetric.rowArtwork, height: PlaylistMetric.rowArtwork)
+                .clipShape(.rect(cornerRadius: PlaylistMetric.rowRadius, style: .continuous))
+                .elevation(.tile)
+            PlaylistCaption(name: name, detail: detail, isReadOnly: isReadOnly, isKept: isKept)
+        }
+        .padding(.vertical, Spacing.xxs)
+    }
+}
+
+private struct PlaylistCaption: View {
+    let name: String
+    let detail: String
+    let isReadOnly: Bool
+    let isKept: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(name)
+                .foregroundStyle(.primary)
+            HStack(spacing: Spacing.xs) {
+                if isKept {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .accessibilityLabel(Text("Downloaded"))
+                }
+                if isReadOnly {
+                    Image(systemName: "gearshape.fill")
+                        .accessibilityHidden(true)
+                }
+                Text(detail)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SmartPlaylistRow: View {
+    let title: String
+    let detail: String
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: systemImage)
+                .symbolVariant(.fill)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: PlaylistMetric.smartIcon, height: PlaylistMetric.smartIcon)
+                .background(color.gradient, in: .rect(cornerRadius: PlaylistMetric.rowRadius, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+        }
+        .padding(.vertical, Spacing.xxs)
+    }
+}
+
+private enum PlaylistMetric {
+    static let cardRadius: CGFloat = 14
+    static let rowArtwork: CGFloat = 56
+    static let rowRadius: CGFloat = 10
+    static let smartIcon: CGFloat = 44
+    static let playButton: CGFloat = 36
+}
+
+private extension SmartList {
+    var color: Color {
+        switch self {
+        case .favorites: .pink
+        case .recentlyAdded: .blue
+        case .recentlyPlayed: .purple
+        case .mostPlayed: .green
+        case .topRated: .orange
+        }
+    }
 }
 #endif
-
