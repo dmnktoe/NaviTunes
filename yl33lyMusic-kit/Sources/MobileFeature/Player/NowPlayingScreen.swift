@@ -62,6 +62,10 @@ struct NowPlayingScreen: View {
     private var narrowLayout: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
+                heroGlow
+                    .frame(width: proxy.size.width, height: (proxy.size.width + proxy.safeAreaInsets.top) * Self.glowReach)
+                    .clipped()
+                    .ignoresSafeArea(edges: .top)
                 heroArtwork
                     .frame(width: proxy.size.width, height: proxy.size.width + proxy.safeAreaInsets.top)
                     .clipped()
@@ -132,17 +136,26 @@ struct NowPlayingScreen: View {
     private var heroArtwork: some View {
         CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
             .scaledToFill()
-            .mask {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: Self.fadeStart),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
+            .mask { Self.fade(from: Self.fadeStart) }
             .accessibilityHidden(true)
+    }
+
+    private var heroGlow: some View {
+        CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
+            .scaledToFill()
+            .blur(radius: Self.glowBlur, opaque: true)
+            .opacity(Self.glowOpacity)
+            .mask { Self.fade(from: Self.glowFadeStart) }
+            .accessibilityHidden(true)
+    }
+
+    private static func fade(from start: Double) -> LinearGradient {
+        let steps = (0...fadeSteps).map { step in
+            let progress = Double(step) / Double(fadeSteps)
+            let eased = progress * progress * (3 - 2 * progress)
+            return Gradient.Stop(color: .black.opacity(1 - eased), location: start + (1 - start) * progress)
+        }
+        return LinearGradient(stops: [.init(color: .black, location: 0)] + steps, startPoint: .top, endPoint: .bottom)
     }
 
     @ViewBuilder
@@ -288,7 +301,12 @@ struct NowPlayingScreen: View {
         }
     }
 
-    private static let fadeStart = 0.6
+    private static let fadeStart = 0.45
+    private static let fadeSteps = 12
+    private static let glowReach = 1.45
+    private static let glowFadeStart = 0.35
+    private static let glowBlur: CGFloat = 60
+    private static let glowOpacity = 0.7
     private static let grabberWidth: CGFloat = 36
     private static let grabberHeight: CGFloat = 5
     private static let grabberHitSide: CGFloat = 64
