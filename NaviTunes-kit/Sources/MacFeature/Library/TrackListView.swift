@@ -42,7 +42,16 @@ struct TrackListView: View {
         var sort = TrackSort(.albumArtist)
     }
 
+    private static var recent: [Query: Arranged] = [:]
+    private static let recentLimit = 4
+
     private var sort: TrackSort { TrackSort(sortField, order: sortAscending ? .forward : .reverse) }
+
+    private var query: Query { Query(revision: content.revision, filter: filter, sort: sort) }
+
+    private var shown: Arranged {
+        arranged.isReady ? arranged : Self.recent[query] ?? arranged
+    }
 
     private var sortBinding: Binding<TrackSort?> {
         Binding(get: { sort }, set: { new in
@@ -53,12 +62,13 @@ struct TrackListView: View {
     }
 
     var body: some View {
+        let shown = shown
         Group {
-            if !content.isLoaded || (arranged.isReady && arranged.rows.isEmpty) {
+            if !content.isLoaded || (shown.isReady && shown.rows.isEmpty) {
                 LibraryEmptyState(search: filter.search, isFiltered: !filter.isEmpty)
             } else {
                 TrackTable(
-                    rows: arranged.rows, generation: arranged.generation, layout: arranged.layout,
+                    rows: shown.rows, generation: shown.generation, layout: shown.layout,
                     selection: $selection, sort: sortBinding, content: content, playlists: playlists, onReveal: onReveal,
                     onRate: { rate($0, clicked: $1) }, onStar: { star($0, clicked: $1) },
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
@@ -69,10 +79,17 @@ struct TrackListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            StatusBar(text: status, tools: covers == nil ? .tracks : .albumList)
+            StatusBar(text: status(shown), tools: covers == nil ? .tracks : .albumList)
         }
-        .task(id: Query(revision: content.revision, filter: filter, sort: sort)) {
+        .task(id: query) {
             guard content.isLoaded else { return }
+            let query = query
+            if !arranged.isReady, let cached = Self.recent[query] {
+                arranged = cached
+                updateSelectionTotals()
+                registerStartList()
+                return
+            }
             let clock = ContinuousClock()
             let started = clock.now
             var result = await Self.arrange(content.tracks, filter: filter, sort: sort)
@@ -81,6 +98,7 @@ struct TrackListView: View {
             let sameLayout = arranged.isReady && arranged.filter == filter && arranged.sort == sort
             result.layout = arranged.layout + (sameLayout ? 0 : 1)
             arranged = result
+            Self.remember(result, for: query)
             let elapsed = clock.now - started
             let milliseconds = Int(elapsed.components.seconds) * 1000 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
             Self.log.info("Song list: \(result.rows.count) of \(content.tracks.count) rows in \(milliseconds) ms")
@@ -168,6 +186,16 @@ struct TrackListView: View {
             change(&arranged.rows[index])
         }
         arranged.generation += 1
+        Self.remember(arranged, for: query)
+    }
+
+    private static func remember(_ arranged: Arranged, for query: Query) {
+        guard query.filter.search.isEmpty else { return }
+        recent = recent.filter { $0.key.revision == query.revision }
+        if recent.count >= recentLimit, recent[query] == nil {
+            recent.removeAll()
+        }
+        recent[query] = arranged
     }
 
     // MARK: - Status line
@@ -186,15 +214,15 @@ struct TrackListView: View {
         selectionTotals = totals.count > 1 ? totals : nil
     }
 
-    private var status: String {
-        guard arranged.isReady else { return "" }
+    private func status(_ shown: Arranged) -> String {
+        guard shown.isReady else { return "" }
         if let selectionTotals {
             let count = selectionTotals.count.formatted()
-            let total = arranged.rows.count.formatted()
+            let total = shown.rows.count.formatted()
             return String(localized: "\(count) of \(total) songs selected") + ", "
                 + Formats.totalDuration(seconds: selectionTotals.duration) + ", " + Formats.size(bytes: selectionTotals.size)
         }
-        return Formats.summary(tracks: arranged.rows.count, seconds: arranged.duration, bytes: arranged.size)
+        return Formats.summary(tracks: shown.rows.count, seconds: shown.duration, bytes: shown.size)
     }
 }
 #endif
