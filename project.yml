@@ -1,4 +1,4 @@
-name: Yl33lyMusic
+name: yl33lyMusic
 options:
   deploymentTarget:
     macOS: "27.0"
@@ -11,8 +11,8 @@ options:
       buildPhase: resources
 
 packages:
-  Yl33lyMusic-kit:
-    path: Yl33lyMusic-kit
+  yl33lyMusic-kit:
+    path: yl33lyMusic-kit
 
 fileGroups:
   - Config
@@ -20,20 +20,20 @@ fileGroups:
   - CLAUDE.md
 
 targets:
-  Yl33lyMusic:
+  yl33lyMusic:
     type: application
     scheme: {}
     platform: iOS
     sources:
-      - path: Yl33lyMusic
+      - path: yl33lyMusic
         excludes:
           - Info.plist
     dependencies:
-      - package: Yl33lyMusic-kit
-        product: Yl33lyMusicCore
-      - package: Yl33lyMusic-kit
+      - package: yl33lyMusic-kit
+        product: yl33lyMusicCore
+      - package: yl33lyMusic-kit
         product: MobileFeature
-      - target: Yl33lyMusicWidgets
+      - target: yl33lyMusicWidgets
         embed: true
     configFiles:
       Debug: Config/iOS.xcconfig
@@ -42,7 +42,7 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
     info:
-      path: Yl33lyMusic/Info.plist
+      path: yl33lyMusic/Info.plist
       properties:
         CFBundleDisplayName: yl33ly Music
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -76,16 +76,16 @@ targets:
             UTTypeDescription: yl33ly Music Song
             UTTypeConformsTo: [public.data]
 
-  Yl33lyMusicWidgets:
+  yl33lyMusicWidgets:
     type: app-extension
     scheme: {}
     platform: iOS
     sources:
-      - path: Yl33lyMusic-widgets
+      - path: yl33lyMusic-widgets
         excludes:
           - Info.plist
     dependencies:
-      - package: Yl33lyMusic-kit
+      - package: yl33lyMusic-kit
         product: WidgetFeature
     configFiles:
       Debug: Config/Widgets.xcconfig
@@ -94,7 +94,7 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
     info:
-      path: Yl33lyMusic-widgets/Info.plist
+      path: yl33lyMusic-widgets/Info.plist
       properties:
         CFBundleDisplayName: yl33ly Music
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -102,22 +102,22 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
-  Yl33lyMusic-mac:
+  yl33lyMusic-mac:
     type: application
     scheme: {}
     platform: macOS
     sources:
-      - path: Yl33lyMusic-mac
+      - path: yl33lyMusic-mac
         excludes:
           - Info.plist
-      - path: Yl33lyMusic/AppIcon.icon
-      - path: Yl33lyMusic/Assets.xcassets
-      - path: Yl33lyMusic/Localizable.xcstrings
-      - path: Yl33lyMusic/InfoPlist.xcstrings
+      - path: yl33lyMusic/AppIcon.icon
+      - path: yl33lyMusic/Assets.xcassets
+      - path: yl33lyMusic/Localizable.xcstrings
+      - path: yl33lyMusic/InfoPlist.xcstrings
     dependencies:
-      - package: Yl33lyMusic-kit
-        product: Yl33lyMusicCore
-      - package: Yl33lyMusic-kit
+      - package: yl33lyMusic-kit
+        product: yl33lyMusicCore
+      - package: yl33lyMusic-kit
         product: MacFeature
     configFiles:
       Debug: Config/Mac.xcconfig
@@ -127,7 +127,7 @@ targets:
         PRODUCT_NAME: "yl33ly Music"
         CODE_SIGN_IDENTITY: "-"
     info:
-      path: Yl33lyMusic-mac/Info.plist
+      path: yl33lyMusic-mac/Info.plist
       properties:
         CFBundleDisplayName: yl33ly Music
         CFBundleShortVersionString: $(MARKETING_VERSION)

@@ -1,0 +1,358 @@
+#if os(iOS)
+import AudioEngine
+import DesignSystem
+import LibraryStore
+import yl33lyMusicCore
+import SwiftUI
+import Tokens
+
+struct NowPlayingScreen: View {
+    let session: AppModel.Session
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(Navigator.self) private var navigator: Navigator?
+    @State private var showsQueue = false
+    @State private var showsLyrics = false
+    @State private var palette = ArtworkPalette.neutral
+    @State private var dragOffset: CGFloat = 0
+
+    private var playback: Playback { session.playback }
+
+    private static let controlsWidth = CoverMetric.heroMaximum + 2 * Spacing.xxl
+
+    var body: some View {
+        Group {
+            if sizeClass == .regular || verticalSizeClass == .compact {
+                wideLayout
+            } else {
+                narrowLayout
+            }
+        }
+        .background { ArtworkBackground(palette: palette) }
+        .overlay(alignment: .top) { grabber }
+        .contentShape(.rect)
+        .offset(y: dragOffset)
+        .gesture(dismissDrag)
+        .interactiveDismissDisabled()
+        .presentationBackground(.clear)
+        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
+        .tint(.white)
+        .sheet(isPresented: $showsQueue) {
+            QueueScreen(session: session)
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showsLyrics) {
+            LyricsScreen(session: session)
+        }
+        .task(id: playback.track?.coverArt) {
+            guard let id = playback.track?.coverArt,
+                  let image = try? await session.covers.image(id: id, size: .large) else {
+                palette = .neutral
+                return
+            }
+            let extracted = await ArtworkPalette.extract(from: image)
+            guard !Task.isCancelled else { return }
+            palette = extracted
+        }
+        .onChange(of: playback.track == nil) { _, isEmpty in
+            if isEmpty { dismiss() }
+        }
+    }
+
+    private var narrowLayout: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                heroArtwork
+                    .frame(width: proxy.size.width, height: proxy.size.width + proxy.safeAreaInsets.top)
+                    .clipped()
+                    .ignoresSafeArea(edges: .top)
+                VStack(spacing: Spacing.xl) {
+                    Spacer(minLength: 0)
+                    controls
+                }
+                .padding(.horizontal, Spacing.xl)
+                .padding(.bottom, Spacing.l)
+            }
+        }
+    }
+
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: Self.dragSlop)
+            .onChanged { value in
+                guard value.translation.height > abs(value.translation.width) || dragOffset > 0 else { return }
+                dragOffset = max(value.translation.height, 0)
+            }
+            .onEnded { value in
+                if dragOffset > Self.dismissDistance || value.predictedEndTranslation.height > Self.dismissVelocityDistance {
+                    dismiss()
+                } else {
+                    withAnimation(Motion.standard) { dragOffset = 0 }
+                }
+            }
+    }
+
+    private var grabber: some View {
+        Button { dismiss() } label: {
+            Capsule()
+                .fill(.white.opacity(Self.grabberOpacity))
+                .frame(width: Self.grabberWidth, height: Self.grabberHeight)
+                .frame(width: Self.grabberHitSide, height: Self.grabberHitSide / 2)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Close"))
+    }
+
+    private var wideLayout: some View {
+        HStack(spacing: Spacing.xxl) {
+            CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
+                .clipShape(.rect(cornerRadius: Radius.artwork))
+                .elevation(.artwork)
+                .scaleEffect(playback.isPlaying ? 1 : Self.pausedScale)
+                .animation(Motion.standard, value: playback.isPlaying)
+                .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: Spacing.xl) {
+                Spacer(minLength: 0)
+                controls
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: Self.controlsWidth)
+        }
+        .padding(Spacing.xxl)
+    }
+
+    private var heroArtwork: some View {
+        CoverView(id: playback.track?.coverArt, size: .large, covers: session.covers)
+            .scaledToFill()
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: Self.fadeStart),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        titleRow
+        PlaybackScrubber(playback: playback)
+        transport
+        VolumeSlider()
+        bottomRow
+    }
+
+    private var titleRow: some View {
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                MarqueeText(
+                    text: playback.track?.title ?? String(localized: "Not Playing"),
+                    style: .title3, weight: .semibold
+                )
+                if let track = playback.track {
+                    Button {
+                        navigator?.show(.artist(key: track.albumArtistKey, name: track.albumArtist))
+                    } label: {
+                        MarqueeText(text: track.artist, style: .title3, color: .secondaryLabel)
+                            .allowsHitTesting(false)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(navigator == nil)
+                    .accessibilityLabel(Text(track.artist))
+                    .accessibilityHint(Text("Go to Artist"))
+                }
+                if let notice = playback.notice {
+                    Text(notice)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let track = playback.track {
+                let row = session.content.row(for: track.id) ?? track
+                Button(
+                    row.isStarred ? "Remove from Favorites" : "Add to Favorites",
+                    systemImage: row.isStarred ? "heart.fill" : "heart"
+                ) {
+                    session.content.setStarred(!row.isStarred, for: [row.id])
+                }
+                .buttonStyle(CircleStyle())
+                .contentTransition(.symbolEffect(.replace))
+                Menu {
+                    TrackMenu(track: row, session: session)
+                } label: {
+                    Label("More", systemImage: "ellipsis")
+                        .modifier(CircleLabel())
+                }
+            }
+        }
+        .labelStyle(.iconOnly)
+    }
+
+    private var transport: some View {
+        HStack {
+            Spacer()
+            Button("Previous", systemImage: "backward.fill") { playback.previous() }
+                .font(.title)
+            Spacer()
+            Button(
+                playback.isPlaying ? "Pause" : "Play",
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
+            ) {
+                playback.togglePlayPause()
+            }
+            .font(.system(size: Self.playSymbolSize))
+            .frame(width: Self.playButtonSide, height: Self.playButtonSide)
+            .contentTransition(.symbolEffect(.replace))
+            Spacer()
+            Button("Next", systemImage: "forward.fill") { playback.next() }
+                .font(.title)
+            Spacer()
+        }
+        .labelStyle(.iconOnly)
+        .foregroundStyle(.primary)
+        .disabled(playback.track == nil)
+    }
+
+    private var bottomRow: some View {
+        HStack {
+            Button("Shuffle", systemImage: "shuffle") {
+                playback.setShuffled(!playback.isShuffled)
+            }
+            .buttonStyle(ToggleStyle(isOn: playback.isShuffled))
+            .accessibilityValue(playback.isShuffled ? "On" : "Off")
+            Spacer()
+            Button("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat") {
+                playback.cycleRepeatMode()
+            }
+            .buttonStyle(ToggleStyle(isOn: playback.repeatMode != .off))
+            .accessibilityValue(repeatDescription)
+            Spacer()
+            RoutePickerButton()
+                .frame(width: Self.routeSide, height: Self.routeSide)
+                .accessibilityLabel("Output Device")
+            Spacer()
+            Button("Lyrics", systemImage: "quote.bubble") { showsLyrics = true }
+                .buttonStyle(ToggleStyle(isOn: false))
+                .disabled(playback.track == nil)
+            Spacer()
+            Button("Up Next", systemImage: "list.bullet") { showsQueue = true }
+                .buttonStyle(ToggleStyle(isOn: false))
+        }
+        .labelStyle(.iconOnly)
+        .font(.title3)
+    }
+
+    private var repeatDescription: String {
+        switch playback.repeatMode {
+        case .off: String(localized: "Off")
+        case .all: String(localized: "All")
+        case .one: String(localized: "One Song")
+        }
+    }
+
+    private static let fadeStart = 0.6
+    private static let dragSlop: CGFloat = 12
+    private static let dismissDistance: CGFloat = 140
+    private static let dismissVelocityDistance: CGFloat = 420
+    private static let grabberWidth: CGFloat = 36
+    private static let grabberHeight: CGFloat = 5
+    private static let grabberHitSide: CGFloat = 64
+    private static let grabberOpacity = 0.6
+    private static let pausedScale = 0.86
+    private static let playSymbolSize: CGFloat = 48
+    private static let playButtonSide: CGFloat = 64
+    private static let routeSide: CGFloat = 28
+}
+
+private struct CircleLabel: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.body.weight(.semibold))
+            .foregroundStyle(.primary)
+            .frame(width: Self.side, height: Self.side)
+            .background(.white.opacity(Self.fillOpacity), in: .circle)
+    }
+
+    static let side: CGFloat = 34
+    static let fillOpacity = 0.16
+}
+
+private struct CircleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .modifier(CircleLabel())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+private struct ToggleStyle: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .padding(Spacing.xs + Spacing.xxs)
+            .background(.white.opacity(isOn ? CircleLabel.fillOpacity : 0), in: .rect(cornerRadius: Radius.tile, style: .continuous))
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+private struct PlaybackScrubber: View {
+    let playback: Playback
+
+    @State private var scrub: TimeInterval?
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
+            scrubber(at: playback.position(at: context.date))
+        }
+    }
+
+    private func scrubber(at playbackPosition: TimeInterval) -> some View {
+        let duration = max(playback.duration, 1)
+        let position = min(scrub ?? playbackPosition, duration)
+
+        return VStack(spacing: Spacing.xs) {
+            Slider(
+                value: Binding(get: { position }, set: { scrub = $0 }),
+                in: 0...duration,
+                onEditingChanged: { isEditing in
+                    if !isEditing, let scrub {
+                        playback.seek(to: scrub)
+                        self.scrub = nil
+                    }
+                }
+            )
+            .disabled(playback.track == nil)
+            .accessibilityLabel("Playback Position")
+            .accessibilityValue(Formats.trackTime(seconds: Int(position)))
+
+            HStack {
+                Text(Formats.trackTime(seconds: Int(position)))
+                Spacer()
+                if playback.status == .loading {
+                    Text("Loading…")
+                    Spacer()
+                }
+                Text("−" + Formats.trackTime(seconds: Int(duration - position)))
+            }
+            .font(.caption)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+#endif
+

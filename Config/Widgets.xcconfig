@@ -1,6 +1,6 @@
 #include "Shared.xcconfig"
 
-PRODUCT_NAME = Yl33lyMusicWidgets
+PRODUCT_NAME = yl33lyMusicWidgets
 PRODUCT_BUNDLE_IDENTIFIER = dev.yl33ly.Music.Widgets
 
 TARGETED_DEVICE_FAMILY = 1,2
