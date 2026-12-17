@@ -161,61 +161,63 @@ struct AlbumGridScreen: View {
     }
 
     private func artistHero(coverID: String) -> some View {
-        Color.clear
-            .frame(maxWidth: .infinity)
-            .frame(height: heroHeight)
-            .overlay {
-                CoverView(id: coverID, size: .large, covers: session.covers)
-                    .aspectRatio(contentMode: .fill)
-                    .mask {
-                        LinearGradient(
-                            stops: [
-                                .init(color: .black, location: 0),
-                                .init(color: .black, location: 0.5),
-                                .init(color: .black.opacity(0.35), location: 0.78),
-                                .init(color: .clear, location: 1)
-                            ],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    }
-                    .visualEffect { content, proxy in
-                        let y = proxy.frame(in: .scrollView(axis: .vertical)).minY
-                        let height = max(proxy.size.height, 1)
-                        return content
-                            .scaleEffect(y > 0 ? (height + y) / height : 1, anchor: .top)
-                            .offset(y: y > 0 ? -y : -y * Self.heroParallax)
-                    }
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(displayName)
-                        .font(.largeTitle.weight(.bold))
-                        .tracking(-0.6)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                    if let biography {
-                        Button {
-                            showsBiography = true
-                        } label: {
-                            Text(biography)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(Self.biographyLines)
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: Self.biographyMaxWidth, alignment: .leading)
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: heroHeight)
+                .overlay {
+                    CoverView(id: coverID, size: .large, covers: session.covers)
+                        .aspectRatio(contentMode: .fill)
+                        .mask {
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black, location: 0),
+                                    .init(color: .black, location: 0.5),
+                                    .init(color: .black.opacity(0.35), location: 0.78),
+                                    .init(color: .clear, location: 1)
+                                ],
+                                startPoint: .top, endPoint: .bottom
+                            )
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Shows the whole biography")
-                    }
+                        .visualEffect { content, proxy in
+                            let y = proxy.frame(in: .scrollView(axis: .vertical)).minY
+                            let height = max(proxy.size.height, 1)
+                            return content
+                                .scaleEffect(y > 0 ? (height + y) / height : 1, anchor: .top)
+                                .offset(y: y > 0 ? -y : -y * Self.heroParallax)
+                        }
                 }
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.s)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(displayName)
+                    .font(.largeTitle.weight(.bold))
+                    .tracking(-0.6)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                if let biography {
+                    Button {
+                        showsBiography = true
+                    } label: {
+                        Text(biography)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(Self.biographyLines)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: Self.biographyMaxWidth, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the whole biography")
+                    .transition(.opacity)
+                }
             }
-            .padding(.bottom, Spacing.m)
-            .animation(Motion.standard, value: biography)
+            .padding(.horizontal, Spacing.l)
+            .padding(.top, -Self.titleOverlap)
+            .padding(.bottom, Spacing.l)
+        }
+        .animation(Motion.standard, value: biography)
     }
 
+    private static let titleOverlap: CGFloat = 52
     private static let heroHeightShare: CGFloat = 0.62
     private static let heroFallbackHeight: CGFloat = 360
     private static let heroParallax: CGFloat = 0.45
