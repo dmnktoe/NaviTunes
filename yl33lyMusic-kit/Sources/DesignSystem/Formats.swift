@@ -37,7 +37,7 @@ public enum Formats {
             .joined(separator: ", ")
     }
 
-    static func songCount(_ value: Int) -> String {
+    public static func songCount(_ value: Int) -> String {
         if value == 1 {
             return String(localized: "1 song", bundle: .module)
         }
