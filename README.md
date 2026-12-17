@@ -5,16 +5,20 @@
   <img src="docs/icon.png" width="144" alt="yl33ly Music icon">
 </picture>
 
-# yl33ly Music
+# ⇝yl33ly Music
 
-**A native Navidrome client for Mac, iPhone and iPad.**<br>
-Your own music library: fast, offline and gapless.
+**swiftui · swiftdata · avaudioengine · xcodegen**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/dmnktoe/yl33ly-music-player/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/dmnktoe/yl33ly-music-player/actions/workflows/ci.yml)
-[![Platforms](https://img.shields.io/badge/macOS%2027%20%C2%B7%20iOS%2027-05858F?style=flat-square&logo=apple&logoColor=white)](#building)
-[![Swift](https://img.shields.io/badge/Swift-6.2-05858F?style=flat-square&logo=swift&logoColor=white)](yl33lyMusic-kit/Package.swift)
-[![Navidrome](https://img.shields.io/badge/Navidrome-OpenSubsonic-05858F?style=flat-square)](https://www.navidrome.org)
-[![License](https://img.shields.io/badge/License-MIT-05858F?style=flat-square)](LICENSE)
+Native [Navidrome](https://www.navidrome.org) client for Mac, iPhone and iPad.<br>
+Your own library on the device: instant, offline, gapless.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/dmnktoe/yl33ly-music-player/ci.yml?branch=main&logo=github&logoColor=fff&label=ci&labelColor=000&style=plastic)](https://github.com/dmnktoe/yl33ly-music-player/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dmnktoe/yl33ly-music-player?logo=semanticrelease&logoColor=fff&label=release&labelColor=000&color=05858f&style=plastic)](https://github.com/dmnktoe/yl33ly-music-player/releases/latest)
+[![Swift](https://img.shields.io/badge/swift-6.2-f05138?logo=swift&logoColor=fff&labelColor=000&style=plastic)](yl33lyMusic-kit/Package.swift)
+[![Xcode](https://img.shields.io/badge/xcode-27-05858f?logo=xcode&logoColor=fff&labelColor=000&style=plastic)](#building)
+[![macOS](https://img.shields.io/badge/macos-27-000?logo=apple&logoColor=fff&labelColor=000&style=plastic)](#building)
+[![iOS](https://img.shields.io/badge/ios-27-000?logo=apple&logoColor=fff&labelColor=000&style=plastic)](#building)
+[![Navidrome](https://img.shields.io/badge/navidrome-opensubsonic-05858f?labelColor=000&style=plastic)](https://www.navidrome.org)
 
 [Screenshots](#screenshots) · [Features](#features) · [Building](#building) · [Code](#code) · [Releases](#releases) · [Known limits](#known-limits)
 
@@ -22,7 +26,7 @@ Your own music library: fast, offline and gapless.
 
 ![The Mac app showing Cover Flow above the tracks of the album in the centre](docs/mac-coverflow.png)
 
-yl33ly Music mirrors the metadata of your [Navidrome](https://www.navidrome.org) library on the device, so browsing, sorting and searching stay fast and keep working when the server is out of reach. Audio is streamed from the server and played through its own engine.
+A Navidrome client in the spirit of iTunes. The library's metadata is mirrored on the device, so browsing, sorting and searching stay instant and keep working when the server is out of reach; audio streams from the server through an engine of its own, gapless and crossfaded. On the Mac a full library manager: track table, column browser, album grid, Cover Flow, mini player and a menu bar player. On iPhone and iPad a player in the style of Music, with the artwork behind everything and the queue shared with the Mac.
 
 ## Screenshots
 
@@ -108,3 +112,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org). [rel
 ## License
 
 [MIT](LICENSE)
+
+*ੈ✩‧₊˚༺☆༻*ੈ✩‧₊˚
+
+**Domenik Töfflinger** · [@dmnktoe](https://github.com/dmnktoe)<br/>
+**Instagram** · [@icon.icon.iconn](https://instagram.com/icon.icon.iconn)
