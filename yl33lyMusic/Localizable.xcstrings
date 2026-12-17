@@ -241,6 +241,16 @@
         }
       }
     },
+    "About yl33ly Music" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über yl33ly Music"
+          }
+        }
+      }
+    },
     "Activity" : {
       "localizations" : {
         "de" : {
@@ -4871,6 +4881,16 @@
         }
       }
     },
+    "Source Code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellcode"
+          }
+        }
+      }
+    },
     "Space Used" : {
       "localizations" : {
         "de" : {
@@ -5781,6 +5801,16 @@
         }
       }
     },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "View" : {
       "localizations" : {
         "de" : {
@@ -5841,6 +5871,26 @@
         }
       }
     },
+    "What’s New" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuigkeiten"
+          }
+        }
+      }
+    },
+    "What’s New, Source Code, Check for Updates…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuigkeiten, Quellcode, Nach Updates suchen …"
+          }
+        }
+      }
+    },
     "Wi-Fi" : {
       "localizations" : {
         "de" : {
@@ -5897,6 +5947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Musik, von deinem eigenen Server."
+          }
+        }
+      }
+    },
+    "Your Navidrome library on the Mac, iPhone and iPad." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Navidrome-Mediathek auf Mac, iPhone und iPad."
           }
         }
       }
