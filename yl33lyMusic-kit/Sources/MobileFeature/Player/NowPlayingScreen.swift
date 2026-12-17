@@ -16,7 +16,6 @@ struct NowPlayingScreen: View {
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
-    @State private var dragOffset: CGFloat = 0
 
     private var playback: Playback { session.playback }
 
@@ -32,11 +31,6 @@ struct NowPlayingScreen: View {
         }
         .background { ArtworkBackground(palette: palette) }
         .overlay(alignment: .top) { grabber }
-        .contentShape(.rect)
-        .offset(y: dragOffset)
-        .gesture(dismissDrag)
-        .interactiveDismissDisabled()
-        .presentationBackground(.clear)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .tint(.white)
@@ -77,21 +71,6 @@ struct NowPlayingScreen: View {
                 .padding(.bottom, Spacing.l)
             }
         }
-    }
-
-    private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: Self.dragSlop)
-            .onChanged { value in
-                guard value.translation.height > abs(value.translation.width) || dragOffset > 0 else { return }
-                dragOffset = max(value.translation.height, 0)
-            }
-            .onEnded { value in
-                if dragOffset > Self.dismissDistance || value.predictedEndTranslation.height > Self.dismissVelocityDistance {
-                    dismiss()
-                } else {
-                    withAnimation(Motion.standard) { dragOffset = 0 }
-                }
-            }
     }
 
     private var grabber: some View {
@@ -263,9 +242,6 @@ struct NowPlayingScreen: View {
     }
 
     private static let fadeStart = 0.6
-    private static let dragSlop: CGFloat = 12
-    private static let dismissDistance: CGFloat = 140
-    private static let dismissVelocityDistance: CGFloat = 420
     private static let grabberWidth: CGFloat = 36
     private static let grabberHeight: CGFloat = 5
     private static let grabberHitSide: CGFloat = 64
@@ -313,6 +289,12 @@ private struct PlaybackScrubber: View {
     let playback: Playback
 
     @State private var scrub: TimeInterval?
+    @State private var scrubStart: TimeInterval?
+
+    private static let barHeight: CGFloat = 6
+    private static let activeBarHeight: CGFloat = 12
+    private static let touchHeight: CGFloat = 28
+    private static let accessibilityStep: TimeInterval = 15
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
@@ -323,21 +305,50 @@ private struct PlaybackScrubber: View {
     private func scrubber(at playbackPosition: TimeInterval) -> some View {
         let duration = max(playback.duration, 1)
         let position = min(scrub ?? playbackPosition, duration)
+        let isScrubbing = scrub != nil
 
-        return VStack(spacing: Spacing.xs) {
-            Slider(
-                value: Binding(get: { position }, set: { scrub = $0 }),
-                in: 0...duration,
-                onEditingChanged: { isEditing in
-                    if !isEditing, let scrub {
-                        playback.seek(to: scrub)
-                        self.scrub = nil
+        return VStack(spacing: Spacing.s) {
+            GeometryReader { proxy in
+                let width = max(proxy.size.width, 1)
+                Capsule()
+                    .fill(.white.opacity(0.22))
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(.white.opacity(isScrubbing ? 1 : 0.8))
+                            .frame(width: width * position / duration)
                     }
-                }
-            )
+                    .clipShape(.capsule)
+                    .frame(height: isScrubbing ? Self.activeBarHeight : Self.barHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(.rect)
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { value in
+                                let start = scrubStart ?? position
+                                scrubStart = start
+                                scrub = min(max(start + value.translation.width / width * duration, 0), duration)
+                            }
+                            .onEnded { _ in
+                                if let scrub { playback.seek(to: scrub) }
+                                scrub = nil
+                                scrubStart = nil
+                            }
+                    )
+            }
+            .frame(height: Self.touchHeight)
+            .padding(.horizontal, isScrubbing ? -Spacing.xs : 0)
+            .animation(Motion.quick, value: isScrubbing)
             .disabled(playback.track == nil)
+            .accessibilityElement()
             .accessibilityLabel("Playback Position")
             .accessibilityValue(Formats.trackTime(seconds: Int(position)))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: playback.seek(to: min(position + Self.accessibilityStep, duration))
+                case .decrement: playback.seek(to: max(position - Self.accessibilityStep, 0))
+                @unknown default: break
+                }
+            }
 
             HStack {
                 Text(Formats.trackTime(seconds: Int(position)))
@@ -350,7 +361,7 @@ private struct PlaybackScrubber: View {
             }
             .font(.caption)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(isScrubbing ? .primary : .secondary)
         }
     }
 }
