@@ -132,7 +132,7 @@ struct AlbumDetailScreen: View {
             }
 
             PlayShuffleButtons(
-                emphasis: coverAccent == .monochrome ? .monochrome : .accent,
+                emphasis: .tinted(accentColor),
                 play: { playback.playInOrder(tracks.map(\.id)) },
                 shuffle: { playback.playShuffled(tracks.map(\.id)) }
             )

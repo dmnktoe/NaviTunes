@@ -5,9 +5,10 @@ public struct PlayShuffleButtons: View {
     public enum Emphasis: Sendable {
         case accent
         case neutral
-        case monochrome
+        case tinted(Color)
     }
 
+    @Environment(\.self) private var environment
     let emphasis: Emphasis
     let play: () -> Void
     let shuffle: () -> Void
@@ -32,10 +33,13 @@ public struct PlayShuffleButtons: View {
         .minimumScaleFactor(0.8)
         .controlSize(.large)
         .fontWeight(.semibold)
-        if emphasis == .accent {
+        switch emphasis {
+        case .accent:
             buttons
-        } else {
+        case .neutral:
             buttons.tint(Color.primary)
+        case .tinted(let color):
+            buttons.tint(color)
         }
     }
 
@@ -48,12 +52,21 @@ public struct PlayShuffleButtons: View {
         case .accent:
             Button(action: play) { label }
                 .buttonStyle(.glassProminent)
-        case .monochrome:
-            Button(action: play) { label.foregroundStyle(.background) }
+        case .tinted(let color):
+            Button(action: play) { label.foregroundStyle(labelColor(on: color)) }
                 .buttonStyle(.glassProminent)
         case .neutral:
             Button(action: play) { label }
                 .buttonStyle(.glass)
         }
     }
+
+    private func labelColor(on tint: Color) -> Color {
+        let resolved = tint.resolve(in: environment)
+        let luminance = 0.2126 * resolved.linearRed + 0.7152 * resolved.linearGreen + 0.0722 * resolved.linearBlue
+        let contrastWithWhite = 1.05 / (luminance + 0.05)
+        return contrastWithWhite < Self.minimumWhiteContrast ? .black : .white
+    }
+
+    private static let minimumWhiteContrast: Float = 3
 }
