@@ -168,6 +168,9 @@ struct LibraryHomeScreen: View {
             NavigationLink(value: MobileRoute.genres) {
                 ListRow(title: "Genres", systemImage: "guitars")
             }
+            NavigationLink(value: MobileRoute.radio) {
+                ListRow(title: "Radio", systemImage: "dot.radiowaves.left.and.right")
+            }
             NavigationLink {
                 DownloadsScreen(session: session)
             } label: {

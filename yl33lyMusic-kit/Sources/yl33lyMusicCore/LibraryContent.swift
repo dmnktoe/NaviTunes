@@ -189,7 +189,12 @@ public final class LibraryContent {
                 }
             }
         }
-        change(ids, { $0.isStarred = starred }, failure: String(localized: "The favorite couldn’t be saved.")) { library, client in
+        let date = Date()
+        let apply: (inout TrackRow) -> Void = { row in
+            row.isStarred = starred
+            row.dateStarred = starred ? row.dateStarred ?? date : nil
+        }
+        change(ids, apply, failure: String(localized: "The favorite couldn’t be saved.")) { library, client in
             try await library.setStarred(starred, trackIDs: ids, using: client)
         }
     }

@@ -257,7 +257,7 @@ struct PlaylistListScreen: View {
 
     @ViewBuilder
     private var smartRows: some View {
-        ForEach(SmartList.allCases) { list in
+        ForEach(SmartList.allCases.filter { $0 != .favorites }) { list in
             NavigationLink(value: MobileRoute.smartList(list)) {
                 SmartPlaylistRow(
                     title: list.title, detail: songCount(smartLists.count(list)),
