@@ -149,25 +149,20 @@ private struct SectionHeader: View {
     @Binding var isExpanded: Bool
     let action: () -> Void
 
-    @State private var isHovered = false
-
     var body: some View {
         HStack(spacing: 2) {
             Text(title)
             Spacer(minLength: 4)
-            HeaderButton(systemImage: "plus", action: action)
-                .accessibilityLabel(addTitle)
-                .help(addTitle)
             HeaderButton(systemImage: "chevron.right") {
                 withAnimation(Motion.quick) { isExpanded.toggle() }
             }
             .rotationEffect(.degrees(isExpanded ? 90 : 0))
-            .opacity(isHovered || !isExpanded ? 1 : 0)
             .accessibilityLabel(isExpanded ? String(localized: "Collapse Section") : String(localized: "Expand Section"))
+            HeaderButton(systemImage: "plus", action: action)
+                .accessibilityLabel(addTitle)
+                .help(addTitle)
         }
-        .padding(.trailing, Spacing.s)
-        .contentShape(.rect)
-        .onHover { isHovered = $0 }
+        .padding(.trailing, Spacing.l - Spacing.xxs)
     }
 }
 
