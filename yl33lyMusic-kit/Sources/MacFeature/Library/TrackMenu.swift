@@ -63,6 +63,11 @@ struct TrackMenuItems: View {
     private var undoManager: UndoManager? { environmentUndoManager ?? NSApp.keyWindow?.undoManager }
 
     var body: some View {
+        items.labelStyle(.titleAndIcon)
+    }
+
+    @ViewBuilder
+    private var items: some View {
         let rows = context.map { $0.content.rows(for: $0.ids) } ?? []
         let trackIDs = rows.map(\.id)
         let commonRating = Set(rows.map(\.rating)).count == 1 ? rows[0].rating : nil

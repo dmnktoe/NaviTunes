@@ -802,7 +802,7 @@ struct TrackTable: NSViewRepresentable {
                 addMenu.addItem(ActionMenuItem(list.name) { playlists.add(ids, to: list.id, undoManager: undoManager) })
             }
             let addItem = NSMenuItem(title: String(localized: "Add to Playlist"), action: nil, keyEquivalent: "")
-            addItem.image = NSImage(systemSymbolName: TrackMenuIcon.playlist, accessibilityDescription: nil)
+            addItem.setMenuSymbol(TrackMenuIcon.playlist)
             addItem.submenu = addMenu
             menu.addItem(addItem)
             menu.addItem(.separator())
@@ -817,7 +817,7 @@ struct TrackTable: NSViewRepresentable {
                 ratingMenu.addItem(item)
             }
             let ratingItem = NSMenuItem(title: String(localized: "Rating"), action: nil, keyEquivalent: "")
-            ratingItem.image = NSImage(systemSymbolName: TrackMenuIcon.rating, accessibilityDescription: nil)
+            ratingItem.setMenuSymbol(TrackMenuIcon.rating)
             ratingItem.submenu = ratingMenu
             menu.addItem(ratingItem)
 
@@ -865,7 +865,7 @@ struct TrackTable: NSViewRepresentable {
                         artistMenu.addItem(ActionMenuItem(artist.name) { showArtist(artist.key) })
                     }
                     let artistItem = NSMenuItem(title: String(localized: "Show Artist"), action: nil, keyEquivalent: "")
-                    artistItem.image = NSImage(systemSymbolName: TrackMenuIcon.artist, accessibilityDescription: nil)
+                    artistItem.setMenuSymbol(TrackMenuIcon.artist)
                     artistItem.submenu = artistMenu
                     menu.addItem(artistItem)
                 }
