@@ -14,7 +14,16 @@ struct TopSongsView: View {
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
-    private var rows: [TrackRow] { session.content.rows(for: smartLists.trackIDs[.mostPlayed] ?? []) }
+
+    private var rows: [TrackRow] {
+        let ranked = smartLists.trackIDs[.mostPlayed] ?? []
+        // Recording a play can move the current song up the chart mid-track.
+        // Keep the next visible row in sync with the queue while its songs still match.
+        if !playback.isShuffled, playback.isPlaying(fromAnyOrderOf: ranked) {
+            return session.content.rows(for: playback.queue.sourceOrder.map(\.trackID))
+        }
+        return session.content.rows(for: ranked)
+    }
 
     var body: some View {
         let rows = rows
