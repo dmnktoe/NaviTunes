@@ -153,12 +153,7 @@ struct MainView: View {
         case .genres:
             CategoryView(kind: .genres, session: session)
         case .albums:
-            AlbumGridView(
-                content: session.content, covers: session.covers, playback: session.playback, filter: TrackFilter()
-            ) { selection in
-                session.playlists.reveal = selection
-                session.playlists.selection = .music
-            }
+            AlbumsView(session: session)
         case .smart(.favorites):
             FavoritesView(session: session, pages: pages)
         case .smart(.mostPlayed):
@@ -193,6 +188,8 @@ private struct ToolbarViewModeSwitch: View {
             BrowseModeSwitch(section: .artists)
         case .genres:
             BrowseModeSwitch(section: .genres)
+        case .albums:
+            BrowseModeSwitch(section: .albums)
         case let selection:
             ViewModeSwitch(mode: $mode, modes: MusicViewMode.allCases, title: \.title, systemImage: \.systemImage)
                 .disabled(selection != .music)

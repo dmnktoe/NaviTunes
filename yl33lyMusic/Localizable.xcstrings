@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ of %@ albums selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@ Alben ausgewählt"
+          }
+        }
+      }
+    },
     "%@ of %@ songs selected" : {
       "localizations" : {
         "de" : {
