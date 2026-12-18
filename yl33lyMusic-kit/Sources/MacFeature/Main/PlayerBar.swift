@@ -16,7 +16,7 @@ struct PlayerBar: View {
 
     static let height: CGFloat = 72
     static let artwork: CGFloat = 48
-    static let inset = Spacing.l
+    static let inset = Spacing.s
     private static let widthStep: CGFloat = 40
 
     static func isShown(session: AppModel.Session, app: AppModel) -> Bool {
@@ -30,6 +30,7 @@ struct PlayerBar: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: Self.height)
                     .background(.bar)
+                    .overlay(alignment: .top) { Divider() }
                     .overlay(alignment: .bottom) { Divider() }
                     .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
                         width = $0
