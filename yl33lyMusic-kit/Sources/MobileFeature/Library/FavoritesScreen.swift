@@ -17,6 +17,7 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
+    @State private var pull: CGFloat = 0
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -60,6 +61,11 @@ struct FavoritesScreen: View {
             geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
         } action: { _, isPast in
             isPastHero = isPast
+        }
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0)
+        } action: { _, pulled in
+            pull = pulled
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -110,7 +116,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, pull: pull) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -220,6 +226,7 @@ private struct ArtistChip: View {
 private struct FavoritesHeader<Content: View>: View {
     let coverIDs: [String]
     let covers: CoverArtCache
+    let pull: CGFloat
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -227,6 +234,7 @@ private struct FavoritesHeader<Content: View>: View {
             Color.clear
                 .background {
                     FavoritesBackdrop(coverIDs: coverIDs, covers: covers)
+                        .scaleEffect(1 + pull / FavoritesHeaderMetric.height, anchor: .bottom)
                         .background(alignment: .bottom) {
                             FavoritesBackdrop.night
                                 .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.overscroll)
