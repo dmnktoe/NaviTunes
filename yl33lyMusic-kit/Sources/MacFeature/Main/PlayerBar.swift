@@ -16,7 +16,7 @@ struct PlayerBar: View {
 
     static let height: CGFloat = 72
     static let artwork: CGFloat = 48
-    static let inset = Spacing.s
+    static let inset = Spacing.m
     private static let widthStep: CGFloat = 40
 
     static func isShown(session: AppModel.Session, app: AppModel) -> Bool {
