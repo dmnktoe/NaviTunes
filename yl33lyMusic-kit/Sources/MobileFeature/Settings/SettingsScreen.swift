@@ -34,12 +34,12 @@ struct SettingsScreen: View {
                 accountSection
                 statusSection
                 if app.connection == .unauthorized { passwordSection }
-                Section {
+                Section("Listening") {
                     pageRow(.display)
                     pageRow(.playback)
                     pageRow(.equalizer, value: equalizerValue)
                 }
-                Section {
+                Section("Library") {
                     pageRow(.downloads, value: downloadsValue)
                     pageRow(.sync, value: syncValue)
                     pageRow(.storage)
@@ -80,7 +80,7 @@ struct SettingsScreen: View {
     // MARK: - Overview
 
     private var accountSection: some View {
-        Section {
+        Section("Server") {
             NavigationLink {
                 destination(.server)
             } label: {
@@ -138,7 +138,7 @@ struct SettingsScreen: View {
     }
 
     private var aboutSection: some View {
-        Section {
+        Section("About") {
             LabeledContent {
                 Text(verbatim: AppProfile.version)
             } label: {
