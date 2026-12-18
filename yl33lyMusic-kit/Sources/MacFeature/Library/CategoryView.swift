@@ -63,9 +63,9 @@ struct CategoryView: View {
 
     var body: some View {
         switch (mode, kind) {
-        case (.grid, .artists):
+        case (.grid, .artists), (.coverFlow, .artists):
             ArtistCardsView(session: session, onReveal: reveal)
-        case (.grid, .genres):
+        case (.grid, .genres), (.coverFlow, .genres):
             GenreTilesView(session: session, onReveal: reveal)
         case (.list, _):
             list

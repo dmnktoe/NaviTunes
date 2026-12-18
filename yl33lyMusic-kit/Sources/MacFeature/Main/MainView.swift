@@ -223,19 +223,60 @@ private struct PlaybackModeToolbar: ToolbarContent {
 private struct ToolbarViewModeSwitch: View {
     let playlists: PlaylistsModel
 
-    @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.grid
+    @AppStorage(SettingsKey.musicViewMode) private var music = MusicViewMode.list
+    @AppStorage(.artists) private var artists: BrowseViewMode
+    @AppStorage(.genres) private var genres: BrowseViewMode
+    @AppStorage(.albums) private var albums: BrowseViewMode
 
     var body: some View {
         switch playlists.selection ?? .music {
-        case .artists:
-            BrowseModeSwitch(section: .artists)
-        case .genres:
-            BrowseModeSwitch(section: .genres)
+        case .music:
+            slots($music, available: [.list, .albumList]) { $0.title }
         case .albums, .compilations:
-            BrowseModeSwitch(section: .albums)
-        case let selection:
-            ViewModeSwitch(mode: $mode, modes: MusicViewMode.allCases, title: \.title, systemImage: \.systemImage)
-                .disabled(selection != .music)
+            browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
+        case .artists:
+            browse($artists, section: .artists, list: .list, available: [.list, .grid])
+        case .genres:
+            browse($genres, section: .genres, list: .list, available: [.list, .grid])
+        default:
+            slots($music, available: []) { $0.title }
+                .disabled(true)
+        }
+    }
+
+    private func slots(_ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String) -> some View {
+        ViewModeSwitch(
+            mode: mode, modes: MusicViewMode.allCases, title: title, systemImage: \.systemImage,
+            isAvailable: { available.contains($0) }
+        )
+    }
+
+    private func browse(
+        _ mode: Binding<BrowseViewMode>, section: BrowseSection, list: MusicViewMode, available: Set<MusicViewMode>
+    ) -> some View {
+        let slot = Binding<MusicViewMode>(
+            get: {
+                switch mode.wrappedValue {
+                case .grid: .grid
+                case .coverFlow: available.contains(.coverFlow) ? .coverFlow : .grid
+                case .list: list
+                }
+            },
+            set: { slot in
+                switch slot {
+                case .grid: mode.wrappedValue = .grid
+                case .coverFlow: mode.wrappedValue = .coverFlow
+                case .list, .albumList: mode.wrappedValue = .list
+                }
+            }
+        )
+        return slots(slot, available: available) { slot in
+            guard available.contains(slot) else { return slot.title }
+            switch slot {
+            case .grid: return section.title(.grid)
+            case .coverFlow: return section.title(.coverFlow)
+            case .list, .albumList: return section.title(.list)
+            }
         }
     }
 }

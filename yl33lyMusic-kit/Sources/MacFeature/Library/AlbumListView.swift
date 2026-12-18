@@ -10,6 +10,7 @@ struct AlbumsView: View {
     var filter = TrackFilter()
 
     @AppStorage(.albums) private var mode: BrowseViewMode
+    @State private var flowTarget: String?
 
     var body: some View {
         switch mode {
@@ -20,6 +21,8 @@ struct AlbumsView: View {
             )
         case .list:
             AlbumListView(session: session, filter: filter, onReveal: reveal)
+        case .coverFlow:
+            CoverFlowView(session: session, target: $flowTarget, filter: filter, onReveal: reveal)
         }
     }
 

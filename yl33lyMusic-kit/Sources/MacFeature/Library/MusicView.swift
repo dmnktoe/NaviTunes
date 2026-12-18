@@ -43,6 +43,7 @@ struct ViewModeSwitch<Mode: Hashable>: View {
     let modes: [Mode]
     let title: (Mode) -> String
     let systemImage: (Mode) -> String
+    var isAvailable: (Mode) -> Bool = { _ in true }
 
     @Environment(\.isEnabled) private var isEnabled
     @Namespace private var pill
@@ -73,6 +74,8 @@ struct ViewModeSwitch<Mode: Hashable>: View {
                         .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
+                .disabled(!isAvailable(item))
+                .opacity(isEnabled && !isAvailable(item) ? Metric.disabledOpacity : 1)
                 .onHover { hovered = $0 ? item : (hovered == item ? nil : hovered) }
                 .help(title(item))
                 .accessibilityLabel(title(item))
@@ -90,12 +93,11 @@ struct ViewModeSwitch<Mode: Hashable>: View {
 struct MusicView: View {
     let session: AppModel.Session
 
-    @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.grid
+    @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.list
     @AppStorage(SettingsKey.showColumnBrowser) private var showBrowser = false
     @AppStorage(SettingsKey.columnBrowserHeight) private var browserHeight = BrowserHeight.standard
     @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
     @State private var browserSelection = BrowserSelection()
-    @State private var flowTarget: String?
     @State private var browserMounted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -106,20 +108,14 @@ struct MusicView: View {
 
         Group {
             switch mode {
-            case .list:
-                list(artwork: false)
             case .albumList:
                 list(artwork: true)
-            case .grid:
-                AlbumGridView(
-                    content: content, covers: session.covers, playback: session.playback,
-                    filter: TrackFilter(), onReveal: reveal
-                )
-            case .coverFlow:
-                CoverFlowView(session: session, target: $flowTarget, onReveal: reveal)
+            case .list, .grid, .coverFlow:
+                list(artwork: false)
             }
         }
         .onChange(of: mode, initial: true) {
+            if mode == .grid || mode == .coverFlow { mode = .list }
             if mode == .albumList, !TrackTable.Artwork.groupingFields.contains(sortField) {
                 sortField = .albumArtist
             }
@@ -160,10 +156,6 @@ struct MusicView: View {
     }
 
     private func reveal(_ selection: BrowserSelection) {
-        if mode == .coverFlow, let albumID = selection.albumID {
-            flowTarget = albumID
-            return
-        }
         browserSelection = selection
         showBrowser = true
         if mode == .grid || mode == .coverFlow { mode = .list }
@@ -249,7 +241,7 @@ struct SplitHandle: View {
 }
 
 struct MusicViewCommands: Commands {
-    @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.grid
+    @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.list
     @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showHeader = true
     @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
@@ -260,15 +252,12 @@ struct MusicViewCommands: Commands {
             Picker("View", selection: $mode) {
                 Text("as Song List").tag(MusicViewMode.list).keyboardShortcut("3", modifiers: [.command, .option])
                 Text("as Album List").tag(MusicViewMode.albumList).keyboardShortcut("4", modifiers: [.command, .option])
-                Text("as Album Grid").tag(MusicViewMode.grid).keyboardShortcut("5", modifiers: [.command, .option])
-                Text("as Cover Flow").tag(MusicViewMode.coverFlow).keyboardShortcut("6", modifiers: [.command, .option])
             }
             .pickerStyle(.inline)
             .labelsHidden()
 
             Button(showBrowser ? String(localized: "Hide Column Browser") : String(localized: "Show Column Browser")) {
                 showBrowser.toggle()
-                if showBrowser, mode == .grid || mode == .coverFlow { mode = .list }
             }
             .keyboardShortcut("b")
 
