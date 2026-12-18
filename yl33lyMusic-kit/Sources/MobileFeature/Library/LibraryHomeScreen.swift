@@ -285,7 +285,7 @@ struct LibraryHomeScreen: View {
                             }
                             .buttonStyle(PressStyle())
                             .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
-                            .contextMenu { albumActions(album) }
+                            .albumContextMenu(album, covers: session.covers) { albumActions(album) }
                         }
                     }
                 }
@@ -332,7 +332,7 @@ struct LibraryHomeScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Play \(album.name)"))
             }
-            .contextMenu { albumActions(album) }
+            .albumContextMenu(album, covers: session.covers) { albumActions(album) }
             .padding(.horizontal, Self.margin)
             .animation(Motion.standard, value: continuePalette)
             .task(id: album.coverArt) {
@@ -440,7 +440,7 @@ struct LibraryHomeScreen: View {
                                 AlbumTile(album: album, covers: session.covers)
                             }
                             .buttonStyle(PressStyle())
-                            .contextMenu { albumActions(album) }
+                            .albumContextMenu(album, covers: session.covers) { albumActions(album) }
                         }
                     }
                 }

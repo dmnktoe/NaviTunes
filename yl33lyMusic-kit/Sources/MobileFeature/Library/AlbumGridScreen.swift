@@ -355,7 +355,7 @@ struct AlbumGridScreen: View {
             AlbumTile(album: album, covers: session.covers)
         }
         .buttonStyle(.plain)
-        .contextMenu { albumActions(album) }
+        .albumContextMenu(album, covers: session.covers) { albumActions(album) }
     }
 
     private func row(_ album: AlbumRow) -> some View {
@@ -363,7 +363,7 @@ struct AlbumGridScreen: View {
             AlbumListRow(album: album, covers: session.covers)
         }
         .buttonStyle(.plain)
-        .contextMenu { albumActions(album) }
+        .albumContextMenu(album, covers: session.covers) { albumActions(album) }
     }
 
     @ViewBuilder
