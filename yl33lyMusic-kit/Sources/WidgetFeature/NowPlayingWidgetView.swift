@@ -54,7 +54,7 @@ struct NowPlayingWidgetView: View {
 
     private var medium: some View {
         HStack(spacing: Spacing.l) {
-            cover(cornerRadius: Radius.tile)
+            linkedCover(cornerRadius: Radius.tile)
             nowPlayingColumn
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -63,7 +63,7 @@ struct NowPlayingWidgetView: View {
     private var large: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             HStack(spacing: Spacing.l) {
-                cover(cornerRadius: Radius.tile)
+                linkedCover(cornerRadius: Radius.tile)
                     .frame(width: Self.largeCover, height: Self.largeCover)
                 nowPlayingColumn
             }
@@ -92,6 +92,20 @@ struct NowPlayingWidgetView: View {
 
     private func cover(cornerRadius: CGFloat) -> some View {
         WidgetCover(key: snapshot?.cover ?? resume?.cover, cornerRadius: cornerRadius)
+    }
+
+    @ViewBuilder
+    private func linkedCover(cornerRadius: CGFloat) -> some View {
+        if let url = coverLink?.url {
+            Link(destination: url) { cover(cornerRadius: cornerRadius) }
+        } else {
+            cover(cornerRadius: cornerRadius)
+        }
+    }
+
+    private var coverLink: WidgetLink? {
+        guard let snapshot, !snapshot.isLive, let albumID = snapshot.albumID else { return nil }
+        return .album(albumID)
     }
 
     @ViewBuilder

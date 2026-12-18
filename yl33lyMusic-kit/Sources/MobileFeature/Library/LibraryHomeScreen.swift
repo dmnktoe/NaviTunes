@@ -14,6 +14,7 @@ struct LibraryHomeScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var recent: [AlbumRow] = []
+    @State private var shuffles = 0
     @State private var played: [AlbumRow] = []
     @State private var spotlight: [SpotlightArtist] = []
     @State private var favorites = FavoritesArrangement()
@@ -27,6 +28,8 @@ struct LibraryHomeScreen: View {
     @State private var continuePalette: ArtworkPalette?
     @State private var mix = DailyMix()
     @State private var decades: [Decade] = []
+    @AppStorage(SettingsKey.mobileHomeSections) private var homeLayout = HomeLayout.standard
+    @AppStorage(SettingsKey.mobileHomeBrowse) private var isBrowseExpanded = true
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -64,17 +67,6 @@ struct LibraryHomeScreen: View {
                     SyncPill(progress: progress)
                         .fixedSize()
                 }
-            } else if syncPill == .done {
-                ToolbarItem(placement: .topBarLeading) {
-                    GlassEffectContainer {
-                        if isBadgeShown {
-                            SyncBadge(systemImage: "checkmark", tint: Palette.success)
-                                .accessibilityLabel(Text("Up to Date"))
-                        }
-                    }
-                    .frame(width: SyncBadge.side, height: SyncBadge.side)
-                }
-                .sharedBackgroundVisibility(.hidden)
             } else if syncPill == .failed {
                 ToolbarItem(placement: .topBarLeading) {
                     GlassEffectContainer {
@@ -93,20 +85,12 @@ struct LibraryHomeScreen: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 libraryMenu
-                Button {
-                    app.refresh()
-                } label: {
-                    Label("Sync Now", systemImage: "arrow.clockwise")
-                        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
-                }
-                .disabled(app.isSynchronizing)
-            }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
                 Button("Shuffle All", systemImage: "dice.fill") {
+                    shuffles += 1
                     session.playback.playShuffled(content.tracks.map(\.id))
                 }
                 .disabled(content.tracks.isEmpty)
+                .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
             }
         }
         .refreshable {
@@ -154,26 +138,12 @@ struct LibraryHomeScreen: View {
     }
 
     private var sections: some View {
-        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        let shown = homeLayout.shown
+        return VStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                continueListening
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    header("Browse")
-                    libraryList
-                }
+            ForEach(Array(shown.enumerated()), id: \.element) { index, section in
+                homeSection(section, followsContinue: index > 0 && shown[index - 1] == .continueListening)
             }
-            .padding(.bottom, -Spacing.m)
-            recentlyPlayed
-            FavoritesSpotlight(
-                session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
-            )
-            recentlyAdded
-            mixOfTheDay
-            playlistShelf
-            smartPlaylistShelf
-            artistSpotlight
-            decadeShelf
             summary
         }
         .padding(.bottom, Spacing.xxl)
@@ -181,6 +151,7 @@ struct LibraryHomeScreen: View {
         .disabled(isPlaceholder)
         .skeletonShimmer(isActive: isPlaceholder)
         .animation(Motion.standard, value: isPlaceholder)
+        .animation(Motion.standard, value: isBrowseExpanded)
         .onChange(of: app.syncProgress) { _, progress in
             if case .syncing? = syncPill, !isPulling, let progress { syncPill = .syncing(progress) }
         }
@@ -194,30 +165,79 @@ struct LibraryHomeScreen: View {
             } else if app.syncError != nil {
                 awaitsSyncResult = false
                 syncPill = .failed
-                await morphBadge(in: true)
+                await showBadge()
             } else if syncPill != nil || awaitsSyncResult {
                 awaitsSyncResult = false
-                syncPill = .done
-                await morphBadge(in: true)
-                try? await Task.sleep(for: Self.pillLinger)
-                guard !Task.isCancelled else { return }
-                await morphBadge(in: false)
-                guard !Task.isCancelled else { return }
-                syncPill = nil
+                isBadgeShown = false
+                withAnimation(Motion.standard) { syncPill = nil }
             }
         }
     }
 
-    private func morphBadge(in isShown: Bool) async {
-        if isShown { try? await Task.sleep(for: Self.badgeSettle) }
-        withAnimation(Self.badgeMorph) { isBadgeShown = isShown }
-        if !isShown { try? await Task.sleep(for: Self.badgeMorphDuration) }
+    private func showBadge() async {
+        try? await Task.sleep(for: Self.badgeSettle)
+        withAnimation(Self.badgeMorph) { isBadgeShown = true }
+    }
+
+    @ViewBuilder
+    private func homeSection(_ section: HomeSection, followsContinue: Bool) -> some View {
+        switch section {
+        case .continueListening: continueListening
+        case .browse:
+            browse
+                .padding(.top, followsContinue ? Spacing.l - Self.sectionSpacing : 0)
+        case .recentlyPlayed: recentlyPlayed
+        case .favorites:
+            FavoritesSpotlight(
+                session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
+            )
+        case .recentlyAdded: recentlyAdded
+        case .dailyMix: mixOfTheDay
+        case .playlists: playlistShelf
+        case .smartPlaylists: smartPlaylistShelf
+        case .artists: artistSpotlight
+        case .decades: decadeShelf
+        }
+    }
+
+    private var browse: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            Button {
+                isBrowseExpanded.toggle()
+            } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Browse")
+                        .font(.title2.weight(.semibold))
+                        .tracking(-0.4)
+                    Spacer(minLength: Spacing.m)
+                    Image(systemName: "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isBrowseExpanded ? 0 : Self.collapsedChevron))
+                }
+                .padding(.horizontal, Self.margin)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(isBrowseExpanded ? Text("Expanded") : Text("Collapsed"))
+            if isBrowseExpanded {
+                libraryList
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .clipped()
+        .padding(.bottom, -Spacing.m)
     }
 
     // MARK: Menu
 
     private var libraryMenu: some View {
         Menu("More", systemImage: "ellipsis") {
+            Section {
+                Button("Sync Now", systemImage: "arrow.clockwise") { app.refresh() }
+                    .disabled(app.isSynchronizing)
+            }
             Button("New Playlist", systemImage: "music.note.list") { playlists.create() }
             Button("New Smart Playlist", systemImage: "gearshape.2") { session.smartPlaylists.createNew() }
             if app.accountList.accounts.count > 1 {
@@ -308,7 +328,7 @@ struct LibraryHomeScreen: View {
                             }
                             .buttonStyle(PressStyle())
                             .containerRelativeFrame(.horizontal, count: isCompact ? 7 : 6, span: isCompact ? 2 : 1, spacing: Spacing.m)
-                            .contextMenu { albumActions(album) }
+                            .albumContextMenu(album, covers: session.covers) { albumActions(album) }
                         }
                     }
                 }
@@ -355,7 +375,7 @@ struct LibraryHomeScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Play \(album.name)"))
             }
-            .contextMenu { albumActions(album) }
+            .albumContextMenu(album, covers: session.covers) { albumActions(album) }
             .padding(.horizontal, Self.margin)
             .animation(Motion.standard, value: continuePalette)
             .task(id: album.coverArt) {
@@ -463,7 +483,7 @@ struct LibraryHomeScreen: View {
                                 AlbumTile(album: album, covers: session.covers)
                             }
                             .buttonStyle(PressStyle())
-                            .contextMenu { albumActions(album) }
+                            .albumContextMenu(album, covers: session.covers) { albumActions(album) }
                         }
                     }
                 }
@@ -676,11 +696,10 @@ struct LibraryHomeScreen: View {
     private static let refreshHold: Duration = .milliseconds(700)
     private static let refreshSettle: Duration = .milliseconds(500)
     private static let pillDelay: Duration = .milliseconds(600)
-    private static let pillLinger: Duration = .seconds(3)
     private static let badgeSettle: Duration = .milliseconds(50)
-    private static let badgeMorphDuration: Duration = .milliseconds(500)
     private static let badgeMorph: Animation = .bouncy(duration: 0.5)
     private static let pinnedCount = 6
+    private static let collapsedChevron: Double = -90
     private static let minimumSpotlight = 3
     private static let minimumDecades = 2
     private static let mixHeight: CGFloat = 420
@@ -700,7 +719,6 @@ private struct SyncPhase: Equatable {
 
 private enum SyncStatus: Equatable {
     case syncing(SyncProgress)
-    case done
     case failed
 }
 

@@ -21,9 +21,13 @@ struct MainTabView: View {
     @State private var awaitsPlayer = false
     @State private var libraryNavigator = Navigator()
     @State private var searchActivation = 0
+    @State private var barMenu = PopupBarMenu()
+    @State private var songInfo = SongInfoPresenter()
+    @AppStorage(SettingsKey.mobilePlayerProgress) private var showsBarProgress = false
+    @AppStorage(SettingsKey.mobileTabs) private var tabChoice = TabChoice.standard
     private enum Tabs: Hashable {
-        case library, favorites, playlists, settings, search
-        case albums, compilations, artists, songs, genres, radio
+        case library, settings, search
+        case page(LibraryPage)
         case playlist(String)
     }
 
@@ -39,21 +43,22 @@ struct MainTabView: View {
 
     var body: some View {
         tabs
+        .environment(songInfo)
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
             PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in showInLibrary(route) })
-        }
-        .popupBarContextMenu {
-            Button("Close Player", systemImage: "xmark") { session.endPlayback() }
+                .environment(songInfo)
         }
         .popupCloseButtonStyle(.none)
-        .popupBarProgressViewStyle(.none)
+        .popupBarProgressViewStyle(showsBarProgress ? .bottom : .none)
         .popupBarCustomizer { bar in
             bar.tintColor = .label
+            barMenu.install(on: bar) { session.endPlayback() }
         }
         .smartPlaylistSheets(session: session)
+        .songInfoSheet(session: session, presenter: songInfo)
         .onChange(of: summaries, initial: true) { _, new in
             session.playlists.all = new
         }
@@ -91,11 +96,10 @@ struct MainTabView: View {
                     LibraryHomeScreen(session: session, smartLists: smartLists)
                 }
             }
-            Tab("Favorites", systemImage: "heart.fill", value: Tabs.favorites) {
-                stack { FavoritesScreen(session: session) }
-            }
-            Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
-                stack { PlaylistListScreen(session: session, smartLists: smartLists) }
+            ForEach(tabChoice.pages) { page in
+                Tab(page.title, systemImage: page.systemImage, value: Tabs.page(page)) {
+                    stack { screen(for: page) }
+                }
             }
             Tab("More", systemImage: "ellipsis.circle", value: Tabs.settings) {
                 NavigationStack {
@@ -124,25 +128,10 @@ struct MainTabView: View {
     @TabContentBuilder<Tabs>
     private var sidebarSections: some TabContent<Tabs> {
         TabSection("Library") {
-            Tab("Albums", systemImage: "square.stack", value: Tabs.albums) {
-                stack { AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all) }
-            }
-            Tab("Compilations", systemImage: "person.2.crop.square.stack", value: Tabs.compilations) {
-                stack {
-                    AlbumGridScreen(session: session, title: String(localized: "Compilations"), scope: .compilations)
+            ForEach(LibraryPage.allCases.filter { !tabChoice.pages.contains($0) }) { page in
+                Tab(page.title, systemImage: page.systemImage, value: Tabs.page(page)) {
+                    stack { screen(for: page) }
                 }
-            }
-            Tab("Artists", systemImage: "music.mic", value: Tabs.artists) {
-                stack { ArtistListScreen(session: session) }
-            }
-            Tab("Songs", systemImage: "music.note", value: Tabs.songs) {
-                stack { TrackListScreen(session: session, title: String(localized: "Songs"), source: .library) }
-            }
-            Tab("Genres", systemImage: "guitars", value: Tabs.genres) {
-                stack { GenreListScreen(session: session) }
-            }
-            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: Tabs.radio) {
-                stack { RadioScreen(session: session) }
             }
         }
         .defaultVisibility(.hidden, for: .tabBar)
@@ -154,6 +143,20 @@ struct MainTabView: View {
             }
         }
         .defaultVisibility(.hidden, for: .tabBar)
+    }
+
+    @ViewBuilder
+    private func screen(for page: LibraryPage) -> some View {
+        switch page {
+        case .playlists: PlaylistListScreen(session: session, smartLists: smartLists)
+        case .favorites: FavoritesScreen(session: session)
+        case .albums: AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all)
+        case .compilations: AlbumGridScreen(session: session, title: String(localized: "Compilations"), scope: .compilations)
+        case .artists: ArtistListScreen(session: session)
+        case .songs: TrackListScreen(session: session, title: String(localized: "Songs"), source: .library)
+        case .genres: GenreListScreen(session: session)
+        case .radio: RadioScreen(session: session)
+        }
     }
 
     private func stack<Root: View>(@ViewBuilder _ root: () -> Root) -> TabStack<Root> {

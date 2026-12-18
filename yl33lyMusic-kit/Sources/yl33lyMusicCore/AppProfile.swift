@@ -5,6 +5,12 @@ public enum AppProfile {
 
     public static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.0.0"
 
+    public static let build = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1"
+
+    public static let repositoryURL = URL(string: "https://github.com/dmnktoe/yl33ly-music-player")!
+
+    public static let issuesURL = URL(string: "https://github.com/dmnktoe/yl33ly-music-player/issues")!
+
     public static var releaseNotesURL: URL {
         URL(string: "https://github.com/dmnktoe/yl33ly-music-player/releases/tag/v\(version)")
             ?? URL(string: "https://github.com/dmnktoe/yl33ly-music-player/releases")!
@@ -89,6 +95,25 @@ public enum SettingsKey {
     public static let genreViewMode = "genreViewMode"
     public static let albumViewMode = "albumViewMode"
     public static let mobileAlbumLayout = "mobileAlbumLayout"
+    public static let mobilePlaylistLayout = "mobilePlaylistLayout"
+    public static let mobileArtistLayout = "mobileArtistLayout"
+    public static let mobileRowDensity = "mobileRowDensity"
+    public static let mobileRowSubtitle = "mobileRowSubtitle"
+    public static let mobileRowArtwork = "mobileRowArtwork"
+    public static let mobileRowDuration = "mobileRowDuration"
+    public static let mobileRowFavorite = "mobileRowFavorite"
+    public static let mobileRowSeparators = "mobileRowSeparators"
+    public static let mobileAlbumColumns = "mobileAlbumColumns"
+    public static let mobileAlbumColumnsRegular = "mobileAlbumColumnsRegular"
+    public static let mobileTileTitles = "mobileTileTitles"
+    public static let mobileHomeSections = "mobileHomeSections"
+    public static let mobileHomeBrowse = "mobileHomeBrowse"
+    public static let mobilePlayerBackground = "mobilePlayerBackground"
+    public static let mobilePlayerProgress = "mobilePlayerProgress"
+    public static let mobileShowsRemaining = "mobileShowsRemaining"
+    public static let mobileAppearance = "mobileAppearance"
+    public static let mobileStillArtwork = "mobileStillArtwork"
+    public static let mobileTabs = "mobileTabs"
 
     public static let volume = "volume"
     #if os(iOS)

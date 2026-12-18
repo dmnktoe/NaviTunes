@@ -17,6 +17,8 @@ struct AlbumDetailScreen: View {
     @State private var isReady = false
     @State private var coverAccent: CoverAccent?
     @State private var release: Album?
+    @State private var isShowingCover = false
+    @Namespace private var coverTransition
 
     nonisolated struct Line: Sendable {
         var track: TrackRow
@@ -35,6 +37,7 @@ struct AlbumDetailScreen: View {
     var body: some View {
         layout
             .navigationTitle(album?.name ?? "")
+            .navigationSubtitle(album?.artist ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { downloadButton }
@@ -53,6 +56,15 @@ struct AlbumDetailScreen: View {
                 if isReady, tracks.isEmpty {
                     ContentUnavailableView("Album Not Found", systemImage: "square.stack")
                 }
+            }
+            .fullScreenCover(isPresented: $isShowingCover) {
+                CoverViewer(
+                    coverID: album?.coverArt,
+                    title: album.map { $0.name.isEmpty ? String(localized: "Unknown Album") : $0.name } ?? "",
+                    subtitle: album?.artist ?? "",
+                    covers: session.covers
+                )
+                .navigationTransition(.zoom(sourceID: albumID, in: coverTransition))
             }
     }
 
@@ -140,12 +152,18 @@ struct AlbumDetailScreen: View {
 
     private var header: some View {
         VStack(spacing: Spacing.m) {
-            CoverView(id: album?.coverArt, size: .large, covers: session.covers)
-                .frame(maxWidth: coverMaximum)
-                .clipShape(.rect(cornerRadius: Radius.artwork))
-                .elevation(.artwork)
-                .padding(.horizontal, Spacing.xxl)
-                .padding(.top, Spacing.s)
+            Button { isShowingCover = true } label: {
+                CoverView(id: album?.coverArt, size: .large, covers: session.covers)
+                    .frame(maxWidth: coverMaximum)
+                    .clipShape(.rect(cornerRadius: Radius.artwork))
+                    .matchedTransitionSource(id: albumID, in: coverTransition)
+            }
+            .buttonStyle(PressStyle())
+            .disabled(album?.coverArt == nil)
+            .accessibilityLabel(Text("Show Cover"))
+            .elevation(.artwork)
+            .padding(.horizontal, Spacing.xxl)
+            .padding(.top, Spacing.s)
 
             VStack(spacing: Spacing.xs) {
                 Text(album?.name ?? "")

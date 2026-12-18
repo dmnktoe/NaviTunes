@@ -184,6 +184,7 @@ struct TrackInfoView: View {
 
     private var identifiers: [InfoField] {
         [
+            InfoField(label: String(localized: "ISRC"), value: shared { $0.isrc }),
             InfoField(label: String(localized: "Song ID"), value: shared { $0.id }),
             InfoField(label: String(localized: "Album ID"), value: shared { $0.albumID ?? "" }),
             InfoField(label: String(localized: "Album Artist ID"), value: shared { $0.albumArtistID ?? "" }),

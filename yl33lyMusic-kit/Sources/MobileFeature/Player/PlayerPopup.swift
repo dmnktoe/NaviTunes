@@ -12,6 +12,8 @@ struct PlayerPopup: View {
     let close: () -> Void
 
     @State private var thumbnails: [String: Image] = [:]
+    @State private var barProgress: Float = 0
+    @AppStorage(SettingsKey.mobilePlayerProgress, store: AppProfile.defaults) private var showsBarProgress = false
     @Environment(\.colorScheme) private var colorScheme
 
     private var playback: Playback { session.playback }
@@ -41,6 +43,14 @@ struct PlayerPopup: View {
         }
         .task(id: coverIDs) {
             await loadThumbnails(coverIDs)
+        }
+        .task(id: ProgressTicker(isShown: showsBarProgress, trackID: playback.queue.current?.id, isRunning: playback.isPositionRunning)) {
+            guard showsBarProgress else { return }
+            repeat {
+                let duration = playback.duration
+                barProgress = duration > 0 ? Float(min(playback.position(at: .now) / duration, 1)) : 0
+                try? await Task.sleep(for: Self.progressInterval)
+            } while !Task.isCancelled && playback.isPositionRunning
         }
     }
 
@@ -85,12 +95,12 @@ struct PlayerPopup: View {
 
     private func trackItem(_ entry: Playback.Queue.Entry) -> PopupItem<ItemID> {
         let row = entry.id == playback.queue.current?.id ? playback.track : session.content.row(for: entry.trackID)
-        let image = row?.coverArt.flatMap { thumbnails[$0] } ?? Image(systemName: "music.note")
         return PopupItem(
             id: .track(entry.id),
             title: row?.title ?? String(localized: "Not Playing"),
             subtitle: row?.artist,
-            image: image
+            image: barImage(for: row?.coverArt),
+            progress: showsBarProgress && entry.id == playback.queue.current?.id ? barProgress : nil
         ) {
             ToolbarItemGroup(placement: .popupBar) {
                 let isLoading = playback.status == .loading && entry.id == playback.queue.current?.id
@@ -104,6 +114,29 @@ struct PlayerPopup: View {
             }
         }
     }
+
+    private func barImage(for coverID: String?) -> Image {
+        if let coverID {
+            if let image = thumbnails[coverID] { return image }
+            if let cached = session.covers.cachedImage(id: coverID, size: .thumbnail) {
+                return Image(decorative: cached, scale: 1)
+            }
+        }
+        return placeholder
+    }
+
+    private var placeholder: Image {
+        if let image = Self.placeholders[colorScheme] { return image }
+        let renderer = ImageRenderer(content: BarPlaceholder().environment(\.colorScheme, colorScheme))
+        renderer.scale = 1
+        guard let image = renderer.cgImage else { return Image(systemName: "music.note") }
+        let placeholder = Image(decorative: image, scale: 1)
+        Self.placeholders[colorScheme] = placeholder
+        return placeholder
+    }
+
+    private static var placeholders: [ColorScheme: Image] = [:]
+    private static let progressInterval: Duration = .milliseconds(500)
 
     private func stationItem(_ station: InternetRadioStation) -> PopupItem<ItemID> {
         PopupItem(
@@ -143,6 +176,12 @@ struct PlayerPopup: View {
     }
 }
 
+private struct ProgressTicker: Equatable {
+    let isShown: Bool
+    let trackID: Int?
+    let isRunning: Bool
+}
+
 private struct PopupBarButton: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -159,6 +198,19 @@ private struct PopupBarButton: View {
     }
 
     private static let symbol = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+}
+
+private struct BarPlaceholder: View {
+    var body: some View {
+        Image(systemName: "music.note")
+            .font(.system(size: Self.side * Self.symbolScale, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: Self.side, height: Self.side)
+            .background(Color(.tertiarySystemFill))
+    }
+
+    private static let side = CGFloat(CoverSize.thumbnail.pixels ?? 96)
+    private static let symbolScale: CGFloat = 0.38
 }
 
 private struct StationBarArtwork: View {

@@ -15,6 +15,7 @@ struct NowPlayingScreen: View {
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
+    @AppStorage(SettingsKey.mobilePlayerBackground, store: AppProfile.defaults) private var background = PlayerBackground.colors
 
     private var playback: Playback { session.playback }
 
@@ -28,7 +29,7 @@ struct NowPlayingScreen: View {
                 narrowLayout
             }
         }
-        .background { ArtworkBackground(palette: palette) }
+        .background { backdrop }
         .environment(\.colorScheme, .dark)
         .tint(.white)
         .sheet(isPresented: $showsQueue) {
@@ -53,6 +54,20 @@ struct NowPlayingScreen: View {
             let extracted = await ArtworkPalette.extract(from: image)
             guard !Task.isCancelled else { return }
             palette = extracted
+        }
+    }
+
+    @ViewBuilder
+    private var backdrop: some View {
+        switch background {
+        case .colors:
+            ArtworkBackground(palette: palette)
+        case .artwork:
+            BlurredArtworkBackground(coverID: playback.track?.coverArt, covers: session.covers)
+        case .black:
+            Color.black
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
         }
     }
 
@@ -158,7 +173,11 @@ struct NowPlayingScreen: View {
             if artists.count > 1 {
                 Menu {
                     ForEach(artists) { artist in
-                        Button(artist.name) { navigator?.show(.artist(key: artist.key, name: artist.name)) }
+                        Button {
+                            navigator?.show(.artist(key: artist.key, name: artist.name))
+                        } label: {
+                            Label { Text(verbatim: artist.name) } icon: { MenuIcon.artist(artist, in: session) }
+                        }
                     }
                 } label: {
                     label
@@ -210,6 +229,15 @@ struct NowPlayingScreen: View {
             }
         }
         .labelStyle(.iconOnly)
+        .sensoryFeedback(trigger: favoriteState) { old, new in
+            guard old.trackID == new.trackID, old.isStarred != new.isStarred else { return nil }
+            return new.isStarred ? .impact(weight: .medium) : .impact(weight: .light)
+        }
+    }
+
+    private var favoriteState: FavoriteState {
+        let row = playback.track.map { session.content.row(for: $0.id) ?? $0 }
+        return FavoriteState(trackID: row?.id, isStarred: row?.isStarred ?? false)
     }
 
     private var transport: some View {
@@ -264,6 +292,8 @@ struct NowPlayingScreen: View {
         }
         .labelStyle(.iconOnly)
         .font(.title3)
+        .sensoryFeedback(.selection, trigger: playback.isShuffled)
+        .sensoryFeedback(.selection, trigger: playback.repeatMode)
     }
 
     private var repeatDescription: String {
@@ -285,6 +315,11 @@ struct NowPlayingScreen: View {
     private static let playSymbolSpeed = 2.0
     private static let playButtonSide: CGFloat = 64
     private static let routeSide: CGFloat = 28
+}
+
+private struct FavoriteState: Equatable {
+    var trackID: String?
+    var isStarred: Bool
 }
 
 private struct CircleLabel: ViewModifier {
@@ -327,6 +362,7 @@ private struct ToggleStyle: ButtonStyle {
 private struct PlaybackScrubber: View {
     let playback: Playback
 
+    @AppStorage(SettingsKey.mobileShowsRemaining, store: AppProfile.defaults) private var showsRemaining = true
     @State private var scrub: TimeInterval?
     @State private var scrubStart: TimeInterval?
 
@@ -346,6 +382,7 @@ private struct PlaybackScrubber: View {
         let duration = max(playback.duration, 1)
         let position = min(scrub ?? playbackPosition, duration)
         let isScrubbing = scrub != nil
+        let isPinned = scrub.map { $0 <= 0 || $0 >= duration } ?? false
         let isLoading = playback.status == .loading
 
         return VStack(spacing: Spacing.s) {
@@ -389,6 +426,8 @@ private struct PlaybackScrubber: View {
             .frame(height: Self.touchHeight)
             .padding(.horizontal, isScrubbing ? -Spacing.xs : 0)
             .animation(Motion.quick, value: isScrubbing)
+            .sensoryFeedback(.impact(weight: .light), trigger: isScrubbing) { old, new in !old && new }
+            .sensoryFeedback(.impact(flexibility: .rigid), trigger: isPinned) { old, new in !old && new }
             .disabled(playback.track == nil)
             .accessibilityElement()
             .accessibilityLabel("Playback Position")
@@ -410,7 +449,15 @@ private struct PlaybackScrubber: View {
                         .transition(.opacity)
                     Spacer()
                 }
-                Text("−" + Formats.trackTime(seconds: Int(duration - position)))
+                Button {
+                    showsRemaining.toggle()
+                } label: {
+                    Text(showsRemaining ? "−" + Formats.trackTime(seconds: Int(duration - position)) : Formats.trackTime(seconds: Int(duration)))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showsRemaining ? Text("Remaining Time") : Text("Duration"))
+                .accessibilityHint(Text("Switches between remaining time and duration"))
             }
             .font(.caption)
             .monospacedDigit()

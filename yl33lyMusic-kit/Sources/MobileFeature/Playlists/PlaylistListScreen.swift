@@ -32,7 +32,9 @@ struct PlaylistListScreen: View {
     @Environment(Navigator.self) private var navigator: Navigator?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @AppStorage("mobilePlaylistLayout") private var storedLayout = Layout.grid.rawValue
+    @AppStorage(SettingsKey.mobilePlaylistLayout) private var storedLayout = Layout.grid.rawValue
+    @AppStorage(SettingsKey.mobileAlbumColumns) private var compactColumns = GridColumns.automatic
+    @AppStorage(SettingsKey.mobileAlbumColumnsRegular) private var regularColumns = GridColumns.automatic
     @State private var newName = ""
     @State private var renamingID: String?
     @State private var deleting: PlaylistsModel.Summary?
@@ -45,7 +47,12 @@ struct PlaylistListScreen: View {
 
     private var playlists: PlaylistsModel { session.playlists }
     private var layout: Layout { Layout(rawValue: storedLayout) ?? .grid }
-    private var columnCount: Int { sizeClass == .regular || verticalSizeClass == .compact ? 4 : 2 }
+    private var columnCount: Int {
+        let isWide = sizeClass == .regular || verticalSizeClass == .compact
+        let chosen = sizeClass == .regular ? regularColumns : compactColumns
+        if chosen > GridColumns.automatic { return chosen }
+        return isWide ? 4 : 2
+    }
 
     var body: some View {
         List {
@@ -297,17 +304,22 @@ private struct PlaylistGridCard: View {
     let isPlaying: Bool
     let play: (() -> Void)?
 
+    @Environment(\.showsTileTitles) private var showsTitles
+
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 PlaylistArtwork(coverIDs: coverIDs, covers: covers)
                     .clipShape(.rect(cornerRadius: PlaylistMetric.cardRadius, style: .continuous))
                     .elevation(.tile)
-                PlaylistCaption(name: name, detail: detail, isReadOnly: isReadOnly, isKept: isKept)
-                    .font(.subheadline.weight(.semibold))
+                if showsTitles {
+                    PlaylistCaption(name: name, detail: detail, isReadOnly: isReadOnly, isKept: isKept)
+                        .font(.subheadline.weight(.semibold))
+                }
             }
             .contentShape(.rect)
         }
+        .accessibilityLabel(Text(verbatim: "\(name), \(detail)"), isEnabled: !showsTitles)
         .buttonStyle(PressStyle())
         .overlay(alignment: .top) {
             if let play {

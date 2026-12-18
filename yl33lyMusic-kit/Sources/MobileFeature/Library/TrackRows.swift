@@ -11,6 +11,7 @@ struct TrackRowView: View {
     var number: Int?
 
     @Environment(AppModel.self) private var app
+    @Environment(\.showsRowSeparators) private var showsSeparators
 
     var body: some View {
         TrackLabel(
@@ -32,6 +33,7 @@ struct TrackRowView: View {
             .accessibilityLabel(Text("More"))
         }
         .opacity(isUnavailable ? 0.4 : 1)
+        .listRowSeparator(showsSeparators ? .automatic : .hidden)
     }
 
     private var isDownloaded: Bool { session.downloads.isDownloaded(track.id) }
@@ -95,6 +97,7 @@ struct TrackMenu: View {
     let session: AppModel.Session
 
     @Environment(Navigator.self) private var navigator: Navigator?
+    @Environment(SongInfoPresenter.self) private var songInfo: SongInfoPresenter?
 
     var body: some View {
         Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
@@ -140,6 +143,12 @@ struct TrackMenu: View {
 
         Divider()
         DownloadMenuItems(trackID: track.id, downloads: session.downloads)
+
+        if let songInfo {
+            Button("Song Info", systemImage: "info.circle") {
+                songInfo.show(track.id)
+            }
+        }
 
         if let navigator {
             Divider()

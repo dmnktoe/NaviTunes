@@ -37,6 +37,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
     public var isCompilation: Bool
     public var searchText: String
     public var path: String?
+    public var isrc: String
 
     public var trackGain: Double?
     public var albumGain: Double?
@@ -80,6 +81,7 @@ public struct TrackRow: Sendable, Identifiable, Hashable {
         isCompilation = track.isCompilation
         searchText = track.searchText
         path = track.path
+        isrc = track.isrc
         trackGain = track.trackGain
         albumGain = track.albumGain
         trackPeak = track.trackPeak
@@ -95,7 +97,7 @@ extension TrackRow {
         suffix: String = "", bitRate: Int = 0, rating: Int = 0, isStarred: Bool = false,
         playCount: Int = 0, dateAdded: Date? = nil, lastPlayed: Date? = nil, coverArt: String? = nil,
         trackGain: Double? = nil, albumGain: Double? = nil, trackPeak: Double? = nil, albumPeak: Double? = nil,
-        path: String? = nil
+        path: String? = nil, isrc: String = ""
     ) {
         self.id = id
         self.title = title
@@ -129,6 +131,7 @@ extension TrackRow {
         isCompilation = false
         searchText = SortKey.searchText([title, artist, album, albumArtist] + self.artistCredits.map(\.name))
         self.path = path
+        self.isrc = isrc
         self.trackGain = trackGain
         self.albumGain = albumGain
         self.trackPeak = trackPeak

@@ -1,6 +1,7 @@
 #if os(macOS)
 import DesignSystem
 import LibraryStore
+import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
@@ -12,11 +13,15 @@ struct ArtistPageView: View {
 
     @State private var page: Page
     @State private var biography: Biography
+    @State private var info: ArtistInfo?
+    @State private var profile: ArtistProfile?
+    @State private var similar: [SimilarArtist] = []
     @State private var showsBiography = false
     @State private var showsSkeleton = false
     @State private var width: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
 
     init(artistKey: String, session: AppModel.Session, pages: LibraryPageStack) {
         self.artistKey = artistKey
@@ -25,6 +30,7 @@ struct ArtistPageView: View {
         let inputs = Inputs(revision: session.content.revision, artistKey: artistKey)
         _page = State(initialValue: Self.recent[inputs] ?? Page(artist: Self.knownArtist(key: artistKey, in: session.content)))
         _biography = State(initialValue: Self.biographies[artistKey] ?? (ArtistKey.serverID(artistKey) == nil ? .missing : .loading))
+        _info = State(initialValue: Self.infos[artistKey])
     }
 
     nonisolated struct Page: Sendable {
@@ -34,8 +40,54 @@ struct ArtistPageView: View {
         var top: [TrackRow] = []
         var guests: [TrackRow] = []
         var mosaic: [String] = []
+        var facts = Facts()
         var isCompilationArtist = false
         var isReady = false
+    }
+
+    nonisolated struct Facts: Sendable {
+        var firstYear: Int?
+        var lastYear: Int?
+        var genres: [String] = []
+        var seconds = 0
+        var plays = 0
+        var favorites = 0
+
+        var hasContent: Bool {
+            firstYear != nil || !genres.isEmpty || seconds > 0 || plays > 0 || favorites > 0
+        }
+
+        var years: String? {
+            guard let firstYear, let lastYear else { return nil }
+            return firstYear == lastYear ? String(firstYear) : "\(firstYear)–\(lastYear)"
+        }
+
+        init() {}
+
+        init(tracks: [TrackRow]) {
+            var genreCounts: [String: Int] = [:]
+            for track in tracks {
+                if track.year > 0 {
+                    firstYear = min(firstYear ?? track.year, track.year)
+                    lastYear = max(lastYear ?? track.year, track.year)
+                }
+                for genre in track.genreList { genreCounts[genre, default: 0] += 1 }
+                seconds += track.duration
+                plays += track.playCount
+                if track.isStarred { favorites += 1 }
+            }
+            genres = genreCounts
+                .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+                .prefix(Facts.genreLimit)
+                .map(\.key)
+        }
+
+        private static let genreLimit = 3
+    }
+
+    struct SimilarArtist: Identifiable {
+        let id: String
+        let name: String
     }
 
     private struct Inputs: Hashable {
@@ -52,6 +104,7 @@ struct ArtistPageView: View {
     private static var recent: [Inputs: Page] = [:]
     private static let recentLimit = 8
     private static var biographies: [String: Biography] = [:]
+    private static var infos: [String: ArtistInfo] = [:]
 
     private static let columns = [
         GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.xl, alignment: .top)
@@ -80,6 +133,7 @@ struct ArtistPageView: View {
     private static let reducedFade: Animation = .easeInOut(duration: 0.22)
     private static let namePlaceholder = "Artist Name"
     private static let countsPlaceholder = "00 albums, 000 songs"
+    private static let similarSide: CGFloat = 120
     private static let biographyPlaceholder = String(repeating: "A biography of the artist, where they come from and how their music sounds. ", count: 6)
 
     private var playback: Playback { session.playback }
@@ -104,16 +158,30 @@ struct ArtistPageView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .task(id: artistKey) {
-            guard biography == .loading, let id = ArtistKey.serverID(artistKey) else { return }
-            do {
-                let text = try await session.client.artistInfo(id: id).plainBiography
-                let loaded = text.map(Biography.text) ?? .missing
-                Self.biographies[artistKey] = loaded
-                biography = loaded
-            } catch {
-                guard !Task.isCancelled else { return }
-                biography = .missing
+            guard let id = ArtistKey.serverID(artistKey) else { return }
+            let loaded: ArtistInfo
+            if let cached = Self.infos[artistKey] {
+                loaded = cached
+            } else {
+                do {
+                    loaded = try await session.client.artistInfo(id: id)
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    biography = .missing
+                    return
+                }
+                Self.infos[artistKey] = loaded
             }
+            if biography == .loading {
+                let text = loaded.plainBiography.map(Biography.text) ?? .missing
+                Self.biographies[artistKey] = text
+                biography = text
+            }
+            info = loaded
+            withAnimation(fade) { similar = Self.similarArtists(loaded, in: session.content) }
+            guard let mbid = loaded.musicBrainzID, let found = await MusicBrainz.profile(artistID: mbid) else { return }
+            guard !Task.isCancelled else { return }
+            withAnimation(fade) { profile = found }
         }
         .task {
             try? await Task.sleep(for: Self.skeletonDelay)
@@ -150,13 +218,21 @@ struct ArtistPageView: View {
         reduceMotion ? Self.reducedFade : Motion.standard
     }
 
+    private var showsTop: Bool {
+        let guestIDs = Set(page.guests.map(\.id))
+        return !page.top.isEmpty && !page.top.allSatisfy { guestIDs.contains($0.id) }
+    }
+
     private var sections: some View {
         VStack(alignment: .leading, spacing: Spacing.xxl) {
-            if !page.top.isEmpty {
+            if page.facts.hasContent {
+                factChips
+            }
+            if showsTop {
                 trackGrid(Text("Most Played"), page.top)
             }
             if !page.albums.own.isEmpty {
-                albumGrid(Text("Albums"), page.albums.own)
+                albumGrid(Text("Albums"), page.albums.own, showsYear: true)
             }
             if !page.guests.isEmpty {
                 trackGrid(Text("Appears On"), page.guests)
@@ -165,6 +241,9 @@ struct ArtistPageView: View {
                 albumGrid(
                     showsMosaic ? Text("Compilations") : Text("Compilations & Appearances"), page.albums.appearances
                 )
+            }
+            if !similar.isEmpty {
+                similarShelf
             }
         }
     }
@@ -223,6 +302,12 @@ struct ArtistPageView: View {
                 }
                 .font(.title3.weight(.medium))
                 .foregroundStyle(.secondary)
+                if let profileLine {
+                    Text(verbatim: profileLine)
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
                 biographySlot
                 PlayShuffleButtons(
                     emphasis: .neutral,
@@ -232,6 +317,10 @@ struct ArtistPageView: View {
                 .frame(width: Self.buttonsWidth)
                 .padding(.top, Spacing.s)
                 .disabled(page.trackIDs.isEmpty)
+                if !links.isEmpty {
+                    linkRow
+                        .transition(.opacity)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -247,6 +336,40 @@ struct ArtistPageView: View {
         }
         .clipped()
         .animation(fade, value: biography)
+        .animation(fade, value: profile)
+        .animation(fade, value: info)
+    }
+
+    private var profileLine: String? {
+        guard let profile else { return nil }
+        let parts = [profile.kind?.title, profile.area, profile.activeYears].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var links: [ArtistLink] {
+        var links = profile?.links ?? []
+        if let url = info?.lastFmURL, !links.contains(where: { $0.service == .lastFm }) {
+            links.append(ArtistLink(service: .lastFm, url: url))
+        }
+        if let id = info?.musicBrainzID, let url = MusicBrainz.artistURL(id) {
+            links.append(ArtistLink(service: .musicBrainz, url: url))
+        }
+        return links
+    }
+
+    private var linkRow: some View {
+        HStack(spacing: Spacing.s) {
+            ForEach(links) { link in
+                Button {
+                    openURL(link.url)
+                } label: {
+                    Label(link.service.title, systemImage: link.service.systemImage)
+                }
+                .help(link.url.host() ?? link.url.absoluteString)
+            }
+        }
+        .buttonStyle(.glass)
+        .controlSize(.small)
     }
 
     private func placeholder(_ text: String, lines: Int = 1) -> some View {
@@ -415,16 +538,101 @@ struct ArtistPageView: View {
 
     // MARK: - Albums
 
-    private func albumGrid(_ title: Text, _ albums: [AlbumRow]) -> some View {
+    private func albumGrid(_ title: Text, _ albums: [AlbumRow], showsYear: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             title
                 .font(.title3.weight(.semibold))
             LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Spacing.xl) {
                 ForEach(albums) { album in
-                    AlbumTileButton(album: album, session: session, pages: pages)
+                    AlbumTileButton(
+                        album: album, session: session, pages: pages,
+                        subtitle: showsYear && album.year > 0 ? String(album.year) : nil
+                    )
                 }
             }
         }
+    }
+
+    // MARK: - Facts
+
+    private var factChips: some View {
+        let facts = page.facts
+        return ScrollView(.horizontal) {
+            HStack(spacing: Spacing.s) {
+                if let years = facts.years {
+                    FactChip(systemImage: "calendar", text: years)
+                }
+                ForEach(facts.genres, id: \.self) { genre in
+                    Button {
+                        pages.open(.genre(genre))
+                    } label: {
+                        FactChip(systemImage: "guitars", text: genre)
+                    }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.link)
+                    .help(Text("Show Genre"))
+                }
+                if facts.seconds > 0 {
+                    FactChip(systemImage: "clock", text: Formats.totalDuration(seconds: facts.seconds))
+                }
+                if facts.plays > 0 {
+                    FactChip(
+                        systemImage: "play.circle",
+                        text: Formats.count(facts.plays, one: String(localized: "play"), many: String(localized: "plays"))
+                    )
+                }
+                if facts.favorites > 0 {
+                    FactChip(
+                        systemImage: "heart",
+                        text: Formats.count(facts.favorites, one: String(localized: "favorite"), many: String(localized: "favorites"))
+                    )
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    // MARK: - Similar Artists
+
+    private var similarShelf: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Text("Similar Artists")
+                .font(.title3.weight(.semibold))
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Spacing.xl) {
+                    ForEach(similar) { artist in
+                        Button {
+                            pages.open(.artist(artist.id))
+                        } label: {
+                            VStack(spacing: Spacing.s) {
+                                ArtistImage(
+                                    id: session.content.artistCovers.coverArt(artistKey: artist.id),
+                                    size: .grid, covers: session.covers
+                                )
+                                .frame(width: Self.similarSide, height: Self.similarSide)
+                                .elevation(.tile)
+                                Text(verbatim: artist.name)
+                                    .font(.callout.weight(.medium))
+                                    .lineLimit(1)
+                                    .frame(width: Self.similarSide)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .pointerStyle(.link)
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private static func similarArtists(_ info: ArtistInfo, in content: LibraryContent) -> [SimilarArtist] {
+        let known = Set(content.browser.artists(genre: nil).map(\.id))
+        return info.similarArtists
+            .filter { known.contains($0.id) }
+            .map { SimilarArtist(id: $0.id, name: $0.name) }
     }
 
     private static func knownArtist(key: String, in content: LibraryContent) -> ArtistIdentity? {
@@ -454,8 +662,23 @@ struct ArtistPageView: View {
         let mosaic = isCompilationArtist ? Discography.compilationCovers(of: artist.key, albums: albums) : []
         return Page(
             artist: artist, albums: split, trackIDs: all.map { $0.id }, top: top, guests: guests,
-            mosaic: mosaic, isCompilationArtist: isCompilationArtist, isReady: true
+            mosaic: mosaic, facts: Facts(tracks: all), isCompilationArtist: isCompilationArtist, isReady: true
         )
+    }
+}
+
+private struct FactChip: View {
+    let systemImage: String
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: systemImage)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.xs + Spacing.xxs)
+            .background(.fill.tertiary, in: .capsule)
+            .fixedSize()
     }
 }
 

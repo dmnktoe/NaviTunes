@@ -22,76 +22,47 @@ struct SettingsScreen: View {
     @State private var isSigningIn = false
     @State private var isConfirmingSignOut = false
     @State private var isConfirmingClearHistory = false
+    @State private var query = ""
     @State private var servers = ServerManagement()
     @State private var serverName = ""
 
     private var playback: Playback { session.playback }
 
     var body: some View {
-        Form {
-            Section {
-                NavigationLink {
-                    Form {
-                        serverSection
-                        ServerListSection(management: servers)
+        List {
+            if query.isEmpty {
+                accountSection
+                statusSection
+                if app.connection == .unauthorized { passwordSection }
+                Section("Listening") {
+                    pageRow(.display)
+                    pageRow(.playback)
+                    pageRow(.equalizer, value: equalizerValue)
+                }
+                Section("Library") {
+                    pageRow(.downloads, value: downloadsValue)
+                    pageRow(.sync, value: syncValue)
+                    pageRow(.storage)
+                }
+                aboutSection
+                Section {
+                    Button(role: .destructive) {
+                        isConfirmingSignOut = true
+                    } label: {
+                        Text("Sign Out…")
+                            .frame(maxWidth: .infinity)
                     }
-                    .navigationTitle("Server")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .serverManagement(servers)
-                } label: {
-                    ServerCard(
-                        title: app.accountList.title(for: session.account),
-                        address: serverDetail,
-                        status: status,
-                        color: statusColor
-                    )
+                } footer: {
+                    AppSignature()
                 }
-            }
-            if app.connection == .unauthorized { passwordSection }
-            Section {
-                NavigationLink {
-                    page("Playback") {
-                        playbackSection
-                        StreamingQualitySection()
-                        historySection
-                    }
-                } label: {
-                    SettingsLabel(title: "Playback", systemImage: "play.fill")
-                }
-                NavigationLink {
-                    EqualizerScreen(playback: playback)
-                } label: {
-                    SettingsLabel(title: "Equalizer", systemImage: "slider.vertical.3")
-                }
-                NavigationLink {
-                    page("Downloads") {
-                        DownloadSettingsSection(downloads: session.downloads)
-                    }
-                } label: {
-                    SettingsLabel(title: "Downloads", systemImage: "arrow.down")
-                }
-            }
-            Section {
-                NavigationLink {
-                    page("Sync") { syncSection }
-                } label: {
-                    SettingsLabel(title: "Sync", systemImage: "arrow.triangle.2.circlepath")
-                }
-                NavigationLink {
-                    StorageScreen(session: session)
-                } label: {
-                    SettingsLabel(title: "Storage", systemImage: "internaldrive.fill")
-                }
-            }
-            Section {
-                LabeledContent("Version", value: AppProfile.version)
-                Link("Release Notes", destination: AppProfile.releaseNotesURL)
-            }
-            Section {
-                Button("Sign Out…", role: .destructive) { isConfirmingSignOut = true }
+            } else {
+                searchResults
             }
         }
+        .listStyle(.insetGrouped)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("Search Settings"))
         .navigationTitle("More")
+        .navigationBarTitleDisplayMode(.large)
         .onChange(of: crossfade) { playback.playbackSettingsChanged() }
         .onChange(of: crossfadeSeconds) { playback.playbackSettingsChanged() }
         .onChange(of: volumeAdjustment) { playback.playbackSettingsChanged() }
@@ -106,6 +77,156 @@ struct SettingsScreen: View {
         } message: {
             Text("The password is removed from the keychain. The music on the server isn’t affected.")
         }
+    }
+
+    // MARK: - Overview
+
+    private var accountSection: some View {
+        Section("Server") {
+            NavigationLink {
+                destination(.server)
+            } label: {
+                AccountCard(
+                    title: app.accountList.title(for: session.account),
+                    address: serverDetail,
+                    status: status,
+                    color: statusColor
+                )
+            }
+            let others = app.accountList.accounts.filter { $0 != session.account }
+            if !others.isEmpty {
+                NavigationLink {
+                    destination(.server)
+                } label: {
+                    HStack(spacing: Spacing.l) {
+                        OtherServers(titles: others.map { app.accountList.title(for: $0) })
+                            .frame(width: AccountCard.avatar, alignment: .leading)
+                        Text("Other Servers")
+                        Spacer(minLength: Spacing.s)
+                        Text(others.count, format: .number)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusSection: some View {
+        if app.isSynchronizing {
+            Section {
+                HStack(spacing: Spacing.m) {
+                    Text(app.syncProgress?.label ?? String(localized: "Syncing…"))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Spacer(minLength: Spacing.s)
+                    ProgressView()
+                }
+                .animation(Motion.quick, value: app.syncProgress?.label)
+            }
+        } else if case .offline = app.connection {
+            Section {
+                NavigationLink {
+                    destination(.server)
+                } label: {
+                    HStack {
+                        Text("Server Unreachable")
+                        Spacer(minLength: Spacing.s)
+                        StatusBadge(systemImage: "wifi.slash", color: Palette.warning)
+                    }
+                }
+            }
+        }
+    }
+
+    private var aboutSection: some View {
+        Section("About") {
+            pageRow(.about, value: AppProfile.version)
+            ExternalLinkRow(
+                title: String(localized: "Release Notes"), systemImage: "doc.text.fill", color: .gray,
+                destination: AppProfile.releaseNotesURL
+            )
+            ExternalLinkRow(
+                title: String(localized: "Report a Problem"), systemImage: "ladybug.fill", color: .red,
+                destination: AppProfile.issuesURL
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var searchResults: some View {
+        let matches = SettingsPage.allCases.filter { $0.matches(query) }
+        if matches.isEmpty {
+            ContentUnavailableView.search(text: query)
+                .listRowBackground(Color.clear)
+        } else {
+            Section {
+                ForEach(matches) { page in
+                    pageRow(page)
+                }
+            }
+        }
+    }
+
+    private func pageRow(_ page: SettingsPage, value: String? = nil) -> some View {
+        NavigationLink {
+            destination(page)
+        } label: {
+            LabeledContent {
+                if let value { Text(verbatim: value) }
+            } label: {
+                SettingsRowLabel(title: page.title, systemImage: page.systemImage, color: page.color)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ target: SettingsPage) -> some View {
+        switch target {
+        case .server:
+            Form {
+                serverSection
+                ServerListSection(management: servers)
+            }
+            .navigationTitle("Server")
+            .navigationBarTitleDisplayMode(.inline)
+            .serverManagement(servers)
+        case .display:
+            DisplaySettingsScreen(session: session)
+        case .playback:
+            page("Playback") {
+                playbackSection
+                StreamingQualitySection()
+                historySection
+            }
+        case .equalizer:
+            EqualizerScreen(playback: playback)
+        case .downloads:
+            page("Downloads") {
+                DownloadSettingsSection(downloads: session.downloads)
+            }
+        case .sync:
+            page("Sync") { syncSection }
+        case .storage:
+            StorageScreen(session: session)
+        case .about:
+            AboutScreen(session: session)
+        }
+    }
+
+    private var equalizerValue: String {
+        let equalizer = playback.equalizer
+        guard equalizer.isEnabled else { return String(localized: "Off") }
+        return equalizer.preset?.name ?? String(localized: "Custom")
+    }
+
+    private var downloadsValue: String? {
+        let count = session.downloads.downloadedIDs.count
+        return count > 0 ? count.formatted() : nil
+    }
+
+    private var syncValue: String? {
+        app.lastRefresh?.formatted(.relative(presentation: .named))
     }
 
     private func page(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
@@ -248,7 +369,113 @@ struct SettingsScreen: View {
     }
 }
 
-private struct ServerCard: View {
+private enum SettingsPage: CaseIterable, Identifiable {
+    case server, display, playback, equalizer, downloads, sync, storage, about
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .server: String(localized: "Server")
+        case .display: String(localized: "Display")
+        case .playback: String(localized: "Playback")
+        case .equalizer: String(localized: "Equalizer")
+        case .downloads: String(localized: "Downloads")
+        case .sync: String(localized: "Sync")
+        case .storage: String(localized: "Storage")
+        case .about: String(localized: "About yl33ly Music")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .server: "server.rack"
+        case .display: "sun.max.fill"
+        case .playback: "play.fill"
+        case .equalizer: "slider.vertical.3"
+        case .downloads: "arrow.down.to.line"
+        case .sync: "arrow.triangle.2.circlepath"
+        case .storage: "internaldrive.fill"
+        case .about: "info"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .server: .indigo
+        case .display: .blue
+        case .playback: Palette.accent
+        case .equalizer: .orange
+        case .downloads: .teal
+        case .sync: .green
+        case .storage: .gray
+        case .about: .gray
+        }
+    }
+
+    func matches(_ query: String) -> Bool {
+        ([title] + keywords).contains { $0.localizedStandardContains(query.trimmingCharacters(in: .whitespaces)) }
+    }
+
+    private var keywords: [String] {
+        switch self {
+        case .server: [String(localized: "Address"), String(localized: "Username"), String(localized: "Password"), String(localized: "Name")]
+        case .display: [
+            String(localized: "Appearance"), String(localized: "Dark"), String(localized: "Light"), String(localized: "Song Lists"),
+            String(localized: "Grids"), String(localized: "Columns"), String(localized: "Tabs"), String(localized: "Library Home"),
+            String(localized: "Background"),
+        ]
+        case .playback: [
+            String(localized: "Crossfade Songs"), String(localized: "Volume Adjustment"), String(localized: "Streaming Quality"),
+            String(localized: "History"),
+        ]
+        case .equalizer: [String(localized: "Preamp")]
+        case .downloads: [String(localized: "Cellular")]
+        case .sync: [String(localized: "Reload Entire Library"), String(localized: "Check for Changes When Opened")]
+        case .storage: [String(localized: "Covers")]
+        case .about: [
+            String(localized: "Version"), String(localized: "Release Notes"), String(localized: "Report a Problem"),
+            String(localized: "Acknowledgements"), String(localized: "Source Code"),
+        ]
+        }
+    }
+}
+
+struct SettingsRowLabel: View {
+    let title: String
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        Label {
+            Text(verbatim: title)
+        } icon: {
+            SettingsIcon(systemImage: systemImage, color: color)
+        }
+    }
+}
+
+struct SettingsIcon: View {
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .symbolVariant(.fill)
+            .font(.system(size: Self.glyph, weight: .medium))
+            .imageScale(.medium)
+            .foregroundStyle(.white)
+            .frame(width: Self.side, height: Self.side)
+            .background(color, in: .rect(cornerRadius: Self.radius, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private static let side: CGFloat = 29
+    private static let glyph: CGFloat = 16
+    private static let radius: CGFloat = 7
+}
+
+private struct AccountCard: View {
     let title: String
     let address: String
     let status: String
@@ -256,59 +483,83 @@ private struct ServerCard: View {
 
     var body: some View {
         HStack(spacing: Spacing.l) {
-            Text(verbatim: monogram)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: Self.side, height: Self.side)
-                .background(Color.accentColor.gradient, in: .circle)
+            Monogram(title: title, font: .title.weight(.semibold))
+                .frame(width: Self.avatar, height: Self.avatar)
+                .overlay(alignment: .bottomTrailing) {
+                    Circle()
+                        .fill(color)
+                        .frame(width: Self.dot, height: Self.dot)
+                        .overlay(Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: Self.ring))
+                }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(verbatim: title)
-                    .font(.title3.weight(.semibold))
+                    .font(.title2.weight(.semibold))
                     .lineLimit(1)
                 Text(verbatim: address)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                HStack(spacing: Spacing.xs + Spacing.xxs) {
-                    Circle()
-                        .fill(color)
-                        .frame(width: Self.dot, height: Self.dot)
-                    Text(status)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
         }
-        .padding(.vertical, Spacing.xs)
+        .padding(.vertical, Spacing.s)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(status))
     }
 
-    private var monogram: String {
-        title.first.map { String($0).uppercased() } ?? "N"
-    }
-
-    private static let side: CGFloat = 60
-    private static let dot: CGFloat = 8
+    static let avatar: CGFloat = 68
+    private static let dot: CGFloat = 18
+    private static let ring: CGFloat = 3
 }
 
-private struct SettingsLabel: View {
-    let title: LocalizedStringKey
-    let systemImage: String
+private struct OtherServers: View {
+    let titles: [String]
 
     var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: systemImage)
-                .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: Self.side)
+        HStack(spacing: -Self.overlap) {
+            ForEach(Array(titles.prefix(Self.limit).enumerated()), id: \.offset) { _, title in
+                Monogram(title: title, font: .subheadline.weight(.semibold))
+                    .frame(width: Self.side, height: Self.side)
+                    .overlay(Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: Self.ring))
+            }
         }
+        .accessibilityHidden(true)
     }
 
-    private static let side: CGFloat = 29
+    private static let side: CGFloat = 36
+    private static let overlap: CGFloat = 10
+    private static let ring: CGFloat = 2
+    private static let limit = 3
+}
+
+private struct Monogram: View {
+    let title: String
+    let font: Font
+
+    var body: some View {
+        Text(verbatim: title.first.map { String($0).uppercased() } ?? "N")
+            .font(font)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.accent.gradient, in: .circle)
+    }
+}
+
+private struct StatusBadge: View {
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .frame(width: Self.side, height: Self.side)
+            .background(color, in: .circle)
+            .accessibilityHidden(true)
+    }
+
+    private static let side: CGFloat = 26
 }
 #endif
 

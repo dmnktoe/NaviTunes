@@ -19,11 +19,13 @@ struct HomeMixTests {
 
     private func track(
         _ id: String, artist: String = "Artist", album: String = "Album", genre: String = "Rock", year: Int = 1990,
-        trackNumber: Int = 0, isStarred: Bool = false, playCount: Int = 0, cover: String? = nil
+        trackNumber: Int = 0, duration: Int = 0, rating: Int = 0, isStarred: Bool = false, playCount: Int = 0,
+        lastPlayed: Date? = nil, cover: String? = nil
     ) -> TrackRow {
         TrackRow(
             id: id, title: id, artist: artist, album: album, albumID: album, albumArtist: artist, albumArtistID: artist,
-            genre: genre, year: year, trackNumber: trackNumber, isStarred: isStarred, playCount: playCount, coverArt: cover
+            genre: genre, year: year, trackNumber: trackNumber, duration: duration, rating: rating, isStarred: isStarred,
+            playCount: playCount, lastPlayed: lastPlayed, coverArt: cover
         )
     }
 
@@ -130,6 +132,53 @@ struct HomeMixTests {
         ]
         let mix = DailyMix.make(from: rows, using: &generator)
         #expect(Set(mix.trackIDs) == ["played", "soul"])
+    }
+
+    @Test("Daily mix: disliked songs and short interludes stay out")
+    func dailyMixSkipsDislikesAndInterludes() {
+        let rows = library() + [
+            track("disliked", artist: "Disliked", genre: "Indie", rating: 1),
+            track("meh", artist: "Meh", genre: "Indie", rating: 2),
+            track("intro", artist: "Intro", genre: "Indie", duration: 25),
+        ]
+        for state in UInt64(1)...20 {
+            var generator = SeededGenerator(state: state)
+            let mix = DailyMix.make(from: rows, using: &generator)
+            #expect(mix.trackIDs.allSatisfy { !["disliked", "meh", "intro"].contains($0) })
+        }
+    }
+
+    @Test("Daily mix: favorites heard in the last days mostly rest")
+    func dailyMixRestsRecentFavorites() {
+        let now = Date(timeIntervalSinceReferenceDate: 820_000_000)
+        var rows = (0..<10).map { track("fresh\($0)", artist: "Fresh \($0)", genre: "Indie", isStarred: true) }
+        rows += (0..<20).map {
+            track("rested\($0)", artist: "Rested \($0)", genre: "Indie", isStarred: true, lastPlayed: now.addingTimeInterval(-86_400))
+        }
+        rows += (0..<60).map { track("indie\($0)", artist: "Indie \($0 % 20)", genre: "Indie") }
+        var fresh = 0
+        for state in UInt64(1)...20 {
+            var generator = SeededGenerator(state: state)
+            let mix = DailyMix.make(from: rows, on: now, using: &generator)
+            fresh += mix.trackIDs.count(where: { $0.hasPrefix("fresh") })
+        }
+        #expect(fresh >= 110)
+    }
+
+    @Test("Daily mix: the genre focus moves between days")
+    func dailyMixRotatesGenres() async {
+        var rows: [TrackRow] = []
+        for genre in ["Indie", "Jazz", "Soul", "Metal", "Folk", "House"] {
+            for index in 0..<12 {
+                rows.append(track("\(genre)\(index)", artist: "\(genre) \(index % 6)", genre: genre, isStarred: index < 4))
+            }
+        }
+        let start = Date(timeIntervalSinceReferenceDate: 820_000_000)
+        var titles = Set<String>()
+        for day in 0..<7 {
+            titles.insert(await DailyMix.make(from: rows, on: start.addingTimeInterval(Double(day) * 86_400)).title)
+        }
+        #expect(titles.count > 1)
     }
 
     @Test("Daily mix: an unplayed library without favorites has no mix")

@@ -137,6 +137,7 @@ struct DecodingTests {
         let song = try await client.song(id: "x")
         #expect(song.title == "Kammerton")
         #expect(song.year == 2009)
+        #expect(song.isrc.isEmpty)
     }
 
     @Test("A song credited to several artists, one of them a remixer")

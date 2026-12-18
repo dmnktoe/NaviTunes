@@ -77,9 +77,23 @@ public struct ArtistDetail: Sendable, Hashable, Decodable {
 
 public struct ArtistInfo: Sendable, Hashable, Decodable {
     public let biography: String?
+    public let musicBrainzID: String?
+    public let lastFmURL: URL?
+    public let similarArtists: [ArtistReference]
 
-    public init(biography: String?) {
+    public init(biography: String?, musicBrainzID: String? = nil, lastFmURL: URL? = nil, similarArtists: [ArtistReference] = []) {
         self.biography = biography
+        self.musicBrainzID = musicBrainzID
+        self.lastFmURL = lastFmURL
+        self.similarArtists = similarArtists
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        biography = try c.string("biography")
+        musicBrainzID = try c.string("musicBrainzId").flatMap { $0.isEmpty ? nil : $0 }
+        lastFmURL = try c.string("lastFmUrl").flatMap(URL.init(string:))
+        similarArtists = try c.array("similarArtist", of: ArtistReference.self).filter { !$0.id.isEmpty }
     }
 
     public var plainBiography: String? {
@@ -230,6 +244,7 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
     public let bpm: Int?
     public let comment: String?
     public let musicBrainzID: String?
+    public let isrc: [String]
     public let replayGain: ReplayGain?
     public let isExplicit: Bool
 
@@ -271,6 +286,7 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
         bpm = try c.positiveInt("bpm")
         comment = try c.string("comment")
         musicBrainzID = try c.string("musicBrainzId")
+        isrc = try c.array("isrc", of: String.self).filter { !$0.isEmpty }
         replayGain = try c.decodeIfPresent(ReplayGain.self, forKey: "replayGain")?.nilIfEmpty
         isExplicit = try c.string("explicitStatus") == "explicit"
     }

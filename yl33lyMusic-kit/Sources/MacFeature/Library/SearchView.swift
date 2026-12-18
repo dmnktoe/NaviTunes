@@ -425,6 +425,9 @@ private struct SearchSongRow: View {
     let play: () -> Void
 
     @State private var isHovering = false
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    private var isTinted: Bool { isCurrent && backgroundProminence != .increased }
 
     var body: some View {
         HStack(spacing: Spacing.m) {
@@ -432,7 +435,7 @@ private struct SearchSongRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: track.title)
                     .fontWeight(isCurrent ? .semibold : .medium)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isTinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 Text(verbatim: track.artist)
                     .foregroundStyle(.secondary)
             }

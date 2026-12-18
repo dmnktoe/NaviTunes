@@ -181,6 +181,16 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "%lld of 5 stars" : {
       "localizations" : {
         "de" : {
@@ -291,12 +301,42 @@
         }
       }
     },
+    "A tap on the time in Now Playing also switches between remaining time and duration." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Tipp auf die Zeit in „Läuft gerade“ wechselt ebenfalls zwischen Restzeit und Dauer."
+          }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info"
+          }
+        }
+      }
+    },
     "About yl33ly Music" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Über yl33ly Music"
+          }
+        }
+      }
+    },
+    "Acknowledgements" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danksagungen"
           }
         }
       }
@@ -581,6 +621,16 @@
         }
       }
     },
+    "Albums always number their songs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben nummerieren ihre Titel immer."
+          }
+        }
+      }
+    },
     "Albums and playlists are no longer kept offline. The music on the server isn’t affected." : {
       "localizations" : {
         "de" : {
@@ -617,6 +667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alben laufen ohne Pause durch, auf Wunsch mit Überblendung und ReplayGain."
+          }
+        }
+      }
+    },
+    "Albums, playlists and artists open in the chosen view. The button on each page still switches it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben, Playlists und Künstler öffnen in der gewählten Ansicht. Die Taste auf der jeweiligen Seite wechselt sie weiterhin."
           }
         }
       }
@@ -761,12 +821,42 @@
         }
       }
     },
+    "API Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-Version"
+          }
+        }
+      }
+    },
+    "App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Darstellung"
+          }
+        }
+      }
+    },
+    "Artist and Album" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstler und Album"
           }
         }
       }
@@ -781,12 +871,382 @@
         }
       }
     },
+    "Automatic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        }
+      }
+    },
+    "Background" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrund"
+          }
+        }
+      }
+    },
+    "Black" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarz"
+          }
+        }
+      }
+    },
+    "Blurred Cover" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unscharfes Cover"
+          }
+        }
+      }
+    },
+    "Build" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeklappt"
+          }
+        }
+      }
+    },
+    "Cover Colours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover-Farben"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeige"
+          }
+        }
+      }
+    },
+    "Drag the handles to change the order. Hidden sections stay out of the Library home." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieh an den Griffen, um die Reihenfolge zu ändern. Ausgeblendete Bereiche erscheinen nicht auf der Mediathek-Startseite."
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeklappt"
+          }
+        }
+      }
+    },
+    "favorite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
+          }
+        }
+      }
+    },
+    "Favorite Heart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten-Herz"
+          }
+        }
+      }
+    },
+    "favorites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        }
+      }
+    },
+    "Grids" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band"
+          }
+        }
+      }
+    },
     "Hide Playlist Header" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playlist-Kopfbereich ausblenden"
+          }
+        }
+      }
+    },
+    "Hold Cover Animations Still" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover-Animationen anhalten"
+          }
+        }
+      }
+    },
+    "In the Tab Bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Tab-Leiste"
+          }
+        }
+      }
+    },
+    "ISRC" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISRC"
+          }
+        }
+      }
+    },
+    "Library Home" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek-Startseite"
+          }
+        }
+      }
+    },
+    "Library, More and Search always stay. Up to %lld more tabs fit in between." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek, Mehr und Suchen bleiben immer. Dazwischen passen bis zu %lld weitere Tabs."
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell"
+          }
+        }
+      }
+    },
+    "Links" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        }
+      }
+    },
+    "Listening" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hören"
+          }
+        }
+      }
+    },
+    "More Tabs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Tabs"
+          }
+        }
+      }
+    },
+    "Navigation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigation"
+          }
+        }
+      }
+    },
+    "Other Servers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Server"
+          }
+        }
+      }
+    },
+    "Playing Time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieldauer"
+          }
+        }
+      }
+    },
+    "Progress in Player Bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortschritt in der Player-Leiste"
+          }
+        }
+      }
+    },
+    "Remaining Time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit"
+          }
+        }
+      }
+    },
+    "Report a Problem" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem melden"
+          }
+        }
+      }
+    },
+    "Reset to Default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Standard zurücksetzen"
+          }
+        }
+      }
+    },
+    "Search Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen durchsuchen"
+          }
+        }
+      }
+    },
+    "Second Line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zweite Zeile"
+          }
+        }
+      }
+    },
+    "Separators" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trennlinien"
+          }
+        }
+      }
+    },
+    "Show Cover" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover anzeigen"
+          }
+        }
+      }
+    },
+    "Show Genre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre anzeigen"
           }
         }
       }
@@ -4971,6 +5431,16 @@
         }
       }
     },
+    "Show Remaining Time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit anzeigen"
+          }
+        }
+      }
+    },
     "Show Songs" : {
       "localizations" : {
         "de" : {
@@ -5191,6 +5661,26 @@
         }
       }
     },
+    "Similar Artists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche Interpreten"
+          }
+        }
+      }
+    },
+    "since %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %@"
+          }
+        }
+      }
+    },
     "Single" : {
       "localizations" : {
         "de" : {
@@ -5207,6 +5697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Größe"
+          }
+        }
+      }
+    },
+    "Size on Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe auf dem Server"
           }
         }
       }
@@ -5301,6 +5801,16 @@
         }
       }
     },
+    "Solo Artist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo-Interpret"
+          }
+        }
+      }
+    },
     "Song" : {
       "localizations" : {
         "de" : {
@@ -5347,6 +5857,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titelliste"
+          }
+        }
+      }
+    },
+    "Song Lists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titellisten"
+          }
+        }
+      }
+    },
+    "Song Not Found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel nicht gefunden"
           }
         }
       }
@@ -5451,6 +5981,16 @@
         }
       }
     },
+    "Spacious" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weit"
+          }
+        }
+      }
+    },
     "Standard" : {
       "localizations" : {
         "de" : {
@@ -5541,6 +6081,16 @@
         }
       }
     },
+    "Stops the moving covers behind Favorites and the drifting colours behind Now Playing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hält die laufenden Cover hinter den Favoriten und die wandernden Farben hinter „Läuft gerade“ an."
+          }
+        }
+      }
+    },
     "Storage" : {
       "localizations" : {
         "de" : {
@@ -5607,6 +6157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zum Mini-Player wechseln"
+          }
+        }
+      }
+    },
+    "Switches between remaining time and duration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselt zwischen Restzeit und Dauer"
           }
         }
       }
@@ -5687,6 +6247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gleicht ab …"
+          }
+        }
+      }
+    },
+    "Tabs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs"
           }
         }
       }
@@ -6091,6 +6661,16 @@
         }
       }
     },
+    "Titles Below Tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel unter Kacheln"
+          }
+        }
+      }
+    },
     "to" : {
       "localizations" : {
         "de" : {
@@ -6191,6 +6771,16 @@
         }
       }
     },
+    "Track Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titelnummer"
+          }
+        }
+      }
+    },
     "Track Peak" : {
       "localizations" : {
         "de" : {
@@ -6207,6 +6797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verfügbar"
           }
         }
       }
@@ -6307,16 +6907,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Als Nächstes"
-          }
-        }
-      }
-    },
-    "Up to Date" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuell"
           }
         }
       }
@@ -6431,6 +7021,16 @@
         }
       }
     },
+    "Website" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website"
+          }
+        }
+      }
+    },
     "Welcome to\n**yl33ly Music**" : {
       "localizations" : {
         "de" : {
@@ -6501,6 +7101,16 @@
         }
       }
     },
+    "yl33ly Music is an independent client for Navidrome and other Subsonic servers. It isn’t affiliated with the Navidrome project." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yl33ly Music ist ein unabhängiger Client für Navidrome und andere Subsonic-Server. Die App gehört nicht zum Navidrome-Projekt."
+          }
+        }
+      }
+    },
     "Your Daily Mix" : {
       "localizations" : {
         "de" : {
@@ -6527,6 +7137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Musik, von deinem eigenen Server."
+          }
+        }
+      }
+    },
+    "Your Navidrome library on iPhone, iPad and Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Navidrome-Mediathek auf iPhone, iPad und Mac."
           }
         }
       }

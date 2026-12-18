@@ -20,11 +20,13 @@ public nonisolated struct DailyMix: Sendable, Equatable {
     @concurrent
     public static func make(from tracks: [TrackRow], on date: Date = .now) async -> DailyMix {
         var generator = DayGenerator(day: Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0)
-        return make(from: tracks, using: &generator)
+        return make(from: tracks, on: date, using: &generator)
     }
 
-    public static func make(from tracks: [TrackRow], using generator: inout some RandomNumberGenerator) -> DailyMix {
-        let library = tracks.sorted { $0.id < $1.id }
+    public static func make(
+        from tracks: [TrackRow], on date: Date = .now, using generator: inout some RandomNumberGenerator
+    ) -> DailyMix {
+        let library = tracks.filter(isMixable).sorted { $0.id < $1.id }
         let seeds = seeds(in: library)
         guard !seeds.isEmpty else { return DailyMix() }
 
@@ -32,19 +34,27 @@ public nonisolated struct DailyMix: Sendable, Equatable {
         for seed in seeds {
             for genre in genres(of: seed) { weights[genre, default: 0] += 1 }
         }
-        let topGenres = weights
-            .sorted { first, second in
-                if first.value != second.value { return first.value > second.value }
-                return first.key < second.key
-            }
-            .prefix(genreLimit)
-            .map(\.key)
-        let wanted = Set(topGenres)
+        let focus = focus(weights, using: &generator)
+        let wanted = Set(focus)
         let seedIDs = Set(seeds.map(\.id))
+        let seedArtists = Set(seeds.map(artist(of:)))
         let similar = library.filter { !seedIDs.contains($0.id) && !wanted.isDisjoint(with: genres(of: $0)) }
+        let restingSince = date.addingTimeInterval(-restDays * secondsPerDay)
 
-        let favorites = seeds.shuffled(using: &generator)
-        let discoveries = similar.shuffled(using: &generator)
+        let favorites = weightedShuffle(seeds, using: &generator) { track in
+            var weight = 1.0
+            if !wanted.isDisjoint(with: genres(of: track)) { weight *= focusBoost }
+            if let played = track.lastPlayed, played > restingSince { weight *= restPenalty }
+            return weight
+        }
+        let discoveries = weightedShuffle(similar, using: &generator) { track in
+            var weight = 1.0
+            if seedArtists.contains(artist(of: track)) { weight *= familiarBoost }
+            if track.playCount == 0 { weight *= unplayedBoost }
+            if track.rating == likedRating { weight *= likedBoost }
+            if let played = track.lastPlayed, played > restingSince { weight *= restPenalty }
+            return weight
+        }
         var draw = Draw()
         draw.take(favorites, upTo: favoriteShare, artistCap: artistCap)
         draw.take(discoveries, upTo: size, artistCap: artistCap)
@@ -64,7 +74,7 @@ public nonisolated struct DailyMix: Sendable, Equatable {
             if mix.coverIDs.count == coverLimit { break }
         }
         let mixGenres = Set(ordered.flatMap(genres(of:)))
-        mix.genres = Array(topGenres.filter(mixGenres.contains).prefix(titleGenres))
+        mix.genres = Array(focus.filter(mixGenres.contains).prefix(titleGenres))
         return mix
     }
 
@@ -84,10 +94,14 @@ public nonisolated struct DailyMix: Sendable, Equatable {
         }
     }
 
+    private static func isMixable(_ track: TrackRow) -> Bool {
+        let isDisliked = track.rating > 0 && track.rating < dislikedBelow
+        let isInterlude = track.duration > 0 && track.duration < shortest
+        return !isDisliked && !isInterlude
+    }
+
     private static func seeds(in library: [TrackRow]) -> [TrackRow] {
-        let starred = library.filter(\.isStarred)
-        if !starred.isEmpty { return starred }
-        let loved = library.filter { $0.rating >= lovedRating }
+        let loved = library.filter { $0.isStarred || $0.rating >= lovedRating }
         if !loved.isEmpty { return loved }
         return Array(
             library.filter { $0.playCount > 0 }
@@ -97,6 +111,36 @@ public nonisolated struct DailyMix: Sendable, Equatable {
                 }
                 .prefix(fallbackSeeds)
         )
+    }
+
+    private static func focus(_ weights: [String: Int], using generator: inout some RandomNumberGenerator) -> [String] {
+        var pool = weights.sorted { first, second in
+            if first.value != second.value { return first.value > second.value }
+            return first.key < second.key
+        }
+        var picked: [String] = []
+        while picked.count < genreLimit, !pool.isEmpty {
+            let total = pool.reduce(0.0) { $0 + Double($1.value).squareRoot() }
+            var target = Double.random(in: 0..<total, using: &generator)
+            let index = pool.firstIndex { entry in
+                target -= Double(entry.value).squareRoot()
+                return target < 0
+            } ?? pool.count - 1
+            picked.append(pool.remove(at: index).key)
+        }
+        return picked
+    }
+
+    private static func weightedShuffle(
+        _ rows: [TrackRow], using generator: inout some RandomNumberGenerator, weight: (TrackRow) -> Double
+    ) -> [TrackRow] {
+        var keyed: [(row: TrackRow, key: Double)] = []
+        keyed.reserveCapacity(rows.count)
+        for row in rows {
+            let draw = Double.random(in: Double.leastNonzeroMagnitude..<1, using: &generator)
+            keyed.append((row, log(draw) / weight(row)))
+        }
+        return keyed.sorted { $0.key > $1.key }.map(\.row)
     }
 
     private static func spread(_ rows: [TrackRow]) -> [TrackRow] {
@@ -131,11 +175,21 @@ public nonisolated struct DailyMix: Sendable, Equatable {
         track.artist.lowercased()
     }
 
-    private static let genreLimit = 5
+    private static let genreLimit = 3
     private static let titleGenres = 2
     private static let artistCap = 2
     private static let lovedRating = 4
+    private static let likedRating = 3
+    private static let dislikedBelow = 3
+    private static let shortest = 60
     private static let fallbackSeeds = 50
+    private static let restDays: TimeInterval = 3
+    private static let secondsPerDay: TimeInterval = 86_400
+    private static let restPenalty = 0.15
+    private static let focusBoost = 3.0
+    private static let familiarBoost = 2.5
+    private static let unplayedBoost = 1.5
+    private static let likedBoost = 1.5
     public static let coverLimit = 12
 }
 
