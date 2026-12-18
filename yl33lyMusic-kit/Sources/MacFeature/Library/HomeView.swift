@@ -58,16 +58,19 @@ struct HomeView: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            Text("Home")
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-                .unredacted()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Home")
+                    .font(.largeTitle.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .unredacted()
+                summary
+            }
+            .padding(.bottom, Self.headerGap - Self.sectionSpacing)
             continueListening
             albumShelf("Recently Played", albums: Array(played.dropFirst()), rows: 1)
             albumShelf("Recently Added", albums: recent, rows: 2)
             playlistShelf
             smartShelf
-            summary
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.xl)
@@ -99,10 +102,22 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .overlay(alignment: .trailing) {
-                CoverPlayButton(String(localized: "Play \(album.name)"), diameter: CoverPlayButton.large) {
+                Button {
                     PagePlayback.play(playback.albumTrackIDs(album.id), with: playback)
+                } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: Self.playGlyph, weight: .bold))
+                        .foregroundStyle(album.coverArt == nil ? Color.white : Color.black)
+                        .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
+                        .contentShape(.circle)
                 }
-                .padding(.trailing, Spacing.xl)
+                .buttonStyle(.plain)
+                .glassEffect(
+                    .regular.tint(album.coverArt == nil ? Palette.accent : .white.opacity(CoverHeroCard.playTint)).interactive(),
+                    in: .circle
+                )
+                .padding(.trailing, CoverHeroCard.playTrailing)
+                .accessibilityLabel(Text("Play \(album.name)"))
                 .help(Text("Play \(album.name)"))
             }
             .contextMenu { albumMenu(album) }
@@ -189,13 +204,10 @@ struct HomeView: View {
 
     @ViewBuilder
     private var summary: some View {
-        if !isPlaceholder, !librarySentence.isEmpty {
-            Text(verbatim: librarySentence)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-        }
+        Text(verbatim: librarySentence.isEmpty ? Self.placeholderSentence : librarySentence)
+            .font(.largeTitle.weight(.bold))
+            .foregroundStyle(.secondary)
+            .opacity(librarySentence.isEmpty && !isPlaceholder ? 0 : 1)
     }
 
     // MARK: - Pieces
@@ -251,12 +263,15 @@ struct HomeView: View {
     }
 
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
+    private static let headerGap: CGFloat = Spacing.xl
+    private static let placeholderSentence = "000 artists, 000 albums and 000 songs\non server"
     private static let minimumColumns = 2
     private static let smartColumns = [
         GridItem(.adaptive(minimum: 220, maximum: 320), spacing: Spacing.m, alignment: .top)
     ]
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"
+    private static let playGlyph: CGFloat = 20
 }
 
 private struct HomeTileSkeleton: View {
