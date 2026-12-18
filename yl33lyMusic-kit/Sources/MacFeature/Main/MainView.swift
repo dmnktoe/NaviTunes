@@ -157,6 +157,8 @@ struct MainView: View {
             CategoryView(kind: .genres, session: session)
         case .albums:
             AlbumsView(session: session)
+        case .compilations:
+            AlbumsView(session: session, filter: TrackFilter(compilationsOnly: true))
         case .smart(.favorites):
             FavoritesView(session: session, pages: pages)
         case .smart(.mostPlayed):
@@ -234,7 +236,7 @@ private struct ToolbarViewModeSwitch: View {
             BrowseModeSwitch(section: .artists)
         case .genres:
             BrowseModeSwitch(section: .genres)
-        case .albums:
+        case .albums, .compilations:
             BrowseModeSwitch(section: .albums)
         case let selection:
             ViewModeSwitch(mode: $mode, modes: MusicViewMode.allCases, title: \.title, systemImage: \.systemImage)

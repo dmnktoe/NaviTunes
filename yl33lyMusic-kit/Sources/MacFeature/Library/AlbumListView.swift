@@ -7,6 +7,7 @@ import Tokens
 
 struct AlbumsView: View {
     let session: AppModel.Session
+    var filter = TrackFilter()
 
     @AppStorage(.albums) private var mode: BrowseViewMode
 
@@ -14,11 +15,11 @@ struct AlbumsView: View {
         switch mode {
         case .grid:
             AlbumGridView(
-                content: session.content, covers: session.covers, playback: session.playback, filter: TrackFilter(),
+                content: session.content, covers: session.covers, playback: session.playback, filter: filter,
                 onReveal: reveal
             )
         case .list:
-            AlbumListView(session: session, onReveal: reveal)
+            AlbumListView(session: session, filter: filter, onReveal: reveal)
         }
     }
 
@@ -30,6 +31,7 @@ struct AlbumsView: View {
 
 struct AlbumListView: View {
     let session: AppModel.Session
+    let filter: TrackFilter
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
@@ -45,8 +47,10 @@ struct AlbumListView: View {
 
     var body: some View {
         Group {
-            if rows.isEmpty {
-                LibraryEmptyState(search: "", isFiltered: false)
+            if rows.isEmpty, filter.compilationsOnly, content.isLoaded {
+                NoCompilationsView()
+            } else if rows.isEmpty {
+                LibraryEmptyState(search: "", isFiltered: !filter.isEmpty)
             } else {
                 table
             }
@@ -54,6 +58,7 @@ struct AlbumListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: content.revision, initial: true) { arrange() }
         .onChange(of: sortOrder) { arrange() }
+        .onChange(of: filter) { arrange() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status)
         }
@@ -139,7 +144,8 @@ struct AlbumListView: View {
     }
 
     private func arrange() {
-        rows = sortOrder.isEmpty ? content.albums : content.albums.sorted(using: sortOrder)
+        let albums = filter.apply(to: content.albums)
+        rows = sortOrder.isEmpty ? albums : albums.sorted(using: sortOrder)
     }
 
     private func albums(_ ids: Set<AlbumRow.ID>) -> [AlbumRow] {
@@ -174,6 +180,7 @@ struct AlbumListView: View {
             return String(localized: "\(selection.count.formatted()) of \(shown.formatted()) albums selected")
         }
         let albums = shown == 1 ? String(localized: "1 album") : String(localized: "\(shown.formatted()) albums")
+        guard filter.isEmpty else { return albums }
         return albums + ", " + Formats.summary(tracks: content.tracks.count, seconds: content.totalDuration, bytes: content.totalSize)
     }
 
@@ -187,6 +194,15 @@ struct AlbumListView: View {
         static let numberIdeal: CGFloat = 52
         static let timeIdeal: CGFloat = 64
         static let numberMaximum: CGFloat = 90
+    }
+}
+
+struct NoCompilationsView: View {
+    var body: some View {
+        ContentUnavailableView(
+            "No Compilations", systemImage: "person.2.crop.square.stack",
+            description: Text("Albums marked as compilations appear here.")
+        )
     }
 }
 

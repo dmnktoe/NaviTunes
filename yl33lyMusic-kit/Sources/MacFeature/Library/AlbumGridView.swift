@@ -46,7 +46,9 @@ struct AlbumGridView: View {
     var body: some View {
         let albums = filter.apply(to: content.albums)
         Group {
-            if albums.isEmpty {
+            if albums.isEmpty, filter.compilationsOnly, content.isLoaded {
+                NoCompilationsView()
+            } else if albums.isEmpty {
                 LibraryEmptyState(search: filter.search, isFiltered: !filter.isEmpty) {
                     AlbumGridSkeleton(columns: columns, count: skeletonCount, spacing: Self.rowSpacing, margin: Self.margin)
                         .opacity(size.width > 0 ? 1 : 0)

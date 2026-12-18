@@ -43,6 +43,8 @@ struct Sidebar: View {
                     .tag(SidebarItem.artists)
                 SidebarRow(Text("Albums"), systemImage: "square.stack")
                     .tag(SidebarItem.albums)
+                SidebarRow(Text("Compilations"), systemImage: "person.2.crop.square.stack")
+                    .tag(SidebarItem.compilations)
                 SidebarRow(Text("Genres"), systemImage: "music.quarternote.3")
                     .tag(SidebarItem.genres)
                 SidebarRow(Text("Playlists"), systemImage: "music.note.list")

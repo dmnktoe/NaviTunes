@@ -1,6 +1,7 @@
 #if os(iOS)
 import DesignSystem
 import LibraryStore
+import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
@@ -15,6 +16,7 @@ struct AlbumDetailScreen: View {
     @State private var lines: [Line] = []
     @State private var isReady = false
     @State private var coverAccent: CoverAccent?
+    @State private var release: Album?
 
     nonisolated struct Line: Sendable {
         var track: TrackRow
@@ -40,6 +42,12 @@ struct AlbumDetailScreen: View {
             .task(id: session.content.revision) {
                 lines = await Self.albumLines(albumID, in: session.content.tracks)
                 isReady = true
+            }
+            .task(id: albumID) {
+                release = nil
+                let album = try? await session.client.album(id: albumID).album
+                guard !Task.isCancelled else { return }
+                release = album
             }
             .overlay {
                 if isReady, tracks.isEmpty {
@@ -93,7 +101,7 @@ struct AlbumDetailScreen: View {
                 }
             } footer: {
                 if !tracks.isEmpty {
-                    ListFooter(tracks: tracks)
+                    ListFooter(tracks: tracks, date: info.date, copyright: info.copyright)
                 }
             }
             .listSectionSeparator(.hidden, edges: .bottom)
@@ -187,10 +195,14 @@ struct AlbumDetailScreen: View {
         }
     }
 
+    private var info: ReleaseInfo {
+        ReleaseInfo(release: release, album: album)
+    }
+
     private func details(of album: AlbumRow) -> String {
-        var parts: [String] = []
+        var parts = [info.kind.title]
         if let genre = album.genres.first { parts.append(genre) }
-        if album.year > 0 { parts.append(String(album.year)) }
+        if let year = info.year { parts.append(String(year)) }
         return parts.joined(separator: " · ")
     }
 

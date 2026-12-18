@@ -33,6 +33,8 @@ struct ArtistPageView: View {
         var trackIDs: [String] = []
         var top: [TrackRow] = []
         var guests: [TrackRow] = []
+        var mosaic: [String] = []
+        var isCompilationArtist = false
         var isReady = false
     }
 
@@ -160,7 +162,9 @@ struct ArtistPageView: View {
                 trackGrid(Text("Appears On"), page.guests)
             }
             if !page.albums.appearances.isEmpty {
-                albumGrid(Text("Compilations & Appearances"), page.albums.appearances)
+                albumGrid(
+                    showsMosaic ? Text("Compilations") : Text("Compilations & Appearances"), page.albums.appearances
+                )
             }
         }
     }
@@ -188,7 +192,7 @@ struct ArtistPageView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: Spacing.xxl) {
-            ArtistImage(id: coverID, size: .large, covers: session.covers)
+            portrait
                 .frame(width: CoverMetric.portrait, height: CoverMetric.portrait)
                 .overlay {
                     Circle().strokeBorder(.white.opacity(Self.ringOpacity), lineWidth: Stroke.hairline * 2)
@@ -271,8 +275,34 @@ struct ArtistPageView: View {
         }
     }
 
+    private var showsMosaic: Bool {
+        page.isCompilationArtist || artistKey == Discography.variousArtistsID
+    }
+
+    @ViewBuilder
+    private var portrait: some View {
+        if showsMosaic {
+            CompilationMosaic(coverIDs: page.mosaic, covers: session.covers)
+                .clipShape(.circle)
+        } else {
+            ArtistImage(id: coverID, size: .large, covers: session.covers)
+        }
+    }
+
+    @ViewBuilder
+    private var backdropArtwork: some View {
+        if showsMosaic {
+            CompilationMosaic(coverIDs: page.mosaic, covers: session.covers)
+                .aspectRatio(1, contentMode: .fit)
+                .compositingGroup()
+                .scaledToFill()
+        } else {
+            ArtistBackdrop(id: coverID, covers: session.covers, fade: fade)
+        }
+    }
+
     private var backdrop: some View {
-        ArtistBackdrop(id: coverID, covers: session.covers, fade: fade)
+        backdropArtwork
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .saturation(Self.backdropSaturation)
             .blur(radius: Self.backdropBlur, opaque: true)
@@ -420,7 +450,12 @@ struct ArtistPageView: View {
         let all = Discography.tracks(of: artist, albums: split.all, tracks: tracks)
         let top = Discography.topTracks(of: artist, in: tracks, limit: 10)
         let guests = Discography.guestTracks(of: artist, albums: albums, tracks: tracks)
-        return Page(artist: artist, albums: split, trackIDs: all.map { $0.id }, top: top, guests: guests, isReady: true)
+        let isCompilationArtist = Discography.isCompilationArtist(key: artist.key, name: artist.name, albums: albums)
+        let mosaic = isCompilationArtist ? Discography.compilationCovers(of: artist.key, albums: albums) : []
+        return Page(
+            artist: artist, albums: split, trackIDs: all.map { $0.id }, top: top, guests: guests,
+            mosaic: mosaic, isCompilationArtist: isCompilationArtist, isReady: true
+        )
     }
 }
 
