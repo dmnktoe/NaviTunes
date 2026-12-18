@@ -137,55 +137,56 @@ struct LibraryCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.libraryHistory) private var history
 
-    private static let views: [(title: String, item: SidebarItem, key: KeyEquivalent)] = [
-        (String(localized: "Home"), .home, "1"),
-        (String(localized: "Songs"), .music, "2"),
-        (String(localized: "Artists"), .artists, "3"),
-        (String(localized: "Albums"), .albums, "4"),
-        (String(localized: "Genres"), .genres, "5"),
+    private static let views: [(title: String, item: SidebarItem, symbol: String, key: KeyEquivalent)] = [
+        (String(localized: "Home"), .home, "house", "1"),
+        (String(localized: "Songs"), .music, "music.note", "2"),
+        (String(localized: "Artists"), .artists, "music.mic", "3"),
+        (String(localized: "Albums"), .albums, "square.stack", "4"),
+        (String(localized: "Genres"), .genres, "music.quarternote.3", "5"),
     ]
 
     var body: some Commands {
         CommandMenu("Library") {
             let _ = (LibraryTools.shared.openWindow = { openWindow(id: $0) })
-            Button("Back") { history?.back() }
-                .keyboardShortcut("[")
-                .disabled(!(history?.canGoBack ?? false))
-            Button("Forward") { history?.forward() }
-                .keyboardShortcut("]")
-                .disabled(!(history?.canGoForward ?? false))
-
-            Divider()
-
-            ForEach(Self.views, id: \.title) { view in
-                Button(view.title) {
-                    if app.session?.playlists.selection == view.item {
-                        WindowState.shared.rootRequests += 1
-                    } else {
-                        app.session?.playlists.selection = view.item
-                    }
-                    openWindow(id: "main")
-                }
-                .keyboardShortcut(view.key)
-                .disabled(app.session == nil)
-            }
-
-            Divider()
-
-            Button("Sync Library") { app.refresh() }
-                .keyboardShortcut("r")
-                .disabled(app.session == nil || app.isSynchronizing)
-            Button("Reload Entire Library") { app.refresh(mode: .full) }
-                .keyboardShortcut("r", modifiers: [.command, .shift])
-                .disabled(app.session == nil || app.isSynchronizing)
-
-            Divider()
-
-            Button("Find Duplicates") { openWindow(id: LibraryTools.duplicatesWindow) }
-                .disabled(app.session == nil)
-            Button("Find Gaps") { openWindow(id: LibraryTools.gapsWindow) }
-                .disabled(app.session == nil)
+            libraryItems.labelStyle(.titleAndIcon)
         }
+    }
+
+    @ViewBuilder
+    private var libraryItems: some View {
+        Button("Back", systemImage: "chevron.backward") { history?.back() }
+            .keyboardShortcut("[")
+            .disabled(!(history?.canGoBack ?? false))
+        Button("Forward", systemImage: "chevron.forward") { history?.forward() }
+            .keyboardShortcut("]")
+            .disabled(!(history?.canGoForward ?? false))
+
+        Divider()
+
+        ForEach(Self.views, id: \.title) { view in
+            Button(view.title, systemImage: view.symbol) {
+                app.session?.playlists.selection = view.item
+                openWindow(id: "main")
+            }
+            .keyboardShortcut(view.key)
+            .disabled(app.session == nil)
+        }
+
+        Divider()
+
+        Button("Sync Library", systemImage: "arrow.triangle.2.circlepath") { app.refresh() }
+            .keyboardShortcut("r")
+            .disabled(app.session == nil || app.isSynchronizing)
+        Button("Reload Entire Library", systemImage: "arrow.clockwise") { app.refresh(mode: .full) }
+            .keyboardShortcut("r", modifiers: [.command, .shift])
+            .disabled(app.session == nil || app.isSynchronizing)
+
+        Divider()
+
+        Button("Find Duplicates", systemImage: "square.on.square") { openWindow(id: LibraryTools.duplicatesWindow) }
+            .disabled(app.session == nil)
+        Button("Find Gaps", systemImage: "magnifyingglass") { openWindow(id: LibraryTools.gapsWindow) }
+            .disabled(app.session == nil)
     }
 }
 #endif

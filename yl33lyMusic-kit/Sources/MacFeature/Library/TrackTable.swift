@@ -84,6 +84,7 @@ struct TrackTable: NSViewRepresentable {
 
     struct Artwork {
         let covers: CoverArtCache
+        let albumTrackIDs: (String) -> [String]
 
         static let column = NSUserInterfaceItemIdentifier("artwork")
         static let sidePadding: CGFloat = 15
@@ -152,6 +153,10 @@ struct TrackTable: NSViewRepresentable {
             column.title = ""
             column.resizingMask = []
             table.addTableColumn(column)
+            table.coverMenu = { [weak coordinator] point in
+                guard let coordinator else { return nil }
+                return coordinator.overlay?.menu(at: point, build: coordinator.albumMenu)
+            }
             coordinator.overlay = ArtworkOverlay(table: table, covers: artwork.covers)
         }
         coordinator.apply(appearance, to: table)
@@ -758,6 +763,30 @@ struct TrackTable: NSViewRepresentable {
 
         // MARK: - Menus
 
+        fileprivate func albumMenu(for group: AlbumGroup) -> NSMenu? {
+            guard let first = track(at: group.firstRow), let artwork = parent.artwork else { return nil }
+            let row = rows[first]
+            let ids = row.albumID.map(artwork.albumTrackIDs) ?? tracks(
+                in: IndexSet(integersIn: group.firstRow..<(group.firstRow + group.rowCount))
+            ).map { rows[$0].id }
+            guard !ids.isEmpty else { return nil }
+            let actions = parent.actions
+            let menu = NSMenu(title: group.title)
+            menu.addItem(ActionMenuItem(String(localized: "Play Album"), systemImage: TrackMenuIcon.play) { actions.playOnly(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Play Next"), systemImage: TrackMenuIcon.playNext) { actions.playNext(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Add to Up Next"), systemImage: TrackMenuIcon.enqueue) { actions.enqueue(ids) })
+            menu.addItem(.separator())
+            if row.albumID != nil {
+                menu.addItem(ActionMenuItem(String(localized: "Show Album"), systemImage: TrackMenuIcon.album) { [weak self] in
+                    self?.showAlbum(row)
+                })
+            }
+            menu.addItem(ActionMenuItem(String(localized: "Show Artist"), systemImage: TrackMenuIcon.artist) { [weak self] in
+                self?.showArtist(row.albumArtistKey)
+            })
+            return menu
+        }
+
         func menuNeedsUpdate(_ menu: NSMenu) {
             if menu === headerMenu {
                 for item in menu.items {
@@ -771,8 +800,9 @@ struct TrackTable: NSViewRepresentable {
             menu.removeAllItems()
             guard let table else { return }
             var indexes = table.selectedRowIndexes
-            if table.clickedRow >= 0, !indexes.contains(table.clickedRow) {
-                indexes = IndexSet(integer: table.clickedRow)
+            let clicked = table.albumMenuRow ?? table.clickedRow
+            if clicked >= 0, !indexes.contains(clicked) {
+                indexes = IndexSet(integer: clicked)
             }
             let targetIndexes = tracks(in: indexes)
             let targets = targetIndexes.map { rows[$0] }

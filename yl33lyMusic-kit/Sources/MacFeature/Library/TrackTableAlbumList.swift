@@ -37,6 +37,9 @@ struct AlbumCaptionMetrics: Equatable {
 final class AlbumRowView: NSTableRowView {
     static let identifier = NSUserInterfaceItemIdentifier("albumRow")
 
+    var showsMenuOutline = false {
+        didSet { needsDisplay = true }
+    }
     var startsGroup = false {
         didSet { if startsGroup != oldValue { needsDisplay = true } }
     }
@@ -75,6 +78,12 @@ final class AlbumRowView: NSTableRowView {
             NSColor.gridColor.setFill()
             let content = contentRect
             NSRect(x: content.minX, y: isFlipped ? bounds.height - 1 : 0, width: content.width, height: 1).fill()
+        }
+        if showsMenuOutline {
+            NSColor.controlAccentColor.setStroke()
+            let outline = NSBezierPath(roundedRect: contentRect.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
+            outline.lineWidth = 2
+            outline.stroke()
         }
         guard startsGroup else { return }
         NSColor.separatorColor.setFill()
@@ -168,6 +177,13 @@ final class ArtworkOverlay {
         for index in captions.keys where !captioned.contains(index) {
             if let caption = captions.removeValue(forKey: index) { recycle(caption) }
         }
+    }
+
+    func menu(at point: NSPoint, build: (AlbumGroup) -> NSMenu?) -> NSMenu? {
+        guard let (index, cover) = shown.first(where: { $0.value.frame.contains(point) }),
+              let menu = build(groups[index]) else { return nil }
+        menu.delegate = cover
+        return menu
     }
 
     private func groupIndex(containing row: Int) -> Int {
@@ -278,7 +294,14 @@ private final class AlbumCaptionView: NSView {
     }
 }
 
-private final class ArtworkView: NSView {
+private final class ArtworkView: NSView, NSMenuDelegate {
+    private var menuActive = false {
+        didSet { needsDisplay = true }
+    }
+
+    func menuWillOpen(_ menu: NSMenu) { menuActive = true }
+    func menuDidClose(_ menu: NSMenu) { menuActive = false }
+
     private var task: Task<Void, Never>?
     private var coverID: String?
 
@@ -303,7 +326,8 @@ private final class ArtworkView: NSView {
 
     override func updateLayer() {
         layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
-        layer?.borderColor = NSColor.separatorColor.cgColor
+        layer?.borderColor = (menuActive ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+        layer?.borderWidth = menuActive ? 2 : Stroke.hairline
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -325,6 +349,7 @@ private final class ArtworkView: NSView {
     }
 
     func clear() {
+        menuActive = false
         task?.cancel()
         task = nil
         coverID = nil
