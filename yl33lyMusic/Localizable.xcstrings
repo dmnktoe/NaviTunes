@@ -601,6 +601,16 @@
         }
       }
     },
+    "Albums marked as compilations appear here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Kompilation markierte Alben erscheinen hier."
+          }
+        }
+      }
+    },
     "Albums play without a break, with crossfade and ReplayGain if you like." : {
       "localizations" : {
         "de" : {
@@ -1297,6 +1307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compilation"
+          }
+        }
+      }
+    },
+    "Compilations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompilationen"
           }
         }
       }
@@ -3127,6 +3147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Interpreten"
+          }
+        }
+      }
+    },
+    "No Compilations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Kompilationen"
           }
         }
       }

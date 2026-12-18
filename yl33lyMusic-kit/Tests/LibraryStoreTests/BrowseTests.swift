@@ -142,6 +142,16 @@ struct BrowseTests {
         #expect(TrackFilter(artistKey: "a2").apply(to: albums).map(\.id) == ["al3"])
     }
 
+    @Test("The compilations filter keeps only compilation albums and their tracks")
+    func compilationsFilter() async throws {
+        let (_, tracks, albums) = try await synced()
+        let compilations = TrackFilter(compilationsOnly: true)
+        #expect(!compilations.isEmpty)
+        #expect(compilations.apply(to: albums).map(\.id) == ["al4"])
+        #expect(Set(compilations.apply(to: tracks).map(\.id)) == ["t9", "t10"])
+        #expect(TrackFilter(genre: "Rock", compilationsOnly: true).apply(to: albums).isEmpty)
+    }
+
     @Test("Column browser: genres, artists and albums depend on each other")
     func columnBrowser() async throws {
         let (_, _, albums) = try await synced()

@@ -98,6 +98,7 @@ extension SidebarItem {
         case .music: HistoryEntry(title: String(localized: "Songs"), systemImage: "music.note")
         case .artists: HistoryEntry(title: String(localized: "Artists"), systemImage: "music.mic")
         case .albums: HistoryEntry(title: String(localized: "Albums"), systemImage: "square.stack")
+        case .compilations: HistoryEntry(title: String(localized: "Compilations"), systemImage: "person.2.crop.square.stack")
         case .genres: HistoryEntry(title: String(localized: "Genres"), systemImage: "music.quarternote.3")
         case .playlists: HistoryEntry(title: String(localized: "Playlists"), systemImage: "music.note.list")
         case .server: HistoryEntry(title: String(localized: "Server"), systemImage: "server.rack")

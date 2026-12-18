@@ -16,8 +16,10 @@ struct DiscographyTests {
         )
     }
 
-    private func album(_ id: String, artist: String = "Alpha", artistID: String? = "a1", year: Int, compilation: Bool = false) -> AlbumRow {
-        var row = AlbumRow(id: id, name: "Album \(id)", artist: artist, artistID: artistID, year: year)
+    private func album(
+        _ id: String, artist: String = "Alpha", artistID: String? = "a1", year: Int, compilation: Bool = false, cover: String? = nil
+    ) -> AlbumRow {
+        var row = AlbumRow(id: id, name: "Album \(id)", artist: artist, artistID: artistID, coverArt: cover, year: year)
         row.isCompilation = compilation
         return row
     }
@@ -127,5 +129,43 @@ struct DiscographyTests {
         #expect(top.map(\.id) == ["often", "tie-new", "tie-old", "guest", "rare"])
         #expect(Discography.topTracks(of: alpha, in: tracks, limit: 2).map(\.id) == ["often", "tie-new"])
     }
-}
 
+    @Test("Various Artists is a compilation artist by its Navidrome id or its name")
+    func variousArtists() {
+        #expect(Discography.isVariousArtists(key: Discography.variousArtistsID, name: ""))
+        #expect(Discography.isVariousArtists(key: "x1", name: "various artists "))
+        #expect(!Discography.isVariousArtists(key: "a1", name: "Alpha"))
+        #expect(Discography.isCompilationArtist(key: Discography.variousArtistsID, name: "Various Artists", albums: []))
+    }
+
+    @Test("An artist whose albums are all compilations counts as a compilation artist")
+    func compilationArtist() {
+        let albums = [
+            album("c1", artist: "Hits", artistID: "h1", year: 2020, compilation: true),
+            album("c2", artist: "Hits", artistID: "h1", year: 2021, compilation: true),
+            album("own", year: 2000),
+            album("mixed", year: 2001, compilation: true),
+        ]
+        #expect(Discography.isCompilationArtist(key: "h1", name: "Hits", albums: albums))
+        #expect(!Discography.isCompilationArtist(key: "a1", name: "Alpha", albums: albums))
+        #expect(!Discography.isCompilationArtist(key: "nobody", name: "Nobody", albums: albums))
+    }
+
+    @Test("Compilation covers: newest first, each cover once, at most four")
+    func compilationCovers() {
+        let key = Discography.variousArtistsID
+        let albums = [
+            album("old", artistID: key, year: 2001, compilation: true, cover: "c-old"),
+            album("new", artistID: key, year: 2026, compilation: true, cover: "c-new"),
+            album("same", artistID: key, year: 2025, compilation: true, cover: "c-new"),
+            album("bare", artistID: key, year: 2024, compilation: true),
+            album("mid", artistID: key, year: 2010, compilation: true, cover: "c-mid"),
+            album("plain", artistID: key, year: 2027, cover: "c-plain"),
+            album("x", artistID: key, year: 2000, compilation: true, cover: "c-x"),
+            album("y", artistID: key, year: 1999, compilation: true, cover: "c-y"),
+            album("other", artistID: "a1", year: 2030, compilation: true, cover: "c-other"),
+        ]
+        #expect(Discography.compilationCovers(of: key, albums: albums) == ["c-new", "c-mid", "c-old", "c-x"])
+        #expect(Discography.compilationCovers(of: key, albums: albums, limit: 2) == ["c-new", "c-mid"])
+    }
+}

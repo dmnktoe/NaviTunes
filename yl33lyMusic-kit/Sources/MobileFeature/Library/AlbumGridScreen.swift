@@ -8,6 +8,7 @@ import Tokens
 struct AlbumGridScreen: View {
     nonisolated enum Scope: Hashable, Sendable {
         case all
+        case compilations
         case artist(String)
         case genre(String)
 
@@ -74,6 +75,7 @@ struct AlbumGridScreen: View {
     @State private var biography: String?
     @State private var showsBiography = false
     @State private var isReady = false
+    @State private var mosaic: [String]?
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -131,12 +133,20 @@ struct AlbumGridScreen: View {
             sections = arranged.sections
             if let key = scope.artistKey {
                 guests = await Self.guests(of: key, albums: session.content.albums, tracks: session.content.tracks)
+                mosaic = await Self.mosaic(of: key, name: title, albums: session.content.albums)
             }
             isReady = true
         }
         .overlay {
             if isReady, albums.isEmpty, guests.isEmpty {
-                ContentUnavailableView("No Albums", systemImage: "square.stack")
+                if scope == .compilations {
+                    ContentUnavailableView(
+                        "No Compilations", systemImage: "person.2.crop.square.stack",
+                        description: Text("Albums marked as compilations appear here.")
+                    )
+                } else {
+                    ContentUnavailableView("No Albums", systemImage: "square.stack")
+                }
             }
         }
     }
@@ -221,7 +231,7 @@ struct AlbumGridScreen: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: heroHeight)
                 .overlay {
-                    CoverView(id: coverID, size: .large, covers: session.covers)
+                    heroArtwork(coverID: coverID)
                         .aspectRatio(contentMode: .fill)
                         .mask {
                             LinearGradient(
@@ -271,6 +281,23 @@ struct AlbumGridScreen: View {
             .padding(.bottom, biography == nil ? -Spacing.xs : Spacing.l)
         }
         .animation(Motion.standard, value: biography)
+    }
+
+    @ViewBuilder
+    private func heroArtwork(coverID: String) -> some View {
+        if let mosaic {
+            CompilationMosaic(coverIDs: mosaic, covers: session.covers)
+        } else if let key = scope.artistKey, !isReady, Discography.isVariousArtists(key: key, name: title) {
+            CompilationMosaic(coverIDs: [], covers: session.covers)
+        } else {
+            CoverView(id: coverID, size: .large, covers: session.covers)
+        }
+    }
+
+    @concurrent
+    private nonisolated static func mosaic(of key: String, name: String, albums: [AlbumRow]) async -> [String]? {
+        guard Discography.isCompilationArtist(key: key, name: name, albums: albums) else { return nil }
+        return Discography.compilationCovers(of: key, albums: albums)
     }
 
     private static let titleOverlap: CGFloat = 52
@@ -356,6 +383,7 @@ struct AlbumGridScreen: View {
         let filter: TrackFilter
         switch scope {
         case .all: filter = TrackFilter()
+        case .compilations: filter = TrackFilter(compilationsOnly: true)
         case .artist(let key): filter = TrackFilter(artistKey: key)
         case .genre(let name): filter = TrackFilter(genre: name)
         }
@@ -376,6 +404,7 @@ struct AlbumGridScreen: View {
         let shown: [AlbumRow]
         switch scope {
         case .all: shown = albums
+        case .compilations: shown = albums.filter(\.isCompilation)
         case .artist(let key): shown = albums.filter { $0.artistKey == key }
         case .genre(let name): shown = albums.filter { $0.genres.contains(name) }
         }

@@ -55,7 +55,7 @@ struct AlbumPageView: View {
             } else {
                 skeletonSection
             }
-            if page.isReady, releaseDate != nil || recordLabel != nil {
+            if page.isReady, info.date != nil || info.copyright != nil {
                 releaseFooter
             }
             if !page.more.isEmpty {
@@ -107,30 +107,19 @@ struct AlbumPageView: View {
         page.album?.artistKey ?? page.tracks.first?.albumArtistKey
     }
 
+    private var info: ReleaseInfo {
+        ReleaseInfo(release: release, album: page.album)
+    }
+
     private var kicker: String {
-        var parts = [releaseType]
+        var parts = [info.kind.title]
         if let genres = page.album?.genres, !genres.isEmpty { parts.append(genres.joined(separator: ", ")) }
         return parts.joined(separator: " · ")
     }
 
-    private var releaseType: String {
-        let types = Set(release?.releaseTypes.map { $0.lowercased() } ?? [])
-        if types.contains("compilation") || release?.isCompilation == true { return String(localized: "Compilation") }
-        if types.contains("single") { return String(localized: "Single") }
-        if types.contains("ep") { return String(localized: "EP") }
-        if types.contains("live") { return String(localized: "Live") }
-        return String(localized: "Album")
-    }
-
-    private var year: Int? {
-        if let year = release?.releaseDate?.year ?? release?.originalReleaseDate?.year { return year }
-        if let year = page.album?.year, year > 0 { return year }
-        return nil
-    }
-
     private var details: String {
         var parts: [String] = []
-        if let year { parts.append(String(year)) }
+        if let year = info.year { parts.append(String(year)) }
         if page.isReady, !page.tracks.isEmpty { parts.append(summary) }
         return parts.joined(separator: " · ")
     }
@@ -148,23 +137,6 @@ struct AlbumPageView: View {
         case .color(let color): color
         case .monochrome, nil: Color.primary
         }
-    }
-
-    private var releaseDate: String? {
-        guard let date = release?.releaseDate ?? release?.originalReleaseDate, let year = date.year else { return nil }
-        var components = DateComponents(calendar: .current, year: year, month: date.month, day: date.day)
-        components.hour = 12
-        guard let day = components.date else { return String(year) }
-        if date.month != nil, date.day != nil { return day.formatted(date: .long, time: .omitted) }
-        if date.month != nil { return day.formatted(.dateTime.month(.wide).year()) }
-        return String(year)
-    }
-
-    private var recordLabel: String? {
-        let labels = release?.recordLabels.filter { !$0.isEmpty } ?? []
-        guard !labels.isEmpty else { return nil }
-        let names = labels.joined(separator: ", ")
-        return year.map { "℗ \($0) \(names)" } ?? "℗ \(names)"
     }
 
     private var summary: String {
@@ -211,11 +183,11 @@ struct AlbumPageView: View {
 
     private var releaseFooter: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            if let releaseDate {
-                Text(releaseDate)
+            if let date = info.date {
+                Text(date)
             }
-            if let recordLabel {
-                Text(verbatim: recordLabel)
+            if let copyright = info.copyright {
+                Text(verbatim: copyright)
             }
         }
         .font(.footnote)

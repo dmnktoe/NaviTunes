@@ -5,6 +5,7 @@ import SwiftUI
 
 enum MobileRoute: Hashable {
     case albums
+    case compilations
     case artists
     case genres
     case tracks
@@ -31,6 +32,8 @@ extension View {
             switch route {
             case .albums:
                 AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all)
+            case .compilations:
+                AlbumGridScreen(session: session, title: String(localized: "Compilations"), scope: .compilations)
             case .artists:
                 ArtistListScreen(session: session)
             case .genres:

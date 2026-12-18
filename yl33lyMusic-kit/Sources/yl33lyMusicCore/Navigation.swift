@@ -5,6 +5,7 @@ public enum SidebarItem: Hashable {
     case music
     case artists
     case albums
+    case compilations
     case genres
     case playlists
     case server
@@ -21,6 +22,7 @@ extension SidebarItem {
         case .music: "music"
         case .artists: "artists"
         case .albums: "albums"
+        case .compilations: "compilations"
         case .genres: "genres"
         case .playlists: "playlists"
         case .server: "server"
@@ -37,6 +39,7 @@ extension SidebarItem {
         case "music": self = .music
         case "artists": self = .artists
         case "albums": self = .albums
+        case "compilations": self = .compilations
         case "genres": self = .genres
         case "playlists": self = .playlists
         case "server": self = .server

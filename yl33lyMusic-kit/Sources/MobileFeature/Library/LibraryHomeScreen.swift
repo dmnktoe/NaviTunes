@@ -229,6 +229,12 @@ struct LibraryHomeScreen: View {
             NavigationLink(value: MobileRoute.albums) {
                 ListRow(title: "Albums", systemImage: "square.stack", count: content.albums.count)
             }
+            NavigationLink(value: MobileRoute.compilations) {
+                ListRow(
+                    title: "Compilations", systemImage: "person.2.crop.square.stack",
+                    count: content.albums.count(where: \.isCompilation)
+                )
+            }
             NavigationLink(value: MobileRoute.tracks) {
                 ListRow(title: "Songs", systemImage: "music.note", count: content.tracks.count)
             }

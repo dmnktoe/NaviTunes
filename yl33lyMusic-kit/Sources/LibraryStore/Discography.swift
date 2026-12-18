@@ -37,6 +37,8 @@ public struct ArtistAlbums: Sendable, Hashable {
 }
 
 public enum Discography {
+    public static let variousArtistsID = "63sqASlAfjbGMuLP4JhnZU"
+
     public static func discs(albumID: String, in tracks: [TrackRow]) -> [AlbumDisc] {
         let sorted = tracks.filter { $0.albumID == albumID }.sorted(by: albumOrder)
         var discs: [AlbumDisc] = []
@@ -73,6 +75,31 @@ public enum Discography {
             }
         }
         return nil
+    }
+
+    public static func isVariousArtists(key: String, name: String) -> Bool {
+        key == variousArtistsID || SortKey.fold(name) == SortKey.fold("Various Artists")
+    }
+
+    public static func isCompilationArtist(key: String, name: String, albums: [AlbumRow]) -> Bool {
+        if isVariousArtists(key: key, name: name) { return true }
+        var hasAlbums = false
+        for album in albums where album.artistKey == key {
+            guard album.isCompilation else { return false }
+            hasAlbums = true
+        }
+        return hasAlbums
+    }
+
+    public static func compilationCovers(of key: String, albums: [AlbumRow], limit: Int = 4) -> [String] {
+        var seen = Set<String>()
+        var covers: [String] = []
+        for album in newestFirst(albums.filter { $0.artistKey == key && $0.isCompilation }) {
+            guard let cover = album.coverArt, seen.insert(cover).inserted else { continue }
+            covers.append(cover)
+            if covers.count == limit { break }
+        }
+        return covers
     }
 
     public static func isBy(_ artist: ArtistIdentity, _ track: TrackRow) -> Bool {

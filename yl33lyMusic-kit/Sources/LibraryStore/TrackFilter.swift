@@ -5,25 +5,30 @@ public struct TrackFilter: Sendable, Hashable {
     public var genre: String?
     public var artistKey: String?
     public var albumID: String?
+    public var compilationsOnly: Bool
 
-    public init(search: String = "", genre: String? = nil, artistKey: String? = nil, albumID: String? = nil) {
+    public init(
+        search: String = "", genre: String? = nil, artistKey: String? = nil, albumID: String? = nil, compilationsOnly: Bool = false
+    ) {
         self.search = search
         self.genre = genre
         self.artistKey = artistKey
         self.albumID = albumID
+        self.compilationsOnly = compilationsOnly
     }
 
     public var isEmpty: Bool {
-        genre == nil && artistKey == nil && albumID == nil && Self.words(in: search).isEmpty
+        genre == nil && artistKey == nil && albumID == nil && !compilationsOnly && Self.words(in: search).isEmpty
     }
 
     public func apply(to rows: [TrackRow]) -> [TrackRow] {
         let words = Self.words(in: search)
         let genreNeedle = genre.map(GenreList.needle)
-        if words.isEmpty, genreNeedle == nil, artistKey == nil, albumID == nil {
+        if words.isEmpty, genreNeedle == nil, artistKey == nil, albumID == nil, !compilationsOnly {
             return rows
         }
         return rows.filter { row in
+            if compilationsOnly, !row.isCompilation { return false }
             if let albumID, row.albumID != albumID { return false }
             if let artistKey, !row.involves(artistKey: artistKey) { return false }
             if let genreNeedle, !row.genresJoined.contains(genreNeedle) { return false }
@@ -34,10 +39,11 @@ public struct TrackFilter: Sendable, Hashable {
 
     public func apply(to albums: [AlbumRow]) -> [AlbumRow] {
         let words = Self.words(in: search)
-        if words.isEmpty, genre == nil, artistKey == nil, albumID == nil {
+        if words.isEmpty, genre == nil, artistKey == nil, albumID == nil, !compilationsOnly {
             return albums
         }
         return albums.filter { album in
+            if compilationsOnly, !album.isCompilation { return false }
             if let albumID, album.id != albumID { return false }
             if let artistKey, album.artistKey != artistKey { return false }
             if let genre, !album.genres.contains(genre) { return false }

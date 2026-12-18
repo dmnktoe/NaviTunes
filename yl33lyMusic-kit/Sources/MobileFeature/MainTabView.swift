@@ -20,7 +20,7 @@ struct MainTabView: View {
     @State private var searchActivation = 0
     private enum Tabs: Hashable {
         case library, favorites, playlists, settings, search
-        case albums, artists, songs, genres, radio
+        case albums, compilations, artists, songs, genres, radio
         case playlist(String)
     }
 
@@ -112,6 +112,11 @@ struct MainTabView: View {
         TabSection("Library") {
             Tab("Albums", systemImage: "square.stack", value: Tabs.albums) {
                 stack { AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all) }
+            }
+            Tab("Compilations", systemImage: "person.2.crop.square.stack", value: Tabs.compilations) {
+                stack {
+                    AlbumGridScreen(session: session, title: String(localized: "Compilations"), scope: .compilations)
+                }
             }
             Tab("Artists", systemImage: "music.mic", value: Tabs.artists) {
                 stack { ArtistListScreen(session: session) }
