@@ -5201,6 +5201,16 @@
         }
       }
     },
+    "Songs You Love" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lieblingstitel"
+          }
+        }
+      }
+    },
     "Sort" : {
       "localizations" : {
         "de" : {
