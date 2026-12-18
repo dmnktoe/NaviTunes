@@ -1281,6 +1281,36 @@
         }
       }
     },
+    "Show artists with only guest appearances" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpreten mit ausschließlich Gastauftritten anzeigen"
+          }
+        }
+      }
+    },
+    "Show Guest Artists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastinterpreten einblenden"
+          }
+        }
+      }
+    },
+    "Hide Guest Artists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastinterpreten ausblenden"
+          }
+        }
+      }
+    },
     "and %@ more" : {
       "localizations" : {
         "de" : {

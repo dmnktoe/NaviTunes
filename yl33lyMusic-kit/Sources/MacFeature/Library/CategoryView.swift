@@ -33,6 +33,7 @@ struct CategoryView: View {
     let kind: Kind
     let session: AppModel.Session
 
+    @AppStorage(SettingsKey.showFeaturedOnlyArtists, store: AppProfile.defaults) private var showFeaturedOnlyArtists = true
     @AppStorage private var mode: BrowseViewMode
     @State private var picked: String?
     @AppStorage("categoryBrowserWidth") private var browserWidth = Self.browserIdeal
@@ -46,10 +47,14 @@ struct CategoryView: View {
         var name: String
     }
 
+    private var artists: [ColumnBrowser.Artist] {
+        content.browser.artists(includingFeaturedOnly: showFeaturedOnlyArtists)
+    }
+
     private var items: [Item] {
         switch kind {
         case .artists:
-            content.browser.artists(genre: nil).map { Item(id: $0.id, name: $0.name.isEmpty ? String(localized: "Unknown Artist") : $0.name) }
+            artists.map { Item(id: $0.id, name: $0.name.isEmpty ? String(localized: "Unknown Artist") : $0.name) }
         case .genres:
             content.browser.genres.map { Item(id: $0, name: $0) }
         }
@@ -62,13 +67,22 @@ struct CategoryView: View {
     }
 
     var body: some View {
-        switch (mode, kind) {
-        case (.grid, .artists), (.coverFlow, .artists):
-            ArtistCardsView(session: session, onReveal: reveal)
-        case (.grid, .genres), (.coverFlow, .genres):
-            GenreTilesView(session: session, onReveal: reveal)
-        case (.list, _):
-            list
+        Group {
+            switch (mode, kind) {
+            case (.grid, .artists), (.coverFlow, .artists):
+                ArtistCardsView(
+                    session: session, artists: artists, showFeaturedOnlyArtists: $showFeaturedOnlyArtists, onReveal: reveal
+                )
+            case (.grid, .genres), (.coverFlow, .genres):
+                GenreTilesView(session: session, onReveal: reveal)
+            case (.list, _):
+                list
+            }
+        }
+        .onChange(of: showFeaturedOnlyArtists) {
+            if kind == .artists, let picked, !artists.contains(where: { $0.id == picked }) {
+                self.picked = nil
+            }
         }
     }
 
@@ -100,6 +114,10 @@ struct CategoryView: View {
                     }
                 } primaryAction: { ids in
                     if let key = artistKey(ids) { openArtist(key) }
+                }
+                if kind == .artists {
+                    StatusBar(text: StatusBar.artistCount(artists.count, isLoaded: content.isLoaded),
+                              showFeaturedOnlyArtists: $showFeaturedOnlyArtists)
                 }
             }
             .frame(width: browserWidth)

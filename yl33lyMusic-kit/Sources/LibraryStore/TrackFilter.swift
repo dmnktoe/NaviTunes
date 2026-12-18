@@ -66,6 +66,7 @@ public struct ColumnBrowser: Sendable {
 
     private let albums: [AlbumRow]
     private let artists: [Artist]
+    private let primaryArtists: [Artist]
     private let artistGenres: [String: Set<String>]
     private let appearances: [String: Set<String>]
     private let albumCounts: [String: Int]
@@ -88,7 +89,10 @@ public struct ColumnBrowser: Sendable {
             }
             artistGenres[key, default: []].formUnion(album.genres)
         }
+        var primaryKeys = Set(known.keys)
         for track in tracks {
+            // Ordered credits have no explicit guest role. Keep leads on compilations too.
+            if let lead = track.artistCredits.first { primaryKeys.insert(lead.key) }
             for credit in track.artistCredits where credit.key != track.albumArtistKey && ArtistKey.serverID(credit.key) != nil {
                 if known[credit.key] == nil {
                     known[credit.key] = Artist(id: credit.key, name: credit.name, sortName: credit.sortName)
@@ -100,6 +104,7 @@ public struct ColumnBrowser: Sendable {
             }
         }
         artists = known.values.sorted { ($0.sortName, $0.id) < ($1.sortName, $1.id) }
+        primaryArtists = artists.filter { primaryKeys.contains($0.id) }
         self.artistGenres = artistGenres
         self.appearances = appearances
 
@@ -113,6 +118,10 @@ public struct ColumnBrowser: Sendable {
             albumCounts[key, default: 0] += albumIDs.count { albumArtists[$0].map { $0 != key } ?? false }
         }
         self.albumCounts = albumCounts
+    }
+
+    public func artists(includingFeaturedOnly: Bool) -> [Artist] {
+        includingFeaturedOnly ? artists : primaryArtists
     }
 
     public func artists(genre: String?) -> [Artist] {

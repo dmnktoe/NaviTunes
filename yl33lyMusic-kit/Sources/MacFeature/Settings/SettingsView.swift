@@ -29,6 +29,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
     @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.showFeaturedOnlyArtists, store: AppProfile.defaults) private var showFeaturedOnlyArtists = true
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsPlaylistHeader = true
     @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
     @AppStorage(SettingsKey.songNotifications) private var songNotifications = true
@@ -47,6 +48,7 @@ private struct GeneralSettings: View {
                 Text("A small player with the current song, the controls and the next songs.")
             }
             Section {
+                Toggle("Show artists with only guest appearances", isOn: $showFeaturedOnlyArtists)
                 Toggle("Show a header above playlists", isOn: $showsPlaylistHeader)
             } header: {
                 Text("Appearance")

@@ -10,11 +10,17 @@ struct ArtistListScreen: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(SettingsKey.showFeaturedOnlyArtists, store: AppProfile.defaults) private var showFeaturedOnlyArtists = true
     @AppStorage(SettingsKey.mobileArtistLayout) private var layout = CollectionLayout.list
     @AppStorage(SettingsKey.mobileAlbumColumns) private var compactColumns = GridColumns.automatic
     @AppStorage(SettingsKey.mobileAlbumColumnsRegular) private var regularColumns = GridColumns.automatic
     @State private var sections: [LetterSection<ColumnBrowser.Artist>] = []
     @State private var isReady = false
+
+    private struct LoadKey: Equatable {
+        let revision: Int
+        let includeGuests: Bool
+    }
 
     var body: some View {
         Group {
@@ -32,8 +38,11 @@ struct ArtistListScreen: View {
                 }
             }
         }
-        .task(id: session.content.revision) {
-            sections = await Self.load(session.content.browser)
+        .task(id: LoadKey(revision: session.content.revision, includeGuests: showFeaturedOnlyArtists)) {
+            let artists = session.content.browser.artists(includingFeaturedOnly: showFeaturedOnlyArtists)
+            let loaded = await Self.load(artists)
+            guard !Task.isCancelled else { return }
+            sections = loaded
             isReady = true
         }
         .overlay {
@@ -122,8 +131,8 @@ struct ArtistListScreen: View {
     private static let regularColumns = 5
 
     @concurrent
-    private nonisolated static func load(_ browser: ColumnBrowser) async -> [LetterSection<ColumnBrowser.Artist>] {
-        LetterIndex.sections(browser.artists(genre: nil)) { $0.sortName }
+    private nonisolated static func load(_ artists: [ColumnBrowser.Artist]) async -> [LetterSection<ColumnBrowser.Artist>] {
+        LetterIndex.sections(artists) { $0.sortName }
     }
 }
 
