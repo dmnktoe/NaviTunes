@@ -85,12 +85,11 @@ struct PlayerPopup: View {
 
     private func trackItem(_ entry: Playback.Queue.Entry) -> PopupItem<ItemID> {
         let row = entry.id == playback.queue.current?.id ? playback.track : session.content.row(for: entry.trackID)
-        let image = row?.coverArt.flatMap { thumbnails[$0] } ?? Image(systemName: "music.note")
         return PopupItem(
             id: .track(entry.id),
             title: row?.title ?? String(localized: "Not Playing"),
             subtitle: row?.artist,
-            image: image
+            image: barImage(for: row?.coverArt)
         ) {
             ToolbarItemGroup(placement: .popupBar) {
                 let isLoading = playback.status == .loading && entry.id == playback.queue.current?.id
@@ -104,6 +103,28 @@ struct PlayerPopup: View {
             }
         }
     }
+
+    private func barImage(for coverID: String?) -> Image {
+        if let coverID {
+            if let image = thumbnails[coverID] { return image }
+            if let cached = session.covers.cachedImage(id: coverID, size: .thumbnail) {
+                return Image(decorative: cached, scale: 1)
+            }
+        }
+        return placeholder
+    }
+
+    private var placeholder: Image {
+        if let image = Self.placeholders[colorScheme] { return image }
+        let renderer = ImageRenderer(content: BarPlaceholder().environment(\.colorScheme, colorScheme))
+        renderer.scale = 1
+        guard let image = renderer.cgImage else { return Image(systemName: "music.note") }
+        let placeholder = Image(decorative: image, scale: 1)
+        Self.placeholders[colorScheme] = placeholder
+        return placeholder
+    }
+
+    private static var placeholders: [ColorScheme: Image] = [:]
 
     private func stationItem(_ station: InternetRadioStation) -> PopupItem<ItemID> {
         PopupItem(
@@ -159,6 +180,19 @@ private struct PopupBarButton: View {
     }
 
     private static let symbol = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+}
+
+private struct BarPlaceholder: View {
+    var body: some View {
+        Image(systemName: "music.note")
+            .font(.system(size: Self.side * Self.symbolScale, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: Self.side, height: Self.side)
+            .background(Color(.tertiarySystemFill))
+    }
+
+    private static let side = CGFloat(CoverSize.thumbnail.pixels ?? 96)
+    private static let symbolScale: CGFloat = 0.38
 }
 
 private struct StationBarArtwork: View {
