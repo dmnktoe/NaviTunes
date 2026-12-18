@@ -69,7 +69,6 @@ struct MainView: View {
 
     @State private var search = ""
     @State private var searchScope = SearchScope.all
-    @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
@@ -91,10 +90,18 @@ struct MainView: View {
                 }
                 .overlayPreferenceValue(StatusBarAnchorKey.self) { anchor in
                     GeometryReader { proxy in
-                        PlayerBar(session: session, tint: tint, pages: pages)
-                            .padding(.horizontal, Spacing.l)
-                            .padding(.bottom, Spacing.m + (anchor.map { proxy.size.height - proxy[$0].minY } ?? 0))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        let statusBar = anchor.map { proxy[$0] }
+                        let below = statusBar.map { proxy.size.height - $0.minY } ?? 0
+                        ZStack(alignment: .bottomLeading) {
+                            if let statusBar, statusBar.minX > 0, PlayerBar.isShown(session: session, app: app) {
+                                Rectangle()
+                                    .fill(.bar)
+                                    .frame(width: statusBar.minX, height: below)
+                            }
+                            PlayerBar(session: session, pages: pages)
+                                .padding(.bottom, below)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     }
                     .ignoresSafeArea(.container, edges: .bottom)
                 }
@@ -120,9 +127,6 @@ struct MainView: View {
         .onChange(of: session.playlists.selection) { leaveSearch() }
         .onChange(of: search.isEmpty) { _, isEmpty in
             if isEmpty { searchScope = .all }
-        }
-        .task(id: session.playback.track?.coverArt) {
-            await tint.update(coverID: session.playback.track?.coverArt, covers: session.covers)
         }
         .onChange(of: WindowState.shared.requestedPage, initial: true) { _, page in
             guard let page else { return }
@@ -150,7 +154,7 @@ struct MainView: View {
     }
 
     private var playerBarClearance: CGFloat {
-        PlayerBar.isShown(session: session, app: app) ? PlayerBar.clearance : 0
+        PlayerBar.isShown(session: session, app: app) ? PlayerBar.height : 0
     }
 
     private var historyRoot: HistoryEntry {

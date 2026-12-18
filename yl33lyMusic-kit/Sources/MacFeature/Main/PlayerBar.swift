@@ -8,7 +8,6 @@ import Tokens
 
 struct PlayerBar: View {
     let session: AppModel.Session
-    let tint: CoverTint
     let pages: LibraryPageStack
 
     @Environment(AppModel.self) private var app
@@ -16,12 +15,9 @@ struct PlayerBar: View {
     @State private var width: CGFloat = 0
 
     static let height: CGFloat = 64
-    static let disc: CGFloat = 44
-    static var inset: CGFloat { (height - disc) / 2 }
-    static let clearance: CGFloat = height + 2 * Spacing.m
-    static let maximumWidth: CGFloat = 1100
+    static let artwork: CGFloat = 44
+    static let inset = Spacing.l
     private static let widthStep: CGFloat = 40
-    private static let glassTint = 0.7
 
     static func isShown(session: AppModel.Session, app: AppModel) -> Bool {
         session.playback.track != nil || app.syncProgress != nil || notice(app) != nil
@@ -31,9 +27,10 @@ struct PlayerBar: View {
         Group {
             if Self.isShown(session: session, app: app) {
                 content
+                    .frame(maxWidth: .infinity)
                     .frame(height: Self.height)
-                    .frame(maxWidth: Self.maximumWidth)
-                    .glassEffect(.regular.tint(Color(nsColor: .windowBackgroundColor).opacity(Self.glassTint)), in: .capsule)
+                    .background(.bar)
+                    .overlay(alignment: .top) { Divider() }
                     .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
                         width = $0
                     }
@@ -58,7 +55,7 @@ struct PlayerBar: View {
         if let track = playback.track {
             NowPlaying(
                 track: track, playback: playback, session: session, pages: pages,
-                glow: tint.palette.isColorful ? tint.palette.accent : nil, width: width, isLoading: showsLoading
+                width: width, isLoading: showsLoading
             )
         } else if let progress = app.syncProgress {
             HStack(spacing: Spacing.m) {
@@ -157,7 +154,6 @@ private struct NowPlaying: View {
     let playback: Playback
     let session: AppModel.Session
     let pages: LibraryPageStack
-    let glow: Color?
     let width: CGFloat
     let isLoading: Bool
 
@@ -168,12 +164,12 @@ private struct NowPlaying: View {
     private static let centerShare: CGFloat = 0.4
     private static let volumeMinimumWidth: CGFloat = 640
     private static let timeWidth: CGFloat = 38
-    private static let buttonHeight: CGFloat = 26
+    private static let buttonHeight: CGFloat = 28
 
     var body: some View {
         HStack(spacing: Spacing.l) {
             HStack(spacing: Spacing.m) {
-                SpinningDisc(track: track, playback: playback, covers: session.covers, glow: glow, isLoading: isLoading)
+                Artwork(track: track, covers: session.covers, isLoading: isLoading)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(track.title)
                         .font(.system(size: 13, weight: .semibold))
@@ -194,7 +190,7 @@ private struct NowPlaying: View {
                 TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
                     timeRow(at: playback.position(at: context.date))
                 }
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
             }
@@ -213,19 +209,19 @@ private struct NowPlaying: View {
     }
 
     private var transport: some View {
-        HStack(spacing: Spacing.xl) {
-            BarButton(String(localized: "Previous"), systemImage: "backward.fill", size: 13, height: Self.buttonHeight) {
+        HStack(spacing: Spacing.l) {
+            BarButton(String(localized: "Previous"), systemImage: "backward.fill", size: 14, height: Self.buttonHeight) {
                 playback.previous()
             }
             .help("Go to the beginning of the song; at the beginning, go to the previous song")
             BarButton(
                 playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill", size: 18, height: Self.buttonHeight
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill", size: 20, height: Self.buttonHeight
             ) {
                 playback.togglePlayPause()
             }
             .help(playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
-            BarButton(String(localized: "Next"), systemImage: "forward.fill", size: 13, height: Self.buttonHeight) {
+            BarButton(String(localized: "Next"), systemImage: "forward.fill", size: 14, height: Self.buttonHeight) {
                 playback.next()
             }
             .help("Next")
@@ -261,66 +257,28 @@ private struct NowPlaying: View {
     }
 }
 
-private struct SpinningDisc: View {
+private struct Artwork: View {
     let track: TrackRow
-    let playback: Playback
     let covers: CoverArtCache
-    let glow: Color?
     let isLoading: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static var diameter: CGFloat { PlayerBar.disc }
-    private static let hole: CGFloat = 7
-    private static let secondsPerTurn = 12.0
-    private static let glowSpread: CGFloat = 10
-    private static let glowOpacity = 0.55
-
     var body: some View {
-        let isPlaying = playback.isPlaying
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || !playback.isPositionRunning)) { context in
-            disc
-                .rotationEffect(.degrees(reduceMotion ? 0 : angle(at: context.date)))
-        }
-        .frame(width: Self.diameter, height: Self.diameter)
-        .background {
-            Circle()
-                .fill(glow ?? .clear)
-                .frame(width: Self.diameter + Self.glowSpread, height: Self.diameter + Self.glowSpread)
-                .blur(radius: Self.glowSpread)
-                .opacity(isPlaying && !isLoading ? Self.glowOpacity : 0)
-                .animation(Motion.standard, value: isPlaying)
-                .animation(Motion.standard, value: glow)
-        }
-        .opacity(isLoading ? 0.55 : 1)
-        .overlay {
-            if isLoading {
-                LoadingRing()
-                    .frame(width: Self.diameter + Spacing.xs, height: Self.diameter + Spacing.xs)
-                    .transition(.opacity)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var disc: some View {
         CoverView(id: track.coverArt, size: .thumbnail, covers: covers)
-            .frame(width: Self.diameter, height: Self.diameter)
-            .clipShape(.circle)
+            .frame(width: PlayerBar.artwork, height: PlayerBar.artwork)
+            .clipShape(.rect(cornerRadius: Radius.thumbnail))
             .overlay {
-                Circle()
+                RoundedRectangle(cornerRadius: Radius.thumbnail)
                     .strokeBorder(.primary.opacity(0.12), lineWidth: Stroke.hairline)
             }
+            .opacity(isLoading ? 0.55 : 1)
             .overlay {
-                Circle()
-                    .fill(.background)
-                    .frame(width: Self.hole, height: Self.hole)
-                    .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: Stroke.hairline) }
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .transition(.opacity)
+                }
             }
-    }
-
-    private func angle(at date: Date) -> Double {
-        (playback.position(at: date) / Self.secondsPerTurn).truncatingRemainder(dividingBy: 1) * 360
+            .accessibilityHidden(true)
     }
 }
 
@@ -415,26 +373,6 @@ private struct SyncProgressBar: View {
                 .padding(2)
             }
             .accessibilityHidden(true)
-    }
-}
-
-private struct LoadingRing: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.1) / 1.1
-            Circle()
-                .trim(from: 0, to: reduceMotion ? 1 : 0.32)
-                .stroke(
-                    AngularGradient(colors: [.primary.opacity(0), .primary.opacity(0.9)], center: .center,
-                                    startAngle: .zero, endAngle: .degrees(115)),
-                    style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
-                )
-                .rotationEffect(.degrees(reduceMotion ? 0 : turn * 360))
-                .opacity(reduceMotion ? 0.35 : 1)
-        }
-        .allowsHitTesting(false)
     }
 }
 
