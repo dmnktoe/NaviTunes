@@ -20,6 +20,7 @@ struct PlaylistsOverview: View {
                 playlistSection
                 smartSection
             }
+            .background(LegacyScroller())
             .padding(.horizontal, Spacing.xl)
             .padding(.vertical, Spacing.xl)
         }

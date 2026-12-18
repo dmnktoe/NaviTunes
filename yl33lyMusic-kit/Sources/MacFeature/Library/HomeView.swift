@@ -36,6 +36,7 @@ struct HomeView: View {
                 .containerRelativeFrame(.vertical)
             } else {
                 sections
+                    .background(LegacyScroller())
             }
         }
         .scrollDisabled(isPlaceholder)

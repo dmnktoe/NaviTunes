@@ -86,6 +86,7 @@ struct CategoryView: View {
                     Text(kind.allTitle)
                         .fontWeight(.semibold)
                         .tag(Self.all)
+                        .background(LegacyScroller())
                     ForEach(items) { item in
                         Text(item.name)
                             .lineLimit(1)
