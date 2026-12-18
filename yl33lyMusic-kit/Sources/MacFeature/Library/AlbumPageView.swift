@@ -11,7 +11,9 @@ struct AlbumPageView: View {
     let session: AppModel.Session
     let pages: LibraryPageStack
 
+    @Environment(\.undoManager) private var undoManager
     @State private var page = Page()
+    @State private var showsTrackProgress = false
     @State private var selection = Set<TrackRow.ID>()
     @State private var coverAccent: CoverAccent?
     @State private var release: Album?
@@ -21,11 +23,9 @@ struct AlbumPageView: View {
     nonisolated struct Page: Sendable {
         var id: String?
         var album: AlbumRow?
-        var discs: [AlbumDisc] = []
         var tracks: [TrackRow] = []
         var more: [AlbumRow] = []
         var duration = 0
-        var hasGuests = false
         var isReady = false
     }
 
@@ -39,30 +39,32 @@ struct AlbumPageView: View {
     private static let titleTracking: CGFloat = -0.4
     private static let avatarSide: CGFloat = 24
 
-    private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
 
     private var playback: Playback { session.playback }
 
     var body: some View {
-        List(selection: $selection) {
+        List {
             header
-            if page.isReady, !page.tracks.isEmpty {
-                AlbumPageColumnHeader(showsArtistColumn: page.hasGuests)
+            if !page.tracks.isEmpty || !page.isReady {
+                Group {
+                    if page.isReady {
+                        trackTable
+                    } else if showsTrackProgress {
+                        ProgressView("Loading Library…")
+                            .controlSize(.small)
+                    } else {
+                        Color.clear.frame(height: 1)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .listRowSeparator(.hidden)
+                .transaction { $0.animation = nil }
             }
             if page.isReady, release?.musicBrainzID.flatMap(UUID.init(uuidString:)) != nil {
                 Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
                     .toggleStyle(.switch)
                     .selectionDisabled()
-            }
-            if page.isReady {
-                let missing = missingTracks
-                let numbers = Set(page.discs.map(\.number)).union(missing.map(\.disc)).sorted()
-                ForEach(numbers, id: \.self) { number in
-                    discSection(number, missing: missing.filter { $0.disc == number }, showsDisc: numbers.count > 1)
-                }
-            } else {
-                skeletonSection
             }
             if page.isReady, info.date != nil || info.copyright != nil {
                 releaseFooter
@@ -87,15 +89,17 @@ struct AlbumPageView: View {
             guard !Task.isCancelled else { return }
             releaseTracks = tracks
         }
-        .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
-            PageTrackMenu(rows: rows(ids), session: session, pages: pages) { play(ids) }
-        } primaryAction: { ids in
-            play(ids)
-        }
         .overlay {
             if page.isReady, page.album == nil, page.tracks.isEmpty {
                 ContentUnavailableView("Album Not Found", systemImage: "square.stack")
             }
+        }
+        .task(id: page.isReady) {
+            showsTrackProgress = false
+            guard !page.isReady else { return }
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            showsTrackProgress = true
         }
         .task(id: Inputs(revision: session.content.revision, albumID: albumID)) {
             if page.id != albumID {
@@ -289,17 +293,6 @@ struct AlbumPageView: View {
 
     // MARK: - Songs
 
-    private var skeletonSection: some View {
-        Section {
-            ForEach(0..<Self.skeletonRows, id: \.self) { index in
-                AlbumPageSkeletonRow(index: index)
-            }
-        }
-        .skeletonShimmer()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Loading Library…"))
-    }
-
     private var missingTracks: [ReleaseTrack] {
         guard showMissingAlbumTracks, !page.tracks.isEmpty, releaseTracks.count > page.tracks.count else { return [] }
         let positions = Dictionary(grouping: releaseTracks, by: \.id)
@@ -314,48 +307,25 @@ struct AlbumPageView: View {
         return releaseTracks.filter { !matched.contains($0.id) }.sorted { $0.position < $1.position }
     }
 
-    private func discSection(_ number: Int, missing: [ReleaseTrack], showsDisc: Bool) -> some View {
-        let local = page.discs.first { $0.number == number }?.tracks ?? []
-        return Section {
-            ForEach(local) { track in
-                ForEach(missing.filter { candidate in
-                    candidate.position < track.trackNumber &&
-                    !local.contains { $0.trackNumber < track.trackNumber && $0.trackNumber > candidate.position }
-                }) { missingTrackRow($0) }
-                AlbumPageTrackRow(
-                    track: track, showsArtistColumn: page.hasGuests,
-                    isCurrent: playback.track?.id == track.id, isPlaying: playback.isPlaying,
-                    isSelected: selection.contains(track.id), content: session.content
-                ) { key in
-                    pages.open(.artist(key))
-                }
-                .tag(track.id)
-            }
-            ForEach(missing.filter { $0.position > (local.last?.trackNumber ?? 0) }) {
-                missingTrackRow($0)
-            }
-        } header: {
-            if showsDisc { Text("Disc \(number)") }
-        }
-    }
-
-    private func missingTrackRow(_ track: ReleaseTrack) -> some View {
-        HStack(spacing: Spacing.m) {
-            FavoriteButton(isStarred: false) { _ in }.hidden().accessibilityHidden(true)
-            Text(track.number)
-                .monospacedDigit()
-                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
-            Text(track.title)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text("Not in Your Library")
-                .font(.caption)
-        }
-        .foregroundStyle(.secondary)
-        .padding(.vertical, Spacing.xxs)
-        .selectionDisabled()
-        .disabled(true)
-        .accessibilityElement(children: .combine)
+    private var trackTable: some View {
+        TrackTable(
+            rows: page.tracks, generation: session.content.revision, layout: 0,
+            selection: $selection, sort: .constant(nil), content: session.content,
+            playlists: session.playlists, onReveal: reveal,
+            onRate: { value, id in session.content.setRating(value, for: [id], undoManager: undoManager) },
+            onStar: { starred, id in session.content.setStarred(starred, for: [id], undoManager: undoManager) },
+            nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
+            actions: TrackTable.Actions(
+                play: { playback.play(trackIDs: page.tracks.map(\.id), startAt: $0) },
+                playOnly: { playback.play(trackIDs: $0, startAt: 0) },
+                playNext: { playback.playNext($0) },
+                enqueue: { playback.enqueue($0) },
+                togglePlayPause: { playback.togglePlayPause() }
+            ),
+            downloads: session.downloads,
+            albumDetail: .init(missing: missingTracks, showsArtist: page.tracks.contains(where: \.hasGuestArtists))
+        )
+        .id(albumID)
     }
 
     private var moreSection: some View {
@@ -380,10 +350,6 @@ struct AlbumPageView: View {
     }
 
     // MARK: - Playback and menus
-
-    private func rows(_ ids: Set<TrackRow.ID>) -> [TrackRow] {
-        page.tracks.filter { ids.contains($0.id) }
-    }
 
     private func play(_ ids: Set<TrackRow.ID>) {
         let all = page.tracks.map { $0.id }
@@ -415,131 +381,11 @@ struct AlbumPageView: View {
         let ordered = discs.flatMap { $0.tracks }
         let more = album.map { Discography.moreAlbums(like: $0, in: albums) } ?? []
         let duration = ordered.reduce(0) { $0 + $1.duration }
-        let hasGuests = ordered.contains(where: \.hasGuestArtists)
         return Page(
-            id: albumID, album: album, discs: discs, tracks: ordered, more: more, duration: duration,
-            hasGuests: hasGuests, isReady: true
+            id: albumID, album: album, tracks: ordered, more: more, duration: duration,
+            isReady: true
         )
     }
 }
 
-private enum AlbumPageRowMetric {
-    static let numberWidth: CGFloat = 28
-    static let timeWidth: CGFloat = 52
-    static let artistWidth: CGFloat = 200
-}
-
-private struct AlbumPageColumnHeader: View {
-    let showsArtistColumn: Bool
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            FavoriteButton(isStarred: false) { _ in }
-                .hidden()
-                .accessibilityHidden(true)
-            Text(verbatim: "#")
-                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
-            Text("Title")
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if showsArtistColumn {
-                Text("Artist")
-                    .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
-            }
-            RatingView(rating: 0) { _ in }
-                .hidden()
-                .accessibilityHidden(true)
-            Image(systemName: "clock")
-                .accessibilityLabel(Text("Duration"))
-                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
-        }
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-        .listRowSeparator(.hidden, edges: .top)
-        .listRowSeparator(.visible, edges: .bottom)
-        .selectionDisabled()
-    }
-}
-
-private struct AlbumPageSkeletonRow: View {
-    let index: Int
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            Text(verbatim: "00")
-                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
-            Text(verbatim: Self.titles[index % Self.titles.count])
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: "0:00")
-                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
-        }
-        .lineLimit(1)
-        .padding(.vertical, Spacing.xxs)
-        .redacted(reason: .placeholder)
-        .listRowSeparator(.hidden)
-    }
-
-    private static let titles = ["Opening Song", "A Much Longer Song Title", "Interlude", "Single", "Title Track Here", "Outro", "Another Song", "Short", "Track With a Feature", "Closing Song"]
-}
-
-private struct AlbumPageTrackRow: View {
-    let track: TrackRow
-    let showsArtistColumn: Bool
-    let isCurrent: Bool
-    let isPlaying: Bool
-    let isSelected: Bool
-    let content: LibraryContent
-    let openArtist: (String) -> Void
-
-    @Environment(\.undoManager) private var undoManager
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            FavoriteButton(isStarred: track.isStarred, isRowHovered: isHovered, isSelected: isSelected) {
-                content.setStarred($0, for: [track.id], undoManager: undoManager)
-            }
-            number
-                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
-            Text(track.title)
-                .fontWeight(isCurrent ? .semibold : .regular)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if showsArtistColumn {
-                Group {
-                    if track.hasGuestArtists {
-                        ArtistLinks(track.artistCredits) { openArtist($0.key) }
-                    } else {
-                        Text(verbatim: "")
-                    }
-                }
-                .foregroundStyle(.secondary)
-                .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
-            }
-            RatingView(rating: track.rating) { content.setRating($0, for: [track.id], undoManager: undoManager) }
-            Text(Formats.trackTime(seconds: track.duration))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
-        }
-        .padding(.vertical, Spacing.xxs)
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-        .contentShape(.rect)
-        .onHover { isHovered = $0 }
-    }
-
-    @ViewBuilder
-    private var number: some View {
-        if isCurrent {
-            Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                .foregroundStyle(isSelected ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tint))
-                .accessibilityLabel(isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"))
-        } else {
-            Text(track.trackNumber > 0 ? String(track.trackNumber) : "")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-    }
-}
 #endif
-
