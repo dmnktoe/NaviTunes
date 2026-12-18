@@ -17,6 +17,7 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
+    @State private var barFade = BarFade()
     @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
@@ -57,10 +58,15 @@ struct FavoritesScreen: View {
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
-        } action: { _, isPast in
-            withAnimation(Motion.standard) { isPastHero = isPast }
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            let scrolled = geometry.contentOffset.y + geometry.contentInsets.top
+            let end = heroHeight * Self.heroTitleThreshold
+            return min(max((scrolled - end + FavoritesHeaderMetric.fade) / FavoritesHeaderMetric.fade, 0), 1)
+        } action: { _, progress in
+            barFade.progress = progress
+            if (progress >= 1) != isPastHero {
+                isPastHero = progress >= 1
+            }
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -68,8 +74,7 @@ struct FavoritesScreen: View {
         .toolbar {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
-                    HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
-                        .environment(\.colorScheme, colorScheme)
+                    FavoritesBarTitle(fade: barFade, scheme: colorScheme)
                 }
             }
             if !rows.isEmpty {
@@ -78,7 +83,7 @@ struct FavoritesScreen: View {
                         Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
                     }
                     .disabled(arrangement.artists.count < Self.minimumArtists)
-                    .tint(isPastHero ? Color.primary : Color.white)
+                    .modifier(BarFadeTint(fade: barFade, scheme: colorScheme))
                     Menu("Sort", systemImage: "line.3.horizontal.decrease") {
                         Picker("Sort By", selection: $storedOrder) {
                             ForEach(Order.allCases) { order in
@@ -86,7 +91,7 @@ struct FavoritesScreen: View {
                             }
                         }
                     }
-                    .tint(isPastHero ? Color.primary : Color.white)
+                    .modifier(BarFadeTint(fade: barFade, scheme: colorScheme))
                 }
             }
         }
@@ -217,6 +222,35 @@ private struct ArtistChip: View {
     }
 
     private static let imageSize: CGFloat = 84
+}
+
+@Observable
+private final class BarFade {
+    var progress: CGFloat = 0
+}
+
+private struct FavoritesBarTitle: View {
+    let fade: BarFade
+    let scheme: ColorScheme
+
+    var body: some View {
+        Text("Favorites")
+            .font(.headline)
+            .lineLimit(1)
+            .foregroundStyle(Color.white.mix(with: scheme == .dark ? .white : .black, by: fade.progress))
+            .opacity(fade.progress)
+            .offset(y: (1 - fade.progress) * Spacing.m)
+            .accessibilityHidden(fade.progress < 1)
+    }
+}
+
+private struct BarFadeTint: ViewModifier {
+    let fade: BarFade
+    let scheme: ColorScheme
+
+    func body(content: Content) -> some View {
+        content.tint(Color.white.mix(with: scheme == .dark ? .white : .black, by: fade.progress))
+    }
 }
 
 private struct FavoritesHeader<Content: View>: View {
