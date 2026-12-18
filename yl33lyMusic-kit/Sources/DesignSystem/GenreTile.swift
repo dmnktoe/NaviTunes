@@ -14,20 +14,43 @@ public struct GenreTile: Sendable, Identifiable, Equatable {
     }
 
     @concurrent
-    public static func tiles(genres: [String], albums: [AlbumRow]) async -> [GenreTile] {
+    public static func tiles(genres: [String], albums: [AlbumRow], seed: Int = dayOfEra()) async -> [GenreTile] {
         var songs: [String: Int] = [:]
-        var covers: [String: (id: String, songs: Int)] = [:]
+        var candidates: [String: [String]] = [:]
         for album in albums {
             for genre in album.genres {
                 songs[genre, default: 0] += album.songCount
-                if let cover = album.coverArt, album.songCount > covers[genre]?.songs ?? -1 {
-                    covers[genre] = (cover, album.songCount)
-                }
+                if let cover = album.coverArt { candidates[genre, default: []].append(cover) }
             }
         }
-        return genres
-            .sorted { (songs[$0] ?? 0, $1) > (songs[$1] ?? 0, $0) }
-            .map { GenreTile(name: $0, coverArt: covers[$0]?.id) }
+        let ordered = genres.sorted { (songs[$0] ?? 0, $1) > (songs[$1] ?? 0, $0) }
+        let covers = assignCovers(genres: ordered, candidates: candidates, seed: seed)
+        return ordered.map { GenreTile(name: $0, coverArt: covers[$0]) }
+    }
+
+    public nonisolated static func assignCovers(genres: [String], candidates: [String: [String]], seed: Int) -> [String: String] {
+        var used: Set<String> = []
+        var assigned: [String: String] = [:]
+        for genre in genres {
+            let shuffled = Set(candidates[genre] ?? []).sorted { (mix($0, seed), $0) < (mix($1, seed), $1) }
+            guard let cover = shuffled.first(where: { !used.contains($0) }) ?? shuffled.first else { continue }
+            used.insert(cover)
+            assigned[genre] = cover
+        }
+        return assigned
+    }
+
+    public nonisolated static func dayOfEra(_ date: Date = .now) -> Int {
+        Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0
+    }
+
+    private nonisolated static func mix(_ text: String, _ seed: Int) -> UInt64 {
+        var hash: UInt64 = 0xcbf29ce484222325 ^ UInt64(bitPattern: Int64(seed))
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return hash
     }
 }
 
@@ -50,7 +73,7 @@ public struct GenreTileView: View {
 
     private static let aspect: CGFloat = 1.5
     private static let shade = 0.35
-    private static let imageStrength = 0.5
+    private static let imageStrength = 0.28
     #if os(macOS)
     private static let titleFont = Font.title3.bold()
     #else
