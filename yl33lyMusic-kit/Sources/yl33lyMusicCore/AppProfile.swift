@@ -106,7 +106,6 @@ public enum SettingsKey {
     public static let mobilePlayerProgress = "mobilePlayerProgress"
     public static let mobileShowsRemaining = "mobileShowsRemaining"
     public static let mobileAppearance = "mobileAppearance"
-    public static let mobileAccent = "mobileAccent"
     public static let mobileStillArtwork = "mobileStillArtwork"
     public static let mobileTabs = "mobileTabs"
 

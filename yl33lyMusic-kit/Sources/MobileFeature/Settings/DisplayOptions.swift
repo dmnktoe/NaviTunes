@@ -13,11 +13,10 @@ struct DisplayOptions: ViewModifier {
     @AppStorage(SettingsKey.mobileRowSeparators) private var showsSeparators = true
     @AppStorage(SettingsKey.mobileTileTitles) private var showsTileTitles = true
     @AppStorage(SettingsKey.mobileAppearance) private var appearance = Appearance.system
-    @AppStorage(SettingsKey.mobileAccent) private var accent = AccentChoice.pink
 
     func body(content: Content) -> some View {
         content
-            .tint(accent.color)
+            .tint(Palette.accent)
             .preferredColorScheme(appearance.colorScheme)
             .environment(
                 \.trackLabelStyle,
@@ -146,44 +145,6 @@ nonisolated enum PlayerBackground: String, CaseIterable, Identifiable, Sendable 
     case colors, artwork, black
 
     var id: Self { self }
-}
-
-nonisolated enum AccentChoice: String, CaseIterable, Identifiable, Sendable {
-    case pink, red, orange, yellow, green, mint, teal, blue, indigo, purple, graphite
-
-    var id: Self { self }
-
-    var color: Color {
-        switch self {
-        case .pink: Palette.accent
-        case .red: .red
-        case .orange: .orange
-        case .yellow: .yellow
-        case .green: .green
-        case .mint: .mint
-        case .teal: .teal
-        case .blue: .blue
-        case .indigo: .indigo
-        case .purple: .purple
-        case .graphite: .gray
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .pink: String(localized: "Pink")
-        case .red: String(localized: "Red")
-        case .orange: String(localized: "Orange")
-        case .yellow: String(localized: "Yellow")
-        case .green: String(localized: "Green")
-        case .mint: String(localized: "Mint")
-        case .teal: String(localized: "Teal")
-        case .blue: String(localized: "Blue")
-        case .indigo: String(localized: "Indigo")
-        case .purple: String(localized: "Purple")
-        case .graphite: String(localized: "Graphite")
-        }
-    }
 }
 
 nonisolated enum Appearance: String, CaseIterable, Identifiable, Sendable {

@@ -35,6 +35,7 @@ struct AlbumDetailScreen: View {
     var body: some View {
         layout
             .navigationTitle(album?.name ?? "")
+            .navigationSubtitle(album?.artist ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { downloadButton }

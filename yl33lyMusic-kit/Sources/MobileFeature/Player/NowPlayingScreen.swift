@@ -173,7 +173,11 @@ struct NowPlayingScreen: View {
             if artists.count > 1 {
                 Menu {
                     ForEach(artists) { artist in
-                        Button(artist.name) { navigator?.show(.artist(key: artist.key, name: artist.name)) }
+                        Button {
+                            navigator?.show(.artist(key: artist.key, name: artist.name))
+                        } label: {
+                            Label { Text(verbatim: artist.name) } icon: { MenuIcon.artist(artist, in: session) }
+                        }
                     }
                 } label: {
                     label
