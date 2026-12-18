@@ -10,6 +10,7 @@ struct LibraryHomeScreen: View {
     let smartLists: SmartLists
 
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator: Navigator?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var recent: [AlbumRow] = []
@@ -24,6 +25,8 @@ struct LibraryHomeScreen: View {
     @State private var isPulling = false
     @State private var awaitsSyncResult = false
     @State private var continuePalette: ArtworkPalette?
+    @State private var mix = DailyMix()
+    @State private var decades: [Decade] = []
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -117,6 +120,8 @@ struct LibraryHomeScreen: View {
             played = await HomeShelves.recentlyPlayed(tracks: content.tracks, albums: content.albums)
             spotlight = await SpotlightArtist.pick(from: content.tracks)
             favorites = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
+            mix = await DailyMix.make(from: content.tracks)
+            decades = await Decade.arrange(content.tracks)
             artistCount = content.browser.artists(genre: nil).count
             guard !Task.isCancelled, isLoaded else { return }
             isArranged = true
@@ -154,9 +159,11 @@ struct LibraryHomeScreen: View {
                 session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
             )
             recentlyAdded
+            mixOfTheDay
             playlistShelf
             smartPlaylistShelf
             artistSpotlight
+            decadeShelf
             summary
         }
         .padding(.bottom, Spacing.xxl)
@@ -350,6 +357,85 @@ struct LibraryHomeScreen: View {
                 guard !Task.isCancelled else { return }
                 continuePalette = palette
             }
+        }
+    }
+
+    @ViewBuilder
+    private var mixOfTheDay: some View {
+        if !isPlaceholder, !mix.trackIDs.isEmpty {
+            let playback = session.playback
+            let isCurrent = playback.isPlaying(from: mix.trackIDs)
+            DailyMixPoster(
+                eyebrow: String(localized: "Mix of the Day"),
+                title: mix.title,
+                detail: mixSummary,
+                date: .now,
+                coverIDs: mix.coverIDs,
+                covers: session.covers,
+                isPlaying: isCurrent && playback.isPlaying,
+                play: {
+                    if isCurrent { playback.togglePlayPause() } else { playback.playInOrder(mix.trackIDs) }
+                },
+                shuffle: { playback.playShuffled(mix.trackIDs) },
+                open: { navigator?.show(.dailyMix) }
+            )
+            .frame(height: isCompact ? Self.mixHeight : Self.mixHeightRegular)
+            .contextMenu {
+                Button("Play", systemImage: "play") { playback.playInOrder(mix.trackIDs) }
+                Button("Shuffle", systemImage: "shuffle") { playback.playShuffled(mix.trackIDs) }
+            }
+        }
+    }
+
+    private var mixSummary: String {
+        [
+            Formats.count(mix.trackIDs.count, one: String(localized: "song"), many: String(localized: "songs")),
+            Formats.totalDuration(seconds: mix.duration)
+        ].joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private var decadeShelf: some View {
+        if isPlaceholder || decades.count >= Self.minimumDecades {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                header("Decades")
+                shelf {
+                    if isPlaceholder {
+                        ForEach(Decade.startYears, id: \.self) { year in
+                            DecadeTile(
+                                title: Self.placeholderDecade, detail: Self.placeholderDetail, startYear: year,
+                                coverIDs: [], covers: session.covers
+                            )
+                            .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 7, span: isCompact ? 3 : 2, spacing: Spacing.m)
+                        }
+                    } else {
+                        ForEach(decades) { decade in
+                            decadeTile(decade)
+                                .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 7, span: isCompact ? 3 : 2, spacing: Spacing.m)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func decadeTile(_ decade: Decade) -> some View {
+        let songs = Formats.count(decade.trackIDs.count, one: String(localized: "song"), many: String(localized: "songs"))
+        return Button {
+            session.playback.playShuffled(decade.trackIDs)
+        } label: {
+            DecadeTile(
+                title: decade.title, detail: songs, startYear: decade.startYear,
+                coverIDs: decade.coverIDs, covers: session.covers
+            )
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(Text(verbatim: decade.spokenTitle))
+        .accessibilityValue(Text(verbatim: songs))
+        .accessibilityHint(Text("Shuffle"))
+        .contextMenu {
+            Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(decade.trackIDs) }
+            Button("Play", systemImage: "play") { session.playback.playInOrder(decade.trackIDs) }
         }
     }
 
@@ -588,11 +674,15 @@ struct LibraryHomeScreen: View {
     private static let badgeMorph: Animation = .bouncy(duration: 0.5)
     private static let pinnedCount = 6
     private static let minimumSpotlight = 3
+    private static let minimumDecades = 2
+    private static let mixHeight: CGFloat = 420
+    private static let mixHeightRegular: CGFloat = 380
     private static let recentCount = 8
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"
     private static let placeholderPlaylist = "Playlist"
     private static let placeholderDetail = "24 songs"
+    private static let placeholderDecade = "’80s"
 }
 
 private struct SyncPhase: Equatable {

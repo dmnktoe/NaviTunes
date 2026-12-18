@@ -203,6 +203,8 @@ private struct LibraryPageView: View {
         case .genre(let name):
             GenrePageView(genre: name, session: session)
                 .id(page)
+        case .dailyMix:
+            DailyMixPageView(session: session)
         }
     }
 }

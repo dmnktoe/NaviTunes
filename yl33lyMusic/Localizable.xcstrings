@@ -1571,6 +1571,16 @@
         }
       }
     },
+    "Decades" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahrzehnte"
+          }
+        }
+      }
+    },
     "Decrease Volume" : {
       "localizations" : {
         "de" : {
@@ -2861,6 +2871,16 @@
         }
       }
     },
+    "Mark a few songs as favorites to get a mix every day." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markiere ein paar Titel als Favoriten, dann gibt es jeden Tag einen Mix."
+          }
+        }
+      }
+    },
     "Mark songs with the heart and they appear here." : {
       "localizations" : {
         "de" : {
@@ -2907,6 +2927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fehlende Titel"
+          }
+        }
+      }
+    },
+    "Mix of the Day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mix des Tages"
           }
         }
       }
@@ -5511,6 +5541,16 @@
         }
       }
     },
+    "The %@s" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die %@er"
+          }
+        }
+      }
+    },
     "The artists you have on repeat." : {
       "localizations" : {
         "de" : {
@@ -6281,6 +6321,16 @@
         }
       }
     },
+    "Your Daily Mix" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein täglicher Mix"
+          }
+        }
+      }
+    },
     "Your music on the server, by file format." : {
       "localizations" : {
         "de" : {
@@ -6327,6 +6377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Du siehst den zuletzt geladenen Stand. %@"
+          }
+        }
+      }
+    },
+    "’%@s" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@er"
           }
         }
       }

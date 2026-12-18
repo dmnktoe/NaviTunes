@@ -87,6 +87,8 @@ struct HistoryButtons: View {
             return HistoryEntry(title: name ?? String(localized: "Artist"), systemImage: "music.mic")
         case .genre(let name):
             return HistoryEntry(title: name, systemImage: "music.quarternote.3")
+        case .dailyMix:
+            return HistoryEntry(title: String(localized: "Mix of the Day"), systemImage: "sparkles")
         }
     }
 }
