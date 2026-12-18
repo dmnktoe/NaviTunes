@@ -373,6 +373,7 @@ private struct SidebarArtwork: View {
                     .clipped()
             }
             .buttonStyle(.plain)
+            .pointerStyle(.link)
             .help("Show \(PlayingContext.current(in: session, smartLists: smartLists)?.title ?? track.album)")
             .accessibilityLabel("Artwork of \(track.album). Show album")
             .frame(height: isExpanded ? width : 0, alignment: .top)

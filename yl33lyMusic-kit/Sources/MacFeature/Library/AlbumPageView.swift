@@ -289,7 +289,7 @@ struct AlbumPageView: View {
                 AlbumPageTrackRow(
                     track: track, showsArtistColumn: page.hasGuests,
                     isCurrent: playback.track?.id == track.id, isPlaying: playback.isPlaying,
-                    content: session.content
+                    isSelected: selection.contains(track.id), content: session.content
                 ) { key in
                     pages.open(.artist(key))
                 }
@@ -378,6 +378,9 @@ private struct AlbumPageColumnHeader: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
+            FavoriteButton(isStarred: false) { _ in }
+                .hidden()
+                .accessibilityHidden(true)
             Text(verbatim: "#")
                 .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
             Text("Title")
@@ -386,12 +389,9 @@ private struct AlbumPageColumnHeader: View {
                 Text("Artist")
                     .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
             }
-            Group {
-                FavoriteButton(isStarred: false) { _ in }
-                RatingView(rating: 0) { _ in }
-            }
-            .hidden()
-            .accessibilityHidden(true)
+            RatingView(rating: 0) { _ in }
+                .hidden()
+                .accessibilityHidden(true)
             Image(systemName: "clock")
                 .accessibilityLabel(Text("Duration"))
                 .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
@@ -430,14 +430,18 @@ private struct AlbumPageTrackRow: View {
     let showsArtistColumn: Bool
     let isCurrent: Bool
     let isPlaying: Bool
+    let isSelected: Bool
     let content: LibraryContent
     let openArtist: (String) -> Void
 
     @Environment(\.undoManager) private var undoManager
-    @Environment(\.backgroundProminence) private var backgroundProminence
+    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: Spacing.m) {
+            FavoriteButton(isStarred: track.isStarred, isRowHovered: isHovered, isSelected: isSelected) {
+                content.setStarred($0, for: [track.id], undoManager: undoManager)
+            }
             number
                 .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
             Text(track.title)
@@ -455,7 +459,6 @@ private struct AlbumPageTrackRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
             }
-            FavoriteButton(isStarred: track.isStarred) { content.setStarred($0, for: [track.id], undoManager: undoManager) }
             RatingView(rating: track.rating) { content.setRating($0, for: [track.id], undoManager: undoManager) }
             Text(Formats.trackTime(seconds: track.duration))
                 .monospacedDigit()
@@ -463,13 +466,15 @@ private struct AlbumPageTrackRow: View {
                 .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
         }
         .padding(.vertical, Spacing.xxs)
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
     }
 
     @ViewBuilder
     private var number: some View {
         if isCurrent {
             Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                .foregroundStyle(isSelected ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tint))
                 .accessibilityLabel(isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"))
         } else {
             Text(track.trackNumber > 0 ? String(track.trackNumber) : "")
