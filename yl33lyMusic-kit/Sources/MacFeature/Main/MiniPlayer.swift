@@ -26,7 +26,7 @@ struct MiniPlayerView: View {
     @Environment(\.openWindow) private var openWindow
 
     @AppStorage(SettingsKey.miniPlayerFloats) private var floats = true
-    @AppStorage(SettingsKey.lcdShowsRemaining) private var showsRemaining = true
+    @AppStorage(SettingsKey.showsRemainingTime) private var showsRemaining = true
     @State private var tint = CoverTint()
     @State private var isHovered = false
     @State private var titleBarHeight: CGFloat = 32

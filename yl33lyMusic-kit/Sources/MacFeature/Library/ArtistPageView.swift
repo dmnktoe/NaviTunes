@@ -21,7 +21,6 @@ struct ArtistPageView: View {
     @State private var width: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openURL) private var openURL
 
     init(artistKey: String, session: AppModel.Session, pages: LibraryPageStack) {
         self.artistKey = artistKey
@@ -309,18 +308,20 @@ struct ArtistPageView: View {
                         .transition(.opacity)
                 }
                 biographySlot
-                PlayShuffleButtons(
-                    emphasis: .neutral,
-                    play: { PagePlayback.play(page.trackIDs, with: playback) },
-                    shuffle: { PagePlayback.shuffle(page.trackIDs, with: playback) }
-                )
-                .frame(width: Self.buttonsWidth)
-                .padding(.top, Spacing.s)
-                .disabled(page.trackIDs.isEmpty)
-                if !links.isEmpty {
-                    linkRow
-                        .transition(.opacity)
+                HStack(spacing: Spacing.xl) {
+                    PlayShuffleButtons(
+                        emphasis: .neutral,
+                        play: { PagePlayback.play(page.trackIDs, with: playback) },
+                        shuffle: { PagePlayback.shuffle(page.trackIDs, with: playback) }
+                    )
+                    .frame(width: Self.buttonsWidth)
+                    .disabled(page.trackIDs.isEmpty)
+                    if !links.isEmpty {
+                        ArtistLinkRow(links: links)
+                            .transition(.opacity)
+                    }
                 }
+                .padding(.top, Spacing.s)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -355,21 +356,6 @@ struct ArtistPageView: View {
             links.append(ArtistLink(service: .musicBrainz, url: url))
         }
         return links
-    }
-
-    private var linkRow: some View {
-        HStack(spacing: Spacing.s) {
-            ForEach(links) { link in
-                Button {
-                    openURL(link.url)
-                } label: {
-                    Label(link.service.title, systemImage: link.service.systemImage)
-                }
-                .help(link.url.host() ?? link.url.absoluteString)
-            }
-        }
-        .buttonStyle(.glass)
-        .controlSize(.small)
     }
 
     private func placeholder(_ text: String, lines: Int = 1) -> some View {
@@ -680,6 +666,92 @@ private struct FactChip: View {
             .background(.fill.tertiary, in: .capsule)
             .fixedSize()
     }
+}
+
+private struct ArtistLinkRow: View {
+    let links: [ArtistLink]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach((1...links.count).reversed(), id: \.self) { shown in
+                row(shown: shown)
+            }
+            ArtistLinkMenu(links: links)
+        }
+        .font(.callout.weight(.semibold))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func row(shown: Int) -> some View {
+        HStack(spacing: Spacing.s) {
+            ForEach(Array(links.prefix(shown).enumerated()), id: \.element.id) { index, link in
+                if index > 0 {
+                    Text(verbatim: "·")
+                        .foregroundStyle(.tertiary)
+                }
+                ArtistLinkButton(link: link)
+            }
+            if shown < links.count {
+                ArtistLinkMenu(links: Array(links.dropFirst(shown)))
+            }
+        }
+        .fixedSize()
+    }
+}
+
+private struct ArtistLinkButton: View {
+    let link: ArtistLink
+
+    @State private var isHovered = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button {
+            openURL(link.url)
+        } label: {
+            Text(verbatim: link.service.title)
+                .underline(isHovered)
+                .foregroundStyle(isHovered ? .primary : .secondary)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .pointerStyle(.link)
+        .help(link.url.host() ?? link.url.absoluteString)
+    }
+}
+
+private struct ArtistLinkMenu: View {
+    let links: [ArtistLink]
+
+    @State private var isHovered = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Menu {
+            ForEach(links) { link in
+                Button {
+                    openURL(link.url)
+                } label: {
+                    Label(link.service.title, systemImage: link.service.systemImage)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .foregroundStyle(isHovered ? .primary : .secondary)
+                .frame(width: Self.side, height: Self.side)
+                .background(.fill.quaternary.opacity(isHovered ? 1 : 0), in: .circle)
+                .contentShape(.circle)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { isHovered = $0 }
+        .help(String(localized: "More"))
+        .accessibilityLabel(Text("More"))
+    }
+
+    private static let side: CGFloat = 24
 }
 
 private struct ArtistBackdrop: View {

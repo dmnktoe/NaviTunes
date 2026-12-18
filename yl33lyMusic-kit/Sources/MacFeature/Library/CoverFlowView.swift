@@ -43,7 +43,7 @@ struct CoverFlowView: View {
                         SplitHandle(height: $stageHeight, range: StageHeight.minimum...limit)
                         TrackListView(
                             content: content, playback: playback, playlists: session.playlists,
-                            filter: TrackFilter(albumID: listAlbum ?? albums[index].id), onReveal: onReveal
+                            filter: TrackFilter(albumID: listAlbum ?? albums[index].id), section: .albums, onReveal: onReveal
                         )
                     }
                 }

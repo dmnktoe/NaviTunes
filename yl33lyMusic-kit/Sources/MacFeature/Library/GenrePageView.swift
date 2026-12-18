@@ -36,7 +36,7 @@ struct GenrePageView: View {
             Divider()
             TrackListView(
                 content: session.content, playback: playback, playlists: session.playlists,
-                filter: TrackFilter(genre: genre), onReveal: reveal
+                filter: TrackFilter(genre: genre), section: .genres, onReveal: reveal
             )
         }
         .task(id: Inputs(revision: session.content.revision, genre: genre)) {

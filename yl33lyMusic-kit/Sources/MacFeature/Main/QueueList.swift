@@ -4,12 +4,16 @@ import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct QueueList: View {
     let playback: Playback
     let content: LibraryContent
 
     private static let limit = 200
+    private static let width: CGFloat = 320
+    private static let listHeight: CGFloat = 340
+    private static let headerHeight: CGFloat = 40
 
     var body: some View {
         let upcoming = playback.queue.upcoming
@@ -17,23 +21,28 @@ struct QueueList: View {
         let rows = Dictionary(content.rows(for: Set(shown.map(\.trackID))).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         VStack(spacing: 0) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Up Next")
                     .font(.headline)
                 Spacer()
-                Button("Clear") { playback.clearUpcoming() }
-                    .disabled(upcoming.isEmpty)
+                if !upcoming.isEmpty {
+                    Button("Clear") { playback.clearUpcoming() }
+                        .buttonStyle(.borderless)
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            Divider()
+            .frame(minHeight: Self.headerHeight)
+            .padding(.horizontal, Spacing.l)
 
             if shown.isEmpty {
                 ContentUnavailableView(
                     "No Upcoming Songs", systemImage: "music.note.list",
                     description: Text(emptyNote)
                 )
+                .padding(.top, Spacing.s)
+                .padding(.bottom, Spacing.xl)
+                .fixedSize(horizontal: false, vertical: true)
             } else {
+                Divider()
                 List {
                     ForEach(shown) { entry in
                         QueueRow(track: rows[entry.trackID])
@@ -51,9 +60,10 @@ struct QueueList: View {
                     }
                 }
                 .listStyle(.inset)
+                .frame(height: Self.listHeight)
             }
         }
-        .frame(width: 320, height: 380)
+        .frame(width: Self.width)
     }
 
     private var emptyNote: String {

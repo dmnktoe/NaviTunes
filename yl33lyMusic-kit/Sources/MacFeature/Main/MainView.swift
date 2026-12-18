@@ -1,5 +1,4 @@
 #if os(macOS)
-import AudioEngine
 import LibraryStore
 import yl33lyMusicCore
 import SwiftData
@@ -72,7 +71,10 @@ struct MainView: View {
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
+    @State private var detailWidth: CGFloat = 0
     @FocusState private var searchFocused: Bool
+
+    private static let widthStep: CGFloat = 40
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -80,19 +82,19 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    PlayerBar(session: session, smartLists: smartLists, pages: pages)
+                .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
+                    detailWidth = $0
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session)
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
+                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, width: detailWidth)
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         SyncButton()
                     }
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
-                    PlaybackModeToolbar(session: session)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
@@ -105,6 +107,7 @@ struct MainView: View {
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("yl33ly Music")
+        .toolbar(removing: .title)
         .onChange(of: session.playlists.selection) { leaveSearch() }
         .onChange(of: search.isEmpty) { _, isEmpty in
             if isEmpty { searchScope = .all }
@@ -197,49 +200,6 @@ private struct SyncButton: View {
     }
 }
 
-private struct PlaybackModeToolbar: ToolbarContent {
-    let session: AppModel.Session
-
-    @State private var showsQueue = false
-
-    var body: some ToolbarContent {
-        let playback = session.playback
-        ToolbarItemGroup(placement: .primaryAction) {
-            Toggle(isOn: Binding(get: { playback.isShuffled }, set: { playback.setShuffled($0) })) {
-                Label("Shuffle", systemImage: "shuffle")
-                    .labelStyle(.iconOnly)
-            }
-            .help("Shuffle")
-
-            Toggle(isOn: Binding(get: { playback.repeatMode != .off }, set: { _ in playback.cycleRepeatMode() })) {
-                Label("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat")
-                    .labelStyle(.iconOnly)
-            }
-            .help(repeatLabel(playback.repeatMode))
-            .accessibilityValue(repeatLabel(playback.repeatMode))
-
-            Button {
-                showsQueue.toggle()
-            } label: {
-                Label("Up Next", systemImage: "list.bullet")
-                    .labelStyle(.titleAndIcon)
-            }
-            .help("Up Next")
-            .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
-                QueueList(playback: playback, content: session.content)
-            }
-        }
-    }
-
-    private func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
-        switch mode {
-        case .off: String(localized: "Repeat: Off")
-        case .all: String(localized: "Repeat: All")
-        case .one: String(localized: "Repeat: One")
-        }
-    }
-}
-
 private struct ToolbarViewModeSwitch: View {
     let playlists: PlaylistsModel
 
@@ -249,20 +209,24 @@ private struct ToolbarViewModeSwitch: View {
     @AppStorage(.albums) private var albums: BrowseViewMode
 
     var body: some View {
-        switch playlists.selection ?? .music {
-        case .music:
-            slots($music, available: [.list, .albumList]) { $0.title }
-        case .albums, .compilations:
-            browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
-        case .artists:
-            browse($artists, section: .artists, list: .list, available: [.list, .grid])
-        case .genres:
-            browse($genres, section: .genres, list: .list, available: [.list, .grid])
-        case .home, .playlists, .radio:
-            fixed(.grid)
-        case .smart, .smartPlaylist, .playlist, .server:
-            fixed(.list)
+        let selection = playlists.selection ?? .music
+        Group {
+            switch selection {
+            case .music:
+                slots($music, available: [.list, .albumList]) { $0.title }
+            case .albums, .compilations:
+                browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
+            case .artists:
+                browse($artists, section: .artists, list: .list, available: [.list, .grid])
+            case .genres:
+                browse($genres, section: .genres, list: .list, available: [.list, .grid])
+            case .home, .playlists, .radio:
+                fixed(.grid)
+            case .smart, .smartPlaylist, .playlist, .server:
+                fixed(.list)
+            }
         }
+        .id(selection)
     }
 
     private func fixed(_ shown: MusicViewMode) -> some View {

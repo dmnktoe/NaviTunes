@@ -24,6 +24,9 @@ struct StatusBar: View {
     @Environment(\.offersColumnBrowser) private var offersColumnBrowser
     @Environment(\.offersPlaylistHeader) private var offersPlaylistHeader
 
+    private static let inset = Spacing.s
+    private static let height = FilterField.height + 2 * inset
+
     var body: some View {
         @Bindable var presenter = ViewOptionsPresenter.shared
 
@@ -36,7 +39,7 @@ struct StatusBar: View {
                 .accessibilityLabel(text)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, tools == .none && !offersPlaylistHeader ? 16 : 168)
-                .padding(.vertical, 5)
+                .frame(height: Self.height)
                 .overlay(alignment: .leading) {
                     HStack(spacing: Spacing.xxs) {
                         if tools.hasOptions {
@@ -78,7 +81,7 @@ struct StatusBar: View {
                             if let filter { FilterField(text: filter) }
                         }
                     }
-                    .padding(.trailing, 14)
+                    .padding(.trailing, Self.inset)
                 }
         }
         .background(.bar)
@@ -127,13 +130,24 @@ extension EnvironmentValues {
 private struct FilterField: View {
     @Binding var text: String
 
+    @FocusState private var isFocused: Bool
+
+    static let height: CGFloat = 22
+    private static let width: CGFloat = 170
+    private static let activeWidth: CGFloat = 220
+    private static let restingStroke = 0.08
+    private static let focusStroke = 0.55
+    private static let focusLineWidth: CGFloat = 1.5
+
     var body: some View {
+        let isActive = isFocused || !text.isEmpty
         HStack(spacing: Spacing.xs) {
-            Image(systemName: "line.3.horizontal.decrease")
-                .foregroundStyle(text.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
-            TextField("Filter", text: $text)
+            TextField("Search in List", text: $text)
                 .textFieldStyle(.plain)
+                .focused($isFocused)
                 .onExitCommand { text = "" }
             if !text.isEmpty {
                 Button {
@@ -148,13 +162,21 @@ private struct FilterField: View {
         }
         .font(.callout)
         .padding(.horizontal, Spacing.s)
-        .frame(width: Self.width, height: Self.height)
-        .background(.quaternary, in: .capsule)
-        .help("Filter this list")
+        .frame(width: isActive ? Self.activeWidth : Self.width, height: Self.height)
+        .background(.fill.tertiary, in: .capsule)
+        .overlay {
+            Capsule()
+                .strokeBorder(
+                    isFocused ? Color.accentColor.opacity(Self.focusStroke) : Color.primary.opacity(Self.restingStroke),
+                    lineWidth: isFocused ? Self.focusLineWidth : Stroke.hairline
+                )
+        }
+        .contentShape(.capsule)
+        .onTapGesture { isFocused = true }
+        .animation(Motion.quick, value: isActive)
+        .animation(Motion.quick, value: isFocused)
+        .help("Search this list")
     }
-
-    private static let width: CGFloat = 150
-    private static let height: CGFloat = 20
 }
 
 private struct CoverSizeSlider: View {

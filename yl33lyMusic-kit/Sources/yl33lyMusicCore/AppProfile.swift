@@ -123,7 +123,7 @@ public enum SettingsKey {
     #endif
     public static let shuffle = "shuffle"
     public static let repeatMode = "repeatMode"
-    public static let lcdShowsRemaining = "lcdShowsRemaining"
+    public static let showsRemainingTime = "showsRemainingTime"
 
     public static let crossfade = "crossfade"
     public static let crossfadeSeconds = "crossfadeSeconds"
