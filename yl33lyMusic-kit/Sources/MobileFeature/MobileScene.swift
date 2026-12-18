@@ -3,7 +3,6 @@ import AudioEngine
 import yl33lyMusicCore
 import OSLog
 import SwiftUI
-import Tokens
 
 public struct MobileScene: Scene {
     let app: AppModel
@@ -24,7 +23,7 @@ public struct MobileScene: Scene {
         WindowGroup {
             MobileRootView()
                 .environment(app)
-                .tint(Palette.accent)
+                .displayOptions()
                 .noticeWindow(app.notices)
                 .task {
                     interruptions.start { [app] in app.session?.playback }

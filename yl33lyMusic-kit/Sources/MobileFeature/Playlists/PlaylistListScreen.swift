@@ -32,7 +32,7 @@ struct PlaylistListScreen: View {
     @Environment(Navigator.self) private var navigator: Navigator?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @AppStorage("mobilePlaylistLayout") private var storedLayout = Layout.grid.rawValue
+    @AppStorage(SettingsKey.mobilePlaylistLayout) private var storedLayout = Layout.grid.rawValue
     @State private var newName = ""
     @State private var renamingID: String?
     @State private var deleting: PlaylistsModel.Summary?

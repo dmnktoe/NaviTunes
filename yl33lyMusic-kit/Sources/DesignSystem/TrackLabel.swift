@@ -16,6 +16,8 @@ public struct TrackLabel<Accessory: View>: View {
     let openArtist: ((ArtistCredit) -> Void)?
     let accessory: Accessory
 
+    @Environment(\.trackLabelStyle) private var style
+
     public init(
         track: TrackRow, covers: CoverArtCache, leading: Leading = .artwork, isCurrent: Bool = false,
         isDownloaded: Bool = false, openArtist: ((ArtistCredit) -> Void)? = nil, @ViewBuilder accessory: () -> Accessory
@@ -33,9 +35,11 @@ public struct TrackLabel<Accessory: View>: View {
         HStack(spacing: Spacing.m) {
             switch leading {
             case .artwork:
-                CoverView(id: track.coverArt, size: .thumbnail, covers: covers)
-                    .frame(width: CoverMetric.row, height: CoverMetric.row)
-                    .clipShape(.rect(cornerRadius: Radius.thumbnail))
+                if style.showsArtwork {
+                    CoverView(id: track.coverArt, size: .thumbnail, covers: covers)
+                        .frame(width: style.artworkSide, height: style.artworkSide)
+                        .clipShape(.rect(cornerRadius: Radius.thumbnail))
+                }
             case .number(let number):
                 Group {
                     if isCurrent {
@@ -53,16 +57,21 @@ public struct TrackLabel<Accessory: View>: View {
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(track.title)
+                    .transformEnvironment(\.font) { font in
+                        if let title = style.titleFont { font = title }
+                    }
                     .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                subtitleView
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if style.subtitle != .none {
+                    subtitleView
+                        .font(style.subtitleFont)
+                        .foregroundStyle(.secondary)
+                }
             }
             .lineLimit(1)
 
             Spacer(minLength: Spacing.s)
 
-            if track.isStarred {
+            if track.isStarred, style.showsFavorite {
                 Image(systemName: "heart.fill")
                     .font(.caption)
                     .foregroundStyle(Palette.favorite)
@@ -75,11 +84,14 @@ public struct TrackLabel<Accessory: View>: View {
                     .accessibilityLabel(Text("Downloaded", bundle: .module))
             }
             accessory
-            Text(Formats.trackTime(seconds: track.duration))
-                .font(.subheadline)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            if style.showsDuration {
+                Text(Formats.trackTime(seconds: track.duration))
+                    .font(style.subtitleFont)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
+        .padding(.vertical, style.verticalPadding)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
@@ -90,7 +102,7 @@ public struct TrackLabel<Accessory: View>: View {
         if let openArtist, !track.artistCredits.isEmpty {
             HStack(spacing: 0) {
                 ArtistLinks(track.artistCredits, open: openArtist)
-                if case .artwork = leading, !track.album.isEmpty {
+                if case .artwork = leading, style.subtitle == .artistAndAlbum, !track.album.isEmpty {
                     Text(verbatim: " — " + track.album)
                 }
             }
@@ -100,9 +112,9 @@ public struct TrackLabel<Accessory: View>: View {
     }
 
     private var subtitle: String {
-        switch leading {
-        case .number: track.artist
-        case .artwork: [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
+        switch (leading, style.subtitle) {
+        case (.number, _), (.artwork, .artist), (.artwork, .none): track.artist
+        case (.artwork, .artistAndAlbum): [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
         }
     }
 }

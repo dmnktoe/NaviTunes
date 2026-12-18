@@ -11,6 +11,7 @@ struct TrackRowView: View {
     var number: Int?
 
     @Environment(AppModel.self) private var app
+    @Environment(\.showsRowSeparators) private var showsSeparators
 
     var body: some View {
         TrackLabel(
@@ -32,6 +33,7 @@ struct TrackRowView: View {
             .accessibilityLabel(Text("More"))
         }
         .opacity(isUnavailable ? 0.4 : 1)
+        .listRowSeparator(showsSeparators ? .automatic : .hidden)
     }
 
     private var isDownloaded: Bool { session.downloads.isDownloaded(track.id) }
