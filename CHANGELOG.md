@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.4.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.3.0...v1.4.0) (2026-12-18)
+
+
+### What’s New
+
+* a home for compilations on the Mac and iOS ([#177](https://github.com/dmnktoe/yl33ly-music-player/issues/177)) ([91b56cb](https://github.com/dmnktoe/yl33ly-music-player/commit/91b56cbdd4daf866a86b9be8b307e3cc0703b31d))
+* **ios:** a favorites spotlight on the library home ([#178](https://github.com/dmnktoe/yl33ly-music-player/issues/178)) ([8f63e5a](https://github.com/dmnktoe/yl33ly-music-player/commit/8f63e5a8a70b62d27216e40e8c6f757c66408d73))
+* **ios:** albums switch between grid and list ([#169](https://github.com/dmnktoe/yl33ly-music-player/issues/169)) ([029cd91](https://github.com/dmnktoe/yl33ly-music-player/commit/029cd91da3ab8f019e5de5e94109fedce326cc5b))
+* **ios:** Artist Spotlight gets a bold title and an arrow to all artists ([#180](https://github.com/dmnktoe/yl33ly-music-player/issues/180)) ([2e362ca](https://github.com/dmnktoe/yl33ly-music-player/commit/2e362cab60c8326e23ed5a46d57b1bb57fb57534))
+* **mac:** a column browser toggle and a slimmer artwork slider in the status bar ([#170](https://github.com/dmnktoe/yl33ly-music-player/issues/170)) ([ac3ea2e](https://github.com/dmnktoe/yl33ly-music-player/commit/ac3ea2e35d591dfd15c79c7e39f521df61aa1456))
+* **mac:** a fuller artist hero with compact buttons ([#163](https://github.com/dmnktoe/yl33ly-music-player/issues/163)) ([75131f6](https://github.com/dmnktoe/yl33ly-music-player/commit/75131f63439f73da86b42123079549d318ded3bc))
+* **mac:** album details under the cover in the album list, smoother resizing ([#164](https://github.com/dmnktoe/yl33ly-music-player/issues/164)) ([9f52e9d](https://github.com/dmnktoe/yl33ly-music-player/commit/9f52e9dce7486c581b849c0bc01e3c057a55f8e1))
+* **mac:** album tiles, top songs and Continue Listening link their names ([#167](https://github.com/dmnktoe/yl33ly-music-player/issues/167)) ([59cad72](https://github.com/dmnktoe/yl33ly-music-player/commit/59cad72138050dc703fb2fd907c46997395b14c8))
+* **mac:** back/forward in the toolbar and a floating now-playing bar ([#166](https://github.com/dmnktoe/yl33ly-music-player/issues/166)) ([7d05e7a](https://github.com/dmnktoe/yl33ly-music-player/commit/7d05e7a1227bca79cc48c96ade7c11d51b711b75))
+* **mac:** card views for artists and genres, a list view for albums ([#171](https://github.com/dmnktoe/yl33ly-music-player/issues/171)) ([bbf784c](https://github.com/dmnktoe/yl33ly-music-player/commit/bbf784cbd99617dd2f9c36b38d22b7822d1e3668))
+* **mac:** the album column links to its album ([#162](https://github.com/dmnktoe/yl33ly-music-player/issues/162)) ([058d2ef](https://github.com/dmnktoe/yl33ly-music-player/commit/058d2efbdf36cce3c5faa77ed4ff7e6c112e0348))
+* **mac:** the album page takes its colors from the cover, like on iOS ([#165](https://github.com/dmnktoe/yl33ly-music-player/issues/165)) ([cb1d6f4](https://github.com/dmnktoe/yl33ly-music-player/commit/cb1d6f430004251e081db5e17273efbe225797dc))
+* **mac:** the column browser slides open and closed ([#172](https://github.com/dmnktoe/yl33ly-music-player/issues/172)) ([a1088c1](https://github.com/dmnktoe/yl33ly-music-player/commit/a1088c105c76dfdf258df2ad68f7348f02522dc3))
+* **mac:** the Continue Listening card looks like the iOS one ([#168](https://github.com/dmnktoe/yl33ly-music-player/issues/168)) ([13c676c](https://github.com/dmnktoe/yl33ly-music-player/commit/13c676c04146ed383884bd815ee1681f32028e64))
+* Mix of the Day, Decades and one home for Mac and iOS ([#182](https://github.com/dmnktoe/yl33ly-music-player/issues/182)) ([47be3cc](https://github.com/dmnktoe/yl33ly-music-player/commit/47be3ccea8876be037e06e767b44cd034b572ab6))
+
+
+### Fixes
+
+* cover colours stay readable on dark and light backgrounds ([#173](https://github.com/dmnktoe/yl33ly-music-player/issues/173)) ([7426fd5](https://github.com/dmnktoe/yl33ly-music-player/commit/7426fd5fb3b867a9dc3a7300da15e01c0194b9ca))
+* genre tiles show a different cover each and let the colour lead ([#179](https://github.com/dmnktoe/yl33ly-music-player/issues/179)) ([d00621e](https://github.com/dmnktoe/yl33ly-music-player/commit/d00621e948036318309147019335e989e80e31e8))
+* **mac:** a playlist top hit in search shows its four-cover mosaic ([#159](https://github.com/dmnktoe/yl33ly-music-player/issues/159)) ([14f52ea](https://github.com/dmnktoe/yl33ly-music-player/commit/14f52ead644b89e4f549331f5463fa94170dfaae))
+* **mac:** a steady loading state for the artist page ([#174](https://github.com/dmnktoe/yl33ly-music-player/issues/174)) ([ae79e5e](https://github.com/dmnktoe/yl33ly-music-player/commit/ae79e5ec3178d0fdcf1a91ee7672c812397d2a02))
+* **mac:** going back restores the scroll position ([#175](https://github.com/dmnktoe/yl33ly-music-player/issues/175)) ([2c50ac7](https://github.com/dmnktoe/yl33ly-music-player/commit/2c50ac7bdd8f07d5ff3a13100acdeb6f2ec0e224))
+
 ## [1.3.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.2.0...v1.3.0) (2026-12-17)
 
 
