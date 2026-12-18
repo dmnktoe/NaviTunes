@@ -15,6 +15,7 @@ struct AlbumPageView: View {
     @State private var selection = Set<TrackRow.ID>()
     @State private var coverAccent: CoverAccent?
     @State private var release: Album?
+    @AppStorage(SettingsKey.showMissingAlbumTracks, store: AppProfile.defaults) private var showMissingAlbumTracks = false
     @State private var releaseTracks: [ReleaseTrack] = []
 
     nonisolated struct Page: Sendable {
@@ -49,6 +50,11 @@ struct AlbumPageView: View {
             if page.isReady, !page.tracks.isEmpty {
                 AlbumPageColumnHeader(showsArtistColumn: page.hasGuests)
             }
+            if page.isReady, release?.musicBrainzID.flatMap(UUID.init(uuidString:)) != nil {
+                Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
+                    .toggleStyle(.switch)
+                    .selectionDisabled()
+            }
             if page.isReady {
                 let missing = missingTracks
                 let numbers = Set(page.discs.map(\.number)).union(missing.map(\.disc)).sorted()
@@ -73,7 +79,10 @@ struct AlbumPageView: View {
             let album = try? await session.client.album(id: albumID).album
             guard !Task.isCancelled else { return }
             release = album
-            guard let releaseID = album?.musicBrainzID else { return }
+        }
+        .task(id: showMissingAlbumTracks ? release?.musicBrainzID : nil) {
+            releaseTracks = []
+            guard showMissingAlbumTracks, let releaseID = release?.musicBrainzID else { return }
             let tracks = await MusicBrainz.tracks(releaseID: releaseID)
             guard !Task.isCancelled else { return }
             releaseTracks = tracks
@@ -292,7 +301,7 @@ struct AlbumPageView: View {
     }
 
     private var missingTracks: [ReleaseTrack] {
-        guard !page.tracks.isEmpty, releaseTracks.count > page.tracks.count else { return [] }
+        guard showMissingAlbumTracks, !page.tracks.isEmpty, releaseTracks.count > page.tracks.count else { return [] }
         let positions = Dictionary(grouping: releaseTracks, by: \.id)
         var matched = Set<String>()
         for track in page.tracks {
