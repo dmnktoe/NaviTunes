@@ -25,8 +25,20 @@ struct SearchTopResult<Menu: View>: View {
         }
         .buttonStyle(PressStyle())
         .overlay(alignment: .trailing) {
-            CoverPlayButton(String(localized: "Play \(hit.title)"), diameter: CoverPlayButton.large, action: hit.play)
-                .padding(.trailing, SearchTopResultCard.playTrailing)
+            Button(action: hit.play) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: SearchTopResultCard.playGlyph, weight: .bold))
+                    .foregroundStyle(hit.coverID == nil ? Color.white : Color.black)
+                    .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
+                    .glassEffect(
+                        .regular.tint(hit.coverID == nil ? Palette.accent : .white.opacity(SearchTopResultCard.playTint)).interactive(),
+                        in: .circle
+                    )
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Play \(hit.title)"))
+            .padding(.trailing, SearchTopResultCard.playTrailing)
         }
         .contextMenu { menu() }
         .accessibilityElement(children: .ignore)
@@ -125,6 +137,10 @@ private struct SearchTopResultCard: View {
     }
 
     static let playTrailing: CGFloat = Spacing.l + Spacing.xs
+
+    static let playGlyph: CGFloat = 18
+
+    static let playTint = 0.85
     private static let inset: CGFloat = Spacing.m
     private static let playInset: CGFloat = CoverPlayButton.large + playTrailing
     private static let coverSide: CGFloat = 104
