@@ -102,6 +102,7 @@ final class ArtworkOverlay {
     private var spare: [ArtworkView] = []
     private var captions: [Int: AlbumCaptionView] = [:]
     private var spareCaptions: [AlbumCaptionView] = []
+    var coverSize: CGFloat = 0
     var metrics = AlbumCaptionMetrics(fontSize: NSFont.systemFontSize) {
         didSet {
             guard metrics != oldValue else { return }
@@ -136,8 +137,8 @@ final class ArtworkOverlay {
                 let group = groups[index]
                 let top = table.rect(ofRow: group.firstRow)
                 let bottom = table.rect(ofRow: group.firstRow + group.rowCount - 1)
-                let width = columnRect.width - 2 * TrackTable.Artwork.sidePadding
-                let hasCaption = width >= AlbumCaptionMetrics.minimumCover
+                let width = min(coverSize, columnRect.width - 2 * TrackTable.Artwork.sidePadding)
+                let hasCaption = coverSize >= AlbumCaptionMetrics.minimumCover
                 let room = bottom.maxY - top.minY - 2 * TrackTable.Artwork.topPadding - (hasCaption ? metrics.height : 0)
                 let side = max(0, min(width, room))
                 let frame = NSRect(

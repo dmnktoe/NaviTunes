@@ -180,6 +180,7 @@ struct TrackTable: NSViewRepresentable {
         let autosave = artwork != nil ? "AlbumList" : playlist == nil ? "TrackList" : "PlaylistTracks"
         table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
         table.autosaveTableColumns = true
+        coordinator.apply(appearance, to: table)
 
         table.dataSource = coordinator
         table.delegate = coordinator
@@ -319,6 +320,7 @@ struct TrackTable: NSViewRepresentable {
             playingFont = NSFont.systemFont(ofSize: new.fontSize, weight: .semibold)
             table.rowHeight = new.rowHeight
             overlay?.metrics = AlbumCaptionMetrics(fontSize: new.fontSize)
+            overlay?.coverSize = new.coverSize
             if parent.artwork == nil {
                 table.usesAlternatingRowBackgroundColors = new.stripes
                 table.gridStyleMask = new.lines ? .solidHorizontalGridLineMask : []
