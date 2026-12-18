@@ -239,6 +239,7 @@ final class CompactTrackCell: NSTableCellView {
         let track: TrackRow
         let covers: CoverArtCache
         let isCurrent: Bool
+        let subtitle: TrackLabelStyle.Subtitle
         let openArtist: (String) -> Void
         let openAlbum: (String) -> Void
     }
@@ -263,10 +264,10 @@ final class CompactTrackCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("Created in code only") }
 
     func configure(
-        track: TrackRow, covers: CoverArtCache, isCurrent: Bool,
+        track: TrackRow, covers: CoverArtCache, isCurrent: Bool, subtitle: TrackLabelStyle.Subtitle,
         openArtist: @escaping (String) -> Void, openAlbum: @escaping (String) -> Void
     ) {
-        content = Content(track: track, covers: covers, isCurrent: isCurrent, openArtist: openArtist, openAlbum: openAlbum)
+        content = Content(track: track, covers: covers, isCurrent: isCurrent, subtitle: subtitle, openArtist: openArtist, openAlbum: openAlbum)
         updateLabel()
     }
 
@@ -286,7 +287,7 @@ final class CompactTrackCell: NSTableCellView {
             .rowSelection(emphasized)
             .id(content.track.id)
             .environment(\.backgroundProminence, emphasized ? .increased : .standard)
-            .environment(\.trackLabelStyle, TrackLabelStyle(showsDuration: false, showsFavorite: false))
+            .environment(\.trackLabelStyle, TrackLabelStyle(subtitle: content.subtitle, showsDuration: false, showsFavorite: false))
         )
     }
 }

@@ -150,13 +150,19 @@ public struct TrackLabel<Accessory: View>: View {
 
     private var subtitleView: some View {
         HStack(spacing: 0) {
-            if let openArtist, !track.linkedArtists.isEmpty, track.linkedArtists.allSatisfy({ !$0.name.isEmpty }) {
-                ArtistLinks(track.linkedArtists, open: openArtist)
-            } else {
-                Text(verbatim: track.artist)
+            if style.subtitle != .album {
+                if let openArtist, !track.linkedArtists.isEmpty, track.linkedArtists.allSatisfy({ !$0.name.isEmpty }) {
+                    ArtistLinks(track.linkedArtists, open: openArtist)
+                } else {
+                    Text(verbatim: track.artist)
+                }
             }
-            if case .artwork = leading, style.subtitle == .artistAndAlbum, !track.album.isEmpty {
-                Text(verbatim: " — ")
+            if case .artwork = leading,
+               style.subtitle == .artistAndAlbum || style.subtitle == .album,
+               !track.album.isEmpty {
+                if style.subtitle == .artistAndAlbum, !track.artist.isEmpty {
+                    Text(verbatim: " — ")
+                }
                 TrackAlbumLink(track: track, open: openAlbum)
             }
         }

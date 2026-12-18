@@ -9,7 +9,7 @@ public struct TrackLabelStyle: Sendable, Equatable {
     }
 
     public enum Subtitle: String, CaseIterable, Identifiable, Sendable {
-        case artist, artistAndAlbum, none
+        case artist, artistAndAlbum, album, none
 
         public var id: Self { self }
     }

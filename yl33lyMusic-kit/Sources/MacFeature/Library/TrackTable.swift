@@ -132,6 +132,7 @@ struct TrackTable: NSViewRepresentable {
     var downloads: DownloadsModel?
     var albumDetail: AlbumDetail?
     var compactCovers: CoverArtCache?
+    var compactColumnsRevision = 0
 
     @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
     @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
@@ -347,6 +348,7 @@ struct TrackTable: NSViewRepresentable {
 
         func update(_ parent: TrackTable) {
             let albumChanged = self.parent.albumDetail != parent.albumDetail
+            let compactColumnsChanged = self.parent.compactColumnsRevision != parent.compactColumnsRevision
             self.parent = parent
             guard let table else { return }
             isUpdating = true
@@ -390,6 +392,10 @@ struct TrackTable: NSViewRepresentable {
                 if selectedIDs(in: table) != parent.selection {
                     select(parent.selection, in: table, scroll: false)
                 }
+            }
+
+            if compactColumnsChanged, parent.compactCovers != nil {
+                reloadTitles(of: rows.map(\.id))
             }
 
             let descriptor = parent.sort.map { NSSortDescriptor(key: $0.field.rawValue, ascending: $0.order == .forward) }
@@ -675,6 +681,17 @@ struct TrackTable: NSViewRepresentable {
 
         // MARK: - Rows
 
+        private func compactSubtitle(in table: NSTableView) -> TrackLabelStyle.Subtitle {
+            let artistVisible = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(TrackSortField.artist.rawValue))?.isHidden == false
+            let albumVisible = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(TrackSortField.album.rawValue))?.isHidden == false
+            switch (artistVisible, albumVisible) {
+            case (true, true): return .none
+            case (true, false): return .album
+            case (false, true): return .artist
+            case (false, false): return .artistAndAlbum
+            }
+        }
+
         func numberOfRows(in tableView: NSTableView) -> Int { rowCount }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -722,6 +739,7 @@ struct TrackTable: NSViewRepresentable {
                     ?? CompactTrackCell()
                 cell.configure(
                     track: item, covers: covers, isCurrent: mark?.id == item.id,
+                    subtitle: compactSubtitle(in: tableView),
                     openArtist: { [weak self] in self?.showArtist($0) },
                     openAlbum: { [weak self] _ in self?.showAlbum(item) }
                 )
