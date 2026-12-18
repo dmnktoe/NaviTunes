@@ -18,7 +18,6 @@ enum MobileRoute: Hashable {
     case radio
     case smartPlaylist(String)
     case dailyMix
-    case songInfo(String)
 
     func showsSamePage(as other: MobileRoute) -> Bool {
         if case .artist(let key, _) = self, case .artist(let otherKey, _) = other {
@@ -62,8 +61,6 @@ extension View {
                 RadioScreen(session: session)
             case .dailyMix:
                 DailyMixScreen(session: session)
-            case .songInfo(let id):
-                SongInfoScreen(session: session, trackID: id)
             case .smartPlaylist(let id):
                 TrackListScreen(
                     session: session, title: session.smartPlaylists.definition(id)?.name ?? "", source: .smartPlaylist(id)

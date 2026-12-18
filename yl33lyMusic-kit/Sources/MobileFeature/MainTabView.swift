@@ -22,6 +22,7 @@ struct MainTabView: View {
     @State private var libraryNavigator = Navigator()
     @State private var searchActivation = 0
     @State private var barMenu = PopupBarMenu()
+    @State private var songInfo = SongInfoPresenter()
     @AppStorage(SettingsKey.mobilePlayerProgress) private var showsBarProgress = false
     @AppStorage(SettingsKey.mobileTabs) private var tabChoice = TabChoice.standard
     private enum Tabs: Hashable {
@@ -42,11 +43,13 @@ struct MainTabView: View {
 
     var body: some View {
         tabs
+        .environment(songInfo)
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
             PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in showInLibrary(route) })
+                .environment(songInfo)
         }
         .popupCloseButtonStyle(.none)
         .popupBarProgressViewStyle(showsBarProgress ? .bottom : .none)
@@ -55,6 +58,7 @@ struct MainTabView: View {
             barMenu.install(on: bar) { session.endPlayback() }
         }
         .smartPlaylistSheets(session: session)
+        .songInfoSheet(session: session, presenter: songInfo)
         .onChange(of: summaries, initial: true) { _, new in
             session.playlists.all = new
         }

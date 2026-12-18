@@ -9,6 +9,8 @@ struct SongInfoScreen: View {
     let session: AppModel.Session
     let trackID: String
 
+    @Environment(\.dismiss) private var dismiss
+
     private var track: TrackRow? { session.content.row(for: trackID) }
 
     var body: some View {
@@ -33,6 +35,11 @@ struct SongInfoScreen: View {
         }
         .navigationTitle("Song Info")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", role: .close) { dismiss() }
+            }
+        }
     }
 
     private func header(_ track: TrackRow) -> some View {
@@ -117,6 +124,41 @@ struct SongInfoScreen: View {
     }
 
     private static let coverSide: CGFloat = 72
+}
+
+@Observable
+final class SongInfoPresenter {
+    struct Request: Identifiable, Hashable {
+        let id: String
+    }
+
+    var request: Request?
+
+    func show(_ trackID: String) {
+        request = Request(id: trackID)
+    }
+}
+
+extension View {
+    func songInfoSheet(session: AppModel.Session, presenter: SongInfoPresenter) -> some View {
+        modifier(SongInfoSheet(session: session, presenter: presenter))
+    }
+}
+
+private struct SongInfoSheet: ViewModifier {
+    let session: AppModel.Session
+    @Bindable var presenter: SongInfoPresenter
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $presenter.request) { request in
+                NavigationStack {
+                    SongInfoScreen(session: session, trackID: request.id)
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+    }
 }
 
 private struct SongInfoField: Identifiable {

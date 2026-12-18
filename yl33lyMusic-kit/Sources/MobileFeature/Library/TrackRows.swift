@@ -97,6 +97,7 @@ struct TrackMenu: View {
     let session: AppModel.Session
 
     @Environment(Navigator.self) private var navigator: Navigator?
+    @Environment(SongInfoPresenter.self) private var songInfo: SongInfoPresenter?
 
     var body: some View {
         Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
@@ -143,11 +144,14 @@ struct TrackMenu: View {
         Divider()
         DownloadMenuItems(trackID: track.id, downloads: session.downloads)
 
+        if let songInfo {
+            Button("Song Info", systemImage: "info.circle") {
+                songInfo.show(track.id)
+            }
+        }
+
         if let navigator {
             Divider()
-            Button("Song Info", systemImage: "info.circle") {
-                navigator.show(.songInfo(track.id))
-            }
             if let albumID = track.albumID {
                 Button {
                     navigator.show(.album(albumID))
