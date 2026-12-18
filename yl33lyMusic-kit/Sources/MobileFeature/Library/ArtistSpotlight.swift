@@ -50,10 +50,7 @@ struct ArtistSpotlightShelf: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
-            Text("Artist Spotlight")
-                .font(.title2.weight(.semibold))
-                .tracking(-0.4)
-                .accessibilityAddTraits(.isHeader)
+            header
                 .padding(.horizontal, margin)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Spacing.m) {
@@ -79,6 +76,35 @@ struct ArtistSpotlightShelf: View {
         .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.xxl)
         .background { SpotlightBackdrop() }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: Spacing.l) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("For You")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.tint)
+                Text("Artist Spotlight")
+                    .font(.title.weight(.bold))
+                    .tracking(Self.titleTracking)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Self.titleMinimumScale)
+                    .accessibilityAddTraits(.isHeader)
+                Text("The artists you have on repeat.")
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            NavigationLink(value: MobileRoute.artists) {
+                Image(systemName: "arrow.right")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.black)
+                    .frame(width: Self.arrowSize, height: Self.arrowSize)
+                    .background(.white, in: .circle)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(Text("Artists"))
+        }
     }
 
     private func card(_ artist: SpotlightArtist) -> some View {
@@ -126,6 +152,9 @@ struct ArtistSpotlightShelf: View {
     private static let placeholderName = "Artist Name"
     private static let placeholderDetail = "24 songs"
     private static let shuffleSize: CGFloat = 40
+    private static let arrowSize: CGFloat = 34
+    private static let titleTracking: CGFloat = -0.5
+    private static let titleMinimumScale: CGFloat = 0.8
 }
 
 private struct ArtistSpotlightCard: View {
