@@ -9,20 +9,27 @@ import Tokens
 
 @Observable
 final class LiveWidth {
-    var value: CGFloat = 0
+    private(set) var nowPlaying: CGFloat = 220
+    private(set) var showsVolume = false
+    private(set) var homeColumns = HomeView.Columns(width: 0)
+
+    func update(_ width: CGFloat) {
+        let display = min(520, max(220, (width * 0.38).rounded()))
+        if nowPlaying != display { nowPlaying = display }
+        let volumeFits = width >= 1000
+        if showsVolume != volumeFits { showsVolume = volumeFits }
+        let columns = HomeView.Columns(width: width)
+        if homeColumns != columns { homeColumns = columns }
+    }
 }
 
 struct PlayerToolbar: ToolbarContent {
     let session: AppModel.Session
     let smartLists: SmartLists
     let pages: LibraryPageStack
-    let width: CGFloat
     let liveWidth: LiveWidth
 
     @State private var showsQueue = false
-
-    private static let volumeMinimumWidth: CGFloat = 1000
-    private static let centeredVolumeMinimumWidth: CGFloat = 1280
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .principal) {
@@ -34,12 +41,12 @@ struct PlayerToolbar: ToolbarContent {
             NowPlayingDisplay(session: session, smartLists: smartLists, pages: pages)
                 .modifier(DisplayWidth(liveWidth: liveWidth))
                 .padding(.leading, Spacing.s)
-                .padding(.trailing, centersVolume ? Spacing.s : 0)
+                .padding(.trailing, Spacing.s)
         }
         .sharedBackgroundVisibility(.hidden)
 
-        ToolbarItemGroup(placement: centersVolume ? .principal : .primaryAction) {
-            if width >= Self.volumeMinimumWidth {
+        ToolbarItemGroup(placement: .primaryAction) {
+            if liveWidth.showsVolume {
                 volumeSlider
             }
             shuffleToggle
@@ -60,19 +67,15 @@ struct PlayerToolbar: ToolbarContent {
     private struct DisplayWidth: ViewModifier {
         let liveWidth: LiveWidth
 
-        private static let share: CGFloat = 0.38
-        private static let minimum: CGFloat = 220
-        private static let maximum: CGFloat = 520
-
         func body(content: Content) -> some View {
-            content.frame(width: min(Self.maximum, max(Self.minimum, liveWidth.value * Self.share)))
+            content.frame(width: liveWidth.nowPlaying)
         }
     }
 
-    private var centersVolume: Bool { width >= Self.centeredVolumeMinimumWidth }
-
     private var volumeSlider: some View {
         VolumeSlider(playback: session.playback)
+            .equatable()
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, Spacing.s)
     }
 
@@ -140,8 +143,8 @@ struct PlayerToolbar: ToolbarContent {
         return Button {
             if isRadio { session.radio.togglePlayPause() } else { session.playback.togglePlayPause() }
         } label: {
-            Label(title, systemImage: isPlaying ? "pause.fill" : "play.fill")
-                .contentTransition(.symbolEffect(.replace))
+            PlayPauseIcon(isPlaying: isPlaying)
+                .accessibilityLabel(title)
         }
         .help(title)
     }
@@ -665,7 +668,7 @@ private struct LiveSweep: View {
     private static let peak = 0.55
 }
 
-private struct VolumeSlider: View {
+private struct VolumeSlider: View, Equatable {
     let playback: Playback
 
     @State private var isHovered = false
@@ -674,6 +677,10 @@ private struct VolumeSlider: View {
     private static let width: CGFloat = 88
     private static let icon: CGFloat = 10
     private static let fillOpacity = 0.85
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.playback === rhs.playback
+    }
 
     var body: some View {
         HStack(spacing: Spacing.s) {

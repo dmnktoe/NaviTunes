@@ -72,11 +72,8 @@ struct MainView: View {
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
-    @State private var detailWidth: CGFloat = 0
     @State private var liveWidth = LiveWidth()
     @FocusState private var searchFocused: Bool
-
-    private static let widthStep: CGFloat = 40
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -84,18 +81,15 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
-                .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
-                    detailWidth = $0
-                }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
-                    liveWidth.value = $0
+                    liveWidth.update($0)
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session)
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, width: detailWidth, liveWidth: liveWidth)
+                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, liveWidth: liveWidth)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)

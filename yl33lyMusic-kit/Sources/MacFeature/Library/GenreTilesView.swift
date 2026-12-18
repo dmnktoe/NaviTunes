@@ -48,7 +48,9 @@ struct GenreTilesView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: content.revision) {
             guard content.isLoaded else { return }
-            tiles = await GenreTile.tiles(genres: content.browser.genres, albums: content.albums)
+            let arranged = await GenreTile.tiles(genres: content.browser.genres, albums: content.albums)
+            guard !Task.isCancelled else { return }
+            tiles = arranged
             isReady = true
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -77,7 +79,8 @@ struct GenreTilesView: View {
     }
 
     private var status: String {
-        guard content.isLoaded, isReady else { return String(localized: "Loading Library…") }
+        guard content.isLoaded else { return String(localized: "Loading Library…") }
+        guard isReady else { return "" }
         let count = tiles.count
         return count == 1 ? String(localized: "1 genre") : String(localized: "\(count.formatted()) genres")
     }

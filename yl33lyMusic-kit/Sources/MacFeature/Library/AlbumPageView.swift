@@ -15,7 +15,7 @@ struct AlbumPageView: View {
     @State private var page = Page()
     @State private var showsTrackProgress = false
     @State private var selection = Set<TrackRow.ID>()
-    @State private var coverAccent: CoverAccent?
+    @State private var artworkAccent = HeaderAccentState()
     @State private var release: Album?
     @AppStorage(SettingsKey.showMissingAlbumTracks, store: AppProfile.defaults) private var showMissingAlbumTracks = false
     @State private var releaseTracks: [ReleaseTrack] = []
@@ -27,6 +27,7 @@ struct AlbumPageView: View {
         var more: [AlbumRow] = []
         var duration = 0
         var isReady = false
+        var trackGeneration = 0
     }
 
     private struct Inputs: Hashable {
@@ -106,8 +107,9 @@ struct AlbumPageView: View {
                 page = Page(id: albumID, album: session.content.albums.first { $0.id == albumID })
             }
             guard session.content.isLoaded else { return }
-            let loaded = await Self.load(albumID: albumID, albums: session.content.albums, tracks: session.content.tracks)
+            var loaded = await Self.load(albumID: albumID, albums: session.content.albums, tracks: session.content.tracks)
             guard !Task.isCancelled else { return }
+            loaded.trackGeneration = page.trackGeneration + (page.tracks == loaded.tracks ? 0 : 1)
             page = loaded
         }
         .trackMenuContext(menuContext)
@@ -154,12 +156,9 @@ struct AlbumPageView: View {
         page.album?.coverArt ?? page.tracks.first?.coverArt
     }
 
-    private var accentColor: Color {
-        switch coverAccent {
-        case .color(let color): color
-        case .monochrome, nil: Color.primary
-        }
-    }
+    private var coverAccent: CoverAccent? { artworkAccent.value(for: coverID, covers: session.covers) }
+
+    private var accentColor: Color { HeaderAccents.color(coverAccent) }
 
     private var summary: String {
         let count = page.tracks.count
@@ -192,13 +191,12 @@ struct AlbumPageView: View {
         .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.xxl)
         .tint(accentColor)
-        .animation(Motion.standard, value: coverAccent)
+        .background(AlbumBrowserScroller())
         .task(id: coverID) {
-            coverAccent = nil
-            guard let coverID, let image = try? await session.covers.image(id: coverID, size: .large) else { return }
-            let accent = await CoverAccent.extract(from: image)
+            let id = coverID
+            let accent = await HeaderAccents.accent(of: id, covers: session.covers)
             guard !Task.isCancelled else { return }
-            coverAccent = accent
+            artworkAccent.update(accent, for: id)
         }
         .listRowSeparator(.hidden)
     }
@@ -253,6 +251,7 @@ struct AlbumPageView: View {
                 play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
                 shuffle: { PagePlayback.shuffle(page.tracks.map { $0.id }, with: playback) }
             )
+            .animation(Motion.quick, value: coverAccent)
             .frame(width: Self.buttonsWidth)
             .padding(.top, Spacing.m)
             .disabled(page.tracks.isEmpty)
@@ -309,7 +308,7 @@ struct AlbumPageView: View {
 
     private var trackTable: some View {
         TrackTable(
-            rows: page.tracks, generation: session.content.revision, layout: 0,
+            rows: page.tracks, generation: page.trackGeneration, layout: 0,
             selection: $selection, sort: .constant(nil), content: session.content,
             playlists: session.playlists, onReveal: reveal,
             onRate: { value, id in session.content.setRating(value, for: [id], undoManager: undoManager) },
