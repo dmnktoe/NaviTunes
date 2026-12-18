@@ -47,6 +47,7 @@ public struct PlayShuffleButtons: View {
         case .tinted(let color):
             Button(action: shuffle) { label.foregroundStyle(color) }
                 .buttonStyle(.glass)
+                .tint(nil)
         case .accent, .neutral:
             Button(action: shuffle) { label }
                 .buttonStyle(.glass)

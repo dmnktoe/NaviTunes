@@ -35,6 +35,7 @@ struct AlbumPageView: View {
     private static let coverSide: CGFloat = 232
     private static let buttonsWidth: CGFloat = 280
     private static let titleTracking: CGFloat = -0.4
+    private static let avatarSide: CGFloat = 24
 
     private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
@@ -44,6 +45,9 @@ struct AlbumPageView: View {
     var body: some View {
         List(selection: $selection) {
             header
+            if page.isReady, !page.tracks.isEmpty {
+                AlbumPageColumnHeader(showsArtistColumn: page.hasGuests)
+            }
             if page.isReady {
                 ForEach(page.discs) { disc in
                     discSection(disc)
@@ -51,7 +55,7 @@ struct AlbumPageView: View {
             } else {
                 skeletonSection
             }
-            if page.isReady, !page.tracks.isEmpty {
+            if page.isReady, releaseDate != nil || recordLabel != nil {
                 releaseFooter
             }
             if !page.more.isEmpty {
@@ -103,13 +107,36 @@ struct AlbumPageView: View {
         page.album?.artistKey ?? page.tracks.first?.albumArtistKey
     }
 
+    private var kicker: String {
+        var parts = [releaseType]
+        if let genres = page.album?.genres, !genres.isEmpty { parts.append(genres.joined(separator: ", ")) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var releaseType: String {
+        let types = Set(release?.releaseTypes.map { $0.lowercased() } ?? [])
+        if types.contains("compilation") || release?.isCompilation == true { return String(localized: "Compilation") }
+        if types.contains("single") { return String(localized: "Single") }
+        if types.contains("ep") { return String(localized: "EP") }
+        if types.contains("live") { return String(localized: "Live") }
+        return String(localized: "Album")
+    }
+
+    private var year: Int? {
+        if let year = release?.releaseDate?.year ?? release?.originalReleaseDate?.year { return year }
+        if let year = page.album?.year, year > 0 { return year }
+        return nil
+    }
+
     private var details: String {
         var parts: [String] = []
-        if let album = page.album {
-            if !album.genres.isEmpty { parts.append(album.genres.joined(separator: ", ")) }
-            if album.year > 0 { parts.append(String(album.year)) }
-        }
+        if let year { parts.append(String(year)) }
+        if page.isReady, !page.tracks.isEmpty { parts.append(summary) }
         return parts.joined(separator: " · ")
+    }
+
+    private var artistCoverID: String? {
+        artistKey.flatMap { session.content.artistCovers.coverArt(artistKey: $0) }
     }
 
     private var coverID: String? {
@@ -135,7 +162,9 @@ struct AlbumPageView: View {
 
     private var recordLabel: String? {
         let labels = release?.recordLabels.filter { !$0.isEmpty } ?? []
-        return labels.isEmpty ? nil : labels.joined(separator: ", ")
+        guard !labels.isEmpty else { return nil }
+        let names = labels.joined(separator: ", ")
+        return year.map { "℗ \($0) \(names)" } ?? "℗ \(names)"
     }
 
     private var summary: String {
@@ -185,9 +214,8 @@ struct AlbumPageView: View {
             if let releaseDate {
                 Text(releaseDate)
             }
-            Text(summary)
             if let recordLabel {
-                Text(recordLabel)
+                Text(verbatim: recordLabel)
             }
         }
         .font(.footnote)
@@ -201,17 +229,31 @@ struct AlbumPageView: View {
 
     private var headerText: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(kicker)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
             Text(title)
                 .font(.largeTitle.weight(.bold))
                 .tracking(Self.titleTracking)
                 .lineLimit(2)
                 .textSelection(.enabled)
-            artistLink
-            Text(details.isEmpty ? Self.summaryPlaceholder : details)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .opacity(details.isEmpty && page.isReady ? 0 : 1)
-                .redacted(reason: details.isEmpty ? .placeholder : [])
+            HStack(spacing: Spacing.s) {
+                if artistCoverID != nil {
+                    ArtistImage(id: artistCoverID, size: .thumbnail, covers: session.covers)
+                        .frame(width: Self.avatarSide, height: Self.avatarSide)
+                }
+                artistLink
+                if !details.isEmpty || !page.isReady {
+                    Text(verbatim: "·")
+                        .foregroundStyle(.tertiary)
+                    Text(page.isReady ? details : Self.summaryPlaceholder)
+                        .foregroundStyle(.secondary)
+                        .redacted(reason: page.isReady ? [] : .placeholder)
+                }
+            }
+            .font(.title3)
+            .lineLimit(1)
+            .padding(.top, Spacing.xxs)
             PlayShuffleButtons(
                 emphasis: .tinted(accentColor),
                 play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
@@ -238,19 +280,19 @@ struct AlbumPageView: View {
                         .help("Show Artist")
                 }
             }
-            .font(.title2)
+            .fontWeight(.semibold)
         } else if let artistKey {
             Button {
                 pages.open(.artist(artistKey))
             } label: {
                 Text(artistName)
-                    .font(.title2)
+                    .fontWeight(.semibold)
             }
             .buttonStyle(.link(accentColor))
             .help("Show Artist")
         } else {
             Text(artistName)
-                .font(.title2)
+                .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
         }
     }
@@ -356,6 +398,37 @@ private enum AlbumPageRowMetric {
     static let numberWidth: CGFloat = 28
     static let timeWidth: CGFloat = 52
     static let artistWidth: CGFloat = 200
+}
+
+private struct AlbumPageColumnHeader: View {
+    let showsArtistColumn: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Text(verbatim: "#")
+                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
+            Text("Title")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if showsArtistColumn {
+                Text("Artist")
+                    .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
+            }
+            Group {
+                FavoriteButton(isStarred: false) { _ in }
+                RatingView(rating: 0) { _ in }
+            }
+            .hidden()
+            .accessibilityHidden(true)
+            Image(systemName: "clock")
+                .accessibilityLabel(Text("Duration"))
+                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .listRowSeparator(.hidden, edges: .top)
+        .listRowSeparator(.visible, edges: .bottom)
+        .selectionDisabled()
+    }
 }
 
 private struct AlbumPageSkeletonRow: View {
