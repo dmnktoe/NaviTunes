@@ -22,6 +22,7 @@ struct MainTabView: View {
     @State private var libraryNavigator = Navigator()
     @State private var searchActivation = 0
     @State private var barMenu = PopupBarMenu()
+    @AppStorage(SettingsKey.mobilePlayerProgress) private var showsBarProgress = false
     private enum Tabs: Hashable {
         case library, playlists, favorites, settings, search
         case albums, compilations, artists, songs, genres, radio
@@ -47,7 +48,7 @@ struct MainTabView: View {
                 .environment(Navigator { route in showInLibrary(route) })
         }
         .popupCloseButtonStyle(.none)
-        .popupBarProgressViewStyle(.none)
+        .popupBarProgressViewStyle(showsBarProgress ? .bottom : .none)
         .popupBarCustomizer { bar in
             bar.tintColor = .label
             barMenu.install(on: bar) { session.endPlayback() }

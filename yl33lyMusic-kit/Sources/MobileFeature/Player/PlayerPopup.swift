@@ -12,6 +12,8 @@ struct PlayerPopup: View {
     let close: () -> Void
 
     @State private var thumbnails: [String: Image] = [:]
+    @State private var barProgress: Float = 0
+    @AppStorage(SettingsKey.mobilePlayerProgress, store: AppProfile.defaults) private var showsBarProgress = false
     @Environment(\.colorScheme) private var colorScheme
 
     private var playback: Playback { session.playback }
@@ -41,6 +43,14 @@ struct PlayerPopup: View {
         }
         .task(id: coverIDs) {
             await loadThumbnails(coverIDs)
+        }
+        .task(id: ProgressTicker(isShown: showsBarProgress, trackID: playback.queue.current?.id, isRunning: playback.isPositionRunning)) {
+            guard showsBarProgress else { return }
+            repeat {
+                let duration = playback.duration
+                barProgress = duration > 0 ? Float(min(playback.position(at: .now) / duration, 1)) : 0
+                try? await Task.sleep(for: Self.progressInterval)
+            } while !Task.isCancelled && playback.isPositionRunning
         }
     }
 
@@ -89,7 +99,8 @@ struct PlayerPopup: View {
             id: .track(entry.id),
             title: row?.title ?? String(localized: "Not Playing"),
             subtitle: row?.artist,
-            image: barImage(for: row?.coverArt)
+            image: barImage(for: row?.coverArt),
+            progress: showsBarProgress && entry.id == playback.queue.current?.id ? barProgress : nil
         ) {
             ToolbarItemGroup(placement: .popupBar) {
                 let isLoading = playback.status == .loading && entry.id == playback.queue.current?.id
@@ -125,6 +136,7 @@ struct PlayerPopup: View {
     }
 
     private static var placeholders: [ColorScheme: Image] = [:]
+    private static let progressInterval: Duration = .milliseconds(500)
 
     private func stationItem(_ station: InternetRadioStation) -> PopupItem<ItemID> {
         PopupItem(
@@ -162,6 +174,12 @@ struct PlayerPopup: View {
             thumbnails[id] = Image(decorative: image, scale: 1)
         }
     }
+}
+
+private struct ProgressTicker: Equatable {
+    let isShown: Bool
+    let trackID: Int?
+    let isRunning: Bool
 }
 
 private struct PopupBarButton: View {

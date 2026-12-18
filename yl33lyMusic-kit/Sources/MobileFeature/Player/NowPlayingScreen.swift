@@ -15,6 +15,7 @@ struct NowPlayingScreen: View {
     @State private var showsQueue = false
     @State private var showsLyrics = false
     @State private var palette = ArtworkPalette.neutral
+    @AppStorage(SettingsKey.mobilePlayerBackground, store: AppProfile.defaults) private var background = PlayerBackground.colors
 
     private var playback: Playback { session.playback }
 
@@ -28,7 +29,7 @@ struct NowPlayingScreen: View {
                 narrowLayout
             }
         }
-        .background { ArtworkBackground(palette: palette) }
+        .background { backdrop }
         .environment(\.colorScheme, .dark)
         .tint(.white)
         .sheet(isPresented: $showsQueue) {
@@ -53,6 +54,20 @@ struct NowPlayingScreen: View {
             let extracted = await ArtworkPalette.extract(from: image)
             guard !Task.isCancelled else { return }
             palette = extracted
+        }
+    }
+
+    @ViewBuilder
+    private var backdrop: some View {
+        switch background {
+        case .colors:
+            ArtworkBackground(palette: palette)
+        case .artwork:
+            BlurredArtworkBackground(coverID: playback.track?.coverArt, covers: session.covers)
+        case .black:
+            Color.black
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
         }
     }
 
@@ -327,6 +342,7 @@ private struct ToggleStyle: ButtonStyle {
 private struct PlaybackScrubber: View {
     let playback: Playback
 
+    @AppStorage(SettingsKey.mobileShowsRemaining, store: AppProfile.defaults) private var showsRemaining = true
     @State private var scrub: TimeInterval?
     @State private var scrubStart: TimeInterval?
 
@@ -410,7 +426,15 @@ private struct PlaybackScrubber: View {
                         .transition(.opacity)
                     Spacer()
                 }
-                Text("−" + Formats.trackTime(seconds: Int(duration - position)))
+                Button {
+                    showsRemaining.toggle()
+                } label: {
+                    Text(showsRemaining ? "−" + Formats.trackTime(seconds: Int(duration - position)) : Formats.trackTime(seconds: Int(duration)))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showsRemaining ? Text("Remaining Time") : Text("Duration"))
+                .accessibilityHint(Text("Switches between remaining time and duration"))
             }
             .font(.caption)
             .monospacedDigit()

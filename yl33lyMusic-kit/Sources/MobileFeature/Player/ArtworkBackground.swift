@@ -1,5 +1,6 @@
 #if os(iOS)
 import DesignSystem
+import LibraryStore
 import SwiftUI
 
 struct ArtworkBackground: View {
@@ -34,5 +35,32 @@ struct ArtworkBackground: View {
     private static let drift: Float = 0.08
     private static let scrimOpacity = 0.12
     private static let colorDuration: TimeInterval = 0.8
+}
+
+struct BlurredArtworkBackground: View {
+    let coverID: String?
+    let covers: CoverArtCache
+
+    var body: some View {
+        Color.black
+            .overlay {
+                CoverView(id: coverID, size: .grid, covers: covers)
+                    .scaledToFill()
+                    .scaleEffect(Self.zoom)
+                    .blur(radius: Self.blur, opaque: true)
+                    .id(coverID)
+                    .transition(.opacity)
+            }
+            .overlay(Color.black.opacity(Self.scrimOpacity))
+            .clipped()
+            .animation(.easeInOut(duration: Self.fadeDuration), value: coverID)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+
+    private static let blur: CGFloat = 60
+    private static let zoom: CGFloat = 1.3
+    private static let scrimOpacity = 0.35
+    private static let fadeDuration: TimeInterval = 0.6
 }
 #endif
