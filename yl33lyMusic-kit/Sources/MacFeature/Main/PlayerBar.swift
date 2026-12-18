@@ -269,7 +269,7 @@ private struct NowPlaying: View {
             .help("Go to the beginning of the song; at the beginning, go to the previous song")
             BarButton(
                 playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill", isPrimary: true, isLoading: isLoading
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill", isPrimary: true
             ) {
                 playback.togglePlayPause()
             }
@@ -289,7 +289,7 @@ private struct NowPlaying: View {
                 .accessibilityHidden(true)
             Scrubber(
                 position: position, duration: playback.duration,
-                downloaded: playback.downloaded, ink: .labelColor
+                downloaded: playback.downloaded, ink: .labelColor, isAccent: false, isLoading: isLoading
             ) { playback.seek(to: $0) }
             .fixedSize(horizontal: false, vertical: true)
             Button {
@@ -340,7 +340,7 @@ private struct RadioNowPlaying: View {
         } center: {
             VStack(spacing: Spacing.xxs) {
                 transport
-                LiveTrack(status: radio.status, statusText: radio.statusText)
+                LiveTrack(status: radio.status, statusText: radio.statusText, isLoading: isLoading)
             }
         } trailing: {
             HStack(spacing: Spacing.m) {
@@ -364,7 +364,7 @@ private struct RadioNowPlaying: View {
             .disabled(!radio.canSwitchStations)
             BarButton(
                 radio.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
-                systemImage: radio.isPlaying ? "pause.fill" : "play.fill", isPrimary: true, isLoading: isLoading
+                systemImage: radio.isPlaying ? "pause.fill" : "play.fill", isPrimary: true
             ) {
                 radio.togglePlayPause()
             }
@@ -381,10 +381,12 @@ private struct RadioNowPlaying: View {
 private struct LiveTrack: View {
     let status: RadioPlayer.Status
     let statusText: String
+    let isLoading: Bool
 
     private static let levelWidth: CGFloat = 11
     private static let levelHeight: CGFloat = 8
     private static let labelTracking: CGFloat = 0.6
+    private static let liveFill = 0.85
 
     var body: some View {
         let isLive = status == .playing
@@ -394,7 +396,9 @@ private struct LiveTrack: View {
                 .foregroundStyle(isLive ? Palette.accent : Color.secondary)
                 .frame(minWidth: PlayerBar.timeWidth, alignment: .trailing)
             Capsule()
-                .fill(isLive ? Palette.accent : Palette.selectedFill)
+                .fill(isLive ? Color.primary.opacity(Self.liveFill) : Palette.selectedFill)
+                .overlay { if isLoading { LiveSweep() } }
+                .clipShape(.capsule)
                 .frame(height: ScrubberControl.restingHeight)
                 .padding(.horizontal, ScrubberControl.knobSize / 2)
             Text("Live")
@@ -430,6 +434,13 @@ private struct BarArtwork<Content: View>: View {
                     .strokeBorder(.primary.opacity(0.12), lineWidth: Stroke.hairline)
             }
             .opacity(isLoading ? Self.loadingOpacity : 1)
+            .overlay {
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .transition(.opacity)
+                }
+            }
             .elevation(.tile)
             .accessibilityHidden(true)
     }
@@ -445,20 +456,18 @@ private struct BarButton: View {
     let title: String
     let systemImage: String
     let isPrimary: Bool
-    let isLoading: Bool
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
     init(
-        _ title: String, systemImage: String, isPrimary: Bool = false, isLoading: Bool = false,
+        _ title: String, systemImage: String, isPrimary: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
         self.isPrimary = isPrimary
-        self.isLoading = isLoading
         self.action = action
     }
 
@@ -471,22 +480,14 @@ private struct BarButton: View {
                 .contentTransition(.symbolEffect(.replace, options: .speed(Self.symbolSpeed)))
                 .frame(width: diameter, height: diameter)
                 .background(isHovered && isEnabled ? Palette.hoverFill : .clear, in: .circle)
-                .overlay {
-                    if isLoading {
-                        LoadingRing()
-                            .transition(.opacity)
-                    }
-                }
                 .contentShape(.circle)
         }
         .buttonStyle(PressStyle())
         .foregroundStyle(isEnabled ? .primary : .tertiary)
         .onHover { isHovered = $0 }
         .animation(Motion.quick, value: isHovered)
-        .animation(Motion.standard, value: isLoading)
         .allowsWindowActivationEvents(true)
         .accessibilityLabel(Text(title))
-        .accessibilityValue(isLoading ? String(localized: "Loading") : "")
     }
 }
 
@@ -500,29 +501,40 @@ private struct PressStyle: ButtonStyle {
     }
 }
 
-private struct LoadingRing: View {
+private struct LiveSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let lineWidth: CGFloat = 2
-    private static let arc: CGFloat = 0.28
-    private static let trackOpacity = 0.15
-    private static let period: Double = 0.9
-
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
-            ZStack {
-                Circle()
-                    .stroke(Palette.accent.opacity(Self.trackOpacity), lineWidth: Self.lineWidth)
-                Circle()
-                    .trim(from: 0, to: Self.arc)
-                    .stroke(Palette.accent, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(turn * 360 - 90))
+        TimelineView(.animation) { context in
+            let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
+            GeometryReader { proxy in
+                let band = proxy.size.width * Self.bandFraction
+                if reduceMotion {
+                    Rectangle().fill(.primary.opacity(Self.peak * (0.5 + 0.5 * sin(phase * 2 * .pi))))
+                } else {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .primary.opacity(0), location: 0),
+                            .init(color: .primary.opacity(Self.peak), location: 0.7),
+                            .init(color: .primary.opacity(0), location: 1),
+                        ],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                    .frame(width: band)
+                    .offset(x: -band + (proxy.size.width + band) * Self.ease(phase))
+                }
             }
-            .padding(Self.lineWidth / 2)
         }
-        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
+
+    private static func ease(_ t: Double) -> Double {
+        t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
+    }
+
+    private static let period: Double = 1.4
+    private static let bandFraction: CGFloat = 0.45
+    private static let peak = 0.55
 }
 
 private struct VolumeSlider: View {
@@ -561,7 +573,7 @@ private struct VolumeSlider: View {
                     .fill(Palette.selectedFill)
                     .frame(width: length, height: height)
                 Capsule()
-                    .fill(.secondary)
+                    .fill(Palette.accent)
                     .frame(width: length * level, height: height)
                 Circle()
                     .fill(.white)
