@@ -17,7 +17,6 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var isPastHero = false
     @State private var barBottom: CGFloat = 0
-    @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -60,14 +59,9 @@ struct FavoritesScreen: View {
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: rows.isEmpty || isPastHero ? nil : .title)
         .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
         .toolbar {
-            if !rows.isEmpty {
-                ToolbarItem(placement: .principal) {
-                    HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
-                        .environment(\.colorScheme, colorScheme)
-                }
-            }
             if !rows.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Toggle(isOn: $showsArtists) {
