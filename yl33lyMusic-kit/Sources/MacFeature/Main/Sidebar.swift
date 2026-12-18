@@ -392,58 +392,6 @@ private struct SidebarArtwork: View {
     }
 }
 
-private struct SyncSpinner: NSViewRepresentable {
-    func makeNSView(context: Context) -> SpinnerView { SpinnerView() }
-    func updateNSView(_ view: SpinnerView, context: Context) {}
-
-    final class SpinnerView: NSView {
-        private let arc = CAShapeLayer()
-        private static let lineWidth: CGFloat = 1.75
-
-        override init(frame: NSRect) {
-            super.init(frame: frame)
-            wantsLayer = true
-            arc.fillColor = nil
-            arc.lineWidth = Self.lineWidth
-            arc.lineCap = .round
-            arc.strokeEnd = 0.72
-            layer?.addSublayer(arc)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-        override var wantsUpdateLayer: Bool { true }
-
-        override func updateLayer() {
-            arc.strokeColor = NSColor.secondaryLabelColor.cgColor
-        }
-
-        override func layout() {
-            super.layout()
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            arc.bounds = bounds
-            arc.position = CGPoint(x: bounds.midX, y: bounds.midY)
-            arc.path = CGPath(ellipseIn: bounds.insetBy(dx: Self.lineWidth / 2, dy: Self.lineWidth / 2), transform: nil)
-            CATransaction.commit()
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            arc.removeAnimation(forKey: "spin")
-            guard window != nil else { return }
-            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
-            spin.fromValue = 0
-            spin.toValue = -2 * Double.pi
-            spin.duration = 0.85
-            spin.repeatCount = .infinity
-            spin.isRemovedOnCompletion = false
-            arc.add(spin, forKey: "spin")
-        }
-    }
-}
-
 struct NowPlayingCover: View {
     let id: String?
     let covers: CoverArtCache
@@ -652,12 +600,6 @@ private struct SidebarAccountBar: View {
                 .buttonStyle(.plain)
                 .help(String(localized: "Server Details"))
 
-                if app.isSynchronizing {
-                    SyncSpinner()
-                        .frame(width: 12, height: 12)
-                        .accessibilityLabel("Syncing library")
-                }
-
                 Menu {
                     ServerMenuItems(management: servers)
                 } label: {
@@ -672,6 +614,21 @@ private struct SidebarAccountBar: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .help(String(localized: "Server Options"))
+
+                Button {
+                    app.refresh()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
+                        .frame(width: 20, height: 20)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(app.isSynchronizing)
+                .accessibilityLabel("Sync Library")
+                .help("Sync Library")
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)

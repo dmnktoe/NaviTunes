@@ -98,10 +98,6 @@ struct MainView: View {
                     PlayerToolbar(session: session, smartLists: smartLists, pages: pages, width: detailWidth, liveWidth: liveWidth)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
-                        SyncButton()
-                    }
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
                     }
                 }
@@ -187,19 +183,6 @@ struct MainView: View {
             PlaylistView(playlistID: id, session: session)
                 .id(id)
         }
-    }
-}
-
-private struct SyncButton: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        Button("Sync Library", systemImage: "arrow.clockwise") {
-            app.refresh()
-        }
-        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
-        .disabled(app.isSynchronizing)
-        .help("Sync Library")
     }
 }
 
