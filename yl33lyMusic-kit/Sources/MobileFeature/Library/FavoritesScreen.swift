@@ -15,8 +15,8 @@ struct FavoritesScreen: View {
     @AppStorage("mobileFavoritesShowsArtists") private var showsArtists = true
     @State private var arrangement = FavoritesArrangement()
     @State private var isReady = false
+    @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
-    @State private var barBottom: CGFloat = 0
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -55,13 +55,21 @@ struct FavoritesScreen: View {
         .animation(Motion.standard, value: showsArtists)
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barBottom = $0 }
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
+        } action: { _, isPast in
+            isPastHero = isPast
+        }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: rows.isEmpty || isPastHero ? nil : .title)
         .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
         .toolbar {
+            if !rows.isEmpty {
+                ToolbarItem(placement: .principal) {
+                    HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
+                }
+            }
             if !rows.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Toggle(isOn: $showsArtists) {
@@ -102,7 +110,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, isHidden: isPastHero) {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -136,11 +144,7 @@ struct FavoritesScreen: View {
             .padding(.horizontal, Self.margin)
             .padding(.bottom, Spacing.xl)
         }
-        .onGeometryChange(for: Bool.self) { [barBottom] proxy in
-            proxy.frame(in: .global).maxY <= barBottom
-        } action: { isPast in
-            isPastHero = isPast
-        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
         .padding(.bottom, Spacing.l)
     }
 
@@ -178,6 +182,7 @@ struct FavoritesScreen: View {
         .padding(.bottom, Spacing.l)
     }
 
+    private static let heroTitleThreshold: CGFloat = 0.7
     private static let margin: CGFloat = Spacing.l + Spacing.xs
     private static let buttonsMaxWidth: CGFloat = 520
     private static let minimumArtists = 3
@@ -215,7 +220,6 @@ private struct ArtistChip: View {
 private struct FavoritesHeader<Content: View>: View {
     let coverIDs: [String]
     let covers: CoverArtCache
-    let isHidden: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -226,8 +230,6 @@ private struct FavoritesHeader<Content: View>: View {
                 FavoritesBackdrop(coverIDs: coverIDs, covers: covers, stretch: FavoritesHeaderMetric.stretch)
                     .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.stretch)
             }
-            .opacity(isHidden ? 0 : 1)
-            .animation(Motion.quick, value: isHidden)
             .environment(\.colorScheme, .dark)
     }
 }
