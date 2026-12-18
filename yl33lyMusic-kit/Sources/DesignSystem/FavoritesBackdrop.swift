@@ -5,42 +5,60 @@ import Tokens
 public struct FavoritesBackdrop: View {
     let coverIDs: [String]
     let covers: CoverArtCache
+    let stretch: CGFloat
 
-    public init(coverIDs: [String], covers: CoverArtCache) {
+    public init(coverIDs: [String], covers: CoverArtCache, stretch: CGFloat = 0) {
         self.coverIDs = coverIDs
         self.covers = covers
+        self.stretch = stretch
     }
 
     public var body: some View {
         ZStack {
-            LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
-            VStack(spacing: Spacing.m) {
-                CoverMarquee(coverIDs: coverIDs, covers: covers, speed: Self.speed)
-                CoverMarquee(coverIDs: coverIDs.reversed(), covers: covers, speed: -Self.speed)
-                CoverMarquee(
-                    coverIDs: Array(coverIDs.dropFirst(coverIDs.count / 2) + coverIDs.prefix(coverIDs.count / 2)),
-                    covers: covers, speed: Self.speed * Self.thirdRowShare
-                )
+            VStack(spacing: 0) {
+                Self.night.frame(height: stretch)
+                LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
             }
-            .rotationEffect(.degrees(Self.tilt))
-            .scaleEffect(Self.marqueeScale)
-            .opacity(Self.marqueeOpacity)
+            Color.clear
+                .overlay { marquee }
+                .visualEffect { [stretch] content, proxy in
+                    let pull = min(max(proxy.frame(in: .global).minY + stretch, 0), stretch)
+                    return content.offset(y: -pull / 2)
+                }
+                .opacity(Self.marqueeOpacity)
             RadialGradient(
                 colors: [Palette.favorite.opacity(Self.glow), .clear],
                 center: .bottom, startRadius: 0, endRadius: Self.glowRadius
             )
-            LinearGradient(
-                stops: [
-                    .init(color: Self.night.opacity(Self.topShade), location: 0),
-                    .init(color: .clear, location: 0.3),
-                    .init(color: Self.plum.opacity(Self.bottomShade), location: 0.62),
-                    .init(color: Self.plum, location: 1)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
+            VStack(spacing: 0) {
+                Self.night.opacity(Self.topShade).frame(height: stretch)
+                LinearGradient(
+                    stops: [
+                        .init(color: Self.night.opacity(Self.topShade), location: 0),
+                        .init(color: .clear, location: 0.3),
+                        .init(color: Self.plum.opacity(Self.bottomShade), location: 0.62),
+                        .init(color: Self.plum, location: 1)
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
         }
         .clipped()
         .accessibilityHidden(true)
+    }
+
+    private var marquee: some View {
+        VStack(spacing: Spacing.m) {
+            CoverMarquee(coverIDs: coverIDs, covers: covers, speed: Self.speed)
+            CoverMarquee(coverIDs: coverIDs.reversed(), covers: covers, speed: -Self.speed)
+            CoverMarquee(
+                coverIDs: Array(coverIDs.dropFirst(coverIDs.count / 2) + coverIDs.prefix(coverIDs.count / 2)),
+                covers: covers, speed: Self.speed * Self.thirdRowShare
+            )
+        }
+        .rotationEffect(.degrees(Self.tilt))
+        .scaleEffect(Self.marqueeScale)
+        .offset(y: stretch / 2)
     }
 
     public static let night = Color(red: 0.06, green: 0.02, blue: 0.06)
@@ -75,18 +93,23 @@ public struct CoverMarquee: View {
         let cycle = CGFloat(tiles.count) * (Self.tileSide + Spacing.m)
         TimelineView(.animation(paused: reduceMotion || tiles.isEmpty)) { context in
             let travel = CGFloat(context.date.timeIntervalSinceReferenceDate) * speed
-            let phase = travel.truncatingRemainder(dividingBy: max(cycle, 1))
-            HStack(spacing: Spacing.m) {
-                ForEach(Array((tiles + tiles).enumerated()), id: \.offset) { _, id in
-                    CoverView(id: id, size: .grid, covers: covers)
-                        .frame(width: Self.tileSide, height: Self.tileSide)
-                        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+            let remainder = travel.truncatingRemainder(dividingBy: max(cycle, 1))
+            let phase = remainder < 0 ? remainder + cycle : remainder
+            Color.clear
+                .overlay(alignment: .leading) {
+                    HStack(spacing: Spacing.m) {
+                        ForEach(Array((tiles + tiles + tiles).enumerated()), id: \.offset) { _, id in
+                            CoverView(id: id, size: .grid, covers: covers)
+                                .frame(width: Self.tileSide, height: Self.tileSide)
+                                .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+                        }
+                    }
+                    .fixedSize()
+                    .offset(x: phase - 2 * cycle)
                 }
-            }
-            .offset(x: phase > 0 ? phase - cycle : phase)
         }
         .frame(height: Self.tileSide)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     private var repeated: [String] {

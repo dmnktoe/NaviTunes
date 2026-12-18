@@ -88,6 +88,10 @@ struct MainView: View {
                         HistoryButtons(pages: pages, session: session)
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
+                    ToolbarItem(placement: .primaryAction) {
+                        SyncButton()
+                    }
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
                     PlaybackModeToolbar(session: session)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
@@ -174,6 +178,22 @@ struct MainView: View {
             PlaylistView(playlistID: id, session: session)
                 .id(id)
         }
+    }
+}
+
+private struct SyncButton: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button {
+            app.refresh()
+        } label: {
+            Label("Sync Library", systemImage: "arrow.clockwise")
+                .labelStyle(.iconOnly)
+                .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
+        }
+        .disabled(app.isSynchronizing)
+        .help("Sync Library")
     }
 }
 

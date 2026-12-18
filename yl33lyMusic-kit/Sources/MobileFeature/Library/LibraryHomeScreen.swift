@@ -92,11 +92,21 @@ struct LibraryHomeScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                libraryMenu
+                Button {
+                    app.refresh()
+                } label: {
+                    Label("Sync Now", systemImage: "arrow.clockwise")
+                        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
+                }
+                .disabled(app.isSynchronizing)
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Shuffle All", systemImage: "dice.fill") {
                     session.playback.playShuffled(content.tracks.map(\.id))
                 }
                 .disabled(content.tracks.isEmpty)
-                libraryMenu
             }
         }
         .refreshable {
@@ -208,8 +218,6 @@ struct LibraryHomeScreen: View {
 
     private var libraryMenu: some View {
         Menu("More", systemImage: "ellipsis") {
-            Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") { app.refresh() }
-                .disabled(app.isSynchronizing)
             Button("New Playlist", systemImage: "music.note.list") { playlists.create() }
             Button("New Smart Playlist", systemImage: "gearshape.2") { session.smartPlaylists.createNew() }
             if app.accountList.accounts.count > 1 {

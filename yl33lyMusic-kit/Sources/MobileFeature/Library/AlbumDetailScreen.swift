@@ -162,7 +162,14 @@ struct AlbumDetailScreen: View {
 
             PlayShuffleButtons(
                 emphasis: .tinted(accentColor),
-                play: { playback.playInOrder(tracks.map(\.id)) },
+                isPlaying: playback.isPlaying(fromAnyOrderOf: tracks.map(\.id)) && playback.isPlaying,
+                play: {
+                    if playback.isPlaying(fromAnyOrderOf: tracks.map(\.id)) {
+                        playback.togglePlayPause()
+                    } else {
+                        playback.playInOrder(tracks.map(\.id))
+                    }
+                },
                 shuffle: { playback.playShuffled(tracks.map(\.id)) }
             )
             .disabled(tracks.isEmpty)

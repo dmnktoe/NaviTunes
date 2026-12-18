@@ -117,7 +117,14 @@ struct PlaylistDetailScreen: View {
                     .foregroundStyle(.secondary)
             }
             PlayShuffleButtons(
-                play: { playback.playInOrder(shownTrackIDs) },
+                isPlaying: playback.isPlaying(fromAnyOrderOf: shownTrackIDs) && playback.isPlaying,
+                play: {
+                    if playback.isPlaying(fromAnyOrderOf: shownTrackIDs) {
+                        playback.togglePlayPause()
+                    } else {
+                        playback.playInOrder(shownTrackIDs)
+                    }
+                },
                 shuffle: { playback.playShuffled(shownTrackIDs) }
             )
         }

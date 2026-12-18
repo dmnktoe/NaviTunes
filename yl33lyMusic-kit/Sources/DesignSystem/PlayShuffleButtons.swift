@@ -58,11 +58,7 @@ public struct PlayShuffleButtons: View {
 
     @ViewBuilder
     private var playButton: some View {
-        let label = Label(
-            isPlaying ? String(localized: "Pause", bundle: .module) : String(localized: "Play", bundle: .module),
-            systemImage: isPlaying ? "pause.fill" : "play.fill"
-        )
-        .contentTransition(.symbolEffect(.replace))
+        let label = PlayPauseLabel(isPlaying: isPlaying)
             .labelStyle(.titleAndIcon)
             .frame(maxWidth: .infinity)
         switch emphasis {
