@@ -99,10 +99,22 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .overlay(alignment: .trailing) {
-                CoverPlayButton(String(localized: "Play \(album.name)"), diameter: CoverPlayButton.large) {
+                Button {
                     PagePlayback.play(playback.albumTrackIDs(album.id), with: playback)
+                } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: Self.playGlyph, weight: .bold))
+                        .foregroundStyle(album.coverArt == nil ? Color.white : Color.black)
+                        .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
+                        .contentShape(.circle)
                 }
-                .padding(.trailing, Spacing.xl)
+                .buttonStyle(.plain)
+                .glassEffect(
+                    .regular.tint(album.coverArt == nil ? Palette.accent : .white.opacity(CoverHeroCard.playTint)).interactive(),
+                    in: .circle
+                )
+                .padding(.trailing, CoverHeroCard.playTrailing)
+                .accessibilityLabel(Text("Play \(album.name)"))
                 .help(Text("Play \(album.name)"))
             }
             .contextMenu { albumMenu(album) }
@@ -257,6 +269,7 @@ struct HomeView: View {
     ]
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"
+    private static let playGlyph: CGFloat = 20
 }
 
 private struct HomeTileSkeleton: View {
