@@ -11,7 +11,6 @@ struct TrackColumn {
         case text
         case number
         case rating
-        case favorite
     }
 
     let field: TrackSortField
@@ -29,7 +28,6 @@ struct TrackColumn {
         TrackColumn(field: .genre, kind: .text, width: 100, minWidth: 50, maxWidth: 600),
         TrackColumn(field: .rating, kind: .rating, width: 82, minWidth: 82, maxWidth: 100),
         TrackColumn(field: .playCount, kind: .number, width: 84, minWidth: 40, maxWidth: 120),
-        TrackColumn(field: .favorite, kind: .favorite, width: 52, minWidth: 30, maxWidth: 70, isHiddenByDefault: true),
         TrackColumn(field: .year, kind: .number, width: 48, minWidth: 40, maxWidth: 70, isHiddenByDefault: true),
         TrackColumn(field: .trackNumber, kind: .number, width: 56, minWidth: 30, maxWidth: 80, isHiddenByDefault: true),
         TrackColumn(field: .albumArtist, kind: .text, width: 180, minWidth: 80, maxWidth: 2000, isHiddenByDefault: true),
@@ -107,6 +105,8 @@ struct TrackTable: NSViewRepresentable {
     }
 
     static let positionColumn = NSUserInterfaceItemIdentifier("position")
+    static let heartColumn = NSUserInterfaceItemIdentifier("heart")
+    static let heartWidth: CGFloat = 22
 
     let rows: [TrackRow]
     let generation: Int
@@ -166,6 +166,15 @@ struct TrackTable: NSViewRepresentable {
             column.headerToolTip = String(localized: "Playlist Order")
             table.addTableColumn(column)
         }
+        let heart = NSTableColumn(identifier: Self.heartColumn)
+        heart.title = ""
+        heart.width = Self.heartWidth
+        heart.minWidth = Self.heartWidth
+        heart.maxWidth = Self.heartWidth
+        heart.resizingMask = []
+        heart.sortDescriptorPrototype = NSSortDescriptor(key: TrackSortField.favorite.rawValue, ascending: false)
+        heart.headerToolTip = String(localized: "Favorite")
+        table.addTableColumn(heart)
         for spec in TrackColumn.all {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(spec.field.rawValue))
             column.title = spec.field.title
@@ -180,6 +189,11 @@ struct TrackTable: NSViewRepresentable {
         let autosave = artwork != nil ? "AlbumList" : playlist == nil ? "TrackList" : "PlaylistTracks"
         table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
         table.autosaveTableColumns = true
+        let heartIndex = table.column(withIdentifier: Self.heartColumn)
+        let leading = (artwork != nil ? 1 : 0) + (playlist != nil ? 1 : 0)
+        if heartIndex >= 0, heartIndex != leading {
+            table.moveColumn(heartIndex, toColumn: min(leading, table.numberOfColumns - 1))
+        }
         coordinator.apply(appearance, to: table)
 
         table.dataSource = coordinator
@@ -195,6 +209,7 @@ struct TrackTable: NSViewRepresentable {
             table.registerForDraggedTypes([TrackDrag.pasteboardType])
             table.draggingDestinationFeedbackStyle = .gap
         }
+        table.hoverChanged = { [weak coordinator] old, new in coordinator?.hoverChanged(from: old, to: new) }
         table.target = coordinator
         table.doubleAction = #selector(Coordinator.rowDoubleClicked(_:))
 
@@ -479,8 +494,19 @@ struct TrackTable: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
+            let heart = tableView.column(withIdentifier: TrackTable.heartColumn)
+            if heart >= 0 { return columnIndex > heart && newColumnIndex > heart }
             guard parent.artwork != nil else { return true }
             return columnIndex != 0 && newColumnIndex != 0
+        }
+
+        func hoverChanged(from old: Int, to new: Int) {
+            guard let table else { return }
+            let column = table.column(withIdentifier: TrackTable.heartColumn)
+            guard column >= 0 else { return }
+            for row in [old, new] where row >= 0 && row < table.numberOfRows {
+                (table.view(atColumn: column, row: row, makeIfNecessary: false) as? FavoriteCell)?.control.isRowHovered = row == new
+            }
         }
 
         func tableView(_ tableView: NSTableView, selectionIndexesForProposedSelection proposed: IndexSet) -> IndexSet {
@@ -549,6 +575,14 @@ struct TrackTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             guard let tableColumn, let index = track(at: row), tableColumn.identifier != Artwork.column else { return nil }
+            if tableColumn.identifier == TrackTable.heartColumn {
+                let item = rows[index]
+                let cell = tableView.makeView(withIdentifier: FavoriteCell.identifier, owner: nil) as? FavoriteCell ?? FavoriteCell()
+                cell.control.isStarred = item.isStarred
+                cell.control.isRowHovered = row == (tableView as? TrackTableView)?.hoveredRow
+                cell.control.onChange = { [weak self] starred in self?.parent.onStar(starred, item.id) }
+                return cell
+            }
             if tableColumn.identifier == TrackTable.positionColumn {
                 let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
                 cell.label.stringValue = index < numbers.count ? String(numbers[index]) : ""
@@ -565,11 +599,6 @@ struct TrackTable: NSViewRepresentable {
                 let cell = tableView.makeView(withIdentifier: RatingCell.identifier, owner: nil) as? RatingCell ?? RatingCell()
                 cell.control.rating = item.rating
                 cell.control.onChange = { [weak self] rating in self?.parent.onRate(rating, item.id) }
-                return cell
-            case .favorite:
-                let cell = tableView.makeView(withIdentifier: FavoriteCell.identifier, owner: nil) as? FavoriteCell ?? FavoriteCell()
-                cell.control.isStarred = item.isStarred
-                cell.control.onChange = { [weak self] starred in self?.parent.onStar(starred, item.id) }
                 return cell
             case .text where field == .artist:
                 let cell = tableView.makeView(withIdentifier: LinksCell.identifier, owner: nil) as? LinksCell ?? LinksCell()
