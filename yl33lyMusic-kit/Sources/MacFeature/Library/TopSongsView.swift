@@ -93,6 +93,12 @@ private struct TopSongsRow: View {
     let isPlaying: Bool
     let openArtist: (String) -> Void
 
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    private var accent: AnyShapeStyle {
+        backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint)
+    }
+
     var body: some View {
         HStack(spacing: Spacing.m) {
             rankLabel
@@ -103,7 +109,7 @@ private struct TopSongsRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: track.title)
                     .fontWeight(isCurrent ? .semibold : .medium)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isCurrent ? accent : AnyShapeStyle(.primary))
                 Group {
                     if track.artistCredits.isEmpty {
                         Text(verbatim: track.artist)
@@ -133,7 +139,7 @@ private struct TopSongsRow: View {
     private var rankLabel: some View {
         if isCurrent {
             Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                .foregroundStyle(.tint)
+                .foregroundStyle(accent)
                 .accessibilityLabel(Text("Now Playing"))
         } else {
             Text(verbatim: rank.formatted())
