@@ -10,14 +10,31 @@ import Tokens
 @Observable
 final class LiveWidth {
     private(set) var nowPlaying: CGFloat = 220
-    private(set) var showsVolume = false
+    enum ToolbarLayout {
+        case compact
+        case trailingVolume
+        case centeredPlayer
+
+        init(width: CGFloat) {
+            switch width {
+            case 1280...: self = .centeredPlayer
+            case 1000...: self = .trailingVolume
+            default: self = .compact
+            }
+        }
+
+        var showsVolume: Bool { self != .compact }
+        var centersPlayer: Bool { self == .centeredPlayer }
+    }
+
+    private(set) var toolbar = ToolbarLayout.compact
     private(set) var homeColumns = HomeView.Columns(width: 0)
 
     func update(_ width: CGFloat) {
         let display = min(520, max(220, (width * 0.38).rounded()))
         if nowPlaying != display { nowPlaying = display }
-        let volumeFits = width >= 1000
-        if showsVolume != volumeFits { showsVolume = volumeFits }
+        let layout = ToolbarLayout(width: width)
+        if toolbar != layout { toolbar = layout }
         let columns = HomeView.Columns(width: width)
         if homeColumns != columns { homeColumns = columns }
     }
@@ -32,6 +49,7 @@ struct PlayerToolbar: ToolbarContent {
     @State private var showsQueue = false
 
     var body: some ToolbarContent {
+        let layout = liveWidth.toolbar
         ToolbarItemGroup(placement: .principal) {
             previousButton
             playButton
@@ -41,12 +59,12 @@ struct PlayerToolbar: ToolbarContent {
             NowPlayingDisplay(session: session, smartLists: smartLists, pages: pages)
                 .modifier(DisplayWidth(liveWidth: liveWidth))
                 .padding(.leading, Spacing.s)
-                .padding(.trailing, Spacing.s)
+                .padding(.trailing, layout.centersPlayer ? Spacing.s : 0)
         }
         .sharedBackgroundVisibility(.hidden)
 
-        ToolbarItemGroup(placement: .primaryAction) {
-            if liveWidth.showsVolume {
+        ToolbarItemGroup(placement: layout.centersPlayer ? .principal : .primaryAction) {
+            if layout.showsVolume {
                 volumeSlider
             }
             shuffleToggle
