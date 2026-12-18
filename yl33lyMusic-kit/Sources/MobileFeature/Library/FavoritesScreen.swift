@@ -18,8 +18,8 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
-    @State private var pull: CGFloat = 0
-    @State private var isRefreshing = false
+    @State private var scroll: CGFloat = 0
+    @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -43,25 +43,33 @@ struct FavoritesScreen: View {
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             .transition(.opacity.combined(with: .move(edge: .top)))
+                            .environment(\.colorScheme, colorScheme)
                     }
                 }
                 .listSectionSeparator(.hidden)
                 Section {
                     TrackRows(rows: rows, session: session)
                         .listRowBackground(Color.clear)
+                        .environment(\.colorScheme, colorScheme)
                 } footer: {
                     ListFooter(tracks: rows)
+                        .environment(\.colorScheme, colorScheme)
                 }
                 .listSectionSeparator(.hidden, edges: .bottom)
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .refreshable {
-            isRefreshing = true
-            await app.refreshAndWait()
-            isRefreshing = false
+        .background(alignment: .top) {
+            if !rows.isEmpty {
+                FavoritesBackdrop(coverIDs: arrangement.coverIDs, covers: session.covers, reach: max(-scroll, 0))
+                    .frame(height: FavoritesHeaderMetric.height + max(-scroll, 0))
+                    .offset(y: -max(scroll, 0))
+                    .ignoresSafeArea()
+            }
         }
+        .environment(\.colorScheme, rows.isEmpty ? colorScheme : .dark)
+        .refreshable { await app.refreshAndWait() }
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -70,9 +78,9 @@ struct FavoritesScreen: View {
             isPastHero = isPast
         }
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0)
-        } action: { _, pulled in
-            pull = pulled
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            scroll = offset
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -81,13 +89,6 @@ struct FavoritesScreen: View {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
                     HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
-                }
-            }
-            if isRefreshing || app.isSynchronizing {
-                ToolbarItem(placement: .topBarLeading) {
-                    ProgressView()
-                        .tint(isPastHero ? nil : Color.white)
-                        .accessibilityLabel("Sync Library")
                 }
             }
             if !rows.isEmpty {
@@ -130,7 +131,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, pull: pull) {
+        FavoritesHeader {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -238,33 +239,18 @@ private struct ArtistChip: View {
 }
 
 private struct FavoritesHeader<Content: View>: View {
-    let coverIDs: [String]
-    let covers: CoverArtCache
-    let pull: CGFloat
     @ViewBuilder let content: Content
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.clear
-                .background(alignment: .bottom) {
-                    FavoritesBackdrop(coverIDs: coverIDs, covers: covers, reach: pull)
-                        .frame(height: FavoritesHeaderMetric.height + pull)
-                        .background(alignment: .bottom) {
-                            FavoritesBackdrop.night
-                                .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.overscroll)
-                        }
-                }
-            content
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: FavoritesHeaderMetric.height)
-        .environment(\.colorScheme, .dark)
+        content
+            .frame(maxWidth: .infinity)
+            .frame(height: FavoritesHeaderMetric.height, alignment: .bottom)
+            .environment(\.colorScheme, .dark)
     }
 }
 
 private enum FavoritesHeaderMetric {
     static let height: CGFloat = 400
-    static let overscroll: CGFloat = 800
 }
 
 #endif
