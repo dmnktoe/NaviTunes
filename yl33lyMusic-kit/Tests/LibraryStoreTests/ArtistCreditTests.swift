@@ -74,6 +74,15 @@ struct ArtistCreditTests {
         #expect(browser.albums(genre: nil, artistKey: "a7").map(\.id) == ["al1"])
     }
 
+    @Test("Hiding guest-only artists retains compilation leads and preserves guest credits")
+    func featuredOnlyArtists() async throws {
+        let (_, tracks, albums) = try await synced()
+        let browser = ColumnBrowser(albums: albums, tracks: tracks)
+        #expect(browser.artists(includingFeaturedOnly: false).map(\.id) == ["a1", "a8", "a2"])
+        #expect(browser.artists(includingFeaturedOnly: true) == browser.artists(genre: nil))
+        #expect(browser.albums(genre: nil, artistKey: "a7").map(\.id) == ["al1"])
+    }
+
     @Test("An artist's album count includes the albums they appear on")
     func albumCount() async throws {
         let (_, tracks, albums) = try await synced()

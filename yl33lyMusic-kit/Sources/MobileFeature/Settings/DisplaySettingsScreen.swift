@@ -22,6 +22,7 @@ struct DisplaySettingsScreen: View {
     @AppStorage(SettingsKey.mobileTileTitles) private var showsTileTitles = true
     @AppStorage(SettingsKey.mobileAlbumLayout) private var albumLayout = CollectionLayout.grid
     @AppStorage(SettingsKey.mobilePlaylistLayout) private var playlistLayout = CollectionLayout.grid
+    @AppStorage(SettingsKey.showFeaturedOnlyArtists, store: AppProfile.defaults) private var showFeaturedOnlyArtists = true
     @AppStorage(SettingsKey.mobileArtistLayout) private var artistLayout = CollectionLayout.list
     @AppStorage(SettingsKey.mobileHomeSections) private var homeLayout = HomeLayout.standard
     @AppStorage(SettingsKey.mobileTabs) private var tabChoice = TabChoice.standard
@@ -109,6 +110,7 @@ struct DisplaySettingsScreen: View {
             layoutPicker("Albums", selection: $albumLayout)
             layoutPicker("Playlists", selection: $playlistLayout)
             layoutPicker("Artists", selection: $artistLayout)
+            Toggle("Show artists with only guest appearances", isOn: $showFeaturedOnlyArtists)
         } header: {
             Text("Grids")
         } footer: {

@@ -1281,6 +1281,16 @@
         }
       }
     },
+    "Show artists with only guest appearances" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpreten mit ausschließlich Gastauftritten anzeigen"
+          }
+        }
+      }
+    },
     "and %@ more" : {
       "localizations" : {
         "de" : {

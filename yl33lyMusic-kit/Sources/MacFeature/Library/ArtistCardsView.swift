@@ -7,6 +7,7 @@ import Tokens
 
 struct ArtistCardsView: View {
     let session: AppModel.Session
+    let artists: [ColumnBrowser.Artist]
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
@@ -24,7 +25,6 @@ struct ArtistCardsView: View {
     }
 
     var body: some View {
-        let artists = content.browser.artists(genre: nil)
         Group {
             if artists.isEmpty {
                 LibraryEmptyState(search: "", isFiltered: false)
