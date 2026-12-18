@@ -337,25 +337,13 @@ struct SearchView: View {
     }
 
     private func artistTile(_ artist: LibrarySearch.Artist) -> some View {
-        Button {
-            pages.open(.artist(artist.id))
-        } label: {
-            VStack(spacing: Spacing.s) {
-                ArtistImage(id: content.artistCovers.coverArt(artistKey: artist.id), size: .grid, covers: session.covers)
-                    .elevation(.tile)
-                VStack(spacing: Spacing.xxs) {
-                    Text(verbatim: artist.name)
-                        .font(.callout.weight(.semibold))
-                    Text(albumCount(artist.albumCount))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(Text(verbatim: artist.name))
+        ArtistCard(
+            name: artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name,
+            albumCount: artist.albumCount,
+            coverID: content.artistCovers.coverArt(artistKey: artist.id), covers: session.covers,
+            open: { pages.open(.artist(artist.id)) },
+            play: { PagePlayback.play(artistTrackIDs(artist.id), with: playback) }
+        )
         .symbolContextMenu {
             collectionMenu { artistTrackIDs(artist.id) }
             Divider()
