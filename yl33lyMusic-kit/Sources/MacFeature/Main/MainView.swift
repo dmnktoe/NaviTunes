@@ -113,6 +113,7 @@ struct MainView: View {
         .navigationTitle("yl33ly Music")
         .toolbar(removing: .title)
         .onChange(of: session.playlists.selection) { leaveSearch() }
+        .onChange(of: WindowState.shared.rootRequests) { leaveSearch() }
         .onChange(of: search.isEmpty) { _, isEmpty in
             if isEmpty { searchScope = .all }
         }
