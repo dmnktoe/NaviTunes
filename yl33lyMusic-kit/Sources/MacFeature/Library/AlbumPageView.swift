@@ -63,6 +63,7 @@ struct AlbumPageView: View {
             }
         }
         .listStyle(.inset)
+        .tint(accentColor)
         .task(id: albumID) {
             release = nil
             let album = try? await session.client.album(id: albumID).album
@@ -461,6 +462,7 @@ private struct AlbumPageTrackRow: View {
     let openArtist: (String) -> Void
 
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     var body: some View {
         HStack(spacing: Spacing.m) {
@@ -495,7 +497,7 @@ private struct AlbumPageTrackRow: View {
     private var number: some View {
         if isCurrent {
             Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                .foregroundStyle(.tint)
+                .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
                 .accessibilityLabel(isPlaying ? String(localized: "Now Playing") : String(localized: "Paused"))
         } else {
             Text(track.trackNumber > 0 ? String(track.trackNumber) : "")
