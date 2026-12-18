@@ -16,9 +16,7 @@ struct FavoritesScreen: View {
     @State private var arrangement = FavoritesArrangement()
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
-    @State private var isPastHero = false
     @State private var barFade = BarFade()
-    @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -57,24 +55,26 @@ struct FavoritesScreen: View {
         .animation(Motion.standard, value: showsArtists)
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
-        .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
+        .scrollEdgeEffectHidden(!rows.isEmpty, for: .top)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             let scrolled = geometry.contentOffset.y + geometry.contentInsets.top
             let end = heroHeight * Self.heroTitleThreshold
             return min(max((scrolled - end + FavoritesHeaderMetric.fade) / FavoritesHeaderMetric.fade, 0), 1)
         } action: { _, progress in
             barFade.progress = progress
-            if (progress >= 1) != isPastHero {
-                isPastHero = progress >= 1
-            }
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
+        .overlay(alignment: .top) {
+            if !rows.isEmpty {
+                FavoritesBarBackdrop(fade: barFade)
+            }
+        }
+        .toolbarColorScheme(rows.isEmpty ? nil : .dark, for: .navigationBar)
         .toolbar {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
-                    FavoritesBarTitle(fade: barFade, scheme: colorScheme)
+                    FavoritesBarTitle(fade: barFade)
                 }
             }
             if !rows.isEmpty {
@@ -83,7 +83,7 @@ struct FavoritesScreen: View {
                         Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
                     }
                     .disabled(arrangement.artists.count < Self.minimumArtists)
-                    .modifier(BarFadeTint(fade: barFade, scheme: colorScheme))
+                    .tint(.white)
                     Menu("Sort", systemImage: "line.3.horizontal.decrease") {
                         Picker("Sort By", selection: $storedOrder) {
                             ForEach(Order.allCases) { order in
@@ -91,7 +91,7 @@ struct FavoritesScreen: View {
                             }
                         }
                     }
-                    .modifier(BarFadeTint(fade: barFade, scheme: colorScheme))
+                    .tint(.white)
                 }
             }
         }
@@ -117,7 +117,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, fadeEnd: FavoritesHeaderMetric.height * (1 - Self.heroTitleThreshold)) {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -231,32 +231,36 @@ private final class BarFade {
 
 private struct FavoritesBarTitle: View {
     let fade: BarFade
-    let scheme: ColorScheme
 
     var body: some View {
         Text("Favorites")
             .font(.headline)
             .lineLimit(1)
-            .foregroundStyle(Color.white.mix(with: scheme == .dark ? .white : .black, by: fade.progress))
+            .foregroundStyle(.white)
             .opacity(fade.progress)
             .offset(y: (1 - fade.progress) * Spacing.m)
             .accessibilityHidden(fade.progress < 1)
     }
 }
 
-private struct BarFadeTint: ViewModifier {
+private struct FavoritesBarBackdrop: View {
     let fade: BarFade
-    let scheme: ColorScheme
 
-    func body(content: Content) -> some View {
-        content.tint(Color.white.mix(with: scheme == .dark ? .white : .black, by: fade.progress))
+    var body: some View {
+        GeometryReader { proxy in
+            LinearGradient(colors: [FavoritesBackdrop.night, FavoritesBackdrop.plum], startPoint: .top, endPoint: .bottom)
+                .frame(height: proxy.safeAreaInsets.top)
+                .ignoresSafeArea(edges: .top)
+                .opacity(fade.progress)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
 private struct FavoritesHeader<Content: View>: View {
     let coverIDs: [String]
     let covers: CoverArtCache
-    let fadeEnd: CGFloat
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -266,10 +270,6 @@ private struct FavoritesHeader<Content: View>: View {
             .background(alignment: .bottom) {
                 FavoritesBackdrop(coverIDs: coverIDs, covers: covers, stretch: FavoritesHeaderMetric.stretch)
                     .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.stretch)
-            }
-            .visualEffect { [fadeEnd] content, proxy in
-                let bottom = proxy.frame(in: .global).maxY
-                return content.opacity(min(max((bottom - fadeEnd) / FavoritesHeaderMetric.fade, 0), 1))
             }
             .environment(\.colorScheme, .dark)
     }
