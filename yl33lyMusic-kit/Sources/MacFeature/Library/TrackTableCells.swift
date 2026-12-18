@@ -544,10 +544,10 @@ final class FavoriteControl: NSControl {
 
     override func draw(_ dirtyRect: NSRect) {
         if isStarred {
-            drawSymbol("heart.fill", pointSize: 10, color: isEmphasized ? .alternateSelectedControlTextColor : Palette.accentNSColor, in: bounds)
+            drawSymbol("heart.fill", pointSize: 11, color: isEmphasized ? .alternateSelectedControlTextColor : Palette.accentNSColor, in: bounds)
         } else if isHovering || isRowHovered {
-            let color: NSColor = isEmphasized ? .alternateSelectedControlTextColor : isHovering ? .secondaryLabelColor : .tertiaryLabelColor
-            drawSymbol("heart", pointSize: 10, color: color, in: bounds)
+            let color: NSColor = isEmphasized ? .alternateSelectedControlTextColor : isHovering ? .labelColor : .secondaryLabelColor
+            drawSymbol("heart", pointSize: 11, color: color, in: bounds)
         }
     }
 

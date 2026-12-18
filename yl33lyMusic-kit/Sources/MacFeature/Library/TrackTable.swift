@@ -156,6 +156,15 @@ struct TrackTable: NSViewRepresentable {
         }
         coordinator.apply(appearance, to: table)
 
+        let heart = NSTableColumn(identifier: Self.heartColumn)
+        heart.title = ""
+        heart.width = Self.heartWidth
+        heart.minWidth = Self.heartWidth
+        heart.maxWidth = Self.heartWidth
+        heart.resizingMask = []
+        heart.sortDescriptorPrototype = NSSortDescriptor(key: TrackSortField.favorite.rawValue, ascending: false)
+        heart.headerToolTip = String(localized: "Favorite")
+        table.addTableColumn(heart)
         if playlist != nil {
             let column = NSTableColumn(identifier: Self.positionColumn)
             column.title = ""
@@ -166,15 +175,6 @@ struct TrackTable: NSViewRepresentable {
             column.headerToolTip = String(localized: "Playlist Order")
             table.addTableColumn(column)
         }
-        let heart = NSTableColumn(identifier: Self.heartColumn)
-        heart.title = ""
-        heart.width = Self.heartWidth
-        heart.minWidth = Self.heartWidth
-        heart.maxWidth = Self.heartWidth
-        heart.resizingMask = []
-        heart.sortDescriptorPrototype = NSSortDescriptor(key: TrackSortField.favorite.rawValue, ascending: false)
-        heart.headerToolTip = String(localized: "Favorite")
-        table.addTableColumn(heart)
         for spec in TrackColumn.all {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(spec.field.rawValue))
             column.title = spec.field.title
@@ -190,7 +190,7 @@ struct TrackTable: NSViewRepresentable {
         table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
         table.autosaveTableColumns = true
         let heartIndex = table.column(withIdentifier: Self.heartColumn)
-        let leading = (artwork != nil ? 1 : 0) + (playlist != nil ? 1 : 0)
+        let leading = artwork != nil ? 1 : 0
         if heartIndex >= 0, heartIndex != leading {
             table.moveColumn(heartIndex, toColumn: min(leading, table.numberOfColumns - 1))
         }
