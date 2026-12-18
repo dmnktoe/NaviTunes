@@ -1,6 +1,6 @@
 import Foundation
 
-public nonisolated struct ReleaseTrack: Sendable, Identifiable, Equatable {
+public nonisolated struct ReleaseTrack: Sendable, Identifiable {
     public let disc: Int
     public let position: Int
     public let number: String

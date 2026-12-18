@@ -176,17 +176,6 @@ final class TrackTableView: NSTableView {
 }
 
 final class TrackScrollView: NSScrollView {
-    var scrollsWithParent = false
-
-    override func scrollWheel(with event: NSEvent) {
-        if scrollsWithParent, let outerScrollView = enclosingScrollView,
-           !hasHorizontalScroller || abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) {
-            outerScrollView.scrollWheel(with: event)
-        } else {
-            super.scrollWheel(with: event)
-        }
-    }
-
     override var scrollerStyle: NSScroller.Style {
         get { .legacy }
         set { super.scrollerStyle = .legacy }
