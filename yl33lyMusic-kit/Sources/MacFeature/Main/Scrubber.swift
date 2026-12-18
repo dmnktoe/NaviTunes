@@ -52,8 +52,9 @@ final class ScrubberControl: NSView {
     private let fill = CAGradientLayer()
     private let knob = CALayer()
 
-    private static let knob: CGFloat = 12
-    private static let restingKnob: CGFloat = 8
+    static let knobSize: CGFloat = 12
+    static let restingHeight: CGFloat = 3
+    static let activeHeight: CGFloat = 5
 
     private enum Motion {
         case instant
@@ -118,12 +119,12 @@ final class ScrubberControl: NSView {
 
     private func place(_ motion: Motion) {
         let active = isHovered || dragged != nil
-        let inset = Self.knob / 2
-        let height: CGFloat = active ? 5 : 3
+        let inset = Self.knobSize / 2
+        let height = active ? Self.activeHeight : Self.restingHeight
         let width = max(0, bounds.width - 2 * inset)
         let y = bounds.midY - height / 2
         let share = fraction
-        let size = duration > 0 ? (active ? Self.knob : Self.restingKnob) : 0
+        let size = duration > 0 && active ? Self.knobSize : 0
 
         CATransaction.begin()
         switch motion {
@@ -167,8 +168,8 @@ final class ScrubberControl: NSView {
 
     private func share(at event: NSEvent) -> Double {
         let x = convert(event.locationInWindow, from: nil).x
-        let width = max(1, bounds.width - Self.knob)
-        return Double(min(max((x - Self.knob / 2) / width, 0), 1))
+        let width = max(1, bounds.width - Self.knobSize)
+        return Double(min(max((x - Self.knobSize / 2) / width, 0), 1))
     }
 
     override func mouseDown(with event: NSEvent) {
