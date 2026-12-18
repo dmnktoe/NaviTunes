@@ -229,6 +229,7 @@ struct TrackTable: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.openPage = context.environment.openLibraryPage
+        context.coordinator.table?.isCovered = !context.environment.isEnabled
         context.coordinator.update(self)
     }
 

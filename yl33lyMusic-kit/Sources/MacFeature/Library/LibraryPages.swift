@@ -1,44 +1,60 @@
 #if os(macOS)
+import AppKit
 import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
+nonisolated struct LibraryPageEntry: Identifiable, Equatable {
+    let id: Int
+    let page: LibraryPage
+}
+
 @Observable
 final class LibraryPageStack {
-    private(set) var path: [LibraryPage] = []
-    private var ahead: [LibraryPage] = []
+    private static let liveDistance = 3
 
-    var current: LibraryPage? { path.last }
-    var canGoBack: Bool { !path.isEmpty }
-    var canGoForward: Bool { !ahead.isEmpty }
-    var backHistory: [LibraryPage] { path.dropLast().reversed() }
-    var forwardHistory: [LibraryPage] { ahead.reversed() }
+    private(set) var entries: [LibraryPageEntry] = []
+    private(set) var depth = 0
+    @ObservationIgnored private var nextID = 0
+
+    var currentEntry: LibraryPageEntry? { depth > 0 ? entries[depth - 1] : nil }
+    var current: LibraryPage? { currentEntry?.page }
+    var canGoBack: Bool { depth > 0 }
+    var canGoForward: Bool { depth < entries.count }
+    var backHistory: [LibraryPage] { entries.prefix(depth).dropLast().reversed().map(\.page) }
+    var forwardHistory: [LibraryPage] { entries.suffix(from: depth).map(\.page) }
+
+    var liveEntries: ArraySlice<LibraryPageEntry> {
+        let lower = max(depth - 1 - Self.liveDistance, 0)
+        let upper = min(depth + Self.liveDistance, entries.count)
+        return lower < upper ? entries[lower..<upper] : []
+    }
 
     func open(_ page: LibraryPage) {
-        guard path.last != page else { return }
-        path.append(page)
-        ahead.removeAll()
+        guard current != page else { return }
+        entries.removeSubrange(depth...)
+        entries.append(LibraryPageEntry(id: nextID, page: page))
+        nextID += 1
+        depth += 1
     }
 
     func back(steps: Int = 1) {
-        let count = min(steps, path.count)
+        let count = min(steps, depth)
         guard count > 0 else { return }
-        ahead.append(contentsOf: path.suffix(count).reversed())
-        path.removeLast(count)
+        depth -= count
     }
 
     func forward(steps: Int = 1) {
-        let count = min(steps, ahead.count)
+        let count = min(steps, entries.count - depth)
         guard count > 0 else { return }
-        path.append(contentsOf: ahead.suffix(count).reversed())
-        ahead.removeLast(count)
+        depth += count
     }
 
     func reset() {
-        if !path.isEmpty { path.removeAll() }
-        if !ahead.isEmpty { ahead.removeAll() }
+        if !entries.isEmpty { entries.removeAll() }
+        if depth != 0 { depth = 0 }
     }
 
     var openAction: OpenLibraryPageAction { OpenLibraryPageAction(stack: self) }
@@ -108,13 +124,16 @@ struct LibraryPageHost<Content: View>: View {
     }
 
     var body: some View {
-        Group {
-            if let page = pages.current {
-                LibraryPageView(page: page, session: session, pages: pages)
-            } else {
-                content
+        let current = pages.currentEntry
+        ZStack {
+            content
+                .covered(current != nil)
+            ForEach(pages.liveEntries) { entry in
+                LibraryPageView(page: entry.page, session: session, pages: pages)
+                    .covered(entry != current)
             }
         }
+        .background(FocusRelease(shownEntry: current?.id))
         .environment(\.openLibraryPage, pages.openAction)
         .focusedSceneValue(\.openLibraryPage, pages.openAction)
         .focusedSceneValue(\.libraryHistory, pages.history)
@@ -126,6 +145,44 @@ struct LibraryPageHost<Content: View>: View {
         }
         .onChange(of: search) { _, text in
             if !text.isEmpty { pages.reset() }
+        }
+    }
+}
+
+private extension View {
+    func covered(_ isCovered: Bool) -> some View {
+        opacity(isCovered ? 0 : 1)
+            .allowsHitTesting(!isCovered)
+            .accessibilityHidden(isCovered)
+            .disabled(isCovered)
+            .zIndex(isCovered ? 0 : 1)
+    }
+}
+
+private struct FocusRelease: NSViewRepresentable {
+    let shownEntry: Int?
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) {
+        guard probe.shownEntry != shownEntry else { return }
+        probe.shownEntry = shownEntry
+        probe.release()
+    }
+
+    final class Probe: NSView {
+        var shownEntry: Int?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        func release() {
+            guard let window, let responder = window.firstResponder as? NSView else { return }
+            var column: NSView? = self
+            while let view = column, !(view.superview is NSSplitView) {
+                column = view.superview
+            }
+            guard let column, responder.isDescendant(of: column) else { return }
+            window.makeFirstResponder(nil)
         }
     }
 }

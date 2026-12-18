@@ -88,7 +88,7 @@ struct AlbumPageView: View {
             guard !Task.isCancelled else { return }
             page = loaded
         }
-        .focusedSceneValue(\.trackMenu, menuContext)
+        .trackMenuContext(menuContext)
     }
 
     // MARK: - Header

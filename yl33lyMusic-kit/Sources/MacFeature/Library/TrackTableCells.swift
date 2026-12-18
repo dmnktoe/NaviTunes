@@ -28,12 +28,30 @@ final class TrackTableView: NSTableView {
     var deleteHandler: (() -> Void)?
     var canDelete: (() -> Bool)?
 
+    var isCovered = false {
+        didSet {
+            guard isCovered != oldValue else { return }
+            if isCovered {
+                if window?.firstResponder === self { window?.makeFirstResponder(nil) }
+            } else {
+                registerForViewOptions()
+            }
+        }
+    }
+
+    override var acceptsFirstResponder: Bool {
+        !isCovered && super.acceptsFirstResponder
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil {
-            ViewOptionsPresenter.shared.table = self
-            ViewOptionsPresenter.shared.columnsRevision += 1
-        }
+        if !isCovered { registerForViewOptions() }
+    }
+
+    private func registerForViewOptions() {
+        guard window != nil else { return }
+        ViewOptionsPresenter.shared.table = self
+        ViewOptionsPresenter.shared.columnsRevision += 1
     }
 
     override func keyDown(with event: NSEvent) {
