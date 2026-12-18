@@ -6,6 +6,7 @@ import yl33lyMusicCore
 import NowPlayingShare
 import Observation
 import OSLog
+import UIKit
 import WidgetKit
 
 final class NowPlayingWidgetPublisher {
@@ -66,6 +67,7 @@ final class NowPlayingWidgetPublisher {
     private var shelfRevision: Int?
     private var shelfTask: Task<Void, Never>?
     private var observed: Observed?
+    private var terminationObserver: (any NSObjectProtocol)?
 
     func start(app: AppModel) {
         guard !isStarted else { return }
@@ -73,6 +75,11 @@ final class NowPlayingWidgetPublisher {
         self.app = app
         if !NowPlayingShare.isAvailable {
             Self.log.error("The app group container is missing; widgets get no data. Sign the app with its entitlements.")
+        }
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.publishStopped() }
         }
         observe()
     }
@@ -176,6 +183,14 @@ final class NowPlayingWidgetPublisher {
         WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingShare.Kind.nowPlaying)
     }
 
+    private func publishStopped() {
+        guard var snapshot = shown, snapshot.isPlaying else { return }
+        snapshot.isPlaying = false
+        shown = snapshot
+        NowPlayingShare.write(snapshot)
+        WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingShare.Kind.nowPlaying)
+    }
+
     private func nowPlaying(_ observed: Observed) -> NowPlayingSnapshot? {
         if let station = observed.station {
             return NowPlayingSnapshot(
@@ -203,18 +218,20 @@ final class NowPlayingWidgetPublisher {
         guard let content, let covers else { return }
         let tracks = content.tracks
         let albums = content.albums
+        let historyStart = content.historyStart
         shelfTask = Task {
             try? await Task.sleep(for: Self.shelfDelay)
             guard !Task.isCancelled else { return }
-            let picked = await Self.pick(tracks: tracks, albums: albums)
+            let picked = await Self.pick(tracks: tracks, albums: albums, since: historyStart)
             var recentlyPlayed: [WidgetItem] = []
             for album in picked.albums {
-                let cover = await thumbnail(for: album.coverArt, covers: covers)
+                let size: WidgetCoverSize = recentlyPlayed.isEmpty ? .artwork : .thumbnail
+                let cover = await thumbnail(for: album.coverArt, size: size, covers: covers)
                 recentlyPlayed.append(WidgetItem(id: album.id, title: album.name, subtitle: album.artist, cover: cover))
             }
             var mostPlayed: [WidgetItem] = []
             for track in picked.tracks {
-                let cover = await thumbnail(for: track.coverArt, covers: covers)
+                let cover = await thumbnail(for: track.coverArt, size: .thumbnail, covers: covers)
                 mostPlayed.append(WidgetItem(id: track.id, title: track.title, subtitle: track.artist, cover: cover, playCount: track.playCount))
             }
             guard !Task.isCancelled else { return }
@@ -227,23 +244,25 @@ final class NowPlayingWidgetPublisher {
         }
     }
 
-    private func thumbnail(for coverArt: String?, covers: CoverArtCache) async -> String? {
+    private func thumbnail(for coverArt: String?, size: WidgetCoverSize, covers: CoverArtCache) async -> String? {
         guard let coverArt else { return nil }
-        let key = NowPlayingShare.coverKey(id: coverArt, size: .thumbnail)
+        let key = NowPlayingShare.coverKey(id: coverArt, size: size)
         if NowPlayingShare.hasCover(key) { return key }
         guard let data = try? await covers.data(id: coverArt, size: .grid), !Task.isCancelled else { return nil }
-        let rendered = await WidgetArtwork.render(data, sizes: [.thumbnail])
-        guard let file = rendered.files[.thumbnail] else { return nil }
+        let rendered = await WidgetArtwork.render(data, sizes: [size])
+        guard let file = rendered.files[size] else { return nil }
         NowPlayingShare.writeCover(file, key: key)
         return key
     }
 
     @concurrent
-    private nonisolated static func pick(tracks: [TrackRow], albums: [AlbumRow]) async -> (albums: [AlbumRow], tracks: [TrackRow]) {
+    private nonisolated static func pick(
+        tracks: [TrackRow], albums: [AlbumRow], since start: Date?
+    ) async -> (albums: [AlbumRow], tracks: [TrackRow]) {
         let albumsByID = Dictionary(albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var seen = Set<String>()
         var recent: [AlbumRow] = []
-        let played = tracks.filter { $0.lastPlayed != nil }.sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
+        let played = tracks.filter { ($0.lastPlayed ?? .distantPast) > start ?? .distantPast }.sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
         for track in played {
             guard let id = track.albumID, seen.insert(id).inserted, let album = albumsByID[id] else { continue }
             recent.append(album)

@@ -17,8 +17,10 @@ public final class LibraryContent {
     public private(set) var totalDuration = 0
     public private(set) var totalSize = 0
     public private(set) var loadError: String?
+    public private(set) var historyStart: Date?
 
     private let library: Library
+    private let defaults: UserDefaults
     private let client: SubsonicClient
     private var positions: [String: Int] = [:]
     private var generation = 0
@@ -33,10 +35,23 @@ public final class LibraryContent {
 
     @ObservationIgnored public let notices: NoticeCenter
 
-    public init(library: Library, client: SubsonicClient, notices: NoticeCenter = NoticeCenter()) {
+    public init(
+        library: Library, client: SubsonicClient, defaults: UserDefaults = AppProfile.defaults,
+        notices: NoticeCenter = NoticeCenter()
+    ) {
         self.library = library
         self.client = client
+        self.defaults = defaults
         self.notices = notices
+        historyStart = defaults.object(forKey: Self.historyStartKey(library.location.serverID)) as? Date
+    }
+
+    public static func removeSettings(for location: LibraryLocation, defaults: UserDefaults = AppProfile.defaults) {
+        defaults.removeObject(forKey: historyStartKey(location.serverID))
+    }
+
+    private static func historyStartKey(_ serverID: String) -> String {
+        "\(SettingsKey.historyStart).\(serverID)"
     }
 
     // MARK: - Loading
@@ -199,6 +214,16 @@ public final class LibraryContent {
         change(ids, apply, failure: .favorite) { library, client in
             try await library.setStarred(starred, trackIDs: ids, using: client)
         }
+    }
+
+    public var hasRecentlyPlayed: Bool {
+        tracks.contains { ($0.lastPlayed ?? .distantPast) > historyStart ?? .distantPast }
+    }
+
+    public func clearRecentlyPlayed(at date: Date = Date()) {
+        historyStart = date
+        defaults.set(date, forKey: Self.historyStartKey(library.location.serverID))
+        revision += 1
     }
 
     public func recordPlay(trackID: String, at date: Date) {

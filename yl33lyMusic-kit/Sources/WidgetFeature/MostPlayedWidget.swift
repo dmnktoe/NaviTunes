@@ -52,17 +52,19 @@ struct MostPlayedWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        switch family {
-        case .accessoryRectangular:
-            rectangular
-                .background { AccessoryCard() }
-                .containerBackground(for: .widget) { Color.clear }
-        case .accessoryInline:
-            inline
-                .containerBackground(for: .widget) { Color.clear }
-        default:
-            system
+        Group {
+            switch family {
+            case .accessoryRectangular:
+                rectangular
+                    .containerBackground(for: .widget) { Color.clear }
+            case .accessoryInline:
+                inline
+                    .containerBackground(for: .widget) { Color.clear }
+            default:
+                system
+            }
         }
+        .widgetURL(WidgetLink.mostPlayed.url)
     }
 
     private var rectangular: some View {
@@ -104,8 +106,6 @@ struct MostPlayedWidgetView: View {
             }
         }
         .fontDesign(.rounded)
-        .padding(.horizontal, Spacing.s + Spacing.xxs)
-        .padding(.vertical, Spacing.xs + Spacing.xxs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
@@ -317,15 +317,6 @@ struct MostPlayedWidgetView: View {
     private static let subtitleShares: [CGFloat] = [0.26, 0.2, 0.3, 0.22, 0.18]
     private static let skeletonOpacity = 0.14
     private static let skeletonFadeDepth = 0.7
-}
-
-private struct AccessoryCard: View {
-    var body: some View {
-        AccessoryWidgetBackground()
-            .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
-    }
-
-    private static let cornerRadius: CGFloat = 14
 }
 
 struct ChartsBackground: View {

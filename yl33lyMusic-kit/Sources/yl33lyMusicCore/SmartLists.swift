@@ -40,11 +40,11 @@ public enum SmartList: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    public nonisolated func trackIDs(in tracks: [TrackRow]) -> [String] {
+    public nonisolated func trackIDs(in tracks: [TrackRow], playedSince start: Date?) -> [String] {
         switch self {
         case .favorites: BuiltInSmartListRules.favorites(in: tracks)
         case .recentlyAdded: BuiltInSmartListRules.recentlyAdded(in: tracks)
-        case .recentlyPlayed: BuiltInSmartListRules.recentlyPlayed(in: tracks)
+        case .recentlyPlayed: BuiltInSmartListRules.recentlyPlayed(in: tracks, since: start)
         case .mostPlayed: BuiltInSmartListRules.mostPlayed(in: tracks)
         case .topRated: BuiltInSmartListRules.topRated(in: tracks)
         }
@@ -63,16 +63,16 @@ public final class SmartLists {
     public func update(from content: LibraryContent) async {
         guard content.isLoaded, content.revision != revision else { return }
         let revision = content.revision
-        let result = await Self.compute(content.tracks)
+        let result = await Self.compute(content.tracks, playedSince: content.historyStart)
         guard revision == content.revision else { return }
         self.revision = revision
         trackIDs = result
     }
 
     @concurrent
-    private nonisolated static func compute(_ tracks: [TrackRow]) async -> [SmartList: [String]] {
+    private nonisolated static func compute(_ tracks: [TrackRow], playedSince start: Date?) async -> [SmartList: [String]] {
         var result: [SmartList: [String]] = [:]
-        for list in SmartList.allCases { result[list] = list.trackIDs(in: tracks) }
+        for list in SmartList.allCases { result[list] = list.trackIDs(in: tracks, playedSince: start) }
         return result
     }
 }

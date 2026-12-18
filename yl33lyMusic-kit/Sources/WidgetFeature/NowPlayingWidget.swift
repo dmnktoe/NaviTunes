@@ -21,8 +21,13 @@ struct NowPlayingEntry: TimelineEntry, Sendable {
     let snapshot: NowPlayingSnapshot?
     let shelf: WidgetShelf
 
+    var resume: WidgetItem? {
+        snapshot == nil ? shelf.recentlyPlayed.first : nil
+    }
+
     var recentlyPlayed: [WidgetItem] {
-        Array(shelf.recentlyPlayed.filter { $0.id != snapshot?.albumID }.prefix(Self.recentRows))
+        let shown = snapshot?.albumID ?? resume?.id
+        return Array(shelf.recentlyPlayed.filter { $0.id != shown }.prefix(Self.recentRows))
     }
 
     static let recentRows = 3

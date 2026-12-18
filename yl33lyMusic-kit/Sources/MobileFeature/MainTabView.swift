@@ -1,6 +1,7 @@
 #if os(iOS)
 import LibraryStore
 import LNPopupUI
+import NowPlayingShare
 import yl33lyMusicCore
 import Observation
 import SwiftData
@@ -8,6 +9,7 @@ import SwiftUI
 
 struct MainTabView: View {
     let session: AppModel.Session
+    @Binding var widgetLink: WidgetLink?
 
     @Query(sort: [SortDescriptor(\LibraryPlaylist.sortName), SortDescriptor(\LibraryPlaylist.id)])
     private var playlists: [LibraryPlaylist]
@@ -16,6 +18,7 @@ struct MainTabView: View {
     @State private var tab = Tabs.library
     @State private var smartLists = SmartLists()
     @State private var isPlayerOpen = false
+    @State private var awaitsPlayer = false
     @State private var libraryNavigator = Navigator()
     @State private var searchActivation = 0
     private enum Tabs: Hashable {
@@ -31,10 +34,7 @@ struct MainTabView: View {
     }
 
     private var isPlayerBarPresented: Binding<Bool> {
-        Binding(
-            get: { session.playback.track != nil || session.radio.station != nil },
-            set: { _ in }
-        )
+        Binding(get: { session.hasPlayer }, set: { _ in })
     }
 
     var body: some View {
@@ -43,11 +43,10 @@ struct MainTabView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
             PlayerPopup(session: session) { isPlayerOpen = false }
-                .environment(Navigator { route in
-                    isPlayerOpen = false
-                    tab = .library
-                    libraryNavigator.show(route)
-                })
+                .environment(Navigator { route in showInLibrary(route) })
+        }
+        .popupBarContextMenu {
+            Button("Close Player", systemImage: "xmark") { session.endPlayback() }
         }
         .popupCloseButtonStyle(.none)
         .popupBarProgressViewStyle(.none)
@@ -61,6 +60,21 @@ struct MainTabView: View {
         .task(id: session.content.revision) {
             await smartLists.update(from: session.content)
             await session.smartPlaylists.update()
+        }
+        .onChange(of: widgetLink, initial: true) { _, link in
+            guard let link else { return }
+            widgetLink = nil
+            open(link)
+        }
+        .onChange(of: session.hasPlayer) { _, hasPlayer in
+            guard hasPlayer, awaitsPlayer else { return }
+            awaitsPlayer = false
+            isPlayerOpen = true
+        }
+        .task(id: awaitsPlayer) {
+            guard awaitsPlayer else { return }
+            try? await Task.sleep(for: Self.playerWait)
+            awaitsPlayer = false
         }
         .onChange(of: session.playback.notices.pendingAction, initial: true) { _, action in
             guard action == .signIn else { return }
@@ -145,6 +159,29 @@ struct MainTabView: View {
     private func stack<Root: View>(@ViewBuilder _ root: () -> Root) -> TabStack<Root> {
         TabStack(session: session, smartLists: smartLists, root: root)
     }
+
+    private func open(_ link: WidgetLink) {
+        switch link {
+        case .nowPlaying:
+            if session.hasPlayer {
+                isPlayerOpen = true
+            } else {
+                awaitsPlayer = true
+            }
+        case .mostPlayed:
+            showInLibrary(.smartList(.mostPlayed))
+        case .album(let id):
+            showInLibrary(.album(id))
+        }
+    }
+
+    private func showInLibrary(_ route: MobileRoute) {
+        isPlayerOpen = false
+        tab = .library
+        libraryNavigator.show(route)
+    }
+
+    private static let playerWait: Duration = .seconds(3)
 }
 
 @Observable
