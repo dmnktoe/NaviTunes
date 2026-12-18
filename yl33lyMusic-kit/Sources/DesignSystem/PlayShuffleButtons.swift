@@ -10,11 +10,13 @@ public struct PlayShuffleButtons: View {
 
     @Environment(\.self) private var environment
     let emphasis: Emphasis
+    let isPlaying: Bool
     let play: () -> Void
     let shuffle: () -> Void
 
-    public init(emphasis: Emphasis = .accent, play: @escaping () -> Void, shuffle: @escaping () -> Void) {
+    public init(emphasis: Emphasis = .accent, isPlaying: Bool = false, play: @escaping () -> Void, shuffle: @escaping () -> Void) {
         self.emphasis = emphasis
+        self.isPlaying = isPlaying
         self.play = play
         self.shuffle = shuffle
     }
@@ -56,7 +58,11 @@ public struct PlayShuffleButtons: View {
 
     @ViewBuilder
     private var playButton: some View {
-        let label = Label(String(localized: "Play", bundle: .module), systemImage: "play.fill")
+        let label = Label(
+            isPlaying ? String(localized: "Pause", bundle: .module) : String(localized: "Play", bundle: .module),
+            systemImage: isPlaying ? "pause.fill" : "play.fill"
+        )
+        .contentTransition(.symbolEffect(.replace))
             .labelStyle(.titleAndIcon)
             .frame(maxWidth: .infinity)
         switch emphasis {
