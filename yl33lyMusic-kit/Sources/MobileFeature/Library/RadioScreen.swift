@@ -120,9 +120,9 @@ private struct RadioStationTile: View {
         VStack(alignment: .leading, spacing: Spacing.s - Spacing.xxs) {
             StationArtwork(station: station)
                 .clipShape(.rect(cornerRadius: Radius.tile))
-                .overlay(alignment: .bottomLeading) {
+                .overlay(alignment: .bottomTrailing) {
                     if isCurrent {
-                        LiveLevelIndicator(isAnimating: radio.status == .playing)
+                        RadioActivity(status: radio.status)
                             .frame(width: Self.indicatorWidth, height: Self.indicatorHeight)
                             .foregroundStyle(.white)
                             .padding(Spacing.s)
@@ -150,8 +150,8 @@ private struct RadioStationTile: View {
         return station.homePageURL?.host() ?? String(localized: "Internet Radio")
     }
 
-    private static let indicatorWidth: CGFloat = 14
-    private static let indicatorHeight: CGFloat = 11
+    private static let indicatorWidth: CGFloat = 16
+    private static let indicatorHeight: CGFloat = 12
 }
 
 extension RadioPlayer {

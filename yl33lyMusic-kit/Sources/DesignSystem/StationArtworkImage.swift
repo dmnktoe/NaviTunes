@@ -26,41 +26,26 @@ public struct StationArtworkImage: View {
     }
 
     private var monogram: some View {
-        Rectangle().fill(.fill.tertiary)
+        Rectangle().fill(.quaternary)
+            .overlay {
+                LinearGradient(colors: [.white.opacity(Self.sheen), .clear], startPoint: .top, endPoint: .bottom)
+                    .blendMode(.plusLighter)
+            }
             .overlay {
                 GeometryReader { proxy in
-                    Group {
-                        if let initials = name.flatMap(Self.initials(of:)) {
-                            Text(initials)
-                                .font(.system(size: proxy.size.width * Self.initialsScale, weight: .semibold, design: .rounded))
-                                .tracking(-proxy.size.width * Self.initialsTracking)
-                                .minimumScaleFactor(0.5)
-                                .lineLimit(1)
-                        } else {
-                            Image(systemName: "dot.radiowaves.left.and.right")
-                                .font(.system(size: proxy.size.width * Self.symbolScale, weight: .medium))
-                        }
-                    }
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .font(.system(size: proxy.size.width * Self.symbolScale, weight: .medium))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.tertiary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .accessibilityHidden(true)
     }
 
-    public static func initials(of name: String) -> String? {
-        let letters = name
-            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-            .prefix(2)
-            .compactMap(\.first)
-        guard !letters.isEmpty else { return nil }
-        return String(letters).uppercased()
-    }
-
     private static let backingInset: CGFloat = 1
-    private static let initialsScale: CGFloat = 0.36
-    private static let initialsTracking: CGFloat = 0.01
-    private static let symbolScale: CGFloat = 0.36
+    private static let symbolScale: CGFloat = 0.34
+    private static let sheen = 0.12
 }
 
 public struct LiveLevelIndicator: View {
@@ -74,16 +59,14 @@ public struct LiveLevelIndicator: View {
 
     public var body: some View {
         let paused = !isAnimating || reduceMotion
-        TimelineView(.animation(minimumInterval: Self.frameInterval, paused: paused)) { context in
+        TimelineView(.animation(paused: paused)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             Canvas { canvas, size in
-                let count = Self.speeds.count
+                let count = Self.slow.count
                 let gap = size.width * Self.gapShare
                 let width = (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
                 for index in 0..<count {
-                    let level = paused
-                        ? Self.restingLevels[index]
-                        : Self.floor + (1 - Self.floor) * abs(sin(time * Self.speeds[index] + Self.phases[index]))
+                    let level = paused ? Self.restingLevel : Self.level(index, at: time)
                     let height = max(size.height * level, width)
                     let rect = CGRect(
                         x: CGFloat(index) * (width + gap), y: size.height - height,
@@ -96,10 +79,18 @@ public struct LiveLevelIndicator: View {
         .accessibilityHidden(true)
     }
 
-    private static let frameInterval: TimeInterval = 1.0 / 24
-    private static let speeds: [Double] = [5.1, 3.7, 6.3, 4.4]
-    private static let phases: [Double] = [0, 1.3, 2.1, 0.7]
-    private static let restingLevels: [CGFloat] = [0.35, 0.6, 0.45, 0.3]
-    private static let floor: CGFloat = 0.2
-    private static let gapShare: CGFloat = 0.14
+    private static func level(_ index: Int, at time: TimeInterval) -> CGFloat {
+        let wave = Self.slowWeight * sin(time * slow[index] + phases[index])
+            + (1 - Self.slowWeight) * sin(time * fast[index] + phases[index] * 2)
+        let unit = (wave + 1) / 2
+        return floor + (1 - floor) * CGFloat(unit * unit * (3 - 2 * unit))
+    }
+
+    private static let slow: [Double] = [2.3, 3.1, 1.9]
+    private static let fast: [Double] = [5.2, 4.3, 6.1]
+    private static let phases: [Double] = [0, 1.9, 3.4]
+    private static let slowWeight = 0.7
+    private static let restingLevel: CGFloat = 0.3
+    private static let floor: CGFloat = 0.22
+    private static let gapShare: CGFloat = 0.2
 }

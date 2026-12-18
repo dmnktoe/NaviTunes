@@ -24,6 +24,11 @@ struct RadioNowPlayingScreen: View {
                 narrowLayout
             }
         }
+        .background {
+            Rectangle()
+                .fill(.background.opacity(Self.backdropOpacity))
+                .ignoresSafeArea()
+        }
     }
 
     private var narrowLayout: some View {
@@ -128,15 +133,15 @@ struct RadioNowPlayingScreen: View {
                 .font(.title)
                 .disabled(!radio.canSwitchStations)
             Spacer()
-            Button(
-                radio.isPlaying ? "Pause" : "Play",
-                systemImage: radio.isPlaying ? "pause.fill" : "play.fill"
-            ) {
-                radio.togglePlayPause()
+            Button { radio.togglePlayPause() } label: {
+                LoadingRing(
+                    systemImage: radio.isPlaying ? "pause.fill" : "play.fill",
+                    isLoading: radio.status == .loading,
+                    side: Self.playButtonSide, glyph: Self.playSymbolSize, lineWidth: Self.ringWidth
+                )
             }
-            .font(.system(size: Self.playSymbolSize))
-            .frame(width: Self.playButtonSide, height: Self.playButtonSide)
-            .contentTransition(.symbolEffect(.replace))
+            .accessibilityLabel(radio.isPlaying ? Text("Pause") : Text("Play"))
+            .accessibilityValue(radio.status == .loading ? Text("Loading…") : Text(verbatim: ""))
             Spacer()
             Button("Next Station", systemImage: "forward.fill") { radio.playAdjacentStation(by: 1) }
                 .font(.title)
@@ -181,8 +186,10 @@ struct RadioNowPlayingScreen: View {
     }
 
     private static let pausedScale: CGFloat = 0.86
-    private static let playSymbolSize: CGFloat = 48
-    private static let playButtonSide: CGFloat = 64
+    private static let playSymbolSize: CGFloat = 40
+    private static let playButtonSide: CGFloat = 80
+    private static let ringWidth: CGFloat = 3
+    private static let backdropOpacity = 0.55
     private static let routeButtonSide: CGFloat = 28
     private static let timelineHeight: CGFloat = 4
     private static let timelinePadding: CGFloat = 10

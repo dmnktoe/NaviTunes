@@ -1,4 +1,5 @@
 #if os(iOS)
+import DesignSystem
 import LibraryStore
 import LNPopupUI
 import NavidromeKit
@@ -11,6 +12,7 @@ struct PlayerPopup: View {
     let close: () -> Void
 
     @State private var thumbnails: [String: Image] = [:]
+    @Environment(\.colorScheme) private var colorScheme
 
     private var playback: Playback { session.playback }
     private var radio: RadioPlayer { session.radio }
@@ -30,7 +32,7 @@ struct PlayerPopup: View {
             }
         }
         .overlay(alignment: .top) {
-            PlayerGrabber(close: close)
+            PlayerGrabber(isAdaptive: radio.station != nil, close: close)
         }
         .popupItems(selection: selection) {
             for item in items {
@@ -108,18 +110,28 @@ struct PlayerPopup: View {
             id: .station(station.id),
             title: station.name,
             subtitle: radio.streamTitle ?? radio.statusText,
-            image: Image(systemName: "dot.radiowaves.left.and.right")
+            image: stationBarImage(station)
         ) {
             ToolbarItemGroup(placement: .popupBar) {
-                PopupBarButton(
-                    title: radio.isPlaying ? "Pause" : "Play",
-                    systemImage: radio.isPlaying ? "pause.fill" : "play.fill"
-                ) {
-                    radio.togglePlayPause()
+                let isLoading = radio.status == .loading
+                Button { radio.togglePlayPause() } label: {
+                    LoadingRing(systemImage: radio.isPlaying ? "pause.fill" : "play.fill", isLoading: isLoading)
                 }
+                .accessibilityLabel(radio.isPlaying ? Text("Pause") : Text("Play"))
+                .accessibilityValue(isLoading ? Text("Loading…") : Text(verbatim: ""))
                 PopupBarButton(title: "Stop", systemImage: "stop.fill") { radio.stop() }
             }
         }
+    }
+
+    private func stationBarImage(_ station: InternetRadioStation) -> Image {
+        let artwork = StationBarArtwork(name: station.name, icon: radio.stationImage, isLive: radio.status == .playing)
+            .frame(width: StationBarArtwork.side, height: StationBarArtwork.side)
+            .environment(\.colorScheme, colorScheme)
+        let renderer = ImageRenderer(content: artwork)
+        renderer.scale = StationBarArtwork.scale
+        guard let image = renderer.uiImage else { return Image(systemName: "dot.radiowaves.left.and.right") }
+        return Image(uiImage: image)
     }
 
     private func loadThumbnails(_ ids: [String]) async {
@@ -129,42 +141,6 @@ struct PlayerPopup: View {
             thumbnails[id] = Image(decorative: image, scale: 1)
         }
     }
-}
-
-private struct LoadingRing: View {
-    let systemImage: String
-    let isLoading: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(paused: reduceMotion || !isLoading)) { context in
-            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
-            ZStack {
-                Group {
-                    Circle()
-                        .stroke(.tint.opacity(Self.trackOpacity), lineWidth: Self.lineWidth)
-                    Circle()
-                        .trim(from: 0, to: Self.arc)
-                        .stroke(.tint, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
-                        .rotationEffect(.degrees(turn * 360 - 90))
-                }
-                .opacity(isLoading ? 1 : 0)
-                Image(systemName: systemImage)
-                    .font(.system(size: Self.glyph, weight: .semibold))
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .frame(width: Self.side, height: Self.side)
-            .animation(Motion.quick, value: isLoading)
-        }
-    }
-
-    private static let side: CGFloat = 30
-    private static let glyph: CGFloat = 13
-    private static let lineWidth: CGFloat = 2
-    private static let arc: CGFloat = 0.28
-    private static let trackOpacity = 0.15
-    private static let period: Double = 0.9
 }
 
 private struct PopupBarButton: View {
@@ -185,14 +161,43 @@ private struct PopupBarButton: View {
     private static let symbol = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
 }
 
+private struct StationBarArtwork: View {
+    let name: String
+    let icon: CGImage?
+    let isLive: Bool
+
+    var body: some View {
+        StationArtworkImage(name: name, image: icon)
+            .clipShape(.rect(cornerRadius: Self.radius, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                if isLive {
+                    Circle()
+                        .fill(.red)
+                        .frame(width: Self.dot, height: Self.dot)
+                        .padding(Self.ring)
+                        .background(.white, in: .circle)
+                        .padding(Self.dotInset)
+                }
+            }
+    }
+
+    static let side: CGFloat = 48
+    static let scale: CGFloat = 3
+    private static let radius: CGFloat = 8
+    private static let dot: CGFloat = 9
+    private static let ring: CGFloat = 1.5
+    private static let dotInset: CGFloat = 3
+}
+
 private struct PlayerGrabber: View {
+    let isAdaptive: Bool
     let close: () -> Void
 
     var body: some View {
         Button(action: close) {
             Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule().fill(Self.fill))
+                .fill(isAdaptive ? AnyShapeStyle(.clear) : AnyShapeStyle(.ultraThinMaterial))
+                .overlay(Capsule().fill(isAdaptive ? AnyShapeStyle(.primary.opacity(Self.adaptiveOpacity)) : AnyShapeStyle(Self.fill)))
                 .frame(width: Self.width, height: Self.height)
                 .frame(width: Self.hitWidth, height: Self.hitHeight)
                 .contentShape(.rect)
@@ -206,5 +211,6 @@ private struct PlayerGrabber: View {
     private static let hitWidth: CGFloat = 88
     private static let hitHeight: CGFloat = 24
     private static let fill = Color.white.opacity(0.45)
+    private static let adaptiveOpacity = 0.55
 }
 #endif
