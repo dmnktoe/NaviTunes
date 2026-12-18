@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import DesignSystem
 import LibraryStore
 import NavidromeKit
@@ -18,7 +19,6 @@ struct ArtistPageView: View {
     @State private var similar: [SimilarArtist] = []
     @State private var showsBiography = false
     @State private var showsSkeleton = false
-    @State private var width: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -138,23 +138,28 @@ struct ArtistPageView: View {
     private var playback: Playback { session.playback }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                ZStack(alignment: .topLeading) {
-                    if page.isReady {
-                        sections
-                            .transition(.opacity)
-                    } else if showsSkeleton {
-                        skeletonSections
-                            .transition(.opacity)
+        GeometryReader { viewport in
+            // Reserve the scrollbar gutter before asynchronous sections make the page scrollable.
+            let gutter = NSScroller.scrollerWidth(for: .regular, scrollerStyle: NSScroller.preferredScrollerStyle)
+            let contentWidth = max(0, viewport.size.width - gutter)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    ZStack(alignment: .topLeading) {
+                        if page.isReady {
+                            sections
+                                .transition(.opacity)
+                        } else if showsSkeleton {
+                            skeletonSections(width: contentWidth)
+                                .transition(.opacity)
+                        }
                     }
+                    .padding(.horizontal, Spacing.xxl)
+                    .padding(.vertical, Spacing.xl)
+                    .frame(width: contentWidth, alignment: .leading)
                 }
-                .padding(.horizontal, Spacing.xxl)
-                .padding(.vertical, Spacing.xl)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .task(id: artistKey) {
             guard let id = ArtistKey.serverID(artistKey) else { return }
@@ -459,12 +464,12 @@ struct ArtistPageView: View {
 
     // MARK: - Skeleton
 
-    private var skeletonColumns: Int {
+    private func skeletonColumns(width: CGFloat) -> Int {
         let available = width - Spacing.xxl * 2
         return max(Self.skeletonMinimumColumns, Int((available + Spacing.xl) / (CoverMetric.tileMinimum + Spacing.xl)))
     }
 
-    private var skeletonSections: some View {
+    private func skeletonSections(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xxl) {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text("Most Played")
@@ -480,7 +485,7 @@ struct ArtistPageView: View {
                 Text("Albums")
                     .font(.title3.weight(.semibold))
                 LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Spacing.xl) {
-                    ForEach(0..<skeletonColumns * Self.skeletonAlbumRows, id: \.self) { index in
+                    ForEach(0..<skeletonColumns(width: width) * Self.skeletonAlbumRows, id: \.self) { index in
                         ArtistTileSkeleton(index: index)
                     }
                 }

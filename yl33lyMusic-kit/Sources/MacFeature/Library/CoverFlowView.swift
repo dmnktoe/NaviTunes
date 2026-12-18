@@ -21,6 +21,7 @@ struct CoverFlowView: View {
     @State private var positionAtDragStart: Double?
     @State private var didSetUp = false
     @FocusState private var isFocused: Bool
+    @Environment(\.openLibraryPage) private var openPage
     @Environment(\.isEnabled) private var isEnabled
 
     private var content: LibraryContent { session.content }
@@ -79,7 +80,13 @@ struct CoverFlowView: View {
                     size: CGSize(width: geometry.size.width, height: max(geometry.size.height - Self.captionHeight, 60)),
                     settledIndex: position == position.rounded() ? index : nil,
                     onSelect: { move(to: $0, count: albums.count) },
-                    onPlay: { play(albums[$0]) }
+                    onOpen: { album in
+                        if let openPage {
+                            openPage(.album(album.id))
+                        } else {
+                            onReveal(BrowserSelection(artistKey: album.artistKey, albumID: album.id))
+                        }
+                    }
                 )
                 .frame(maxHeight: .infinity, alignment: .top)
 
@@ -122,11 +129,14 @@ struct CoverFlowView: View {
             return .handled
         }
         .contextMenu {
-            Button("Play") { play(album) }
-            Button("Play Next") { playback.playNext(playback.albumTrackIDs(album.id)) }
-            Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
-            Divider()
-            Button("Show Artist") { onReveal(BrowserSelection(artistKey: album.artistKey)) }
+            Group {
+                Button("Play", systemImage: TrackMenuIcon.play) { play(album) }
+                Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(playback.albumTrackIDs(album.id)) }
+                Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(playback.albumTrackIDs(album.id)) }
+                Divider()
+                Button("Show Artist", systemImage: TrackMenuIcon.artist) { onReveal(BrowserSelection(artistKey: album.artistKey)) }
+            }
+            .labelStyle(.titleAndIcon)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Cover Flow")
@@ -315,7 +325,7 @@ private struct CoverFlowStage: View, Animatable {
     let size: CGSize
     let settledIndex: Int?
     let onSelect: (Int) -> Void
-    let onPlay: (Int) -> Void
+    let onOpen: (AlbumRow) -> Void
 
     var animatableData: Double {
         get { position }
@@ -358,7 +368,7 @@ private struct CoverFlowStage: View, Animatable {
                 .scaleEffect(1 - (1 - Self.sideScale) * abs(turn), anchor: UnitPoint(x: 0.5, y: 1 / (1 + Self.reflection)))
                 .offset(x: turn * gap + beyond * spacing)
                 .onTapGesture { onSelect(item.index) }
-                .simultaneousGesture(TapGesture(count: 2).onEnded { onPlay(item.index) })
+                .simultaneousGesture(TapGesture(count: 2).onEnded { onOpen(item.album) })
                 .zIndex(-abs(distance))
             }
         }
