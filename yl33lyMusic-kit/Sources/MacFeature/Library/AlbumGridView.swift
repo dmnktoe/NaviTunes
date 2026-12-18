@@ -92,6 +92,7 @@ struct AlbumGridView: View {
                     .animation(.snappy(duration: 0.34), value: coverSize)
                     .opacity(size.width > 0 ? 1 : 0)
                 }
+                .scrollEdgeEffectStyle(.hard, for: .top)
                 .transition(.opacity)
             }
         }
