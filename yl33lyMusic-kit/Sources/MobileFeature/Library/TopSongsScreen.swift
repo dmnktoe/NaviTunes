@@ -84,7 +84,14 @@ struct TopSongsScreen: View {
                 .foregroundStyle(.secondary)
             PlayShuffleButtons(
                 emphasis: .neutral,
-                play: { playback.playInOrder(rows.map(\.id)) },
+                isPlaying: playback.isPlaying(fromAnyOrderOf: rows.map(\.id)) && playback.isPlaying,
+                play: {
+                    if playback.isPlaying(fromAnyOrderOf: rows.map(\.id)) {
+                        playback.togglePlayPause()
+                    } else {
+                        playback.playInOrder(rows.map(\.id))
+                    }
+                },
                 shuffle: { playback.playShuffled(rows.map(\.id)) }
             )
             .frame(maxWidth: Self.buttonsMaxWidth)

@@ -12,6 +12,7 @@ struct FavoritesScreen: View {
 
     @Environment(Navigator.self) private var navigator: Navigator?
     @AppStorage("mobileFavoritesOrder") private var storedOrder = Order.dateStarred.rawValue
+    @AppStorage("mobileFavoritesShowsArtists") private var showsArtists = true
     @State private var arrangement = FavoritesArrangement()
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
@@ -33,7 +34,7 @@ struct FavoritesScreen: View {
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
-                    if arrangement.artists.count >= Self.minimumArtists {
+                    if showsArtists, arrangement.artists.count >= Self.minimumArtists {
                         artistShelf
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
@@ -69,8 +70,13 @@ struct FavoritesScreen: View {
                 }
             }
             if !rows.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Toggle(isOn: $showsArtists) {
+                        Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
+                    }
+                    .disabled(arrangement.artists.count < Self.minimumArtists)
+                    .tint(isPastHero ? nil : Color.white)
+                    Menu("Sort", systemImage: "line.3.horizontal.decrease") {
                         Picker("Sort By", selection: $storedOrder) {
                             ForEach(Order.allCases) { order in
                                 Text(order.title).tag(order.rawValue)
@@ -104,14 +110,8 @@ struct FavoritesScreen: View {
 
     private var hero: some View {
         FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
-            VStack(spacing: Spacing.l) {
-                Image(systemName: "heart.fill")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: Self.badgeSize, height: Self.badgeSize)
-                    .glassEffect(.regular.tint(Palette.favorite), in: .circle)
-                    .accessibilityHidden(true)
-                VStack(spacing: Spacing.xs) {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
                         .font(.largeTitle.weight(.bold))
                         .tracking(-0.6)
@@ -123,10 +123,18 @@ struct FavoritesScreen: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 PlayShuffleButtons(
                     emphasis: .neutral,
-                    play: { playback.playInOrder(rows.map(\.id)) },
+                    isPlaying: playback.isPlaying(fromAnyOrderOf: rows.map(\.id)) && playback.isPlaying,
+                    play: {
+                        if playback.isPlaying(fromAnyOrderOf: rows.map(\.id)) {
+                            playback.togglePlayPause()
+                        } else {
+                            playback.playInOrder(rows.map(\.id))
+                        }
+                    },
                     shuffle: { playback.playShuffled(rows.map(\.id)) }
                 )
                 .frame(maxWidth: Self.buttonsMaxWidth)
@@ -175,7 +183,6 @@ struct FavoritesScreen: View {
 
     private static let margin: CGFloat = Spacing.l + Spacing.xs
     private static let buttonsMaxWidth: CGFloat = 520
-    private static let badgeSize: CGFloat = 56
     private static let heroTitleThreshold: CGFloat = 0.7
     private static let minimumArtists = 3
 }
@@ -233,7 +240,7 @@ private struct FavoritesHeader<Content: View>: View {
 }
 
 private enum FavoritesHeaderMetric {
-    static let height: CGFloat = 520
+    static let height: CGFloat = 400
     static let overscroll: CGFloat = 800
 }
 
