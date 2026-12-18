@@ -17,6 +17,7 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var barFade = BarFade()
+    @State private var isPastHero = false
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -55,13 +56,17 @@ struct FavoritesScreen: View {
         .animation(Motion.standard, value: showsArtists)
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
-        .scrollEdgeEffectHidden(!rows.isEmpty, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             let scrolled = geometry.contentOffset.y + geometry.contentInsets.top
             let end = heroHeight * Self.heroTitleThreshold
             return min(max((scrolled - end + FavoritesHeaderMetric.fade) / FavoritesHeaderMetric.fade, 0), 1)
         } action: { _, progress in
             barFade.progress = progress
+            if (progress >= 1) != isPastHero {
+                isPastHero = progress >= 1
+            }
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -73,8 +78,12 @@ struct FavoritesScreen: View {
         .toolbarColorScheme(rows.isEmpty ? nil : .dark, for: .navigationBar)
         .toolbar {
             if !rows.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    FavoritesBarTitle(summary: summary, fade: barFade)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .principal) {
-                    FavoritesBarTitle(fade: barFade)
+                    Color.clear.frame(width: 0, height: 0)
                 }
             }
             if !rows.isEmpty {
@@ -116,6 +125,13 @@ struct FavoritesScreen: View {
 
     // MARK: Hero
 
+    private var summary: String {
+        [
+            Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")),
+            Formats.totalDuration(seconds: arrangement.duration)
+        ].joined(separator: " · ")
+    }
+
     private var hero: some View {
         FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
             VStack(alignment: .leading, spacing: Spacing.l) {
@@ -124,10 +140,7 @@ struct FavoritesScreen: View {
                         .font(.largeTitle.weight(.bold))
                         .tracking(-0.6)
                         .accessibilityAddTraits(.isHeader)
-                    Text(verbatim: [
-                        Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")),
-                        Formats.totalDuration(seconds: arrangement.duration)
-                    ].joined(separator: " · "))
+                    Text(verbatim: summary)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
                 }
@@ -230,16 +243,24 @@ private final class BarFade {
 }
 
 private struct FavoritesBarTitle: View {
+    let summary: String
     let fade: BarFade
 
     var body: some View {
-        Text("Favorites")
-            .font(.headline)
-            .lineLimit(1)
-            .foregroundStyle(.white)
-            .opacity(fade.progress)
-            .offset(y: (1 - fade.progress) * Spacing.m)
-            .accessibilityHidden(fade.progress < 1)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Favorites")
+                .font(.headline)
+                .foregroundStyle(.white)
+            Text(verbatim: summary)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .opacity(fade.progress)
+        .offset(y: (1 - fade.progress) * Spacing.m)
+        .accessibilityHidden(fade.progress < 1)
     }
 }
 
@@ -248,14 +269,35 @@ private struct FavoritesBarBackdrop: View {
 
     var body: some View {
         GeometryReader { proxy in
-            LinearGradient(colors: [FavoritesBackdrop.night, FavoritesBackdrop.plum], startPoint: .top, endPoint: .bottom)
-                .frame(height: proxy.safeAreaInsets.top)
-                .ignoresSafeArea(edges: .top)
-                .opacity(fade.progress)
+            LinearGradient(
+                colors: [FavoritesBackdrop.night.opacity(Self.topTint), FavoritesBackdrop.plum.opacity(Self.bottomTint)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .mask {
+                let solid = proxy.safeAreaInsets.top / (proxy.safeAreaInsets.top + Self.fadeLength)
+                LinearGradient(
+                    stops: Self.easing.map { step in
+                        .init(color: .black.opacity(step.opacity), location: solid + (1 - solid) * step.share)
+                    },
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .frame(height: proxy.safeAreaInsets.top + Self.fadeLength)
+            .ignoresSafeArea(edges: .top)
+            .opacity(fade.progress)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    private static let topTint = 0.95
+    private static let bottomTint = 0.9
+    private static let fadeLength: CGFloat = 72
+    private static let easing: [(share: CGFloat, opacity: Double)] = [
+        (0, 1), (0.15, 0.92), (0.3, 0.78), (0.45, 0.6), (0.6, 0.4), (0.75, 0.22), (0.88, 0.08), (1, 0)
+    ]
 }
 
 private struct FavoritesHeader<Content: View>: View {
