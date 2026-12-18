@@ -11,15 +11,13 @@ struct FavoritesScreen: View {
     let session: AppModel.Session
 
     @Environment(Navigator.self) private var navigator: Navigator?
-    @Environment(AppModel.self) private var app
     @AppStorage("mobileFavoritesOrder") private var storedOrder = Order.dateStarred.rawValue
     @AppStorage("mobileFavoritesShowsArtists") private var showsArtists = true
     @State private var arrangement = FavoritesArrangement()
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
-    @State private var scroll: CGFloat = 0
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var heroTop: CGFloat = 0
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -43,17 +41,14 @@ struct FavoritesScreen: View {
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             .transition(.opacity.combined(with: .move(edge: .top)))
-                            .environment(\.colorScheme, colorScheme)
                     }
                 }
                 .listSectionSeparator(.hidden)
                 Section {
                     TrackRows(rows: rows, session: session)
                         .listRowBackground(Color.clear)
-                        .environment(\.colorScheme, colorScheme)
                 } footer: {
                     ListFooter(tracks: rows)
-                        .environment(\.colorScheme, colorScheme)
                 }
                 .listSectionSeparator(.hidden, edges: .bottom)
             }
@@ -62,25 +57,19 @@ struct FavoritesScreen: View {
         .scrollContentBackground(.hidden)
         .background(alignment: .top) {
             if !rows.isEmpty {
-                FavoritesBackdrop(coverIDs: arrangement.coverIDs, covers: session.covers, reach: max(-scroll, 0))
-                    .frame(height: FavoritesHeaderMetric.height + max(-scroll, 0))
-                    .offset(y: -max(scroll, 0))
+                FavoritesBackdrop(coverIDs: arrangement.coverIDs, covers: session.covers, reach: max(heroTop, 0))
+                    .frame(height: FavoritesHeaderMetric.height + max(heroTop, 0))
+                    .offset(y: min(heroTop, 0))
                     .ignoresSafeArea()
             }
         }
-        .environment(\.colorScheme, rows.isEmpty ? colorScheme : .dark)
-        .refreshable { await app.refreshAndWait() }
+
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
         } action: { _, isPast in
             isPastHero = isPast
-        }
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
-        } action: { _, offset in
-            scroll = offset
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -166,6 +155,7 @@ struct FavoritesScreen: View {
             .padding(.bottom, Spacing.xl)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { heroTop = $0 }
         .padding(.bottom, Spacing.l)
     }
 
