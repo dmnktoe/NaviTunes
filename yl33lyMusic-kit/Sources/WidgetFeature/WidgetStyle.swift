@@ -21,7 +21,10 @@ extension WidgetTint {
     }
 
     static var brandGradient: LinearGradient {
-        LinearGradient(colors: [Color(brandTop), Color(brandBottom)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(
+            colors: [Color(brand.brightened(by: gradientLift)), Color(brand.brightened(by: gradientDrop))],
+            startPoint: .top, endPoint: .bottom
+        )
     }
 }
 
