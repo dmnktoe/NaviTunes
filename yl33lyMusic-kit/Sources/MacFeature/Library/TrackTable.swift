@@ -158,6 +158,9 @@ struct TrackTable: NSViewRepresentable {
 
         let heart = NSTableColumn(identifier: Self.heartColumn)
         heart.title = ""
+        heart.headerCell.image = NSImage(systemSymbolName: "heart", accessibilityDescription: String(localized: "Favorite"))?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
+        heart.headerCell.alignment = .center
         heart.width = Self.heartWidth
         heart.minWidth = Self.heartWidth
         heart.maxWidth = Self.heartWidth

@@ -85,7 +85,7 @@ struct MainView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
-                        HistoryButtons(pages: pages, session: session, root: historyRoot)
+                        HistoryButtons(pages: pages, session: session)
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
                     PlaybackModeToolbar(session: session)
@@ -128,10 +128,6 @@ struct MainView: View {
 
     private func leaveSearch() {
         search = ""
-    }
-
-    private var historyRoot: HistoryEntry {
-        isSearchShown ? .search : (session.playlists.selection ?? .music).historyEntry(in: session)
     }
 
     @ViewBuilder

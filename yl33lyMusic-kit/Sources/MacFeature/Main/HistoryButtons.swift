@@ -6,14 +6,11 @@ import SwiftUI
 struct HistoryEntry {
     let title: String
     let systemImage: String
-
-    static let search = HistoryEntry(title: String(localized: "Search"), systemImage: "magnifyingglass")
 }
 
 struct HistoryButtons: View {
     let pages: LibraryPageStack
     let session: AppModel.Session
-    let root: HistoryEntry
 
     var body: some View {
         ControlGroup {
@@ -45,29 +42,22 @@ struct HistoryButtons: View {
 
     @ViewBuilder
     private var backItems: some View {
-        ForEach(Array(pages.backHistory.enumerated()), id: \.offset) { offset, page in
+        ForEach(Array(pages.backHistory.enumerated()), id: \.offset) { offset, location in
             Button {
                 pages.back(steps: offset + 1)
             } label: {
-                label(entry(page))
-            }
-        }
-        if pages.canGoBack {
-            Button {
-                pages.back(steps: pages.depth)
-            } label: {
-                label(root)
+                label(entry(location))
             }
         }
     }
 
     @ViewBuilder
     private var forwardItems: some View {
-        ForEach(Array(pages.forwardHistory.enumerated()), id: \.offset) { offset, page in
+        ForEach(Array(pages.forwardHistory.enumerated()), id: \.offset) { offset, location in
             Button {
                 pages.forward(steps: offset + 1)
             } label: {
-                label(entry(page))
+                label(entry(location))
             }
         }
     }
@@ -76,7 +66,8 @@ struct HistoryButtons: View {
         Label(entry.title, systemImage: entry.systemImage)
     }
 
-    private func entry(_ page: LibraryPage) -> HistoryEntry {
+    private func entry(_ location: LibraryLocation) -> HistoryEntry {
+        guard let page = location.page else { return location.root.historyEntry(in: session) }
         let content = session.content
         switch page {
         case .album(let id):
