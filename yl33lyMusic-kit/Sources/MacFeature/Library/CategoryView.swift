@@ -70,7 +70,9 @@ struct CategoryView: View {
         Group {
             switch (mode, kind) {
             case (.grid, .artists), (.coverFlow, .artists):
-                ArtistCardsView(session: session, artists: artists, onReveal: reveal)
+                ArtistCardsView(
+                    session: session, artists: artists, showFeaturedOnlyArtists: $showFeaturedOnlyArtists, onReveal: reveal
+                )
             case (.grid, .genres), (.coverFlow, .genres):
                 GenreTilesView(session: session, onReveal: reveal)
             case (.list, _):
@@ -112,6 +114,10 @@ struct CategoryView: View {
                     }
                 } primaryAction: { ids in
                     if let key = artistKey(ids) { openArtist(key) }
+                }
+                if kind == .artists {
+                    StatusBar(text: StatusBar.artistCount(artists.count, isLoaded: content.isLoaded),
+                              showFeaturedOnlyArtists: $showFeaturedOnlyArtists)
                 }
             }
             .frame(width: browserWidth)

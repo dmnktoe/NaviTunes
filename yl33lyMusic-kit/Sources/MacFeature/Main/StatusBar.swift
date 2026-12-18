@@ -16,6 +16,7 @@ struct StatusBar: View {
     let text: String
     var tools = StatusBarTools.none
     var filter: Binding<String>?
+    var showFeaturedOnlyArtists: Binding<Bool>?
 
     @AppStorage(SettingsKey.albumGridCoverSize) private var gridCover = CoverSizes.gridStandard
     @AppStorage(SettingsKey.albumListCoverSize) private var listCover = CoverSizes.listStandard
@@ -26,6 +27,16 @@ struct StatusBar: View {
 
     private static let inset = Spacing.s
     private static let height = FilterField.height + 2 * inset
+
+    static func artistCount(_ count: Int, isLoaded: Bool) -> String {
+        guard isLoaded else { return String(localized: "Loading Library…") }
+        return count == 1 ? String(localized: "1 artist") : String(localized: "\(count.formatted()) artists")
+    }
+
+    private var textInset: CGFloat {
+        if showFeaturedOnlyArtists != nil { return tools == .albumGrid ? 184 : 36 }
+        return tools == .none && !offersPlaylistHeader ? 16 : 168
+    }
 
     var body: some View {
         @Bindable var presenter = ViewOptionsPresenter.shared
@@ -38,7 +49,7 @@ struct StatusBar: View {
                 .lineLimit(1)
                 .accessibilityLabel(text)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, tools == .none && !offersPlaylistHeader ? 16 : 168)
+                .padding(.horizontal, textInset)
                 .frame(height: Self.height)
                 .overlay(alignment: .leading) {
                     HStack(spacing: Spacing.xxs) {
@@ -73,7 +84,10 @@ struct StatusBar: View {
                     .padding(.leading, 10)
                 }
                 .overlay(alignment: .trailing) {
-                    Group {
+                    HStack(spacing: Spacing.xs) {
+                        if let showFeaturedOnlyArtists {
+                            artistFilterButton(showFeaturedOnlyArtists)
+                        }
                         switch tools {
                         case .albumGrid: CoverSizeSlider(value: $gridCover, range: CoverSizes.grid)
                         case .albumList: CoverSizeSlider(value: $listCover, range: CoverSizes.list)
@@ -85,6 +99,24 @@ struct StatusBar: View {
                 }
         }
         .background(.bar)
+    }
+
+    private func artistFilterButton(_ showGuests: Binding<Bool>) -> some View {
+        let active = !showGuests.wrappedValue
+        let title = active ? String(localized: "Show Guest Artists") : String(localized: "Hide Guest Artists")
+        return Button {
+            showGuests.wrappedValue.toggle()
+        } label: {
+            Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 26, height: 22)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private var headerButton: some View {

@@ -8,6 +8,7 @@ import Tokens
 struct ArtistCardsView: View {
     let session: AppModel.Session
     let artists: [ColumnBrowser.Artist]
+    @Binding var showFeaturedOnlyArtists: Bool
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
@@ -56,7 +57,10 @@ struct ArtistCardsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            StatusBar(text: status(artists.count), tools: .albumGrid)
+            StatusBar(
+                text: StatusBar.artistCount(artists.count, isLoaded: content.isLoaded), tools: .albumGrid,
+                showFeaturedOnlyArtists: $showFeaturedOnlyArtists
+            )
         }
     }
 
@@ -84,11 +88,6 @@ struct ArtistCardsView: View {
         guard let artist = Discography.artist(key: key, albums: content.albums, tracks: content.tracks) else { return [] }
         let albums = Discography.albums(of: artist, albums: content.albums, tracks: content.tracks).all
         return Discography.tracks(of: artist, albums: albums, tracks: content.tracks).map(\.id)
-    }
-
-    private func status(_ count: Int) -> String {
-        guard content.isLoaded else { return String(localized: "Loading Library…") }
-        return count == 1 ? String(localized: "1 artist") : String(localized: "\(count.formatted()) artists")
     }
 }
 
