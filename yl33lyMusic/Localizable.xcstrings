@@ -4571,6 +4571,26 @@
         }
       }
     },
+    "Show as Grid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Raster anzeigen"
+          }
+        }
+      }
+    },
+    "Show as List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Liste anzeigen"
+          }
+        }
+      }
+    },
     "Show Column Browser" : {
       "localizations" : {
         "de" : {
