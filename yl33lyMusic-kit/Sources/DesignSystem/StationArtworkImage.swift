@@ -62,7 +62,7 @@ public struct LiveLevelIndicator: View {
         TimelineView(.animation(paused: paused)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             Canvas { canvas, size in
-                let count = Self.slow.count
+                let count = Self.periods.count
                 let gap = size.width * Self.gapShare
                 let width = (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
                 for index in 0..<count {
@@ -80,17 +80,27 @@ public struct LiveLevelIndicator: View {
     }
 
     private static func level(_ index: Int, at time: TimeInterval) -> CGFloat {
-        let wave = Self.slowWeight * sin(time * slow[index] + phases[index])
-            + (1 - Self.slowWeight) * sin(time * fast[index] + phases[index] * 2)
-        let unit = (wave + 1) / 2
-        return floor + (1 - floor) * CGFloat(unit * unit * (3 - 2 * unit))
+        let beat = time / periods[index] + offsets[index]
+        let step = beat.rounded(.down)
+        let progress = beat - step
+        let eased = progress * progress * (3 - 2 * progress)
+        let from = target(index, step: Int(step))
+        let to = target(index, step: Int(step) + 1)
+        return from + (to - from) * CGFloat(eased)
     }
 
-    private static let slow: [Double] = [2.3, 3.1, 1.9]
-    private static let fast: [Double] = [5.2, 4.3, 6.1]
-    private static let phases: [Double] = [0, 1.9, 3.4]
-    private static let slowWeight = 0.7
+    private static func target(_ index: Int, step: Int) -> CGFloat {
+        var hash = UInt64(bitPattern: Int64(step)) &* 0x9E37_79B9_7F4A_7C15 ^ UInt64(index + 1) &* 0xBF58_476D_1CE4_E5B9
+        hash ^= hash >> 31
+        hash = hash &* 0x94D0_49BB_1331_11EB
+        hash ^= hash >> 29
+        let unit = CGFloat(hash % 10_000) / 10_000
+        return floor + (1 - floor) * unit
+    }
+
+    private static let periods: [Double] = [0.26, 0.21, 0.31]
+    private static let offsets: [Double] = [0, 0.37, 0.71]
     private static let restingLevel: CGFloat = 0.3
-    private static let floor: CGFloat = 0.22
+    private static let floor: CGFloat = 0.25
     private static let gapShare: CGFloat = 0.2
 }
