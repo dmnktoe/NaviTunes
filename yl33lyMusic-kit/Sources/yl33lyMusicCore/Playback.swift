@@ -39,6 +39,13 @@ public final class Playback {
     public func isPlaying(from trackIDs: [String]) -> Bool {
         track != nil && queue.sourceOrder.map(\.trackID) == trackIDs
     }
+
+    public var sourceCount: Int { track == nil ? 0 : queue.sourceOrder.count }
+
+    public func isPlaying(fromAnyOrderOf trackIDs: [String]) -> Bool {
+        guard track != nil, !trackIDs.isEmpty, queue.sourceOrder.count <= trackIDs.count else { return false }
+        return Set(queue.sourceOrder.map(\.trackID)) == Set(trackIDs)
+    }
     public var duration: TimeInterval { Double(track?.duration ?? 0) }
     public var isShuffled: Bool { queue.isShuffled }
     public var repeatMode: Queue.RepeatMode { queue.repeatMode }

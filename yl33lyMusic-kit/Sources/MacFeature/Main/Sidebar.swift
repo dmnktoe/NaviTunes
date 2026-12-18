@@ -56,7 +56,10 @@ struct Sidebar: View {
             Section {
                 if showsSmartPlaylists {
                     ForEach(SmartList.allCases) { list in
-                        SidebarRow(Text(list.title), systemImage: list.systemImage, count: smartLists.count(list))
+                        SidebarRow(
+                            Text(list.title), systemImage: list.systemImage, count: smartLists.count(list),
+                            source: session.playback.isPlaying(fromAnyOrderOf: smartLists.trackIDs[list] ?? []) ? session.playback : nil
+                        )
                             .tag(SidebarItem.smart(list))
                             .contextMenu { smartMenu(list) }
                     }
@@ -95,7 +98,7 @@ struct Sidebar: View {
         }
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
-                SidebarArtwork(session: session, reserved: $artworkInset)
+                SidebarArtwork(session: session, smartLists: smartLists, reserved: $artworkInset)
                 SidebarAccountBar(session: session, servers: servers)
             }
             .ignoresSafeArea(.container, edges: .bottom)
@@ -217,7 +220,12 @@ private struct PlaylistRow: View {
 
     var body: some View {
         Label {
-            title
+            HStack(spacing: Spacing.xs) {
+                if isSource {
+                    SourceSpeaker(isPlaying: session.playback.isPlaying)
+                }
+                title
+            }
         } icon: {
             PlaylistThumbnail(coverIDs: coverIDs, covers: session.covers, isReadOnly: playlist.isReadOnly)
         }
@@ -270,6 +278,12 @@ private struct PlaylistRow: View {
         }
     }
 
+    private var isSource: Bool {
+        let playback = session.playback
+        guard playback.sourceCount > 0, playback.sourceCount <= playlist.trackIDs.count else { return false }
+        return playback.isPlaying(fromAnyOrderOf: known(playlist.trackIDs))
+    }
+
     private var coverIDs: [String] {
         var seen = Set<String>()
         var result: [String] = []
@@ -293,6 +307,7 @@ private struct PlaylistRow: View {
 
 private struct SidebarArtwork: View {
     let session: AppModel.Session
+    let smartLists: SmartLists
     @Binding var reserved: CGFloat
 
     @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
@@ -350,8 +365,7 @@ private struct SidebarArtwork: View {
             .accessibilityAction { isExpanded.toggle() }
 
             Button {
-                session.playlists.reveal = BrowserSelection(albumID: track.albumID)
-                session.playlists.selection = .music
+                PlayingContext.open(in: session, smartLists: smartLists)
             } label: {
                 NowPlayingCover(id: track.coverArt, covers: session.covers)
                     .frame(maxWidth: .infinity)
@@ -359,7 +373,8 @@ private struct SidebarArtwork: View {
                     .clipped()
             }
             .buttonStyle(.plain)
-            .help("Show \(track.album)")
+            .pointerStyle(.link)
+            .help("Show \(PlayingContext.current(in: session, smartLists: smartLists)?.title ?? track.album)")
             .accessibilityLabel("Artwork of \(track.album). Show album")
             .frame(height: isExpanded ? width : 0, alignment: .top)
             .clipped()
@@ -513,20 +528,41 @@ struct SidebarRow: View {
     let title: Text
     let systemImage: String
     var count = 0
+    var source: Playback?
 
-    init(_ title: Text, systemImage: String, count: Int = 0) {
+    init(_ title: Text, systemImage: String, count: Int = 0, source: Playback? = nil) {
         self.title = title
         self.systemImage = systemImage
         self.count = count
+        self.source = source
     }
 
     var body: some View {
         Label {
-            title.lineLimit(1)
+            HStack(spacing: Spacing.xs) {
+                if let source {
+                    SourceSpeaker(isPlaying: source.isPlaying)
+                }
+                title.lineLimit(1)
+            }
         } icon: {
             Image(systemName: systemImage)
         }
         .badge(count)
+    }
+}
+
+struct SourceSpeaker: View {
+    let isPlaying: Bool
+
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    var body: some View {
+        Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
+            .font(.caption)
+            .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(Palette.accent))
+            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: isPlaying)
+            .accessibilityLabel(isPlaying ? Text("Now Playing") : Text("Paused"))
     }
 }
 

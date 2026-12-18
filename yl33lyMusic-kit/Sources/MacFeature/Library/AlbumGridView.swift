@@ -175,6 +175,7 @@ private struct AlbumCell: View {
                 .animation(.spring(duration: 0.25), value: isHovered)
                 .animation(.spring(duration: 0.3), value: isCurrent)
                 .onHover { isHovered = $0 }
+                .pointerStyle(.link)
 
             AlbumNameLinks(
                 album: album,

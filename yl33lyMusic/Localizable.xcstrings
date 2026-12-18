@@ -791,6 +791,16 @@
         }
       }
     },
+    "Show Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist zeigen"
+          }
+        }
+      }
+    },
     "Show Playlist Header" : {
       "localizations" : {
         "de" : {

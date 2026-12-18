@@ -242,6 +242,7 @@ struct AlbumTileButton: View {
                 CoverView(id: album.coverArt, size: .grid, covers: session.covers)
                     .clipShape(.rect(cornerRadius: Radius.tile))
                     .elevation(.tile)
+                    .pointerStyle(.link)
                     .overlay(alignment: .bottomTrailing) {
                         if isHovered {
                             CoverPlayButton(

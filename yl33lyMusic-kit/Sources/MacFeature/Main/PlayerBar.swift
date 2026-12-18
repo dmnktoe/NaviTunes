@@ -9,6 +9,7 @@ import Tokens
 
 struct PlayerBar: View {
     let session: AppModel.Session
+    let smartLists: SmartLists
     let pages: LibraryPageStack
 
     @Environment(AppModel.self) private var app
@@ -58,7 +59,7 @@ struct PlayerBar: View {
             )
         } else if let track = playback.track {
             NowPlaying(
-                track: track, playback: playback, session: session, pages: pages,
+                track: track, playback: playback, session: session, smartLists: smartLists, pages: pages,
                 width: width, isLoading: showsLoading
             )
         } else if let progress = app.syncProgress {
@@ -110,6 +111,8 @@ struct NowPlayingSubtitle: View {
     let track: TrackRow
     let openArtist: (String) -> Void
     var openAlbum: ((String) -> Void)?
+    var context: PlayingContext?
+    var openContext: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -129,6 +132,16 @@ struct NowPlayingSubtitle: View {
                     Text(track.album)
                 }
             }
+            if let context {
+                Text(verbatim: " · ")
+                    .layoutPriority(1)
+                if let openContext {
+                    HoverLink(title: context.title, systemImage: context.systemImage, hint: String(localized: "Show Playlist"), action: openContext)
+                        .layoutPriority(1)
+                } else {
+                    Label(context.title, systemImage: context.systemImage)
+                }
+            }
         }
         .lineLimit(1)
     }
@@ -138,6 +151,7 @@ struct NowPlayingSubtitle: View {
 
 private struct HoverLink: View {
     let title: String
+    var systemImage: String?
     let hint: String
     let action: () -> Void
 
@@ -145,8 +159,13 @@ private struct HoverLink: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .underline(isHovered)
+            if let systemImage {
+                Text("\(Image(systemName: systemImage)) \(title)")
+                    .underline(isHovered)
+            } else {
+                Text(title)
+                    .underline(isHovered)
+            }
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -261,6 +280,7 @@ private struct NowPlaying: View {
     let track: TrackRow
     let playback: Playback
     let session: AppModel.Session
+    let smartLists: SmartLists
     let pages: LibraryPageStack
     let width: CGFloat
     let isLoading: Bool
@@ -270,14 +290,28 @@ private struct NowPlaying: View {
     var body: some View {
         BarZones(width: width, isLoading: isLoading) {
             HStack(spacing: Spacing.m) {
-                BarArtwork(isLoading: isLoading) {
-                    CoverView(id: track.coverArt, size: .thumbnail, covers: session.covers)
+                let context = PlayingContext.current(in: session, smartLists: smartLists)
+                Button {
+                    PlayingContext.open(in: session, smartLists: smartLists, pages: pages)
+                } label: {
+                    BarArtwork(isLoading: isLoading) {
+                        CoverView(id: track.coverArt, size: .thumbnail, covers: session.covers)
+                    }
                 }
+                .buttonStyle(.plain)
+                .pointerStyle(.link)
+                .help(context.map { String(localized: "Show \($0.title)") } ?? String(localized: "Show \(track.album)"))
+                .accessibilityLabel(context.map { String(localized: "Show \($0.title)") } ?? String(localized: "Show \(track.album)"))
                 BarTitle(track.title) {
                     NowPlayingSubtitle(
                         track: track,
                         openArtist: { pages.open(.artist($0)) },
-                        openAlbum: { pages.open(.album($0)) }
+                        openAlbum: { pages.open(.album($0)) },
+                        context: context,
+                        openContext: {
+                            pages.reset()
+                            if let context { session.playlists.selection = context.item }
+                        }
                     )
                 }
             }

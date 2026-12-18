@@ -12,6 +12,7 @@ struct PlaylistHeader: View {
     let session: AppModel.Session
 
     @State private var coverAccent: CoverAccent?
+    @Environment(AppModel.self) private var app
 
     init(kicker: String, title: String, trackIDs: [String], session: AppModel.Session) {
         self.kicker = kicker
@@ -73,14 +74,20 @@ struct PlaylistHeader: View {
                         .lineLimit(1)
                         .padding(.top, Spacing.xxs)
                 }
-                PlayShuffleButtons(
-                    emphasis: .tinted(accentColor),
-                    play: { PagePlayback.play(rows.map(\.id), with: playback) },
-                    shuffle: { PagePlayback.shuffle(rows.map(\.id), with: playback) }
-                )
-                .frame(width: Self.buttonsWidth)
+                HStack(spacing: Spacing.m) {
+                    let ids = rows.map(\.id)
+                    let isSource = playback.isPlaying(fromAnyOrderOf: ids)
+                    PlayShuffleButtons(
+                        emphasis: .tinted(accentColor),
+                        isPlaying: isSource && playback.isPlaying,
+                        play: { isSource ? playback.togglePlayPause() : PagePlayback.play(ids, with: playback) },
+                        shuffle: { PagePlayback.shuffle(ids, with: playback) }
+                    )
+                    .frame(width: Self.buttonsWidth)
+                    .disabled(rows.isEmpty)
+                    refreshButton
+                }
                 .padding(.top, Spacing.m)
-                .disabled(rows.isEmpty)
             }
             Spacer(minLength: 0)
         }
@@ -101,6 +108,27 @@ struct PlaylistHeader: View {
         }
     }
 }
+extension PlaylistHeader {
+    private var refreshButton: some View {
+        Button {
+            app.refresh()
+        } label: {
+            Image(systemName: "arrow.clockwise")
+                .fontWeight(.semibold)
+                .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
+                .frame(height: Self.refreshIconHeight)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .disabled(app.isSynchronizing)
+        .help("Sync Library")
+        .accessibilityLabel("Sync Library")
+    }
+
+    private static let refreshIconHeight: CGFloat = 20
+}
+
 enum HeaderAccents {
     static var known: [String: CoverAccent] = [:]
 

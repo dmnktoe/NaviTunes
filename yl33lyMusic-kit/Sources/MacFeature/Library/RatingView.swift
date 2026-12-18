@@ -52,18 +52,26 @@ struct RatingView: View {
 
 struct FavoriteButton: View {
     let isStarred: Bool
+    var isRowHovered = false
+    var isSelected = false
     let onChange: (Bool) -> Void
 
     @State private var isHovering = false
+
+    private var style: AnyShapeStyle {
+        if isSelected { return AnyShapeStyle(Color.white) }
+        if isStarred { return AnyShapeStyle(Palette.favorite) }
+        return isHovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)
+    }
 
     var body: some View {
         Button {
             onChange(!isStarred)
         } label: {
             Image(systemName: isStarred ? "heart.fill" : "heart")
-                .font(.system(size: 10))
-                .foregroundStyle(isStarred ? AnyShapeStyle(Palette.favorite) : AnyShapeStyle(.tertiary))
-                .opacity(isStarred || isHovering ? 1 : 0)
+                .font(.system(size: 11))
+                .foregroundStyle(style)
+                .opacity(isStarred || isHovering || isRowHovered ? 1 : 0)
                 .frame(width: 18, height: 16)
                 .contentShape(.rect)
         }

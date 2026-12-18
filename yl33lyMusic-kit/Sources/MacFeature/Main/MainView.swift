@@ -81,7 +81,7 @@ struct MainView: View {
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    PlayerBar(session: session, pages: pages)
+                    PlayerBar(session: session, smartLists: smartLists, pages: pages)
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
