@@ -309,8 +309,7 @@ private struct NowPlaying: View {
                         openAlbum: { pages.open(.album($0)) },
                         context: context,
                         openContext: {
-                            pages.reset()
-                            if let context { session.playlists.selection = context.item }
+                            if let context { pages.visit(context.item) }
                         }
                     )
                 }

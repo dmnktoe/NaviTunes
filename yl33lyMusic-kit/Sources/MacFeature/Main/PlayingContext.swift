@@ -31,8 +31,13 @@ struct PlayingContext: Equatable {
 
     static func open(in session: AppModel.Session, smartLists: SmartLists, pages: LibraryPageStack? = nil) {
         if let context = current(in: session, smartLists: smartLists) {
-            pages?.reset()
-            session.playlists.selection = context.item
+            if let pages {
+                pages.visit(context.item)
+            } else if session.playlists.selection == context.item {
+                WindowState.shared.rootRequests += 1
+            } else {
+                session.playlists.selection = context.item
+            }
         } else if let albumID = session.playback.track?.albumID {
             if let pages {
                 pages.open(.album(albumID))

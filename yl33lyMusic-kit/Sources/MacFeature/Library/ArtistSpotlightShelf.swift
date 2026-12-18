@@ -72,6 +72,7 @@ struct ArtistSpotlightShelf: View {
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
+            .pointerStyle(.link)
             .accessibilityLabel(Text("Artists"))
             .help(Text("Artists"))
         }
@@ -89,6 +90,7 @@ struct ArtistSpotlightShelf: View {
             )
         }
         .buttonStyle(.plain)
+        .pointerStyle(.link)
         .help(Text(verbatim: artist.name))
         .overlay(alignment: .bottomTrailing) {
             Button {
@@ -101,6 +103,7 @@ struct ArtistSpotlightShelf: View {
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
+            .pointerStyle(.link)
             .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
             .padding(Spacing.l)
             .accessibilityLabel(Text("Shuffle \(artist.name)"))

@@ -6,55 +6,66 @@ import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
-nonisolated struct LibraryPageEntry: Identifiable, Equatable {
+struct LibraryLocation: Equatable {
+    let root: SidebarItem
+    let page: LibraryPage?
+}
+
+struct LibraryPageEntry: Identifiable, Equatable {
     let id: Int
-    let page: LibraryPage
+    let location: LibraryLocation
+
+    var page: LibraryPage? { location.page }
 }
 
 @Observable
 final class LibraryPageStack {
     private static let liveDistance = 3
+    private static let limit = 100
 
     private(set) var entries: [LibraryPageEntry] = []
-    private(set) var depth = 0
+    private(set) var index = -1
     @ObservationIgnored private var nextID = 0
 
-    var currentEntry: LibraryPageEntry? { depth > 0 ? entries[depth - 1] : nil }
-    var current: LibraryPage? { currentEntry?.page }
-    var canGoBack: Bool { depth > 0 }
-    var canGoForward: Bool { depth < entries.count }
-    var backHistory: [LibraryPage] { entries.prefix(depth).dropLast().reversed().map(\.page) }
-    var forwardHistory: [LibraryPage] { entries.suffix(from: depth).map(\.page) }
+    private var location: LibraryLocation? { entries.indices.contains(index) ? entries[index].location : nil }
+    var root: SidebarItem? { location?.root }
+    var currentEntry: LibraryPageEntry? { location?.page == nil ? nil : entries[index] }
+    var current: LibraryPage? { location?.page }
+    var canGoBack: Bool { index > 0 }
+    var canGoForward: Bool { index < entries.count - 1 }
+    var backHistory: [LibraryLocation] { canGoBack ? entries[..<index].reversed().map(\.location) : [] }
+    var forwardHistory: [LibraryLocation] { canGoForward ? entries[(index + 1)...].map(\.location) : [] }
 
-    var liveEntries: ArraySlice<LibraryPageEntry> {
-        let lower = max(depth - 1 - Self.liveDistance, 0)
-        let upper = min(depth + Self.liveDistance, entries.count)
-        return lower < upper ? entries[lower..<upper] : []
+    var liveEntries: [LibraryPageEntry] {
+        let lower = max(index - Self.liveDistance, 0)
+        let upper = min(index + Self.liveDistance + 1, entries.count)
+        return lower < upper ? entries[lower..<upper].filter { $0.page != nil } : []
+    }
+
+    func visit(_ root: SidebarItem) {
+        push(LibraryLocation(root: root, page: nil))
     }
 
     func open(_ page: LibraryPage) {
-        guard current != page else { return }
-        entries.removeSubrange(depth...)
-        entries.append(LibraryPageEntry(id: nextID, page: page))
-        nextID += 1
-        depth += 1
+        guard let root else { return }
+        push(LibraryLocation(root: root, page: page))
     }
 
     func back(steps: Int = 1) {
-        let count = min(steps, depth)
-        guard count > 0 else { return }
-        depth -= count
+        index -= min(steps, index)
     }
 
     func forward(steps: Int = 1) {
-        let count = min(steps, entries.count - depth)
-        guard count > 0 else { return }
-        depth += count
+        index += min(steps, entries.count - 1 - index)
     }
 
-    func reset() {
-        if !entries.isEmpty { entries.removeAll() }
-        if depth != 0 { depth = 0 }
+    private func push(_ location: LibraryLocation) {
+        guard location != self.location else { return }
+        if canGoForward { entries.removeSubrange((index + 1)...) }
+        entries.append(LibraryPageEntry(id: nextID, location: location))
+        nextID += 1
+        if entries.count > Self.limit { entries.removeFirst(entries.count - Self.limit) }
+        index = entries.count - 1
     }
 
     var openAction: OpenLibraryPageAction { OpenLibraryPageAction(stack: self) }
@@ -129,22 +140,31 @@ struct LibraryPageHost<Content: View>: View {
             content
                 .covered(current != nil)
             ForEach(pages.liveEntries) { entry in
-                LibraryPageView(page: entry.page, session: session, pages: pages)
-                    .covered(entry != current)
+                if let page = entry.page {
+                    LibraryPageView(page: page, session: session, pages: pages)
+                        .covered(entry != current)
+                }
             }
         }
         .background(FocusRelease(shownEntry: current?.id))
         .environment(\.openLibraryPage, pages.openAction)
         .focusedSceneValue(\.openLibraryPage, pages.openAction)
         .focusedSceneValue(\.libraryHistory, pages.history)
-        .onChange(of: session.playlists.selection) {
-            pages.reset()
+        .onChange(of: session.playlists.selection, initial: true) { _, selection in
+            let item = selection ?? .music
+            if item != pages.root { pages.visit(item) }
+        }
+        .onChange(of: pages.root) { _, root in
+            if let root, root != session.playlists.selection { session.playlists.selection = root }
+        }
+        .onChange(of: WindowState.shared.rootRequests) {
+            pages.visit(session.playlists.selection ?? .music)
         }
         .onChange(of: session.playlists.reveal) { _, wanted in
-            if wanted != nil { pages.reset() }
+            if wanted != nil { pages.visit(session.playlists.selection ?? .music) }
         }
         .onChange(of: search) { _, text in
-            if !text.isEmpty { pages.reset() }
+            if !text.isEmpty { pages.visit(session.playlists.selection ?? .music) }
         }
     }
 }

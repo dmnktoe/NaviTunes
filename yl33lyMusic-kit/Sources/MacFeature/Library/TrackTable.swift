@@ -158,6 +158,9 @@ struct TrackTable: NSViewRepresentable {
 
         let heart = NSTableColumn(identifier: Self.heartColumn)
         heart.title = ""
+        heart.headerCell.image = NSImage(systemSymbolName: "heart", accessibilityDescription: String(localized: "Favorite"))?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
+        heart.headerCell.alignment = .center
         heart.width = Self.heartWidth
         heart.minWidth = Self.heartWidth
         heart.maxWidth = Self.heartWidth
@@ -494,7 +497,7 @@ struct TrackTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
             let heart = tableView.column(withIdentifier: TrackTable.heartColumn)
-            if heart >= 0 { return columnIndex > heart && newColumnIndex > heart }
+            if heart >= 0 { return columnIndex > heart && (newColumnIndex == -1 || newColumnIndex > heart) }
             guard parent.artwork != nil else { return true }
             return columnIndex != 0 && newColumnIndex != 0
         }

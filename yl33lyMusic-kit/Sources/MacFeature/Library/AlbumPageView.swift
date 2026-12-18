@@ -398,6 +398,7 @@ private struct AlbumPageColumnHeader: View {
         }
         .font(.subheadline)
         .foregroundStyle(.secondary)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowSeparator(.hidden, edges: .top)
         .listRowSeparator(.visible, edges: .bottom)
         .selectionDisabled()
@@ -466,6 +467,7 @@ private struct AlbumPageTrackRow: View {
                 .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
         }
         .padding(.vertical, Spacing.xxs)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .contentShape(.rect)
         .onHover { isHovered = $0 }
     }

@@ -8,6 +8,7 @@ import Tokens
 struct CoverFlowView: View {
     let session: AppModel.Session
     @Binding var target: String?
+    var filter = TrackFilter()
     let onReveal: (BrowserSelection) -> Void
 
     @AppStorage(SettingsKey.coverFlowHeight) private var stageHeight = StageHeight.standard
@@ -26,7 +27,7 @@ struct CoverFlowView: View {
     private var playback: Playback { session.playback }
 
     var body: some View {
-        let albums = content.albums
+        let albums = filter.apply(to: content.albums)
         Group {
             if albums.isEmpty {
                 LibraryEmptyState(search: "", isFiltered: false)

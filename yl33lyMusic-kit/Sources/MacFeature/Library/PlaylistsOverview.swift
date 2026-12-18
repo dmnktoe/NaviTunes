@@ -171,6 +171,7 @@ struct PlaylistCard: View {
         }
         .contentShape(.rect)
         .onTapGesture(perform: open)
+        .pointerStyle(.link)
         .onHover { hovering in
             withAnimation(Motion.quick) { isHovering = hovering }
         }

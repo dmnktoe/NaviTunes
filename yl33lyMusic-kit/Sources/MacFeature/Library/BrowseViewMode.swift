@@ -5,6 +5,7 @@ import SwiftUI
 enum BrowseViewMode: String, CaseIterable {
     case grid
     case list
+    case coverFlow
 }
 
 enum BrowseSection {
@@ -28,12 +29,14 @@ enum BrowseSection {
         case (.genres, .list): String(localized: "Genre List")
         case (.albums, .grid): String(localized: "Album Grid")
         case (.albums, .list): String(localized: "Album List")
+        case (_, .coverFlow): String(localized: "Cover Flow")
         }
     }
 
     func systemImage(_ mode: BrowseViewMode) -> String {
         switch (self, mode) {
         case (_, .grid): "square.grid.2x2"
+        case (_, .coverFlow): "square.stack.3d.forward.dottedline"
         case (.albums, .list): "square.fill.text.grid.1x2"
         case (_, .list): "list.bullet"
         }
@@ -46,18 +49,4 @@ extension AppStorage where Value == BrowseViewMode {
     }
 }
 
-struct BrowseModeSwitch: View {
-    let section: BrowseSection
-
-    @AppStorage private var mode: BrowseViewMode
-
-    init(section: BrowseSection) {
-        self.section = section
-        _mode = AppStorage(section)
-    }
-
-    var body: some View {
-        ViewModeSwitch(mode: $mode, modes: BrowseViewMode.allCases, title: section.title, systemImage: section.systemImage)
-    }
-}
 #endif

@@ -35,22 +35,22 @@ struct Sidebar: View {
         List(selection: $model.selection) {
             Section("Library") {
                 SidebarRow(Text("Home"), systemImage: "house")
-                    .tag(SidebarItem.home)
+                    .sidebarItem(SidebarItem.home, selected: model.selection)
                     .background(OverlayScroller())
                 SidebarRow(Text("Songs"), systemImage: "music.note")
-                    .tag(SidebarItem.music)
+                    .sidebarItem(SidebarItem.music, selected: model.selection)
                 SidebarRow(Text("Artists"), systemImage: "music.mic")
-                    .tag(SidebarItem.artists)
+                    .sidebarItem(SidebarItem.artists, selected: model.selection)
                 SidebarRow(Text("Albums"), systemImage: "square.stack")
-                    .tag(SidebarItem.albums)
+                    .sidebarItem(SidebarItem.albums, selected: model.selection)
                 SidebarRow(Text("Compilations"), systemImage: "person.2.crop.square.stack")
-                    .tag(SidebarItem.compilations)
+                    .sidebarItem(SidebarItem.compilations, selected: model.selection)
                 SidebarRow(Text("Genres"), systemImage: "music.quarternote.3")
-                    .tag(SidebarItem.genres)
+                    .sidebarItem(SidebarItem.genres, selected: model.selection)
                 SidebarRow(Text("Playlists"), systemImage: "music.note.list")
-                    .tag(SidebarItem.playlists)
+                    .sidebarItem(SidebarItem.playlists, selected: model.selection)
                 SidebarRow(Text("Radio"), systemImage: "dot.radiowaves.left.and.right")
-                    .tag(SidebarItem.radio)
+                    .sidebarItem(SidebarItem.radio, selected: model.selection)
             }
 
             Section {
@@ -60,12 +60,12 @@ struct Sidebar: View {
                             Text(list.title), systemImage: list.systemImage, count: smartLists.count(list),
                             source: session.playback.isPlaying(fromAnyOrderOf: smartLists.trackIDs[list] ?? []) ? session.playback : nil
                         )
-                            .tag(SidebarItem.smart(list))
+                            .sidebarItem(SidebarItem.smart(list), selected: model.selection)
                             .contextMenu { smartMenu(list) }
                     }
                     ForEach(session.smartPlaylists.definitions) { playlist in
                         SmartPlaylistSidebarRow(playlist: playlist, session: session)
-                            .tag(SidebarItem.smartPlaylist(playlist.id))
+                            .sidebarItem(SidebarItem.smartPlaylist(playlist.id), selected: model.selection)
                     }
                 }
             } header: {
@@ -81,7 +81,7 @@ struct Sidebar: View {
                 if showsPlaylists {
                     ForEach(model.all) { playlist in
                         PlaylistRow(playlist: playlist, session: session) { deleting = playlist }
-                            .tag(SidebarItem.playlist(playlist.id))
+                            .sidebarItem(SidebarItem.playlist(playlist.id), selected: model.selection)
                     }
                 }
             } header: {
@@ -722,5 +722,12 @@ private struct OverlayScroller: NSViewRepresentable {
         }
     }
 }
+private extension View {
+    func sidebarItem(_ item: SidebarItem, selected: SidebarItem?) -> some View {
+        tag(item)
+            .simultaneousGesture(TapGesture().onEnded {
+                if selected == item { WindowState.shared.rootRequests += 1 }
+            })
+    }
+}
 #endif
-
