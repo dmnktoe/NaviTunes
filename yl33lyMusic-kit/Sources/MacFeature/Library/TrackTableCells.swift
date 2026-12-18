@@ -172,9 +172,10 @@ final class MenuAction: NSObject {
     }
 }
 
-func ActionMenuItem(_ title: String, key: String? = nil, handler: @escaping () -> Void) -> NSMenuItem {
+func ActionMenuItem(_ title: String, systemImage: String? = nil, key: String? = nil, handler: @escaping () -> Void) -> NSMenuItem {
     let action = MenuAction(key: key, handler: handler)
     let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
+    if let systemImage { item.image = NSImage(systemSymbolName: systemImage, accessibilityDescription: nil) }
     item.target = action
     item.representedObject = action
     return item
