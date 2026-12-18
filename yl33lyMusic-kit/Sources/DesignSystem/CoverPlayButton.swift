@@ -25,6 +25,9 @@ public struct CoverPlayButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
+#if os(macOS)
+        .pointerStyle(.link)
+#endif
         .glassEffect(Self.glass.interactive(), in: .circle)
         .elevation(.control)
     }

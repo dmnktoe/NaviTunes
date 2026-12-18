@@ -121,6 +121,7 @@ struct HomeView: View {
                 )
             }
             .buttonStyle(.plain)
+            .pointerStyle(.link)
             .overlay(alignment: .trailing) {
                 heroPlayButton(name: album.name, isTinted: album.coverArt != nil) {
                     PagePlayback.play(playback.albumTrackIDs(album.id), with: playback)
@@ -139,6 +140,7 @@ struct HomeView: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .pointerStyle(.link)
         .glassEffect(
             .regular.tint(isTinted ? Color.white.opacity(CoverHeroCard.playTint) : Palette.accent).interactive(),
             in: .circle
@@ -231,6 +233,7 @@ struct HomeView: View {
             )
         }
         .buttonStyle(.plain)
+        .pointerStyle(.link)
         .accessibilityLabel(Text(verbatim: decade.spokenTitle))
         .accessibilityValue(Text(verbatim: songs))
         .accessibilityHint(Text("Shuffle"))
@@ -315,6 +318,7 @@ struct HomeView: View {
                             SmartPlaylistCard(title: list.title, detail: songCount(smartLists.count(list)), systemImage: list.systemImage)
                         }
                         .buttonStyle(.plain)
+                        .pointerStyle(.link)
                     }
                     ForEach(session.smartPlaylists.definitions) { playlist in
                         Button {
@@ -326,6 +330,7 @@ struct HomeView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .pointerStyle(.link)
                     }
                 }
             }

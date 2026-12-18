@@ -23,6 +23,7 @@ struct FavoritesBand: View {
                 band
             }
             .buttonStyle(.plain)
+            .pointerStyle(.link)
             .accessibilityLabel(Text("Favorites"))
             .accessibilityValue(Text(verbatim: accessibilitySummary))
             .accessibilityAction(named: Text("Shuffle")) { PagePlayback.shuffle(trackIDs, with: playback) }
@@ -127,6 +128,7 @@ struct FavoritesBand: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .pointerStyle(.link)
         .glassEffect(.regular.tint(.white.opacity(CoverHeroCard.playTint)).interactive(), in: .circle)
         .padding(.trailing, Spacing.xl)
         .padding(.bottom, Self.bottomInset)

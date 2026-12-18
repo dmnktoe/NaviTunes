@@ -385,6 +385,7 @@ private struct AlbumPageColumnHeader: View {
                 .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
             Text("Title")
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if showsArtistColumn {
                 Text("Artist")
                     .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
@@ -448,6 +449,7 @@ private struct AlbumPageTrackRow: View {
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if showsArtistColumn {
                 Group {
                     if track.hasGuestArtists {
