@@ -102,5 +102,5 @@ public struct LiveLevelIndicator: View {
     private static let offsets: [Double] = [0, 0.37, 0.71]
     private static let restingLevel: CGFloat = 0.3
     private static let floor: CGFloat = 0.25
-    private static let gapShare: CGFloat = 0.2
+    private static let gapShare: CGFloat = 0.28
 }

@@ -42,8 +42,8 @@ struct LiveBadge: View {
         .animation(Motion.quick, value: radio.status)
     }
 
-    private static let indicatorWidth: CGFloat = 16
-    private static let indicatorHeight: CGFloat = 12
+    private static let indicatorWidth: CGFloat = 14
+    private static let indicatorHeight: CGFloat = 10
     private static let tracking: CGFloat = 0.6
 }
 

@@ -150,8 +150,8 @@ private struct RadioStationTile: View {
         return station.homePageURL?.host() ?? String(localized: "Internet Radio")
     }
 
-    private static let indicatorWidth: CGFloat = 16
-    private static let indicatorHeight: CGFloat = 12
+    private static let indicatorWidth: CGFloat = 14
+    private static let indicatorHeight: CGFloat = 10
 }
 
 extension RadioPlayer {
