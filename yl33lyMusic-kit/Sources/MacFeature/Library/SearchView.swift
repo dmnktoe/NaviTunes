@@ -302,7 +302,11 @@ struct SearchView: View {
     private func songRows(_ rows: [TrackRow]) -> some View {
         ForEach(rows) { row in
             let isCurrent = playback.track?.id == row.id
-            SearchSongRow(track: row, covers: session.covers, isCurrent: isCurrent, isPlaying: playback.isPlaying) {
+            CompactTrackRow(
+                track: row, covers: session.covers, layout: .search, isCurrent: isCurrent, isPlaying: playback.isPlaying,
+                isSelected: selection.contains(row.id), openArtist: { pages.open(.artist($0)) },
+                openAlbum: { pages.open(.album($0)) }
+            ) {
                 if isCurrent { playback.togglePlayPause() } else { play(row.id) }
             }
             .tag(row.id)
@@ -311,7 +315,7 @@ struct SearchView: View {
 
     private func trackMenu(_ list: some View) -> some View {
         list
-            .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
+            .symbolContextMenu(forSelectionType: TrackRow.ID.self) { ids in
                 PageTrackMenu(rows: found.tracks.filter { ids.contains($0.id) }, session: session, pages: pages) { play(ids) }
             } primaryAction: { ids in
                 play(ids)
@@ -417,71 +421,4 @@ struct SearchView: View {
     private static let debounce = Duration.milliseconds(150)
 }
 
-private struct SearchSongRow: View {
-    let track: TrackRow
-    let covers: CoverArtCache
-    let isCurrent: Bool
-    let isPlaying: Bool
-    let play: () -> Void
-
-    @State private var isHovering = false
-    @Environment(\.backgroundProminence) private var backgroundProminence
-
-    private var isTinted: Bool { isCurrent && backgroundProminence != .increased }
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            artwork
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: track.title)
-                    .fontWeight(isCurrent ? .semibold : .medium)
-                    .foregroundStyle(isTinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                Text(verbatim: track.artist)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: track.album)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .frame(maxWidth: Self.albumWidth, alignment: .leading)
-            Text(Formats.trackTime(seconds: track.duration))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: Self.timeWidth, alignment: .trailing)
-        }
-        .padding(.vertical, Spacing.xxs)
-        .onHover { isHovering = $0 }
-    }
-
-    private var artwork: some View {
-        CoverView(id: track.coverArt, size: .thumbnail, covers: covers)
-            .frame(width: CoverMetric.row, height: CoverMetric.row)
-            .overlay {
-                if isHovering || isCurrent {
-                    Button(action: play) {
-                        Image(systemName: symbol)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(.black.opacity(Self.shade))
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isCurrent && isPlaying ? Text("Pause") : Text("Play \(track.title)"))
-                }
-            }
-            .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
-    }
-
-    private var symbol: String {
-        guard isCurrent else { return "play.fill" }
-        if isHovering { return isPlaying ? "pause.fill" : "play.fill" }
-        return isPlaying ? "speaker.wave.2.fill" : "speaker.fill"
-    }
-
-    private static let albumWidth: CGFloat = 240
-    private static let timeWidth: CGFloat = 52
-    private static let shade = 0.4
-}
 #endif

@@ -40,16 +40,17 @@ struct TopSongsView: View {
     private func list(_ rows: [TrackRow]) -> some View {
         List(selection: $selection) {
             ForEach(rows.indices, id: \.self) { index in
-                TopSongsRow(
-                    rank: index + 1, track: rows[index], covers: session.covers,
+                CompactTrackRow(
+                    track: rows[index], covers: session.covers, layout: .ranking(index + 1),
                     isCurrent: playback.track?.id == rows[index].id, isPlaying: playback.isPlaying,
-                    openArtist: { pages.open(.artist($0)) }
+                    isSelected: selection.contains(rows[index].id), openArtist: { pages.open(.artist($0)) },
+                    openAlbum: { pages.open(.album($0)) }
                 )
                 .tag(rows[index].id)
             }
         }
         .listStyle(.inset)
-        .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
+        .symbolContextMenu(forSelectionType: TrackRow.ID.self) { ids in
             PageTrackMenu(rows: rows.filter { ids.contains($0.id) }, session: session, pages: pages) { play(ids, in: rows) }
         } primaryAction: { ids in
             play(ids, in: rows)
@@ -93,75 +94,6 @@ struct TopSongsView: View {
 
 }
 
-private struct TopSongsRow: View {
-    let rank: Int
-    let track: TrackRow
-    let covers: CoverArtCache
-    let isCurrent: Bool
-    let isPlaying: Bool
-    let openArtist: (String) -> Void
-
-    @Environment(\.backgroundProminence) private var backgroundProminence
-
-    private var accent: AnyShapeStyle {
-        backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint)
-    }
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            rankLabel
-                .frame(width: Self.rankWidth, alignment: .trailing)
-            CoverView(id: track.coverArt, size: .thumbnail, covers: covers)
-                .frame(width: CoverMetric.row, height: CoverMetric.row)
-                .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: track.title)
-                    .fontWeight(isCurrent ? .semibold : .medium)
-                    .foregroundStyle(isCurrent ? accent : AnyShapeStyle(.primary))
-                Group {
-                    if track.artistCredits.isEmpty {
-                        Text(verbatim: track.artist)
-                    } else {
-                        ArtistLinks(track.artistCredits) { openArtist($0.key) }
-                    }
-                }
-                .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: track.album)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .frame(maxWidth: Self.albumWidth, alignment: .leading)
-            PlayCountBadge(count: track.playCount)
-                .accessibilityLabel(Text(Formats.count(track.playCount, one: String(localized: "play"), many: String(localized: "plays"))))
-            Text(Formats.trackTime(seconds: track.duration))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: Self.timeWidth, alignment: .trailing)
-        }
-        .padding(.vertical, Spacing.xxs)
-    }
-
-    @ViewBuilder
-    private var rankLabel: some View {
-        if isCurrent {
-            Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                .foregroundStyle(accent)
-                .accessibilityLabel(Text("Now Playing"))
-        } else {
-            Text(verbatim: rank.formatted())
-                .font(.title3.weight(.bold))
-                .fontDesign(.rounded)
-                .monospacedDigit()
-                .foregroundStyle(rank <= 3 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-        }
-    }
-
-    private static let rankWidth: CGFloat = 32
-    private static let albumWidth: CGFloat = 240
-    private static let timeWidth: CGFloat = 52
-}
 private struct TopSongsHeader: View {
     let rows: [TrackRow]
     let session: AppModel.Session

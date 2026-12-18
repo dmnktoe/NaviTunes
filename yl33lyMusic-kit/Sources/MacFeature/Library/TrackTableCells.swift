@@ -1,5 +1,7 @@
 #if os(macOS)
 import AppKit
+import DesignSystem
+import SwiftUI
 import LibraryStore
 import Tokens
 
@@ -227,6 +229,66 @@ func ActionMenuItem(_ title: String, systemImage: String? = nil, key: String? = 
     item.target = action
     item.representedObject = action
     return item
+}
+
+final class CompactTrackCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("compactTrack")
+    private let host = NSHostingView(rootView: AnyView(EmptyView()))
+
+    private struct Content {
+        let track: TrackRow
+        let covers: CoverArtCache
+        let isCurrent: Bool
+        let openArtist: (String) -> Void
+        let openAlbum: (String) -> Void
+    }
+
+    private var content: Content?
+
+    init() {
+        super.init(frame: .zero)
+        identifier = Self.identifier
+        host.sizingOptions = []
+        host.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(host)
+        NSLayoutConstraint.activate([
+            host.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            host.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            host.topAnchor.constraint(equalTo: topAnchor),
+            host.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Created in code only") }
+
+    func configure(
+        track: TrackRow, covers: CoverArtCache, isCurrent: Bool,
+        openArtist: @escaping (String) -> Void, openAlbum: @escaping (String) -> Void
+    ) {
+        content = Content(track: track, covers: covers, isCurrent: isCurrent, openArtist: openArtist, openAlbum: openAlbum)
+        updateLabel()
+    }
+
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { if backgroundStyle != oldValue { updateLabel() } }
+    }
+
+    private func updateLabel() {
+        guard let content else { return }
+        let emphasized = backgroundStyle == .emphasized
+        host.rootView = AnyView(
+            TrackLabel(
+                track: content.track, covers: content.covers, isCurrent: content.isCurrent,
+                openArtist: { content.openArtist($0.key) }
+            )
+            .albumNavigation(content.openAlbum)
+            .rowSelection(emphasized)
+            .id(content.track.id)
+            .environment(\.backgroundProminence, emphasized ? .increased : .standard)
+            .environment(\.trackLabelStyle, TrackLabelStyle(showsDuration: false, showsFavorite: false))
+        )
+    }
 }
 
 final class TextCell: NSTableCellView {

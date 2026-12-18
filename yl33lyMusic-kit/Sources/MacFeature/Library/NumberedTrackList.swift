@@ -86,7 +86,7 @@ struct NumberedTrackList<Empty: View>: View {
                         keys: arranged.keys, numbers: arranged.numbers, canEdit: editing != nil, canReorder: canReorder,
                         move: { move($0, to: $1) }, remove: { remove($0) }
                     ),
-                    downloads: session.downloads
+                    downloads: session.downloads, compactCovers: session.covers
                 )
             }
         }

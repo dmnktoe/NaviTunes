@@ -131,6 +131,7 @@ struct TrackTable: NSViewRepresentable {
     var artwork: Artwork?
     var downloads: DownloadsModel?
     var albumDetail: AlbumDetail?
+    var compactCovers: CoverArtCache?
 
     @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
     @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
@@ -139,7 +140,11 @@ struct TrackTable: NSViewRepresentable {
     @AppStorage(SettingsKey.albumListCoverSize) private var coverSize = CoverSizes.listStandard
 
     fileprivate var appearance: TrackListAppearance {
-        TrackListAppearance(density: density, textSize: textSize, stripes: stripes, lines: lines, coverSize: coverSize)
+        var appearance = TrackListAppearance(density: density, textSize: textSize, stripes: stripes, lines: lines, coverSize: coverSize)
+        if compactCovers != nil {
+            appearance.rowHeight = max(appearance.rowHeight, CoverMetric.row + 2 * Spacing.xxs)
+        }
+        return appearance
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -177,7 +182,7 @@ struct TrackTable: NSViewRepresentable {
                 NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
                     .applying(NSImage.SymbolConfiguration(paletteColors: [.secondaryLabelColor]))
             )
-        if !isAlbumDetail { heart.headerCell.attributedStringValue = NSAttributedString(attachment: heartSymbol) }
+        heart.headerCell.attributedStringValue = NSAttributedString(attachment: heartSymbol)
         heart.headerCell.alignment = .center
         heart.width = Self.heartWidth
         heart.minWidth = Self.heartWidth
@@ -221,18 +226,7 @@ struct TrackTable: NSViewRepresentable {
                 case .rating:
                     column.title = ""
                 case .duration:
-                    column.width = 52
-                    column.title = ""
-                    if let clock = NSImage(systemSymbolName: "clock", accessibilityDescription: String(localized: "Duration")) {
-                        let attachment = NSTextAttachment()
-                        attachment.image = clock
-                        attachment.bounds = NSRect(x: 0, y: -1, width: 12, height: 12)
-                        let icon = NSMutableAttributedString(attachment: attachment)
-                        let paragraph = NSMutableParagraphStyle()
-                        paragraph.alignment = .right
-                        icon.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: icon.length))
-                        column.headerCell.attributedStringValue = icon
-                    }
+                    column.width = 64
                 default: break
                 }
             }
@@ -723,6 +717,16 @@ struct TrackTable: NSViewRepresentable {
             }
             guard let field = TrackSortField(rawValue: tableColumn.identifier.rawValue) else { return nil }
             let item = rows[index]
+            if field == .title, let covers = parent.compactCovers {
+                let cell = tableView.makeView(withIdentifier: CompactTrackCell.identifier, owner: nil) as? CompactTrackCell
+                    ?? CompactTrackCell()
+                cell.configure(
+                    track: item, covers: covers, isCurrent: mark?.id == item.id,
+                    openArtist: { [weak self] in self?.showArtist($0) },
+                    openAlbum: { [weak self] _ in self?.showAlbum(item) }
+                )
+                return cell
+            }
             switch Self.kinds[field] ?? .text {
             case .rating:
                 let cell = tableView.makeView(withIdentifier: RatingCell.identifier, owner: nil) as? RatingCell ?? RatingCell()
@@ -732,7 +736,7 @@ struct TrackTable: NSViewRepresentable {
             case .text where field == .artist:
                 let cell = tableView.makeView(withIdentifier: LinksCell.identifier, owner: nil) as? LinksCell ?? LinksCell()
                 let showsCredit = parent.albumDetail == nil || item.hasGuestArtists
-                let credits = showsCredit ? item.artistCredits : []
+                let credits = showsCredit ? item.linkedArtists.filter { !$0.name.isEmpty } : []
                 cell.field.font = textFont
                 cell.field.fallback = showsCredit ? item.artist : ""
                 cell.field.links = credits.map(\.name)
