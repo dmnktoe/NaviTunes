@@ -58,7 +58,7 @@ struct TopSongsView: View {
                 tracks: rows.count, seconds: rows.reduce(0) { $0 + $1.duration }, bytes: rows.reduce(0) { $0 + $1.size }
             ))
         }
-        .focusedSceneValue(\.trackMenu, TrackMenuContext(
+        .trackMenuContext(TrackMenuContext(
             ids: selection, ordered: { rows.map(\.id).filter { selection.contains($0) } },
             content: session.content, playlists: session.playlists, reveal: { reveal($0) },
             playback: playback, play: { play(selection, in: rows) }

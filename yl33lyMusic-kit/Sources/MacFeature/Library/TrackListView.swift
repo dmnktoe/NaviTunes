@@ -116,7 +116,7 @@ struct TrackListView: View {
             updateSelectionTotals()
             registerStartList()
         }
-        .focusedSceneValue(\.trackMenu, TrackMenuContext(
+        .trackMenuContext(TrackMenuContext(
             ids: selection, ordered: { orderedSelection(selection) }, content: content, playlists: playlists,
             reveal: onReveal, playback: playback, play: { playSelection() }, downloads: app.session?.downloads
         ))

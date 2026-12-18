@@ -96,6 +96,8 @@ struct MusicView: View {
     @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
     @State private var browserSelection = BrowserSelection()
     @State private var flowTarget: String?
+    @State private var browserMounted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var content: LibraryContent { session.content }
 
@@ -122,6 +124,9 @@ struct MusicView: View {
                 sortField = .albumArtist
             }
         }
+        .onChange(of: showBrowser, initial: true) {
+            if showBrowser { browserMounted = true }
+        }
         .onChange(of: session.playlists.reveal, initial: true) { _, wanted in
             guard let wanted else { return }
             session.playlists.reveal = nil
@@ -129,26 +134,23 @@ struct MusicView: View {
         }
     }
 
-    @ViewBuilder
     private func list(artwork: Bool) -> some View {
-        let tracks = TrackListView(
-            content: content, playback: session.playback, playlists: session.playlists, filter: filter, onReveal: reveal,
-            covers: artwork ? session.covers : nil
-        )
-        .id(artwork)
-        .environment(\.offersColumnBrowser, true)
-        if showBrowser {
-            GeometryReader { geometry in
-                let limit = max(BrowserHeight.minimum, geometry.size.height - 150)
-                VStack(spacing: 0) {
+        GeometryReader { geometry in
+            let limit = max(BrowserHeight.minimum, geometry.size.height - 150)
+            VStack(spacing: 0) {
+                BrowserDrawer(progress: showBrowser ? 1 : 0, keepsContent: browserMounted) {
                     ColumnBrowserView(browser: content.browser, selection: $browserSelection)
                         .frame(height: min(max(browserHeight, BrowserHeight.minimum), limit))
                     SplitHandle(height: $browserHeight, range: BrowserHeight.minimum...limit)
-                    tracks
                 }
+                .animation(reduceMotion ? nil : Motion.standard, value: showBrowser)
+                TrackListView(
+                    content: content, playback: session.playback, playlists: session.playlists, filter: filter,
+                    onReveal: reveal, covers: artwork ? session.covers : nil
+                )
+                .id(artwork)
+                .environment(\.offersColumnBrowser, true)
             }
-        } else {
-            tracks
         }
     }
 
@@ -171,6 +173,52 @@ struct MusicView: View {
 private enum BrowserHeight {
     static let minimum = 96.0
     static let standard = 170.0
+}
+
+private struct BrowserDrawer<Content: View>: View, Animatable {
+    var progress: Double
+    let keepsContent: Bool
+    @ViewBuilder let content: Content
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let collapsed = progress <= 0
+        DrawerLayout(progress: progress) {
+            if !collapsed || keepsContent {
+                VStack(spacing: 0) { content }
+                    .disabled(collapsed)
+                    .accessibilityHidden(collapsed)
+            }
+        }
+        .clipped()
+    }
+}
+
+private struct DrawerLayout: Layout {
+    let progress: Double
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let natural = naturalSize(of: subviews, width: proposal.width)
+        return CGSize(width: proposal.width ?? natural.width, height: natural.height * min(max(progress, 0), 1))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let natural = naturalSize(of: subviews, width: bounds.width)
+        for subview in subviews {
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading,
+                proposal: ProposedViewSize(width: bounds.width, height: natural.height)
+            )
+        }
+    }
+
+    private func naturalSize(of subviews: Subviews, width: CGFloat?) -> CGSize {
+        subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
+    }
 }
 
 struct SplitHandle: View {

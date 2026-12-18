@@ -54,7 +54,7 @@ struct HistoryButtons: View {
         }
         if pages.canGoBack {
             Button {
-                pages.back(steps: pages.path.count)
+                pages.back(steps: pages.depth)
             } label: {
                 label(root)
             }

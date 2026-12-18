@@ -20,6 +20,7 @@ struct CoverFlowView: View {
     @State private var positionAtDragStart: Double?
     @State private var didSetUp = false
     @FocusState private var isFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     private var content: LibraryContent { session.content }
     private var playback: Playback { session.playback }
@@ -106,6 +107,7 @@ struct CoverFlowView: View {
         .focusEffectDisabled()
         .focused($isFocused)
         .onAppear { isFocused = true }
+        .onChange(of: isEnabled) { isFocused = isEnabled }
         .onKeyPress(.leftArrow) {
             move(to: index - 1, count: albums.count)
             return .handled
@@ -436,12 +438,16 @@ private struct ScrollCatcher: NSViewRepresentable {
 
     func makeNSView(context: Context) -> Probe { Probe() }
 
-    func updateNSView(_ probe: Probe, context: Context) { probe.onScroll = onScroll }
+    func updateNSView(_ probe: Probe, context: Context) {
+        probe.onScroll = onScroll
+        probe.isActive = context.environment.isEnabled
+    }
 
     static func dismantleNSView(_ probe: Probe, coordinator: ()) { probe.stop() }
 
     final class Probe: NSView {
         var onScroll: ((NSEvent) -> Void)?
+        var isActive = true
         private var monitor: Any?
 
         override func viewDidMoveToWindow() {
@@ -449,7 +455,7 @@ private struct ScrollCatcher: NSViewRepresentable {
             stop()
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-                guard let self, let window = self.window, event.window === window else { return event }
+                guard let self, self.isActive, let window = self.window, event.window === window else { return event }
                 guard window.attachedSheet == nil, self.bounds.contains(self.convert(event.locationInWindow, from: nil)) else {
                     return event
                 }
