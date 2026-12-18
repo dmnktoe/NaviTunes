@@ -1031,6 +1031,16 @@
         }
       }
     },
+    "ISRC" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISRC"
+          }
+        }
+      }
+    },
     "Library Home" : {
       "localizations" : {
         "de" : {
@@ -5791,6 +5801,16 @@
         }
       }
     },
+    "Song Not Found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel nicht gefunden"
+          }
+        }
+      }
+    },
     "Songs" : {
       "localizations" : {
         "de" : {
@@ -6677,6 +6697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel-Gain"
+          }
+        }
+      }
+    },
+    "Track Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titelnummer"
           }
         }
       }

@@ -52,6 +52,7 @@ public final class LibraryTrack {
     public var rating: Int = 0
     public var bpm: Int = 0
     public var comment: String?
+    public var isrc: String = ""
     public var isCompilation: Bool = false
 
     public var trackGain: Double?

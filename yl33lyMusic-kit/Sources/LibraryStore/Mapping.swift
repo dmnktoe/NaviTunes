@@ -139,6 +139,7 @@ extension LibraryTrack {
         update.set(\.rating, song.userRating ?? 0)
         update.set(\.bpm, song.bpm ?? 0)
         update.set(\.comment, song.comment)
+        update.set(\.isrc, song.isrc.joined(separator: ", "))
         update.set(\.isCompilation, album?.isCompilation ?? false)
 
         update.set(\.trackGain, song.replayGain?.trackGain)

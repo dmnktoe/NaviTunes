@@ -145,6 +145,9 @@ struct TrackMenu: View {
 
         if let navigator {
             Divider()
+            Button("Song Info", systemImage: "info.circle") {
+                navigator.show(.songInfo(track.id))
+            }
             if let albumID = track.albumID {
                 Button {
                     navigator.show(.album(albumID))

@@ -230,6 +230,7 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
     public let bpm: Int?
     public let comment: String?
     public let musicBrainzID: String?
+    public let isrc: [String]
     public let replayGain: ReplayGain?
     public let isExplicit: Bool
 
@@ -271,6 +272,7 @@ public struct Song: Sendable, Hashable, Identifiable, Decodable {
         bpm = try c.positiveInt("bpm")
         comment = try c.string("comment")
         musicBrainzID = try c.string("musicBrainzId")
+        isrc = try c.array("isrc", of: String.self).filter { !$0.isEmpty }
         replayGain = try c.decodeIfPresent(ReplayGain.self, forKey: "replayGain")?.nilIfEmpty
         isExplicit = try c.string("explicitStatus") == "explicit"
     }
