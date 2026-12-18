@@ -19,6 +19,7 @@ struct FavoritesScreen: View {
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
     @State private var pull: CGFloat = 0
+    @State private var isRefreshing = false
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -56,7 +57,11 @@ struct FavoritesScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .refreshable { await app.refreshAndWait() }
+        .refreshable {
+            isRefreshing = true
+            await app.refreshAndWait()
+            isRefreshing = false
+        }
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -76,6 +81,13 @@ struct FavoritesScreen: View {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
                     HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
+                }
+            }
+            if isRefreshing || app.isSynchronizing {
+                ToolbarItem(placement: .topBarLeading) {
+                    ProgressView()
+                        .tint(isPastHero ? nil : Color.white)
+                        .accessibilityLabel("Sync Library")
                 }
             }
             if !rows.isEmpty {

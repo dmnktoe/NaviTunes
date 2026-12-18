@@ -15,22 +15,28 @@ public struct FavoritesBackdrop: View {
 
     public var body: some View {
         ZStack {
-            LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
+            VStack(spacing: 0) {
+                Self.night.frame(height: reach)
+                LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
+            }
             marquee
                 .opacity(Self.marqueeOpacity)
             RadialGradient(
                 colors: [Palette.favorite.opacity(Self.glow), .clear],
                 center: .bottom, startRadius: 0, endRadius: Self.glowRadius
             )
-            LinearGradient(
-                stops: [
-                    .init(color: Self.night.opacity(Self.topShade), location: 0),
-                    .init(color: .clear, location: 0.3),
-                    .init(color: Self.plum.opacity(Self.bottomShade), location: 0.62),
-                    .init(color: Self.plum, location: 1)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
+            VStack(spacing: 0) {
+                Self.night.opacity(Self.topShade).frame(height: reach)
+                LinearGradient(
+                    stops: [
+                        .init(color: Self.night.opacity(Self.topShade), location: 0),
+                        .init(color: .clear, location: 0.3),
+                        .init(color: Self.plum.opacity(Self.bottomShade), location: 0.62),
+                        .init(color: Self.plum, location: 1)
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
         }
         .clipped()
         .accessibilityHidden(true)
