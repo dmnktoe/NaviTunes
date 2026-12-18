@@ -21,6 +21,7 @@ struct MainTabView: View {
     @State private var awaitsPlayer = false
     @State private var libraryNavigator = Navigator()
     @State private var searchActivation = 0
+    @State private var barMenu = PopupBarMenu()
     private enum Tabs: Hashable {
         case library, favorites, playlists, settings, search
         case albums, compilations, artists, songs, genres, radio
@@ -45,13 +46,11 @@ struct MainTabView: View {
             PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in showInLibrary(route) })
         }
-        .popupBarContextMenu {
-            Button("Close Player", systemImage: "xmark") { session.endPlayback() }
-        }
         .popupCloseButtonStyle(.none)
         .popupBarProgressViewStyle(.none)
         .popupBarCustomizer { bar in
             bar.tintColor = .label
+            barMenu.install(on: bar) { session.endPlayback() }
         }
         .smartPlaylistSheets(session: session)
         .onChange(of: summaries, initial: true) { _, new in
