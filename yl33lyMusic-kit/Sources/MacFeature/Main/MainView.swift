@@ -68,6 +68,7 @@ struct MainView: View {
 
     @State private var search = ""
     @State private var searchScope = SearchScope.all
+    @State private var home = HomeArrangement()
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
@@ -154,7 +155,7 @@ struct MainView: View {
     private var library: some View {
         switch session.playlists.selection ?? .music {
         case .home:
-            HomeView(session: session, smartLists: smartLists, pages: pages)
+            HomeView(session: session, smartLists: smartLists, pages: pages, home: home, liveWidth: liveWidth)
         case .music:
             MusicView(session: session)
         case .artists:

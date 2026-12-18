@@ -5,30 +5,63 @@ import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
+@Observable
+final class HomeArrangement {
+    private(set) var recent: [AlbumRow] = []
+    private(set) var played: [AlbumRow] = []
+    private(set) var artistCount = 0
+    private(set) var favorites = FavoritesArrangement()
+    private(set) var mix = DailyMix()
+    private(set) var decades: [Decade] = []
+    private(set) var spotlight: [SpotlightArtist] = []
+    private var arrangedRevision: Int?
+    private var arrangedDay: Date?
+
+    var isArranged: Bool { arrangedRevision != nil }
+
+    func update(from content: LibraryContent) async {
+        guard content.isLoaded else { return }
+        let revision = content.revision
+        let today = Calendar.current.startOfDay(for: Date())
+        guard revision != arrangedRevision || today != arrangedDay else { return }
+        let added = await HomeShelves.recentlyAdded(content.albums)
+        let recentlyPlayed = await HomeShelves.recentlyPlayed(
+            tracks: content.tracks, albums: content.albums, since: content.historyStart
+        )
+        let starred = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
+        let daily = await DailyMix.make(from: content.tracks)
+        let byDecade = await Decade.arrange(content.tracks)
+        let artists = await SpotlightArtist.pick(from: content.tracks)
+        guard !Task.isCancelled, revision == content.revision else { return }
+        recent = added
+        played = recentlyPlayed
+        favorites = starred
+        mix = daily
+        decades = byDecade
+        spotlight = artists
+        artistCount = content.browser.artists(genre: nil).count
+        arrangedRevision = revision
+        arrangedDay = today
+    }
+}
+
 struct HomeView: View {
     let session: AppModel.Session
     let smartLists: SmartLists
     let pages: LibraryPageStack
 
     @Environment(AppModel.self) private var app
-    @State private var recent: [AlbumRow] = []
-    @State private var played: [AlbumRow] = []
-    @State private var artistCount = 0
-    @State private var favorites = FavoritesArrangement()
-    @State private var mix = DailyMix()
-    @State private var decades: [Decade] = []
-    @State private var spotlight: [SpotlightArtist] = []
-    @State private var isArranged = false
-    @State private var width: CGFloat = 0
+    let home: HomeArrangement
+    let liveWidth: LiveWidth
 
     private var content: LibraryContent { session.content }
     private var playlists: PlaylistsModel { session.playlists }
     private var playback: Playback { session.playback }
-    private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && isArranged) }
+    private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && home.isArranged) }
 
     var body: some View {
         ScrollView {
-            if content.isLoaded, isArranged, content.tracks.isEmpty {
+            if content.isLoaded, home.isArranged, content.tracks.isEmpty {
                 ContentUnavailableView(
                     "No Music Yet", systemImage: "music.note.house",
                     description: Text("No songs were found on the server.")
@@ -41,29 +74,11 @@ struct HomeView: View {
         }
         .scrollDisabled(isPlaceholder)
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status)
         }
         .task(id: content.revision) {
-            let isLoaded = content.isLoaded
-            let added = await HomeShelves.recentlyAdded(content.albums)
-            let recentlyPlayed = await HomeShelves.recentlyPlayed(
-                tracks: content.tracks, albums: content.albums, since: content.historyStart
-            )
-            let starred = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
-            let daily = await DailyMix.make(from: content.tracks)
-            let byDecade = await Decade.arrange(content.tracks)
-            let artists = await SpotlightArtist.pick(from: content.tracks)
-            guard !Task.isCancelled else { return }
-            recent = added
-            played = recentlyPlayed
-            favorites = starred
-            mix = daily
-            decades = byDecade
-            spotlight = artists
-            artistCount = content.browser.artists(genre: nil).count
-            if isLoaded { isArranged = true }
+            await home.update(from: content)
         }
         .overlay {
             if !content.isLoaded, let error = content.loadError {
@@ -83,11 +98,11 @@ struct HomeView: View {
             }
             .padding(.bottom, Self.headerGap - Self.sectionSpacing)
             continueListening
-            albumShelf("Recently Played", albums: Array(played.dropFirst()), rows: 1)
-            FavoritesBand(session: session, favorites: favorites, isPlaceholder: isPlaceholder) {
+            albumShelf("Recently Played", albums: Array(home.played.dropFirst()), rows: 1)
+            FavoritesBand(session: session, favorites: home.favorites, isPlaceholder: isPlaceholder) {
                 playlists.selection = .smart(.favorites)
             }
-            albumShelf("Recently Added", albums: recent, rows: 2)
+            albumShelf("Recently Added", albums: home.recent, rows: 2)
             mixOfTheDay
             playlistShelf
             smartShelf
@@ -110,7 +125,7 @@ struct HomeView: View {
                 eyebrow: String(localized: "Continue Listening"), title: Self.placeholderAlbum, subtitle: Self.placeholderArtist,
                 coverID: nil, covers: session.covers
             )
-        } else if let album = played.first {
+        } else if let album = home.played.first {
             Button {
                 pages.open(.album(album.id))
             } label: {
@@ -156,54 +171,54 @@ struct HomeView: View {
 
     @ViewBuilder
     private var artistSpotlight: some View {
-        if isPlaceholder || spotlight.count >= Self.minimumSpotlight {
+        if isPlaceholder || home.spotlight.count >= Self.minimumSpotlight {
             ArtistSpotlightShelf(
-                session: session, artists: spotlight, isPlaceholder: isPlaceholder, columns: spotlightColumns, pages: pages
+                session: session, artists: home.spotlight, isPlaceholder: isPlaceholder, columns: spotlightColumns, pages: pages
             )
         }
     }
 
     private var spotlightColumns: Int {
-        let available = width - Spacing.xl * 4
+        let available = liveWidth.value - Spacing.xl * 4
         let fitting = Int((available + Spacing.l) / (ArtistSpotlightShelf.cardMinimum + Spacing.l))
-        return min(max(Self.minimumColumns, fitting), isPlaceholder ? Self.minimumColumns : max(spotlight.count, 1))
+        return min(max(Self.minimumColumns, fitting), isPlaceholder ? Self.minimumColumns : max(home.spotlight.count, 1))
     }
 
     // MARK: - Mix of the day
 
     @ViewBuilder
     private var mixOfTheDay: some View {
-        if !isPlaceholder, !mix.trackIDs.isEmpty {
-            let isCurrent = playback.isPlaying(from: mix.trackIDs)
+        if !isPlaceholder, !home.mix.trackIDs.isEmpty {
+            let isCurrent = playback.isPlaying(from: home.mix.trackIDs)
             DailyMixPoster(
                 eyebrow: String(localized: "Mix of the Day"),
-                title: mix.title,
+                title: home.mix.title,
                 detail: mixSummary,
                 date: .now,
-                coverIDs: mix.coverIDs,
+                coverIDs: home.mix.coverIDs,
                 covers: session.covers,
                 isPlaying: isCurrent && playback.isPlaying,
                 cornerRadius: Self.mixRadius,
                 play: {
-                    if isCurrent { playback.togglePlayPause() } else { PagePlayback.play(mix.trackIDs, with: playback) }
+                    if isCurrent { playback.togglePlayPause() } else { PagePlayback.play(home.mix.trackIDs, with: playback) }
                 },
-                shuffle: { PagePlayback.shuffle(mix.trackIDs, with: playback) },
+                shuffle: { PagePlayback.shuffle(home.mix.trackIDs, with: playback) },
                 open: { pages.open(.dailyMix) }
             )
             .frame(height: Self.mixHeight)
-            .contextMenu { trackMenu(mix.trackIDs) }
+            .contextMenu { trackMenu(home.mix.trackIDs) }
         }
     }
 
     private var mixSummary: String {
-        [songCount(mix.trackIDs.count), Formats.totalDuration(seconds: mix.duration)].joined(separator: " · ")
+        [songCount(home.mix.trackIDs.count), Formats.totalDuration(seconds: home.mix.duration)].joined(separator: " · ")
     }
 
     // MARK: - Decades
 
     @ViewBuilder
     private var decadeShelf: some View {
-        if isPlaceholder || decades.count >= Self.minimumDecades {
+        if isPlaceholder || home.decades.count >= Self.minimumDecades {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 header("Decades")
                 LazyVGrid(columns: decadeColumns, alignment: .leading, spacing: Spacing.l) {
@@ -215,7 +230,7 @@ struct HomeView: View {
                             )
                         }
                     } else {
-                        ForEach(decades) { decade in
+                        ForEach(home.decades) { decade in
                             decadeTile(decade)
                         }
                     }
@@ -344,6 +359,8 @@ struct HomeView: View {
         Text(verbatim: librarySentence.isEmpty ? Self.placeholderSentence : librarySentence)
             .font(.largeTitle.weight(.bold))
             .foregroundStyle(.secondary)
+            .lineLimit(2, reservesSpace: true)
+            .minimumScaleFactor(0.75)
             .opacity(librarySentence.isEmpty && !isPlaceholder ? 0 : 1)
     }
 
@@ -383,13 +400,13 @@ struct HomeView: View {
     }
 
     private var columns: [GridItem] {
-        let available = width - Spacing.xl * 2
+        let available = liveWidth.value - Spacing.xl * 2
         let count = max(Self.minimumColumns, Int((available + Spacing.xl) / (CoverMetric.tileMinimum + Spacing.xl)))
         return Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: count)
     }
 
     private var decadeColumns: [GridItem] {
-        let available = width - Spacing.xl * 2
+        let available = liveWidth.value - Spacing.xl * 2
         let count = max(Self.minimumColumns, Int((available + Spacing.l) / (Self.decadeMinimum + Spacing.l)))
         return Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: count)
     }
@@ -405,8 +422,8 @@ struct HomeView: View {
     }
 
     private var librarySentence: String {
-        guard artistCount > 0 else { return "" }
-        let artists = artistCount == 1 ? String(localized: "1 artist") : String(localized: "\(artistCount.formatted()) artists")
+        guard home.artistCount > 0 else { return "" }
+        let artists = home.artistCount == 1 ? String(localized: "1 artist") : String(localized: "\(home.artistCount.formatted()) artists")
         let albums = content.albums.count == 1 ? String(localized: "1 album") : String(localized: "\(content.albums.count.formatted()) albums")
         let songs = content.tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(content.tracks.count.formatted()) songs")
         let server = app.accountList.title(for: session.account)
