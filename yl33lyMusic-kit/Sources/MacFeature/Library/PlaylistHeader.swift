@@ -12,7 +12,6 @@ struct PlaylistHeader: View {
     let session: AppModel.Session
 
     @State private var coverAccent: CoverAccent?
-    @Environment(AppModel.self) private var app
 
     init(kicker: String, title: String, trackIDs: [String], session: AppModel.Session) {
         self.kicker = kicker
@@ -85,7 +84,6 @@ struct PlaylistHeader: View {
                     )
                     .frame(width: Self.buttonsWidth)
                     .disabled(rows.isEmpty)
-                    refreshButton
                 }
                 .padding(.top, Spacing.m)
             }
@@ -107,26 +105,6 @@ struct PlaylistHeader: View {
             coverAccent = await HeaderAccents.accent(of: covers.first, covers: session.covers)
         }
     }
-}
-extension PlaylistHeader {
-    private var refreshButton: some View {
-        Button {
-            app.refresh()
-        } label: {
-            Image(systemName: "arrow.clockwise")
-                .fontWeight(.semibold)
-                .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
-                .frame(height: Self.refreshIconHeight)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-        .disabled(app.isSynchronizing)
-        .help("Sync Library")
-        .accessibilityLabel("Sync Library")
-    }
-
-    private static let refreshIconHeight: CGFloat = 20
 }
 
 enum HeaderAccents {
