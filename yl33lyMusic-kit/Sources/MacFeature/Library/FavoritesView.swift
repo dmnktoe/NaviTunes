@@ -110,7 +110,7 @@ struct FavoritesView: View {
         .fixedSize()
     }
 
-    private static let height: CGFloat = 200
+    private static let height = PlaylistHeader.height
     private static let badgeSide: CGFloat = 64
     private static let buttonsWidth: CGFloat = 300
     private static let minimumArtists = 3

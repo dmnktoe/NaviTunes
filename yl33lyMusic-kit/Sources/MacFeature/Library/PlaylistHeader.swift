@@ -13,10 +13,11 @@ struct PlaylistHeader: View {
 
     @State private var coverAccent: CoverAccent?
 
-    private static let artworkSide: CGFloat = 188
-    private static let buttonsWidth: CGFloat = 280
-    private static let titleTracking: CGFloat = -0.4
-    private static let washOpacity = 0.16
+    static let artworkSide: CGFloat = 188
+    static let buttonsWidth: CGFloat = 280
+    static let titleTracking: CGFloat = -0.4
+    static let washOpacity = 0.16
+    static let height = artworkSide + Spacing.xl + Spacing.l
     private static let sampledRows = 60
 
     private var playback: Playback { session.playback }
