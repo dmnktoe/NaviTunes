@@ -33,7 +33,8 @@ struct NoticeBanner: View {
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         return NoticeLabel(
             systemImage: notice.systemImage, title: notice.title, message: notice.message,
-            tint: notice.severity.tint, actionTitle: notice.action?.title
+            tint: notice.severity.tint, actionTitle: notice.action?.title,
+            actionSystemImage: notice.action?.systemImage
         ) {
             if let action = notice.action { center.perform(action) }
         }

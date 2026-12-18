@@ -7,17 +7,19 @@ public struct NoticeLabel: View {
     let message: String
     let tint: Color
     let actionTitle: String?
+    let actionSystemImage: String?
     let action: () -> Void
 
     public init(
         systemImage: String, title: String, message: String, tint: Color,
-        actionTitle: String? = nil, action: @escaping () -> Void = {}
+        actionTitle: String? = nil, actionSystemImage: String? = nil, action: @escaping () -> Void = {}
     ) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
         self.tint = tint
         self.actionTitle = actionTitle
+        self.actionSystemImage = actionSystemImage
         self.action = action
     }
 
@@ -43,7 +45,18 @@ public struct NoticeLabel: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            if let actionTitle {
+            if let actionTitle, let actionSystemImage {
+                Button(action: action) {
+                    Label(actionTitle, systemImage: actionSystemImage)
+                        .labelStyle(.iconOnly)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(tint)
+                        .frame(width: Self.badge, height: Self.badge)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .help(actionTitle)
+            } else if let actionTitle {
                 Button(actionTitle, action: action)
                     .font(.footnote.weight(.semibold))
                     .buttonStyle(.glass)

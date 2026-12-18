@@ -197,6 +197,13 @@ nonisolated extension Notice.Action {
         case .signIn: String(localized: "Sign In")
         }
     }
+
+    public var systemImage: String? {
+        switch self {
+        case .retrySync, .retryStation: "arrow.clockwise"
+        case .signIn: nil
+        }
+    }
 }
 
 nonisolated extension Notice.PlaylistEdit {
