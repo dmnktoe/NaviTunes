@@ -31,7 +31,23 @@ struct SmartListView: View {
         }
     }
 
+    private var title: String {
+        switch source {
+        case .builtIn(let list, _): list.title
+        case .defined(let id, let lists): lists.definition(id)?.name ?? ""
+        }
+    }
+
     var body: some View {
+        VStack(spacing: 0) {
+            PlaylistHeader(
+                kicker: String(localized: "Smart Playlist"), title: title, trackIDs: trackIDs, session: session
+            )
+            list
+        }
+    }
+
+    private var list: some View {
         NumberedTrackList(trackIDs: trackIDs, session: session, sort: $sort, editing: nil) {
             switch source {
             case .builtIn(let list, _):

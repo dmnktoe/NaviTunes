@@ -28,6 +28,16 @@ struct PlaylistView: View {
     private var canEdit: Bool { playlists.first.map { !$0.isReadOnly } ?? false }
 
     var body: some View {
+        VStack(spacing: 0) {
+            PlaylistHeader(
+                kicker: String(localized: "Playlist"), title: playlists.first?.name ?? "",
+                trackIDs: trackIDs, session: session
+            )
+            list
+        }
+    }
+
+    private var list: some View {
         NumberedTrackList(
             trackIDs: trackIDs, session: session, sort: $sort,
             editing: canEdit ? TrackOrderEditing(move: { move($0, before: $1) }, remove: { remove($0) }) : nil
