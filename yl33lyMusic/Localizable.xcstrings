@@ -761,6 +761,26 @@
         }
       }
     },
+    "Artist Cards" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstlerkarten"
+          }
+        }
+      }
+    },
+    "Artist List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstlerliste"
+          }
+        }
+      }
+    },
     "Artist Not Found" : {
       "localizations" : {
         "de" : {
@@ -2147,6 +2167,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genre"
+          }
+        }
+      }
+    },
+    "Genre List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genreliste"
+          }
+        }
+      }
+    },
+    "Genre Tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genrekacheln"
           }
         }
       }

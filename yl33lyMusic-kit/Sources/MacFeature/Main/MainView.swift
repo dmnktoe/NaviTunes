@@ -188,8 +188,13 @@ private struct ToolbarViewModeSwitch: View {
     @AppStorage(SettingsKey.musicViewMode) private var mode = MusicViewMode.grid
 
     var body: some View {
-        ViewModeSwitch(mode: $mode)
-            .disabled((playlists.selection ?? .music) != .music)
+        switch playlists.selection ?? .music {
+        case .artists:
+            BrowseModeSwitch(section: .artists)
+        case let selection:
+            ViewModeSwitch(mode: $mode, modes: MusicViewMode.allCases, title: \.title, systemImage: \.systemImage)
+                .disabled(selection != .music)
+        }
     }
 }
 

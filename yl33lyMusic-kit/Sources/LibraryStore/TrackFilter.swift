@@ -62,6 +62,7 @@ public struct ColumnBrowser: Sendable {
     private let artists: [Artist]
     private let artistGenres: [String: Set<String>]
     private let appearances: [String: Set<String>]
+    private let albumCounts: [String: Int]
     public let genres: [String]
 
     public init(albums: [AlbumRow], tracks: [TrackRow] = []) {
@@ -95,11 +96,26 @@ public struct ColumnBrowser: Sendable {
         artists = known.values.sorted { ($0.sortName, $0.id) < ($1.sortName, $1.id) }
         self.artistGenres = artistGenres
         self.appearances = appearances
+
+        var albumCounts: [String: Int] = [:]
+        var albumArtists: [String: String] = [:]
+        for album in self.albums {
+            albumCounts[album.artistKey, default: 0] += 1
+            albumArtists[album.id] = album.artistKey
+        }
+        for (key, albumIDs) in appearances {
+            albumCounts[key, default: 0] += albumIDs.count { albumArtists[$0].map { $0 != key } ?? false }
+        }
+        self.albumCounts = albumCounts
     }
 
     public func artists(genre: String?) -> [Artist] {
         guard let genre else { return artists }
         return artists.filter { artistGenres[$0.id]?.contains(genre) == true }
+    }
+
+    public func albumCount(artistKey: String) -> Int {
+        albumCounts[artistKey] ?? 0
     }
 
     public func albums(genre: String?, artistKey: String?) -> [AlbumRow] {
