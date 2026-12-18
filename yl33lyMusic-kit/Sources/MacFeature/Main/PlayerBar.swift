@@ -19,6 +19,7 @@ struct PlayerBar: View {
     static let clearance: CGFloat = height + 2 * Spacing.m
     static let maximumWidth: CGFloat = 1100
     private static let widthStep: CGFloat = 40
+    private static let glassTint = 0.7
 
     static func isShown(session: AppModel.Session, app: AppModel) -> Bool {
         session.playback.track != nil || app.syncProgress != nil || notice(app) != nil
@@ -30,7 +31,7 @@ struct PlayerBar: View {
                 content
                     .frame(height: Self.height)
                     .frame(maxWidth: Self.maximumWidth)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(.regular.tint(Color(nsColor: .windowBackgroundColor).opacity(Self.glassTint)), in: .capsule)
                     .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
                         width = $0
                     }
