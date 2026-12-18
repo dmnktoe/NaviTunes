@@ -15,7 +15,6 @@ struct AlbumPageView: View {
     @State private var selection = Set<TrackRow.ID>()
     @State private var coverAccent: CoverAccent?
     @State private var release: Album?
-    @State private var scrollOffset: CGFloat = 0
 
     nonisolated struct Page: Sendable {
         var id: String?
@@ -36,10 +35,7 @@ struct AlbumPageView: View {
     private static let coverSide: CGFloat = 232
     private static let buttonsWidth: CGFloat = 280
     private static let titleTracking: CGFloat = -0.4
-    private static let washHeight: CGFloat = 560
-    private static let washBlur: CGFloat = 80
-    private static let washSaturation = 1.4
-    private static let washOpacity = 0.5
+
     private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
 
@@ -63,13 +59,6 @@ struct AlbumPageView: View {
             }
         }
         .listStyle(.inset)
-        .scrollContentBackground(.hidden)
-        .background { wash }
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
-        } action: { _, offset in
-            scrollOffset = offset
-        }
         .task(id: albumID) {
             release = nil
             let album = try? await session.client.album(id: albumID).album
@@ -189,31 +178,6 @@ struct AlbumPageView: View {
             coverAccent = accent
         }
         .listRowSeparator(.hidden)
-    }
-
-    private var wash: some View {
-        ZStack(alignment: .top) {
-            Color(nsColor: .controlBackgroundColor)
-            if !isPlaceholder {
-                CoverView(id: coverID, size: .grid, covers: session.covers)
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Self.washHeight)
-                    .saturation(Self.washSaturation)
-                    .blur(radius: Self.washBlur, opaque: true)
-                    .clipped()
-                    .opacity(Self.washOpacity)
-                    .mask {
-                        LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
-                    }
-                    .offset(y: -max(scrollOffset, 0))
-                    .transition(.opacity)
-            }
-        }
-        .animation(Motion.standard, value: isPlaceholder)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private var releaseFooter: some View {
