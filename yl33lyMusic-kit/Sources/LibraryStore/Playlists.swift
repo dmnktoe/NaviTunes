@@ -89,6 +89,10 @@ extension LibrarySynchronizer {
 
 public enum PlaylistOrder {
     public static func moving(_ indexes: some Sequence<Int>, before destination: Int, in ids: [String]) -> [String] {
+        applyingMove(indexes, before: destination, in: ids)
+    }
+
+    public static func applyingMove<Element>(_ indexes: some Sequence<Int>, before destination: Int, in ids: [Element]) -> [Element] {
         let moving = Set(indexes).filter { ids.indices.contains($0) }.sorted()
         guard !moving.isEmpty else { return ids }
         let destination = min(max(destination, 0), ids.count)

@@ -67,6 +67,7 @@ struct CompactTrackRow: View {
                     .font(.title3.weight(.bold))
                     .fontDesign(.rounded)
                     .monospacedDigit()
+                    .accessibilityLabel(Text("Rank \(rank)"))
                     .foregroundStyle(rank <= 3 && !usesSelectionColors ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             }
         }

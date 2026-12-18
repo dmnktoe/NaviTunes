@@ -31,6 +31,8 @@ struct NumberedTrackList<Empty: View>: View {
     @State private var arranged = Arranged()
     @State private var selection = Set<String>()
     @State private var search = ""
+    @State private var positionAscending = true
+    @State private var pendingReorder: ReorderSelection?
     @Environment(\.undoManager) private var undoManager
 
     struct Entry {
@@ -52,21 +54,28 @@ struct NumberedTrackList<Empty: View>: View {
         var layout = 0
     }
 
+    private struct ReorderSelection {
+        let trackIDs: [String]
+        let indexes: Set<Int>
+    }
+
     private struct Inputs: Equatable {
         var trackIDs: [String]
         var revision: Int
         var isLoaded: Bool
         var search: String
         var sort: TrackSort?
+        var positionAscending: Bool
     }
 
     private var content: LibraryContent { session.content }
     private var playback: Playback { session.playback }
-    private var canReorder: Bool { editing != nil && sort == nil && TrackFilter(search: search).isEmpty }
+    private var canReorder: Bool { editing != nil && sort == nil && positionAscending && TrackFilter(search: search).isEmpty }
 
     var body: some View {
         let inputs = Inputs(
-            trackIDs: trackIDs, revision: content.revision, isLoaded: content.isLoaded, search: search, sort: sort
+            trackIDs: trackIDs, revision: content.revision, isLoaded: content.isLoaded, search: search, sort: sort,
+            positionAscending: positionAscending
         )
         Group {
             if arranged.isReady, arranged.rows.isEmpty {
@@ -84,7 +93,8 @@ struct NumberedTrackList<Empty: View>: View {
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
                     actions: actions,
                     playlist: TrackTable.PlaylistEditing(
-                        keys: arranged.keys, numbers: arranged.numbers, canEdit: editing != nil, canReorder: canReorder,
+                        keys: arranged.keys, numbers: arranged.numbers, positionAscending: $positionAscending,
+                        canEdit: editing != nil, canReorder: canReorder,
                         move: { move($0, to: $1) }, remove: { remove($0) }
                     ),
                     downloads: session.downloads, compactCovers: playlistCompactList ? session.covers : nil,
@@ -97,7 +107,10 @@ struct NumberedTrackList<Empty: View>: View {
             StatusBar(text: status, tools: .tracks, filter: $search)
         }
         .onChange(of: inputs, initial: true) { old, new in
-            arrange(new, layoutChanged: old.search != new.search || old.sort != new.sort)
+            arrange(new, layoutChanged: old.search != new.search || old.sort != new.sort || old.positionAscending != new.positionAscending)
+        }
+        .onChange(of: trackIDs) { _, ids in
+            if let pendingReorder, pendingReorder.trackIDs != ids { self.pendingReorder = nil }
         }
         .onChange(of: selection) { registerStartList() }
         .trackMenuContext(TrackMenuContext(
@@ -133,6 +146,8 @@ struct NumberedTrackList<Empty: View>: View {
                 let order = sort.compare($0.row, $1.row)
                 return order == .orderedSame ? $0.index < $1.index : order == .orderedAscending
             }
+        } else if !inputs.positionAscending {
+            entries.reverse()
         }
 
         var next = Arranged()
@@ -147,7 +162,12 @@ struct NumberedTrackList<Empty: View>: View {
         next.generation = arranged.generation + 1
         next.layout = arranged.layout + (layoutChanged ? 1 : 0)
         arranged = next
-        selection.formIntersection(next.keys)
+        if let pendingReorder, inputs.trackIDs == pendingReorder.trackIDs {
+            selection = Set(next.entries.filter { pendingReorder.indexes.contains($0.index) }.map(\.key))
+            self.pendingReorder = nil
+        } else {
+            selection.formIntersection(next.keys)
+        }
         registerStartList()
     }
 
@@ -196,10 +216,19 @@ struct NumberedTrackList<Empty: View>: View {
     // MARK: - Editing
 
     private func move(_ rows: IndexSet, to target: Int) {
-        guard let editing else { return }
+        guard let editing, canReorder, target >= 0 else { return }
         let entries = arranged.entries
-        let moving = rows.filter { $0 < entries.count }.map { entries[$0].index }
+        let moving = rows.filter { entries.indices.contains($0) }.map { entries[$0].index }
+        guard !moving.isEmpty else { return }
         let destination = target < entries.count ? entries[target].index : trackIDs.count
+        let original = Array(trackIDs.indices)
+        let order = PlaylistOrder.applyingMove(moving, before: destination, in: original)
+        let reordered = order.map { trackIDs[$0] }
+        guard reordered != trackIDs else { return }
+        let selected = Set(selectedEntries.map(\.index))
+        pendingReorder = ReorderSelection(
+            trackIDs: reordered, indexes: Set(order.indices.filter { selected.contains(order[$0]) })
+        )
         editing.move(moving, destination)
     }
 

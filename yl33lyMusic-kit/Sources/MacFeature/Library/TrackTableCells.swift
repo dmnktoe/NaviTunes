@@ -196,7 +196,15 @@ final class TrackScrollView: NSScrollView {
 
     override func tile() {
         super.tile()
-        let overflows = (documentView?.frame.width ?? 0) > contentSize.width + 0.5
+        let visibleWidth = contentSize.width
+        let requiredWidth: CGFloat
+        if let table = documentView as? NSTableView,
+           let last = table.tableColumns.lastIndex(where: { !$0.isHidden }) {
+            requiredWidth = table.rect(ofColumn: last).maxX
+        } else {
+            requiredWidth = documentView?.frame.width ?? 0
+        }
+        let overflows = requiredWidth > visibleWidth + 1
         if hasHorizontalScroller != overflows { hasHorizontalScroller = overflows }
     }
 }
