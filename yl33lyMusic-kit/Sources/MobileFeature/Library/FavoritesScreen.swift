@@ -234,9 +234,9 @@ private struct FavoritesHeader<Content: View>: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Color.clear
-                .background {
-                    FavoritesBackdrop(coverIDs: coverIDs, covers: covers)
-                        .scaleEffect(1 + pull / FavoritesHeaderMetric.height, anchor: .bottom)
+                .background(alignment: .bottom) {
+                    FavoritesBackdrop(coverIDs: coverIDs, covers: covers, reach: pull)
+                        .frame(height: FavoritesHeaderMetric.height + pull)
                         .background(alignment: .bottom) {
                             FavoritesBackdrop.night
                                 .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.overscroll)

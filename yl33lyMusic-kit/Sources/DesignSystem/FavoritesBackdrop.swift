@@ -5,26 +5,19 @@ import Tokens
 public struct FavoritesBackdrop: View {
     let coverIDs: [String]
     let covers: CoverArtCache
+    let reach: CGFloat
 
-    public init(coverIDs: [String], covers: CoverArtCache) {
+    public init(coverIDs: [String], covers: CoverArtCache, reach: CGFloat = 0) {
         self.coverIDs = coverIDs
         self.covers = covers
+        self.reach = reach
     }
 
     public var body: some View {
         ZStack {
             LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
-            VStack(spacing: Spacing.m) {
-                CoverMarquee(coverIDs: coverIDs, covers: covers, speed: Self.speed)
-                CoverMarquee(coverIDs: coverIDs.reversed(), covers: covers, speed: -Self.speed)
-                CoverMarquee(
-                    coverIDs: Array(coverIDs.dropFirst(coverIDs.count / 2) + coverIDs.prefix(coverIDs.count / 2)),
-                    covers: covers, speed: Self.speed * Self.thirdRowShare
-                )
-            }
-            .rotationEffect(.degrees(Self.tilt))
-            .scaleEffect(Self.marqueeScale)
-            .opacity(Self.marqueeOpacity)
+            marquee
+                .opacity(Self.marqueeOpacity)
             RadialGradient(
                 colors: [Palette.favorite.opacity(Self.glow), .clear],
                 center: .bottom, startRadius: 0, endRadius: Self.glowRadius
@@ -41,6 +34,20 @@ public struct FavoritesBackdrop: View {
         }
         .clipped()
         .accessibilityHidden(true)
+    }
+
+    private var marquee: some View {
+        VStack(spacing: Spacing.m) {
+            CoverMarquee(coverIDs: coverIDs, covers: covers, speed: Self.speed)
+            CoverMarquee(coverIDs: coverIDs.reversed(), covers: covers, speed: -Self.speed)
+            CoverMarquee(
+                coverIDs: Array(coverIDs.dropFirst(coverIDs.count / 2) + coverIDs.prefix(coverIDs.count / 2)),
+                covers: covers, speed: Self.speed * Self.thirdRowShare
+            )
+        }
+        .rotationEffect(.degrees(Self.tilt))
+        .scaleEffect(Self.marqueeScale)
+        .offset(y: reach / 2)
     }
 
     public static let night = Color(red: 0.06, green: 0.02, blue: 0.06)
