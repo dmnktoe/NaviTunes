@@ -27,6 +27,8 @@ struct LibraryHomeScreen: View {
     @State private var continuePalette: ArtworkPalette?
     @State private var mix = DailyMix()
     @State private var decades: [Decade] = []
+    @AppStorage(SettingsKey.mobileHomeSections) private var homeLayout = HomeLayout.standard
+    @AppStorage(SettingsKey.mobileHomeBrowse) private var isBrowseExpanded = true
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -133,26 +135,12 @@ struct LibraryHomeScreen: View {
     }
 
     private var sections: some View {
-        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        let shown = homeLayout.shown
+        return VStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                continueListening
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    header("Browse")
-                    libraryList
-                }
+            ForEach(Array(shown.enumerated()), id: \.element) { index, section in
+                homeSection(section, followsContinue: index > 0 && shown[index - 1] == .continueListening)
             }
-            .padding(.bottom, -Spacing.m)
-            recentlyPlayed
-            FavoritesSpotlight(
-                session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
-            )
-            recentlyAdded
-            mixOfTheDay
-            playlistShelf
-            smartPlaylistShelf
-            artistSpotlight
-            decadeShelf
             summary
         }
         .padding(.bottom, Spacing.xxl)
@@ -185,6 +173,57 @@ struct LibraryHomeScreen: View {
     private func showBadge() async {
         try? await Task.sleep(for: Self.badgeSettle)
         withAnimation(Self.badgeMorph) { isBadgeShown = true }
+    }
+
+    @ViewBuilder
+    private func homeSection(_ section: HomeSection, followsContinue: Bool) -> some View {
+        switch section {
+        case .continueListening: continueListening
+        case .browse:
+            browse
+                .padding(.top, followsContinue ? Spacing.l - Self.sectionSpacing : 0)
+        case .recentlyPlayed: recentlyPlayed
+        case .favorites:
+            FavoritesSpotlight(
+                session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
+            )
+        case .recentlyAdded: recentlyAdded
+        case .dailyMix: mixOfTheDay
+        case .playlists: playlistShelf
+        case .smartPlaylists: smartPlaylistShelf
+        case .artists: artistSpotlight
+        case .decades: decadeShelf
+        }
+    }
+
+    private var browse: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            Button {
+                withAnimation(Motion.standard) { isBrowseExpanded.toggle() }
+            } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Browse")
+                        .font(.title2.weight(.semibold))
+                        .tracking(-0.4)
+                    Spacer(minLength: Spacing.m)
+                    Image(systemName: "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isBrowseExpanded ? 0 : Self.collapsedChevron))
+                }
+                .padding(.horizontal, Self.margin)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(isBrowseExpanded ? Text("Expanded") : Text("Collapsed"))
+            if isBrowseExpanded {
+                libraryList
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .clipped()
+        .padding(.bottom, -Spacing.m)
     }
 
     // MARK: Menu
@@ -656,6 +695,7 @@ struct LibraryHomeScreen: View {
     private static let badgeSettle: Duration = .milliseconds(50)
     private static let badgeMorph: Animation = .bouncy(duration: 0.5)
     private static let pinnedCount = 6
+    private static let collapsedChevron: Double = -90
     private static let minimumSpotlight = 3
     private static let minimumDecades = 2
     private static let mixHeight: CGFloat = 420

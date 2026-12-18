@@ -65,6 +65,83 @@ enum GridColumns {
     }
 }
 
+nonisolated enum HomeSection: String, CaseIterable, Identifiable, Sendable {
+    case continueListening, browse, recentlyPlayed, favorites, recentlyAdded, dailyMix, playlists, smartPlaylists, artists, decades
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .continueListening: String(localized: "Continue Listening")
+        case .browse: String(localized: "Browse")
+        case .recentlyPlayed: String(localized: "Recently Played")
+        case .favorites: String(localized: "Favorites")
+        case .recentlyAdded: String(localized: "Recently Added")
+        case .dailyMix: String(localized: "Mix of the Day")
+        case .playlists: String(localized: "Playlists")
+        case .smartPlaylists: String(localized: "Smart Playlists")
+        case .artists: String(localized: "Artist Spotlight")
+        case .decades: String(localized: "Decades")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .continueListening: "play.circle"
+        case .browse: "list.bullet"
+        case .recentlyPlayed: "clock.arrow.circlepath"
+        case .favorites: "heart"
+        case .recentlyAdded: "plus.square.on.square"
+        case .dailyMix: "sparkles"
+        case .playlists: "music.note.list"
+        case .smartPlaylists: "gearshape.2"
+        case .artists: "music.mic"
+        case .decades: "calendar"
+        }
+    }
+}
+
+nonisolated struct HomeLayout: RawRepresentable, Equatable, Sendable {
+    struct Entry: Identifiable, Equatable, Sendable {
+        var section: HomeSection
+        var isShown: Bool
+
+        var id: HomeSection { section }
+    }
+
+    var entries: [Entry]
+
+    init(entries: [Entry]) {
+        self.entries = entries
+    }
+
+    init?(rawValue: String) {
+        var seen = Set<HomeSection>()
+        var entries: [Entry] = []
+        for token in rawValue.split(separator: Self.separator) {
+            let isHidden = token.hasPrefix(Self.hiddenMark)
+            let name = isHidden ? String(token.dropFirst(Self.hiddenMark.count)) : String(token)
+            guard let section = HomeSection(rawValue: name), seen.insert(section).inserted else { continue }
+            entries.append(Entry(section: section, isShown: !isHidden))
+        }
+        for section in HomeSection.allCases where !seen.contains(section) {
+            entries.append(Entry(section: section, isShown: true))
+        }
+        self.entries = entries
+    }
+
+    var rawValue: String {
+        entries.map { ($0.isShown ? "" : Self.hiddenMark) + $0.section.rawValue }.joined(separator: String(Self.separator))
+    }
+
+    var shown: [HomeSection] { entries.filter(\.isShown).map(\.section) }
+
+    static let standard = HomeLayout(entries: HomeSection.allCases.map { Entry(section: $0, isShown: true) })
+
+    private static let separator: Character = ","
+    private static let hiddenMark = "!"
+}
+
 nonisolated enum PlayerBackground: String, CaseIterable, Identifiable, Sendable {
     case colors, artwork, black
 
