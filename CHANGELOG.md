@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.4.0...v1.5.0) (2026-12-18)
+
+
+### What’s New
+
+* **ios:** a more polished radio player ([#184](https://github.com/dmnktoe/yl33ly-music-player/issues/184)) ([9763725](https://github.com/dmnktoe/yl33ly-music-player/commit/976372558cfb4a84210bc82ec92c814e7d1e1f06))
+* **mac:** a calmer player bar that also shows the radio ([#185](https://github.com/dmnktoe/yl33ly-music-player/issues/185)) ([06dd264](https://github.com/dmnktoe/yl33ly-music-player/commit/06dd2643960355f46531419b944d4843b93976da))
+
+
+### Fixes
+
+* **mac:** Check for Updates is back in the app menu ([#183](https://github.com/dmnktoe/yl33ly-music-player/issues/183)) ([cee63cb](https://github.com/dmnktoe/yl33ly-music-player/commit/cee63cbdef85d966f8f360e7ef9acbf5084b35c3))
+
 ## [1.4.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.3.0...v1.4.0) (2026-12-18)
 
 
