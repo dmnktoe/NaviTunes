@@ -164,18 +164,29 @@ struct AlbumTileButton: View {
         Button {
             pages.open(.album(album.id))
         } label: {
-            AlbumTile(album: album, covers: session.covers) {
-                if isHovered {
-                    CoverPlayButton(
-                        isPlayingHere ? String(localized: "Pause") : String(localized: "Play \(album.name)"),
-                        isPlaying: isPlayingHere,
-                        action: play
-                    )
-                    .allowsWindowActivationEvents(true)
-                    .padding(Spacing.s)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
-                }
+            VStack(alignment: .leading, spacing: Spacing.s - Spacing.xxs) {
+                CoverView(id: album.coverArt, size: .grid, covers: session.covers)
+                    .clipShape(.rect(cornerRadius: Radius.tile))
+                    .elevation(.tile)
+                    .overlay(alignment: .bottomTrailing) {
+                        if isHovered {
+                            CoverPlayButton(
+                                isPlayingHere ? String(localized: "Pause") : String(localized: "Play \(album.name)"),
+                                isPlaying: isPlayingHere,
+                                action: play
+                            )
+                            .allowsWindowActivationEvents(true)
+                            .padding(Spacing.s)
+                            .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        }
+                    }
+                AlbumNameLinks(
+                    album: album, titleFont: .body.weight(.semibold), artistFont: .callout,
+                    openAlbum: { pages.open(.album(album.id)) },
+                    openArtist: { pages.open(.artist(album.artistKey)) }
+                )
             }
+            .accessibilityElement(children: .combine)
             .animation(Motion.quick, value: isHovered)
             .contentShape(.rect)
         }
@@ -197,6 +208,36 @@ struct AlbumTileButton: View {
         } else {
             playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
         }
+    }
+}
+
+struct AlbumNameLinks: View {
+    let album: AlbumRow
+    let titleFont: Font
+    let artistFont: Font
+    let openAlbum: () -> Void
+    let openArtist: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Button(action: openAlbum) {
+                Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
+            }
+            .font(titleFont)
+            if album.artist.isEmpty {
+                Text("Unknown Artist")
+                    .font(artistFont)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button(action: openArtist) {
+                    Text(verbatim: album.artist)
+                }
+                .font(artistFont)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plainLink)
+        .lineLimit(1)
     }
 }
 

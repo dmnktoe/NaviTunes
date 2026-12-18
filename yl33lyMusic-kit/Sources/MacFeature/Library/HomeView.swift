@@ -92,7 +92,9 @@ struct HomeView: View {
                 CoverHeroCard(
                     eyebrow: String(localized: "Continue Listening"),
                     title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name,
-                    subtitle: album.artist, coverID: album.coverArt, covers: session.covers
+                    subtitle: album.artist, coverID: album.coverArt, covers: session.covers,
+                    openTitle: { pages.open(.album(album.id)) },
+                    openSubtitle: { pages.open(.artist(album.artistKey)) }
                 )
             }
             .buttonStyle(.plain)
@@ -267,7 +269,7 @@ private struct HomeTileSkeleton: View {
                 .aspectRatio(1, contentMode: .fit)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: Self.titles[index % Self.titles.count])
-                    .font(.callout.weight(.semibold))
+                    .font(.body.weight(.semibold))
                 Text(verbatim: Self.artists[index % Self.artists.count])
                     .font(.callout)
             }
