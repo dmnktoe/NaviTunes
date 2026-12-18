@@ -26,6 +26,7 @@ struct TopSongsView: View {
             list(rows)
         }
         .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
     }
 
     private func list(_ rows: [TrackRow]) -> some View {
@@ -218,7 +219,6 @@ private struct TopSongsHeader: View {
                 colors: [accentColor.opacity(coverAccent == nil ? 0 : PlaylistHeader.washOpacity), .clear],
                 startPoint: .top, endPoint: .bottom
             )
-            .ignoresSafeArea(edges: .top)
         }
         .tint(accentColor)
         .animation(Motion.standard, value: coverAccent)

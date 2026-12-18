@@ -273,7 +273,7 @@ struct MusicViewCommands: Commands {
             .keyboardShortcut("b")
 
             Button(showHeader ? String(localized: "Hide Playlist Header") : String(localized: "Show Playlist Header")) {
-                withAnimation(Motion.standard) { showHeader.toggle() }
+                showHeader.toggle()
             }
 
             Button("Show View Options") { ViewOptionsPresenter.shared.toggle() }

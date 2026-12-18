@@ -38,6 +38,7 @@ struct PlaylistView: View {
             list
         }
         .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
     }
 
     private var list: some View {

@@ -25,6 +25,7 @@ struct DailyMixPageView: View {
             }
         }
         .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
         .task(id: session.content.revision) {
             guard session.content.isLoaded else { return }
             mix = await DailyMix.make(from: session.content.tracks)

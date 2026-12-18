@@ -93,7 +93,6 @@ struct PlaylistHeader: View {
                 colors: [accentColor.opacity(coverAccent == nil ? 0 : Self.washOpacity), .clear],
                 startPoint: .top, endPoint: .bottom
             )
-            .ignoresSafeArea(edges: .top)
         }
         .tint(accentColor)
         .animation(Motion.standard, value: coverAccent)
@@ -117,12 +116,18 @@ enum HeaderAccents {
 }
 extension View {
     func collapsible(isShown: Bool, height: CGFloat) -> some View {
-        frame(height: isShown ? height : 0, alignment: .bottom)
-            .clipped()
+        frame(height: height, alignment: .top)
+            .offset(y: isShown ? 0 : -height * CollapsibleHeader.drift)
             .opacity(isShown ? 1 : 0)
+            .frame(height: isShown ? height : 0, alignment: .top)
+            .clipped()
             .allowsHitTesting(isShown)
             .accessibilityHidden(!isShown)
-            .animation(Motion.standard, value: isShown)
     }
+}
+
+enum CollapsibleHeader {
+    static let drift: CGFloat = 0.3
+    static let motion = Animation.smooth(duration: 0.38)
 }
 #endif

@@ -30,6 +30,7 @@ struct FavoritesView: View {
             }
         }
         .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
         .task(id: session.content.revision) {
             let arranged = await FavoritesArrangement.arrange(session.content.tracks, order: .dateStarred)
             guard !Task.isCancelled else { return }

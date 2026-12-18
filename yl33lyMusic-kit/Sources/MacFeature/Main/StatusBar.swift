@@ -87,7 +87,7 @@ struct StatusBar: View {
     private var headerButton: some View {
         let title = showHeader ? String(localized: "Hide Playlist Header") : String(localized: "Show Playlist Header")
         return Button {
-            withAnimation(Motion.standard) { showHeader.toggle() }
+            showHeader.toggle()
         } label: {
             Image(systemName: "rectangle.topthird.inset.filled")
                 .font(.system(size: 12, weight: .medium))
