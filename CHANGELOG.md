@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.6.0...v1.7.0) (2026-12-18)
+
+
+### What’s New
+
+* **mac:** a heart before every song, and an always visible scroll bar ([#193](https://github.com/dmnktoe/yl33ly-music-player/issues/193)) ([a946640](https://github.com/dmnktoe/yl33ly-music-player/commit/a9466403f11e51c9cc707f262014983b906f2997))
+
 ## [1.6.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.5.0...v1.6.0) (2026-12-18)
 
 
