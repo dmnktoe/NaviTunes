@@ -13,6 +13,7 @@ struct SearchScreen: View {
     @State private var isSearching = false
     @State private var found = LibrarySearch.Results()
     @State private var genres: [GenreTile] = []
+    @Environment(Navigator.self) private var navigator: Navigator?
 
     private struct Inputs: Equatable {
         var text: String
@@ -88,6 +89,14 @@ struct SearchScreen: View {
 
     private var results: some View {
         List {
+            if let top = found.top, let hit = topHit(top) {
+                Section("Top Result") {
+                    SearchTopResult(hit: hit, covers: session.covers) { topMenu(top) }
+                        .listRowInsets(EdgeInsets(top: Spacing.s, leading: Spacing.l, bottom: Spacing.s, trailing: Spacing.l))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
             if !found.artists.isEmpty {
                 Section("Artists") {
                     ForEach(found.artists.prefix(Self.artistLimit)) { artist in
@@ -130,6 +139,75 @@ struct SearchScreen: View {
             }
         }
         .listStyle(.plain)
+    }
+
+    private var shownTrackIDs: [String] {
+        found.tracks.prefix(Self.trackLimit).map(\.id)
+    }
+
+    private func topHit(_ top: LibrarySearch.TopResult) -> SearchTopHit? {
+        let playback = session.playback
+        switch top {
+        case .artist(let artist):
+            let route = MobileRoute.artist(key: artist.id, name: artist.name)
+            return SearchTopHit(
+                kind: String(localized: "Artist"), title: artist.name, subtitle: albumCount(artist.albumCount),
+                coverID: session.content.artistCovers.coverArt(artistKey: artist.id), isRound: true,
+                open: { navigator?.show(route) },
+                play: { playback.playInOrder(artistTrackIDs(artist.id)) }
+            )
+        case .album(let album):
+            return SearchTopHit(
+                kind: String(localized: "Album"),
+                title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name, subtitle: album.artist,
+                coverID: album.coverArt,
+                open: { navigator?.show(.album(album.id)) },
+                play: { playback.playInOrder(playback.albumTrackIDs(album.id)) }
+            )
+        case .track(let track):
+            return SearchTopHit(
+                kind: String(localized: "Song"), title: track.title, subtitle: track.artist, coverID: track.coverArt,
+                open: { play(track.id) }, play: { play(track.id) }
+            )
+        case .playlist:
+            return nil
+        }
+    }
+
+    @ViewBuilder
+    private func topMenu(_ top: LibrarySearch.TopResult) -> some View {
+        switch top {
+        case .artist(let artist):
+            collectionMenu { artistTrackIDs(artist.id) }
+        case .album(let album):
+            collectionMenu { session.playback.albumTrackIDs(album.id) }
+        case .track(let track):
+            TrackMenu(track: track, session: session)
+        case .playlist:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func collectionMenu(_ ids: @escaping () -> [String]) -> some View {
+        let playback = session.playback
+        Button("Play", systemImage: "play") { playback.playInOrder(ids()) }
+        Button("Shuffle", systemImage: "shuffle") { playback.playShuffled(ids()) }
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { playback.playNext(ids()) }
+        Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") { playback.enqueue(ids()) }
+    }
+
+    private func play(_ trackID: String) {
+        let queue = shownTrackIDs.contains(trackID) ? shownTrackIDs : [trackID]
+        session.playback.play(trackIDs: queue, startAt: queue.firstIndex(of: trackID) ?? 0)
+    }
+
+    private func artistTrackIDs(_ key: String) -> [String] {
+        TrackFilter(artistKey: key).apply(to: session.content.tracks).sorted(using: TrackSort(.album)).map(\.id)
+    }
+
+    private func albumCount(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 album") : String(localized: "\(count.formatted()) albums")
     }
 }
 #endif
