@@ -30,11 +30,11 @@ struct PlayerBar: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: Self.height)
                     .background(.bar)
-                    .overlay(alignment: .top) { Divider() }
+                    .overlay(alignment: .bottom) { Divider() }
                     .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
                         width = $0
                     }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .animation(Motion.standard, value: Self.isShown(session: session, app: app))
@@ -382,32 +382,4 @@ private struct SyncProgressBar: View {
     }
 }
 
-struct StatusBarAnchorKey: PreferenceKey {
-    static var defaultValue: Anchor<CGRect>? { nil }
-
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        value = value ?? nextValue()
-    }
-}
-
-struct StatusBarHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat { 0 }
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
-    }
-}
-
-struct StatusBarPresenceKey: PreferenceKey {
-    static var defaultValue: Bool { false }
-
-    static func reduce(value: inout Bool, nextValue: () -> Bool) {
-        value = value || nextValue()
-    }
-}
-
-extension EnvironmentValues {
-    @Entry var playerBarClearance: CGFloat = 0
-    @Entry var besideStatusBarInset: CGFloat = 0
-}
 #endif

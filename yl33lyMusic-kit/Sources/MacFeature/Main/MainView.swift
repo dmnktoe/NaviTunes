@@ -72,8 +72,6 @@ struct MainView: View {
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
-    @State private var hasStatusBar = false
-    @State private var statusBarHeight: CGFloat = 0
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -82,32 +80,8 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
-                .environment(\.playerBarClearance, playerBarClearance)
-                .environment(\.besideStatusBarInset, playerBarClearance + statusBarHeight)
-                .onPreferenceChange(StatusBarPresenceKey.self) { hasStatusBar = $0 }
-                .onPreferenceChange(StatusBarHeightKey.self) { statusBarHeight = $0 }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Color.clear
-                        .frame(height: hasStatusBar ? 0 : playerBarClearance)
-                        .allowsHitTesting(false)
-                }
-                .overlayPreferenceValue(StatusBarAnchorKey.self) { anchor in
-                    GeometryReader { proxy in
-                        let statusBar = anchor.map { proxy[$0] }
-                        let below = statusBar.map { proxy.size.height - $0.minY } ?? 0
-                        ZStack(alignment: .bottomLeading) {
-                            if let statusBar, statusBar.minX > 0, PlayerBar.isShown(session: session, app: app) {
-                                Rectangle()
-                                    .fill(.bar)
-                                    .frame(width: statusBar.minX, height: below)
-                                    .overlay(alignment: .top) { Divider() }
-                            }
-                            PlayerBar(session: session, pages: pages)
-                                .padding(.bottom, below)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    }
-                    .ignoresSafeArea(.container, edges: .bottom)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    PlayerBar(session: session, pages: pages)
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
@@ -155,10 +129,6 @@ struct MainView: View {
 
     private func leaveSearch() {
         search = ""
-    }
-
-    private var playerBarClearance: CGFloat {
-        PlayerBar.isShown(session: session, app: app) ? PlayerBar.height : 0
     }
 
     private var historyRoot: HistoryEntry {
