@@ -60,7 +60,7 @@ struct FavoritesScreen: View {
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
         } action: { _, isPast in
-            isPastHero = isPast
+            withAnimation(Motion.standard) { isPastHero = isPast }
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -112,7 +112,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, isHidden: isPastHero) {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, fadeEnd: FavoritesHeaderMetric.height * (1 - Self.heroTitleThreshold)) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -222,7 +222,7 @@ private struct ArtistChip: View {
 private struct FavoritesHeader<Content: View>: View {
     let coverIDs: [String]
     let covers: CoverArtCache
-    let isHidden: Bool
+    let fadeEnd: CGFloat
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -233,8 +233,10 @@ private struct FavoritesHeader<Content: View>: View {
                 FavoritesBackdrop(coverIDs: coverIDs, covers: covers, stretch: FavoritesHeaderMetric.stretch)
                     .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.stretch)
             }
-            .opacity(isHidden ? 0 : 1)
-            .animation(Motion.quick, value: isHidden)
+            .visualEffect { [fadeEnd] content, proxy in
+                let bottom = proxy.frame(in: .global).maxY
+                return content.opacity(min(max((bottom - fadeEnd) / FavoritesHeaderMetric.fade, 0), 1))
+            }
             .environment(\.colorScheme, .dark)
     }
 }
@@ -242,6 +244,7 @@ private struct FavoritesHeader<Content: View>: View {
 private enum FavoritesHeaderMetric {
     static let height: CGFloat = 400
     static let stretch: CGFloat = 800
+    static let fade: CGFloat = 96
 }
 
 #endif
