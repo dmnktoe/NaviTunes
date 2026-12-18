@@ -149,10 +149,10 @@ struct LibraryHomeScreen: View {
                 }
             }
             .padding(.bottom, -Spacing.m)
+            recentlyPlayed
             FavoritesSpotlight(
                 session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
             )
-            recentlyPlayed
             recentlyAdded
             playlistShelf
             smartPlaylistShelf
