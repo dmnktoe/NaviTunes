@@ -251,6 +251,7 @@ struct SplitHandle: View {
 struct MusicViewCommands: Commands {
     @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.grid
     @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showHeader = true
     @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
     @AppStorage(SettingsKey.trackSortAscending, store: AppProfile.defaults) private var sortAscending = true
 
@@ -270,6 +271,10 @@ struct MusicViewCommands: Commands {
                 if showBrowser, mode == .grid || mode == .coverFlow { mode = .list }
             }
             .keyboardShortcut("b")
+
+            Button(showHeader ? String(localized: "Hide Playlist Header") : String(localized: "Show Playlist Header")) {
+                withAnimation(Motion.standard) { showHeader.toggle() }
+            }
 
             Button("Show View Options") { ViewOptionsPresenter.shared.toggle() }
                 .keyboardShortcut("j")

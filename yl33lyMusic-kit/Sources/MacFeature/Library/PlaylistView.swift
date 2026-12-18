@@ -10,6 +10,7 @@ struct PlaylistView: View {
 
     @Query private var playlists: [LibraryPlaylist]
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
     @Environment(\.undoManager) private var undoManager
 
     init(playlistID: String, session: AppModel.Session) {
@@ -29,12 +30,16 @@ struct PlaylistView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PlaylistHeader(
-                kicker: String(localized: "Playlist"), title: playlists.first?.name ?? "",
-                trackIDs: trackIDs, session: session
-            )
+            if showsHeader {
+                PlaylistHeader(
+                    kicker: String(localized: "Playlist"), title: playlists.first?.name ?? "",
+                    trackIDs: trackIDs, session: session
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
             list
         }
+        .environment(\.offersPlaylistHeader, true)
     }
 
     private var list: some View {

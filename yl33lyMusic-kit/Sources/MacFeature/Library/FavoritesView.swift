@@ -11,14 +11,16 @@ struct FavoritesView: View {
 
     @State private var arrangement = FavoritesArrangement()
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
     private var ids: [String] { arrangement.rows.map(\.id) }
 
     var body: some View {
         VStack(spacing: 0) {
-            if !arrangement.rows.isEmpty {
+            if showsHeader, !arrangement.rows.isEmpty {
                 banner
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             NumberedTrackList(trackIDs: ids, session: session, sort: $sort, editing: nil) {
                 ContentUnavailableView(
@@ -27,6 +29,7 @@ struct FavoritesView: View {
                 )
             }
         }
+        .environment(\.offersPlaylistHeader, true)
         .task(id: session.content.revision) {
             let arranged = await FavoritesArrangement.arrange(session.content.tracks, order: .dateStarred)
             guard !Task.isCancelled else { return }

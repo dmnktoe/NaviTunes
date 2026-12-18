@@ -10,6 +10,7 @@ struct DailyMixPageView: View {
 
     @State private var mix = DailyMix()
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
 
@@ -23,6 +24,7 @@ struct DailyMixPageView: View {
                 )
             }
         }
+        .environment(\.offersPlaylistHeader, true)
         .task(id: session.content.revision) {
             guard session.content.isLoaded else { return }
             mix = await DailyMix.make(from: session.content.tracks)
@@ -31,7 +33,7 @@ struct DailyMixPageView: View {
 
     @ViewBuilder
     private var poster: some View {
-        if !mix.trackIDs.isEmpty {
+        if showsHeader, !mix.trackIDs.isEmpty {
             let isCurrent = playback.isPlaying(from: mix.trackIDs)
             DailyMixPoster(
                 eyebrow: String(localized: "Mix of the Day"),

@@ -761,6 +761,56 @@
         }
       }
     },
+    "Appearance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung"
+          }
+        }
+      }
+    },
+    "Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover, Name, Wiedergeben und Zufällig über Playlists, intelligenten Playlists, Favoriten, Meistgespielt und dem Mix des Tages."
+          }
+        }
+      }
+    },
+    "Hide Playlist Header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist-Kopfbereich ausblenden"
+          }
+        }
+      }
+    },
+    "Show Playlist Header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist-Kopfbereich einblenden"
+          }
+        }
+      }
+    },
+    "Show a header above playlists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfbereich über Playlists zeigen"
+          }
+        }
+      }
+    },
     "and %@ more" : {
       "localizations" : {
         "de" : {

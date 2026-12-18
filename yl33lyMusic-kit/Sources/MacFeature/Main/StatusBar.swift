@@ -20,7 +20,9 @@ struct StatusBar: View {
     @AppStorage(SettingsKey.albumGridCoverSize) private var gridCover = CoverSizes.gridStandard
     @AppStorage(SettingsKey.albumListCoverSize) private var listCover = CoverSizes.listStandard
     @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showHeader = true
     @Environment(\.offersColumnBrowser) private var offersColumnBrowser
+    @Environment(\.offersPlaylistHeader) private var offersPlaylistHeader
 
     var body: some View {
         @Bindable var presenter = ViewOptionsPresenter.shared
@@ -33,7 +35,7 @@ struct StatusBar: View {
                 .lineLimit(1)
                 .accessibilityLabel(text)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, tools == .none ? 16 : 168)
+                .padding(.horizontal, tools == .none && !offersPlaylistHeader ? 16 : 168)
                 .padding(.vertical, 5)
                 .overlay(alignment: .leading) {
                     HStack(spacing: Spacing.xxs) {
@@ -58,6 +60,9 @@ struct StatusBar: View {
                                 presenter.isShown = false
                             }
                         }
+                        if offersPlaylistHeader {
+                            headerButton
+                        }
                         if offersColumnBrowser {
                             browserButton
                         }
@@ -77,6 +82,23 @@ struct StatusBar: View {
                 }
         }
         .background(.bar)
+    }
+
+    private var headerButton: some View {
+        let title = showHeader ? String(localized: "Hide Playlist Header") : String(localized: "Show Playlist Header")
+        return Button {
+            withAnimation(Motion.standard) { showHeader.toggle() }
+        } label: {
+            Image(systemName: "rectangle.topthird.inset.filled")
+                .font(.system(size: 12, weight: .medium))
+                .frame(width: 26, height: 20)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(showHeader ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(showHeader ? .isSelected : [])
     }
 
     private var browserButton: some View {
@@ -99,6 +121,7 @@ struct StatusBar: View {
 
 extension EnvironmentValues {
     @Entry var offersColumnBrowser = false
+    @Entry var offersPlaylistHeader = false
 }
 
 private struct FilterField: View {

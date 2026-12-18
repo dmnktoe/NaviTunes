@@ -23,6 +23,7 @@ struct SmartListView: View {
     }
 
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var trackIDs: [String] {
         switch source {
@@ -40,11 +41,15 @@ struct SmartListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PlaylistHeader(
-                kicker: String(localized: "Smart Playlist"), title: title, trackIDs: trackIDs, session: session
-            )
+            if showsHeader {
+                PlaylistHeader(
+                    kicker: String(localized: "Smart Playlist"), title: title, trackIDs: trackIDs, session: session
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
             list
         }
+        .environment(\.offersPlaylistHeader, true)
     }
 
     private var list: some View {

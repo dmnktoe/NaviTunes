@@ -11,6 +11,7 @@ struct TopSongsView: View {
     let pages: LibraryPageStack
 
     @State private var selection = Set<TrackRow.ID>()
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
     private var rows: [TrackRow] { session.content.rows(for: smartLists.trackIDs[.mostPlayed] ?? []) }
@@ -18,11 +19,13 @@ struct TopSongsView: View {
     var body: some View {
         let rows = rows
         VStack(spacing: 0) {
-            if !rows.isEmpty {
+            if showsHeader, !rows.isEmpty {
                 TopSongsHeader(rows: rows, session: session)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             list(rows)
         }
+        .environment(\.offersPlaylistHeader, true)
     }
 
     private func list(_ rows: [TrackRow]) -> some View {
@@ -150,6 +153,12 @@ private struct TopSongsHeader: View {
 
     @State private var coverAccent: CoverAccent?
 
+    init(rows: [TrackRow], session: AppModel.Session) {
+        self.rows = rows
+        self.session = session
+        _coverAccent = State(initialValue: rows.first?.coverArt.flatMap { HeaderAccents.known[$0] })
+    }
+
     private var playback: Playback { session.playback }
     private var leader: TrackRow { rows[0] }
     private var runnersUp: [Int] { Array(rows.indices.dropFirst().prefix(Self.runnerUpCount)) }
@@ -214,11 +223,7 @@ private struct TopSongsHeader: View {
         .tint(accentColor)
         .animation(Motion.standard, value: coverAccent)
         .task(id: leader.coverArt) {
-            coverAccent = nil
-            guard let id = leader.coverArt, let image = try? await session.covers.image(id: id, size: .large) else { return }
-            let accent = await CoverAccent.extract(from: image)
-            guard !Task.isCancelled else { return }
-            coverAccent = accent
+            coverAccent = await HeaderAccents.accent(of: leader.coverArt, covers: session.covers)
         }
     }
 
