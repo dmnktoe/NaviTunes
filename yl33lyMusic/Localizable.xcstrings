@@ -6311,16 +6311,6 @@
         }
       }
     },
-    "Up to Date" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuell"
-          }
-        }
-      }
-    },
     "Updates" : {
       "localizations" : {
         "de" : {

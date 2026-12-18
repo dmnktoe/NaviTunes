@@ -64,17 +64,6 @@ struct LibraryHomeScreen: View {
                     SyncPill(progress: progress)
                         .fixedSize()
                 }
-            } else if syncPill == .done {
-                ToolbarItem(placement: .topBarLeading) {
-                    GlassEffectContainer {
-                        if isBadgeShown {
-                            SyncBadge(systemImage: "checkmark", tint: Palette.success)
-                                .accessibilityLabel(Text("Up to Date"))
-                        }
-                    }
-                    .frame(width: SyncBadge.side, height: SyncBadge.side)
-                }
-                .sharedBackgroundVisibility(.hidden)
             } else if syncPill == .failed {
                 ToolbarItem(placement: .topBarLeading) {
                     GlassEffectContainer {
@@ -93,16 +82,6 @@ struct LibraryHomeScreen: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 libraryMenu
-                Button {
-                    app.refresh()
-                } label: {
-                    Label("Sync Now", systemImage: "arrow.clockwise")
-                        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
-                }
-                .disabled(app.isSynchronizing)
-            }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
                 Button("Shuffle All", systemImage: "dice.fill") {
                     session.playback.playShuffled(content.tracks.map(\.id))
                 }
@@ -194,30 +173,28 @@ struct LibraryHomeScreen: View {
             } else if app.syncError != nil {
                 awaitsSyncResult = false
                 syncPill = .failed
-                await morphBadge(in: true)
+                await showBadge()
             } else if syncPill != nil || awaitsSyncResult {
                 awaitsSyncResult = false
-                syncPill = .done
-                await morphBadge(in: true)
-                try? await Task.sleep(for: Self.pillLinger)
-                guard !Task.isCancelled else { return }
-                await morphBadge(in: false)
-                guard !Task.isCancelled else { return }
-                syncPill = nil
+                isBadgeShown = false
+                withAnimation(Motion.standard) { syncPill = nil }
             }
         }
     }
 
-    private func morphBadge(in isShown: Bool) async {
-        if isShown { try? await Task.sleep(for: Self.badgeSettle) }
-        withAnimation(Self.badgeMorph) { isBadgeShown = isShown }
-        if !isShown { try? await Task.sleep(for: Self.badgeMorphDuration) }
+    private func showBadge() async {
+        try? await Task.sleep(for: Self.badgeSettle)
+        withAnimation(Self.badgeMorph) { isBadgeShown = true }
     }
 
     // MARK: Menu
 
     private var libraryMenu: some View {
         Menu("More", systemImage: "ellipsis") {
+            Section {
+                Button("Sync Now", systemImage: "arrow.clockwise") { app.refresh() }
+                    .disabled(app.isSynchronizing)
+            }
             Button("New Playlist", systemImage: "music.note.list") { playlists.create() }
             Button("New Smart Playlist", systemImage: "gearshape.2") { session.smartPlaylists.createNew() }
             if app.accountList.accounts.count > 1 {
@@ -676,9 +653,7 @@ struct LibraryHomeScreen: View {
     private static let refreshHold: Duration = .milliseconds(700)
     private static let refreshSettle: Duration = .milliseconds(500)
     private static let pillDelay: Duration = .milliseconds(600)
-    private static let pillLinger: Duration = .seconds(3)
     private static let badgeSettle: Duration = .milliseconds(50)
-    private static let badgeMorphDuration: Duration = .milliseconds(500)
     private static let badgeMorph: Animation = .bouncy(duration: 0.5)
     private static let pinnedCount = 6
     private static let minimumSpotlight = 3
@@ -700,7 +675,6 @@ private struct SyncPhase: Equatable {
 
 private enum SyncStatus: Equatable {
     case syncing(SyncProgress)
-    case done
     case failed
 }
 
