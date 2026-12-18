@@ -406,12 +406,12 @@ struct LibraryHomeScreen: View {
                                 title: Self.placeholderDecade, detail: Self.placeholderDetail, startYear: year,
                                 coverIDs: [], covers: session.covers
                             )
-                            .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 7, span: isCompact ? 3 : 2, spacing: Spacing.m)
+                            .containerRelativeFrame(.horizontal, count: isCompact ? 5 : 4, span: isCompact ? 3 : 1, spacing: Spacing.m)
                         }
                     } else {
                         ForEach(decades) { decade in
                             decadeTile(decade)
-                                .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 7, span: isCompact ? 3 : 2, spacing: Spacing.m)
+                                .containerRelativeFrame(.horizontal, count: isCompact ? 5 : 4, span: isCompact ? 3 : 1, spacing: Spacing.m)
                         }
                     }
                 }
