@@ -140,6 +140,9 @@ struct LibraryPageHost<Content: View>: View {
         .onChange(of: session.playlists.selection) {
             pages.reset()
         }
+        .onChange(of: WindowState.shared.rootRequests) {
+            pages.reset()
+        }
         .onChange(of: session.playlists.reveal) { _, wanted in
             if wanted != nil { pages.reset() }
         }

@@ -16,6 +16,7 @@ final class WindowState {
     @ObservationIgnored weak var miniWindow: NSWindow?
     @ObservationIgnored var openMainWindow: (() -> Void)?
     var requestedPage: LibraryPage?
+    var rootRequests = 0
 
     func closeMiniPlayer() { miniWindow?.close() }
 }
