@@ -132,7 +132,11 @@ private struct ArtistCard: View {
         .animation(Motion.quick, value: isHovered)
         .onHover { isHovered = $0 }
         .help(Text(verbatim: name))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(Text(albums))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(open)
         .accessibilityAction(named: Text("Play"), play)
     }
 }
