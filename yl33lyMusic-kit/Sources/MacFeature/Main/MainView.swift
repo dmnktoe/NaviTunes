@@ -238,10 +238,16 @@ private struct ToolbarViewModeSwitch: View {
             browse($artists, section: .artists, list: .list, available: [.list, .grid])
         case .genres:
             browse($genres, section: .genres, list: .list, available: [.list, .grid])
-        default:
-            slots($music, available: []) { $0.title }
-                .disabled(true)
+        case .home, .playlists, .radio:
+            fixed(.grid)
+        case .smart, .smartPlaylist, .playlist, .server:
+            fixed(.list)
         }
+    }
+
+    private func fixed(_ shown: MusicViewMode) -> some View {
+        slots(.constant(shown), available: []) { $0.title }
+            .disabled(true)
     }
 
     private func slots(_ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String) -> some View {
