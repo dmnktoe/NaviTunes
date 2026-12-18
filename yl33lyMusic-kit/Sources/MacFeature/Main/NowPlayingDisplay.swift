@@ -676,7 +676,6 @@ private struct VolumeSlider: View {
                     .overlay { Circle().strokeBorder(.black.opacity(0.14), lineWidth: Stroke.hairline) }
                     .shadow(color: .black.opacity(0.35), radius: 1.5, y: 0.5)
                     .frame(width: knob, height: knob)
-                    .scaleEffect(isActive ? 1 : 0)
                     .offset(x: length * level - knob / 2)
             }
             .padding(.horizontal, knob / 2)
