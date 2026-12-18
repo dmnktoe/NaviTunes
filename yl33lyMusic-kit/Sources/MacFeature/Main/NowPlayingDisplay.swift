@@ -7,18 +7,22 @@ import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
+@Observable
+final class LiveWidth {
+    var value: CGFloat = 0
+}
+
 struct PlayerToolbar: ToolbarContent {
     let session: AppModel.Session
     let smartLists: SmartLists
     let pages: LibraryPageStack
     let width: CGFloat
+    let liveWidth: LiveWidth
 
     @State private var showsQueue = false
 
     private static let volumeMinimumWidth: CGFloat = 1000
-    private static let displayShare: CGFloat = 0.38
-    private static let displayMinimum: CGFloat = 220
-    private static let displayMaximum: CGFloat = 520
+    private static let centeredVolumeMinimumWidth: CGFloat = 1280
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .principal) {
@@ -26,21 +30,18 @@ struct PlayerToolbar: ToolbarContent {
             playButton
             nextButton
         }
-        ToolbarSpacer(.fixed, placement: .principal)
         ToolbarItem(placement: .principal) {
             NowPlayingDisplay(session: session, smartLists: smartLists, pages: pages)
-                .frame(width: min(Self.displayMaximum, max(Self.displayMinimum, width * Self.displayShare)))
+                .modifier(DisplayWidth(liveWidth: liveWidth))
+                .padding(.leading, Spacing.s)
+                .padding(.trailing, centersVolume ? Spacing.s : 0)
         }
         .sharedBackgroundVisibility(.hidden)
 
-        if width >= Self.volumeMinimumWidth {
-            ToolbarItem(placement: .primaryAction) {
-                VolumeSlider(playback: session.playback)
-                    .padding(.horizontal, Spacing.s)
+        ToolbarItemGroup(placement: centersVolume ? .principal : .primaryAction) {
+            if width >= Self.volumeMinimumWidth {
+                volumeSlider
             }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-        }
-        ToolbarItemGroup(placement: .primaryAction) {
             shuffleToggle
             repeatToggle
             Button {
@@ -56,25 +57,57 @@ struct PlayerToolbar: ToolbarContent {
         }
     }
 
+    private struct DisplayWidth: ViewModifier {
+        let liveWidth: LiveWidth
+
+        private static let share: CGFloat = 0.38
+        private static let minimum: CGFloat = 220
+        private static let maximum: CGFloat = 520
+
+        func body(content: Content) -> some View {
+            content.frame(width: min(Self.maximum, max(Self.minimum, liveWidth.value * Self.share)))
+        }
+    }
+
+    private var centersVolume: Bool { width >= Self.centeredVolumeMinimumWidth }
+
+    private var volumeSlider: some View {
+        VolumeSlider(playback: session.playback)
+            .padding(.horizontal, Spacing.s)
+    }
+
     private var shuffleToggle: some View {
         let playback = session.playback
-        return Toggle(isOn: Binding(get: { playback.isShuffled }, set: { playback.setShuffled($0) })) {
-            Label("Shuffle", systemImage: "shuffle")
-                .labelStyle(.iconOnly)
+        return modeButton("Shuffle", systemImage: "shuffle", isOn: playback.isShuffled) {
+            playback.setShuffled(!playback.isShuffled)
         }
-        .disabled(isRadio)
         .help("Shuffle")
     }
 
     private var repeatToggle: some View {
         let playback = session.playback
-        return Toggle(isOn: Binding(get: { playback.repeatMode != .off }, set: { _ in playback.cycleRepeatMode() })) {
-            Label("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat")
-                .labelStyle(.iconOnly)
+        return modeButton(
+            "Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat", isOn: playback.repeatMode != .off
+        ) {
+            playback.cycleRepeatMode()
         }
-        .disabled(isRadio)
         .help(Self.repeatLabel(playback.repeatMode))
         .accessibilityValue(Self.repeatLabel(playback.repeatMode))
+    }
+
+    private func modeButton(
+        _ title: LocalizedStringKey, systemImage: String, isOn: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            let label = Label(title, systemImage: systemImage).labelStyle(.iconOnly)
+            if isOn {
+                label.foregroundStyle(.tint)
+            } else {
+                label
+            }
+        }
+        .disabled(isRadio)
+        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
     }
 
     private static func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {

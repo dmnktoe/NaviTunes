@@ -31,65 +31,6 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
     }
 }
 
-enum ViewModeSwitchMetric {
-    static let segment: CGFloat = 32
-    static let gap = Spacing.s
-    static let edge = Spacing.xs
-    static let disabledOpacity = 0.4
-}
-
-struct ViewModeSwitch<Mode: Hashable>: View {
-    @Binding var mode: Mode
-    let modes: [Mode]
-    let title: (Mode) -> String
-    let systemImage: (Mode) -> String
-    var isAvailable: (Mode) -> Bool = { _ in true }
-
-    @Environment(\.isEnabled) private var isEnabled
-    @Namespace private var pill
-    @State private var hovered: Mode?
-
-    private typealias Metric = ViewModeSwitchMetric
-
-    var body: some View {
-        HStack(spacing: Metric.gap) {
-            ForEach(modes, id: \.self) { item in
-                let isSelected = item == mode
-                Button {
-                    mode = item
-                } label: {
-                    Image(systemName: systemImage(item))
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        .frame(width: Metric.segment, height: Metric.segment)
-                        .background {
-                            if isSelected {
-                                Circle()
-                                    .fill(.tint)
-                                    .matchedGeometryEffect(id: "pill", in: pill)
-                            } else if hovered == item {
-                                Circle().fill(Palette.hoverFill)
-                            }
-                        }
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .disabled(!isAvailable(item))
-                .opacity(isEnabled && !isAvailable(item) ? Metric.disabledOpacity : 1)
-                .onHover { hovered = $0 ? item : (hovered == item ? nil : hovered) }
-                .help(title(item))
-                .accessibilityLabel(title(item))
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, Metric.edge)
-        .opacity(isEnabled ? 1 : Metric.disabledOpacity)
-        .animation(.snappy(duration: 0.28), value: mode)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("View")
-    }
-}
-
 struct MusicView: View {
     let session: AppModel.Session
 

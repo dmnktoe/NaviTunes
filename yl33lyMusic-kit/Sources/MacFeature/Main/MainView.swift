@@ -72,6 +72,7 @@ struct MainView: View {
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
     @State private var detailWidth: CGFloat = 0
+    @State private var liveWidth = LiveWidth()
     @FocusState private var searchFocused: Bool
 
     private static let widthStep: CGFloat = 40
@@ -85,12 +86,15 @@ struct MainView: View {
                 .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
                     detailWidth = $0
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                    liveWidth.value = $0
+                }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session)
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, width: detailWidth)
+                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, width: detailWidth, liveWidth: liveWidth)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         SyncButton()
@@ -188,13 +192,10 @@ private struct SyncButton: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Button {
+        Button("Sync Library", systemImage: "arrow.clockwise") {
             app.refresh()
-        } label: {
-            Label("Sync Library", systemImage: "arrow.clockwise")
-                .labelStyle(.iconOnly)
-                .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
         }
+        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
         .disabled(app.isSynchronizing)
         .help("Sync Library")
     }
@@ -235,10 +236,16 @@ private struct ToolbarViewModeSwitch: View {
     }
 
     private func slots(_ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String) -> some View {
-        ViewModeSwitch(
-            mode: mode, modes: MusicViewMode.allCases, title: title, systemImage: \.systemImage,
-            isAvailable: { available.contains($0) }
-        )
+        Picker("View", selection: mode) {
+            ForEach(MusicViewMode.allCases) { item in
+                Label(title(item), systemImage: item.systemImage)
+                    .help(title(item))
+                    .accessibilityLabel(title(item))
+                    .tag(item)
+                    .selectionDisabled(!available.contains(item))
+            }
+        }
+        .pickerStyle(.segmented)
     }
 
     private func browse(
