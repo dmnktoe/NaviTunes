@@ -171,7 +171,7 @@ private struct AlbumCell: View {
                 .onHover { isHovered = $0 }
 
             AlbumNameLinks(
-                album: album, titleFont: .callout.weight(.semibold), artistFont: .callout,
+                album: album,
                 openAlbum: onOpen, openArtist: onOpenArtist
             )
         }
@@ -185,8 +185,8 @@ private struct AlbumCell: View {
 private enum AlbumCellMetric {
     static let coverRadius: CGFloat = 6
     static let textGap: CGFloat = 6
-    static let lineGap: CGFloat = 1
-    static let captionHeight: CGFloat = 34
+    static let lineGap = Spacing.xxs
+    static let captionHeight: CGFloat = 36
 }
 
 private struct AlbumGridSkeleton: View {
@@ -216,9 +216,9 @@ private struct AlbumGridSkeleton: View {
                         .aspectRatio(1, contentMode: .fit)
                     VStack(alignment: .leading, spacing: AlbumCellMetric.lineGap) {
                         Text(verbatim: Self.titles[index % Self.titles.count])
-                            .font(.callout.weight(.semibold))
+                            .font(AlbumNameLinks.titleFont)
                         Text(verbatim: Self.artists[index % Self.artists.count])
-                            .font(.callout)
+                            .font(AlbumNameLinks.artistFont)
                     }
                     .lineLimit(1)
                     .redacted(reason: .placeholder)

@@ -181,7 +181,7 @@ struct AlbumTileButton: View {
                         }
                     }
                 AlbumNameLinks(
-                    album: album, titleFont: .body.weight(.semibold), artistFont: .callout,
+                    album: album,
                     openAlbum: { pages.open(.album(album.id)) },
                     openArtist: { pages.open(.artist(album.artistKey)) }
                 )
@@ -213,9 +213,10 @@ struct AlbumTileButton: View {
 }
 
 struct AlbumNameLinks: View {
+    static let titleFont = Font.body.weight(.semibold)
+    static let artistFont = Font.callout
+
     let album: AlbumRow
-    let titleFont: Font
-    let artistFont: Font
     let openAlbum: () -> Void
     let openArtist: () -> Void
 
@@ -224,16 +225,16 @@ struct AlbumNameLinks: View {
             Button(action: openAlbum) {
                 Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
             }
-            .font(titleFont)
+            .font(Self.titleFont)
             if album.artist.isEmpty {
                 Text("Unknown Artist")
-                    .font(artistFont)
+                    .font(Self.artistFont)
                     .foregroundStyle(.secondary)
             } else {
                 Button(action: openArtist) {
                     Text(verbatim: album.artist)
                 }
-                .font(artistFont)
+                .font(Self.artistFont)
                 .foregroundStyle(.secondary)
             }
         }
