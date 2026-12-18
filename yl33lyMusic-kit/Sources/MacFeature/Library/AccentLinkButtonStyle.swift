@@ -13,6 +13,8 @@ struct AccentLinkButtonStyle: ButtonStyle {
 extension ButtonStyle where Self == AccentLinkButtonStyle {
     static var accentLink: AccentLinkButtonStyle { AccentLinkButtonStyle() }
     static var plainLink: AccentLinkButtonStyle { AccentLinkButtonStyle(color: nil) }
+
+    static func link(_ color: Color) -> AccentLinkButtonStyle { AccentLinkButtonStyle(color: color) }
 }
 
 private struct AccentLink: View {
