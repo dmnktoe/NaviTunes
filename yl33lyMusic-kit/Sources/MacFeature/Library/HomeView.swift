@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var favorites = FavoritesArrangement()
     @State private var mix = DailyMix()
     @State private var decades: [Decade] = []
+    @State private var spotlight: [SpotlightArtist] = []
     @State private var isArranged = false
     @State private var width: CGFloat = 0
 
@@ -49,12 +50,14 @@ struct HomeView: View {
             let starred = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
             let daily = await DailyMix.make(from: content.tracks)
             let byDecade = await Decade.arrange(content.tracks)
+            let artists = await SpotlightArtist.pick(from: content.tracks)
             guard !Task.isCancelled else { return }
             recent = added
             played = recentlyPlayed
             favorites = starred
             mix = daily
             decades = byDecade
+            spotlight = artists
             artistCount = content.browser.artists(genre: nil).count
             if isLoaded { isArranged = true }
         }
@@ -85,6 +88,7 @@ struct HomeView: View {
             decadeShelf
             playlistShelf
             smartShelf
+            artistSpotlight
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.xl)
@@ -140,6 +144,23 @@ struct HomeView: View {
         .padding(.trailing, CoverHeroCard.playTrailing)
         .accessibilityLabel(Text("Play \(name)"))
         .help(Text("Play \(name)"))
+    }
+
+    // MARK: - Artist spotlight
+
+    @ViewBuilder
+    private var artistSpotlight: some View {
+        if isPlaceholder || spotlight.count >= Self.minimumSpotlight {
+            ArtistSpotlightShelf(
+                session: session, artists: spotlight, isPlaceholder: isPlaceholder, columns: spotlightColumns, pages: pages
+            )
+        }
+    }
+
+    private var spotlightColumns: Int {
+        let available = width - Spacing.xl * 4
+        let fitting = Int((available + Spacing.l) / (ArtistSpotlightShelf.cardMinimum + Spacing.l))
+        return min(max(Self.minimumColumns, fitting), isPlaceholder ? Self.minimumColumns : max(spotlight.count, 1))
     }
 
     // MARK: - Mix of the day
@@ -381,6 +402,7 @@ struct HomeView: View {
     private static let placeholderSentence = "000 artists, 000 albums and 000 songs\non server"
     private static let minimumColumns = 2
     private static let minimumDecades = 2
+    private static let minimumSpotlight = 3
     private static let placeholderDecade = "’80s"
     private static let placeholderSongs = "240 songs"
     private static let smartColumns = [
