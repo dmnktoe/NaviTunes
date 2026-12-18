@@ -35,6 +35,8 @@ struct CategoryView: View {
 
     @AppStorage private var mode: BrowseViewMode
     @State private var picked: String?
+    @AppStorage("categoryBrowserWidth") private var browserWidth = Self.browserIdeal
+    @State private var dragStart: Double?
     @Environment(\.openLibraryPage) private var openPage
 
     private var content: LibraryContent { session.content }
@@ -99,8 +101,15 @@ struct CategoryView: View {
                     if let key = artistKey(ids) { openArtist(key) }
                 }
             }
-            .frame(width: 220)
+            .frame(width: browserWidth)
             Divider()
+                .overlay {
+                    Color.clear
+                        .frame(width: Self.handleWidth)
+                        .contentShape(.rect)
+                        .pointerStyle(.columnResize)
+                        .gesture(resize)
+                }
             TrackListView(
                 content: content, playback: session.playback, playlists: session.playlists, filter: filter, onReveal: reveal
             )
@@ -108,6 +117,19 @@ struct CategoryView: View {
     }
 
     private static let all = "\u{1F}alle"
+    private static let browserIdeal = 220.0
+    private static let browserRange = 160.0...480.0
+    private static let handleWidth: CGFloat = 8
+
+    private var resize: some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { drag in
+                let start = dragStart ?? browserWidth
+                dragStart = start
+                browserWidth = min(max(start + drag.translation.width, Self.browserRange.lowerBound), Self.browserRange.upperBound)
+            }
+            .onEnded { _ in dragStart = nil }
+    }
 
     private var filter: TrackFilter {
         switch kind {

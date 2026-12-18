@@ -497,7 +497,7 @@ struct TrackTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
             let heart = tableView.column(withIdentifier: TrackTable.heartColumn)
-            if heart >= 0 { return columnIndex > heart && newColumnIndex > heart }
+            if heart >= 0 { return columnIndex > heart && (newColumnIndex == -1 || newColumnIndex > heart) }
             guard parent.artwork != nil else { return true }
             return columnIndex != 0 && newColumnIndex != 0
         }
