@@ -56,12 +56,15 @@ struct FavoritesScreen: View {
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty, for: .top)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+        .onScrollGeometryChange(for: BarFade.Phase.self) { geometry in
             let scrolled = geometry.contentOffset.y + geometry.contentInsets.top
-            let end = heroHeight * Self.heroTitleThreshold
-            return min(max((scrolled - end + FavoritesHeaderMetric.fade) / FavoritesHeaderMetric.fade, 0), 1)
-        } action: { _, progress in
-            barFade.progress = progress
+            let end = max(heroHeight * Self.heroTitleThreshold, 1)
+            return BarFade.Phase(
+                hero: min(max(scrolled / end, 0), 1),
+                bar: min(max((scrolled - end + FavoritesHeaderMetric.fade) / FavoritesHeaderMetric.fade, 0), 1)
+            )
+        } action: { _, phase in
+            barFade.phase = phase
         }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -235,7 +238,13 @@ private struct ArtistChip: View {
 
 @Observable
 private final class BarFade {
-    var progress: CGFloat = 0
+    struct Phase: Equatable {
+        var hero: CGFloat = 0
+        var bar: CGFloat = 0
+    }
+
+    var phase = Phase()
+    var progress: CGFloat { phase.bar }
 }
 
 private struct FavoritesBarTitle: View {
@@ -264,8 +273,18 @@ private struct HeroContentFade: ViewModifier {
     let fade: BarFade
 
     func body(content: Content) -> some View {
-        content.opacity(1 - fade.progress)
+        let hero = fade.phase.hero
+        content
+            .opacity(max(1 - hero * Self.fadeRate, 0))
+            .scaleEffect(1 - hero * Self.shrink, anchor: .bottomLeading)
+            .offset(y: hero * Self.parallax)
+            .blur(radius: hero * Self.blur)
     }
+
+    private static let fadeRate: CGFloat = 1.3
+    private static let shrink: CGFloat = 0.06
+    private static let parallax: CGFloat = 56
+    private static let blur: CGFloat = 4
 }
 
 private struct FavoritesBarBackdrop: View {
@@ -273,14 +292,23 @@ private struct FavoritesBarBackdrop: View {
 
     var body: some View {
         GeometryReader { proxy in
-            FavoritesBackdrop.plum
-                .frame(height: proxy.safeAreaInsets.top)
-                .ignoresSafeArea(edges: .top)
-                .opacity(fade.progress)
+            VStack(spacing: 0) {
+                FavoritesBackdrop.plum
+                    .frame(height: proxy.safeAreaInsets.top)
+                LinearGradient(
+                    colors: [FavoritesBackdrop.plum, FavoritesBackdrop.plum.opacity(0)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: Self.tail)
+            }
+            .ignoresSafeArea(edges: .top)
+            .opacity(fade.progress)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    private static let tail: CGFloat = Spacing.xl
 }
 
 private struct FavoritesHeader<Content: View>: View {
@@ -303,7 +331,7 @@ private struct FavoritesHeader<Content: View>: View {
 private enum FavoritesHeaderMetric {
     static let height: CGFloat = 400
     static let stretch: CGFloat = 800
-    static let fade: CGFloat = 40
+    static let fade: CGFloat = 56
 }
 
 #endif
