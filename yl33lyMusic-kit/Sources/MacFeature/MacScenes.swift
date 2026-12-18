@@ -135,6 +135,7 @@ struct LibraryCommands: Commands {
     let app: AppModel
 
     @Environment(\.openWindow) private var openWindow
+    @FocusedValue(\.libraryHistory) private var history
 
     private static let views: [(title: String, item: SidebarItem, key: KeyEquivalent)] = [
         (String(localized: "Home"), .home, "0"), (String(localized: "Songs"), .music, "1"), (String(localized: "Artists"), .artists, "2"),
@@ -144,6 +145,15 @@ struct LibraryCommands: Commands {
     var body: some Commands {
         CommandMenu("Library") {
             let _ = (LibraryTools.shared.openWindow = { openWindow(id: $0) })
+            Button("Back") { history?.back() }
+                .keyboardShortcut("[")
+                .disabled(!(history?.canGoBack ?? false))
+            Button("Forward") { history?.forward() }
+                .keyboardShortcut("]")
+                .disabled(!(history?.canGoForward ?? false))
+
+            Divider()
+
             ForEach(Self.views, id: \.title) { view in
                 Button(view.title) {
                     app.session?.playlists.selection = view.item

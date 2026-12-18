@@ -81,6 +81,9 @@ struct MainView: View {
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
                 .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        HistoryButtons(pages: pages, session: session, root: historyRoot)
+                    }
                     PlayerToolbar(layout: PlayerToolbar.Layout(windowWidth: windowWidth), session: session, tint: tint)
                     ToolbarSpacer(.flexible, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
@@ -130,6 +133,10 @@ struct MainView: View {
 
     private func leaveSearch() {
         search = ""
+    }
+
+    private var historyRoot: HistoryEntry {
+        isSearchShown ? .search : (session.playlists.selection ?? .music).historyEntry(in: session)
     }
 
     @ViewBuilder
@@ -198,6 +205,7 @@ struct PlayerToolbar: ToolbarContent {
         var lcdWidth: CGFloat
         var showsVolume: Bool
 
+        static let historyWidth: CGFloat = 88
         static let controlsWidth: CGFloat = 142
         static let volumeWidth: CGFloat = 134
         static let trailingWidth: CGFloat = 50
@@ -209,7 +217,7 @@ struct PlayerToolbar: ToolbarContent {
         }
 
         init(windowWidth: CGFloat) {
-            let available = windowWidth - Self.sidebarAllowance - MusicViewMode.pickerWidth
+            let available = windowWidth - Self.sidebarAllowance - MusicViewMode.pickerWidth - Self.historyWidth
             let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
             showsVolume = withVolume >= LCDDisplay.minimumWidth + 120
             lcdWidth = max(LCDDisplay.minimumWidth, showsVolume ? withVolume : withVolume + Self.volumeWidth)
