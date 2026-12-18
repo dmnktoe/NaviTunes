@@ -41,7 +41,7 @@ struct ArtistCardsView: View {
                                     open: { open(artist.id) },
                                     play: { PagePlayback.play(trackIDs(artist.id), with: session.playback) }
                                 )
-                                .contextMenu { menu(artist.id) }
+                                .symbolContextMenu { menu(artist.id) }
                             }
                         } header: {
                             PageHeadline(title: String(localized: "Artists"))
@@ -67,13 +67,13 @@ struct ArtistCardsView: View {
     @ViewBuilder
     private func menu(_ key: String) -> some View {
         let playback = session.playback
-        Button("Play") { PagePlayback.play(trackIDs(key), with: playback) }
-        Button("Shuffle") { PagePlayback.shuffle(trackIDs(key), with: playback) }
-        Button("Play Next") { playback.playNext(trackIDs(key)) }
-        Button("Add to Up Next") { playback.enqueue(trackIDs(key)) }
+        Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(trackIDs(key), with: playback) }
+        Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(trackIDs(key), with: playback) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(trackIDs(key)) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(trackIDs(key)) }
         Divider()
-        Button("Show Artist") { open(key) }
-        Button("Show Songs") { onReveal(BrowserSelection(artistKey: key)) }
+        Button("Show Artist", systemImage: TrackMenuIcon.artist) { open(key) }
+        Button("Show Songs", systemImage: "music.note.list") { onReveal(BrowserSelection(artistKey: key)) }
     }
 
     private func open(_ key: String) {

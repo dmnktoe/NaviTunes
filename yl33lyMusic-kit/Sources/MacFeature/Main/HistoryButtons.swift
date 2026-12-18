@@ -21,7 +21,7 @@ struct HistoryButtons: View {
             } primaryAction: {
                 pages.back()
             }
-            .contextMenu { backItems }
+            .symbolContextMenu { backItems }
             .disabled(!pages.canGoBack)
             .help("Back (⌘[)")
 
@@ -32,7 +32,7 @@ struct HistoryButtons: View {
             } primaryAction: {
                 pages.forward()
             }
-            .contextMenu { forwardItems }
+            .symbolContextMenu { forwardItems }
             .disabled(!pages.canGoForward)
             .help("Forward (⌘])")
         }

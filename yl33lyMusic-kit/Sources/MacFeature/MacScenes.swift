@@ -165,7 +165,11 @@ struct LibraryCommands: Commands {
 
         ForEach(Self.views, id: \.title) { view in
             Button(view.title, systemImage: view.symbol) {
-                app.session?.playlists.selection = view.item
+                if app.session?.playlists.selection == view.item {
+                    WindowState.shared.rootRequests += 1
+                } else {
+                    app.session?.playlists.selection = view.item
+                }
                 openWindow(id: "main")
             }
             .keyboardShortcut(view.key)

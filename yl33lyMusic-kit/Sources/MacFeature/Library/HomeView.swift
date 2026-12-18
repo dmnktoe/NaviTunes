@@ -144,7 +144,7 @@ struct HomeView: View {
                     PagePlayback.play(playback.albumTrackIDs(album.id), with: playback)
                 }
             }
-            .contextMenu { albumMenu(album) }
+            .symbolContextMenu { albumMenu(album) }
         }
     }
 
@@ -206,7 +206,7 @@ struct HomeView: View {
                 open: { pages.open(.dailyMix) }
             )
             .frame(height: Self.mixHeight)
-            .contextMenu { trackMenu(home.mix.trackIDs) }
+            .symbolContextMenu { trackMenu(home.mix.trackIDs) }
         }
     }
 
@@ -255,11 +255,11 @@ struct HomeView: View {
         .accessibilityValue(Text(verbatim: songs))
         .accessibilityHint(Text("Shuffle"))
         .help(Text(verbatim: decade.spokenTitle))
-        .contextMenu {
-            Button("Shuffle") { PagePlayback.shuffle(decade.trackIDs, with: playback) }
-            Button("Play") { PagePlayback.play(decade.trackIDs, with: playback) }
-            Button("Play Next") { playback.playNext(decade.trackIDs) }
-            Button("Add to Up Next") { playback.enqueue(decade.trackIDs) }
+        .symbolContextMenu {
+            Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(decade.trackIDs, with: playback) }
+            Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(decade.trackIDs, with: playback) }
+            Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(decade.trackIDs) }
+            Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(decade.trackIDs) }
         }
     }
 
@@ -314,11 +314,11 @@ struct HomeView: View {
             open: { playlists.selection = .playlist(playlist.id) },
             play: ids.isEmpty ? nil : { playback.play(trackIDs: ids, startAt: 0) }
         )
-        .contextMenu {
-            Button("Play") { playback.play(trackIDs: ids, startAt: 0) }
-            Button("Shuffle") { playback.playShuffled(ids) }
-            Button("Play Next") { playback.playNext(ids) }
-            Button("Add to Up Next") { playback.enqueue(ids) }
+        .symbolContextMenu {
+            Button("Play", systemImage: TrackMenuIcon.play) { playback.play(trackIDs: ids, startAt: 0) }
+            Button("Shuffle", systemImage: "shuffle") { playback.playShuffled(ids) }
+            Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(ids) }
+            Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(ids) }
         }
     }
 
@@ -382,21 +382,21 @@ struct HomeView: View {
 
     @ViewBuilder
     private func trackMenu(_ ids: [String]) -> some View {
-        Button("Play") { PagePlayback.play(ids, with: playback) }
-        Button("Shuffle") { PagePlayback.shuffle(ids, with: playback) }
-        Button("Play Next") { playback.playNext(ids) }
-        Button("Add to Up Next") { playback.enqueue(ids) }
+        Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(ids, with: playback) }
+        Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(ids, with: playback) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(ids) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(ids) }
     }
 
     @ViewBuilder
     private func albumMenu(_ album: AlbumRow) -> some View {
         let ids = playback.albumTrackIDs(album.id)
-        Button("Play") { PagePlayback.play(ids, with: playback) }
-        Button("Shuffle") { PagePlayback.shuffle(ids, with: playback) }
-        Button("Play Next") { playback.playNext(ids) }
-        Button("Add to Up Next") { playback.enqueue(ids) }
+        Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(ids, with: playback) }
+        Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(ids, with: playback) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(ids) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(ids) }
         Divider()
-        Button("Show Artist") { pages.open(.artist(album.artistKey)) }
+        Button("Show Artist", systemImage: TrackMenuIcon.artist) { pages.open(.artist(album.artistKey)) }
     }
 
     private var columns: [GridItem] {

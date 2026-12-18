@@ -36,6 +36,26 @@ private struct TrackMenuPublisher: ViewModifier {
     }
 }
 
+extension View {
+    func symbolContextMenu<Items: View>(@ViewBuilder items: () -> Items) -> some View {
+        contextMenu {
+            items().labelStyle(.titleAndIcon)
+        }
+    }
+
+    func symbolContextMenu<ID: Hashable, Items: View>(
+        forSelectionType: ID.Type,
+        @ViewBuilder items: @escaping (Set<ID>) -> Items,
+        primaryAction: ((Set<ID>) -> Void)? = nil
+    ) -> some View {
+        contextMenu(forSelectionType: forSelectionType) { selection in
+            items(selection).labelStyle(.titleAndIcon)
+        } primaryAction: { selection in
+            primaryAction?(selection)
+        }
+    }
+}
+
 enum TrackMenuIcon {
     static let play = "play.fill"
     static let playNext = "text.line.first.and.arrowtriangle.forward"

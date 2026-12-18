@@ -108,12 +108,12 @@ struct ArtistSpotlightShelf: View {
             .accessibilityLabel(Text("Shuffle \(artist.name)"))
             .help(Text("Shuffle \(artist.name)"))
         }
-        .contextMenu {
+        .symbolContextMenu {
             let ids = trackIDs(of: artist)
-            Button("Play") { PagePlayback.play(ids, with: playback) }
-            Button("Shuffle") { PagePlayback.shuffle(ids, with: playback) }
-            Button("Play Next") { playback.playNext(ids) }
-            Button("Add to Up Next") { playback.enqueue(ids) }
+            Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(ids, with: playback) }
+            Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(ids, with: playback) }
+            Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(ids) }
+            Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(ids) }
         }
     }
 

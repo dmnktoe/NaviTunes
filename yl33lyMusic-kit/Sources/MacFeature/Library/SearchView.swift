@@ -243,10 +243,10 @@ struct SearchView: View {
                 open: { pages.open(.artist(artist.id)) },
                 play: { PagePlayback.play(artistTrackIDs(artist.id), with: playback) }
             )
-            .contextMenu {
+            .symbolContextMenu {
                 collectionMenu { artistTrackIDs(artist.id) }
                 Divider()
-                Button("Show Artist") { pages.open(.artist(artist.id)) }
+                Button("Show Artist", systemImage: TrackMenuIcon.artist) { pages.open(.artist(artist.id)) }
             }
         case .album(let album):
             hero(
@@ -256,17 +256,17 @@ struct SearchView: View {
                 open: { pages.open(.album(album.id)) },
                 play: { PagePlayback.play(playback.albumTrackIDs(album.id), with: playback) }
             )
-            .contextMenu {
+            .symbolContextMenu {
                 collectionMenu { playback.albumTrackIDs(album.id) }
                 Divider()
-                Button("Show Artist") { pages.open(.artist(album.artistKey)) }
+                Button("Show Artist", systemImage: TrackMenuIcon.artist) { pages.open(.artist(album.artistKey)) }
             }
         case .track(let track):
             hero(
                 eyebrow: String(localized: "Song"), title: track.title, subtitle: track.artist, coverID: track.coverArt,
                 open: { play(track.id) }, play: { play(track.id) }
             )
-            .contextMenu {
+            .symbolContextMenu {
                 PageTrackMenu(rows: [track], session: session, pages: pages) { play(track.id) }
             }
         case .playlist(let playlist):
@@ -277,7 +277,7 @@ struct SearchView: View {
                 coverID: mosaic.first, mosaicIDs: mosaic,
                 open: { openPlaylist(playlist.id) }, play: { PagePlayback.play(ids, with: playback) }
             )
-            .contextMenu { collectionMenu { ids } }
+            .symbolContextMenu { collectionMenu { ids } }
         }
     }
 
@@ -352,10 +352,10 @@ struct SearchView: View {
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: artist.name))
-        .contextMenu {
+        .symbolContextMenu {
             collectionMenu { artistTrackIDs(artist.id) }
             Divider()
-            Button("Show Artist") { pages.open(.artist(artist.id)) }
+            Button("Show Artist", systemImage: TrackMenuIcon.artist) { pages.open(.artist(artist.id)) }
         }
     }
 
@@ -376,15 +376,15 @@ struct SearchView: View {
             open: { openPlaylist(playlist.id) },
             play: ids.isEmpty ? nil : { playback.play(trackIDs: ids, startAt: 0) }
         )
-        .contextMenu { collectionMenu { ids } }
+        .symbolContextMenu { collectionMenu { ids } }
     }
 
     @ViewBuilder
     private func collectionMenu(_ ids: @escaping () -> [String]) -> some View {
-        Button("Play") { PagePlayback.play(ids(), with: playback) }
-        Button("Shuffle") { PagePlayback.shuffle(ids(), with: playback) }
-        Button("Play Next") { playback.playNext(ids()) }
-        Button("Add to Up Next") { playback.enqueue(ids()) }
+        Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(ids(), with: playback) }
+        Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(ids(), with: playback) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(ids()) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(ids()) }
     }
 
     private func artistTrackIDs(_ key: String) -> [String] {

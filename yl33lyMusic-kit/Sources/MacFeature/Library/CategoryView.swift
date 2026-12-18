@@ -108,9 +108,9 @@ struct CategoryView: View {
                     }
                 }
                 .listStyle(.inset)
-                .contextMenu(forSelectionType: String.self) { ids in
+                .symbolContextMenu(forSelectionType: String.self) { ids in
                     if let key = artistKey(ids) {
-                        Button("Show Artist") { openArtist(key) }
+                        Button("Show Artist", systemImage: TrackMenuIcon.artist) { openArtist(key) }
                     }
                 } primaryAction: { ids in
                     if let key = artistKey(ids) { openArtist(key) }

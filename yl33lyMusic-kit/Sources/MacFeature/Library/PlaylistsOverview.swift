@@ -36,7 +36,7 @@ struct PlaylistsOverview: View {
             } description: {
                 Text("Drag songs from the library onto the playlist, or choose “Add to Playlist”.")
             } actions: {
-                Button("New Playlist") { playlists.create() }
+                Button("New Playlist", systemImage: TrackMenuIcon.newPlaylist) { playlists.create() }
             }
             .frame(maxWidth: .infinity)
         } else {
@@ -60,11 +60,11 @@ struct PlaylistsOverview: View {
             open: { playlists.selection = .playlist(playlist.id) },
             play: ids.isEmpty ? nil : { session.playback.play(trackIDs: ids, startAt: 0) }
         )
-        .contextMenu {
-            Button("Play") { session.playback.play(trackIDs: ids, startAt: 0) }
-            Button("Shuffle") { session.playback.playShuffled(ids) }
-            Button("Play Next") { session.playback.playNext(ids) }
-            Button("Add to Up Next") { session.playback.enqueue(ids) }
+        .symbolContextMenu {
+            Button("Play", systemImage: TrackMenuIcon.play) { session.playback.play(trackIDs: ids, startAt: 0) }
+            Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(ids) }
+            Button("Play Next", systemImage: TrackMenuIcon.playNext) { session.playback.playNext(ids) }
+            Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { session.playback.enqueue(ids) }
         }
     }
 
@@ -77,7 +77,7 @@ struct PlaylistsOverview: View {
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Spacing.m)
-                Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
+                Button("New Smart Playlist…", systemImage: "plus") { session.smartPlaylists.createNew() }
                     .buttonStyle(.accentLink)
             }
             LazyVGrid(columns: Self.smartColumns, alignment: .leading, spacing: Spacing.m) {
@@ -99,11 +99,11 @@ struct PlaylistsOverview: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .contextMenu {
-                        Button("Edit…") { session.smartPlaylists.edit(playlist.id) }
-                        Button("Duplicate") { _ = session.smartPlaylists.duplicate(playlist.id) }
+                    .symbolContextMenu {
+                        Button("Edit…", systemImage: "pencil") { session.smartPlaylists.edit(playlist.id) }
+                        Button("Duplicate", systemImage: "plus.square.on.square") { _ = session.smartPlaylists.duplicate(playlist.id) }
                         Divider()
-                        Button("Delete…") { session.smartPlaylists.confirmingDeletion = playlist }
+                        Button("Delete…", systemImage: "trash") { session.smartPlaylists.confirmingDeletion = playlist }
                     }
                 }
             }
