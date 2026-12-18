@@ -5,6 +5,36 @@ import Tokens
 
 final class TrackTableView: NSTableView {
     private var isTrimming = false
+    var coverMenu: ((NSPoint) -> NSMenu?)?
+
+    private(set) var albumMenuRow: Int?
+    private weak var menuRow: AlbumRowView?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let point = convert(event.locationInWindow, from: nil)
+        if let coverMenu = coverMenu?(point) { return coverMenu }
+        let index = row(at: point)
+        guard index >= 0, let row = rowView(atRow: index, makeIfNecessary: false) as? AlbumRowView,
+              row.artworkEdge > 0 else { return super.menu(for: event) }
+        // NSTableView.menu(for:) installs a full-width ring behind the artwork.
+        albumMenuRow = index
+        menuRow = row
+        return menu
+    }
+
+    override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+        guard menu === self.menu else { return }
+        guard let albumMenuRow else { return super.willOpenMenu(menu, with: event) }
+        menuRow?.showsMenuOutline = !selectedRowIndexes.contains(albumMenuRow)
+    }
+
+    override func didCloseMenu(_ menu: NSMenu, with event: NSEvent?) {
+        guard menu === self.menu else { return }
+        guard albumMenuRow != nil else { return super.didCloseMenu(menu, with: event) }
+        menuRow?.showsMenuOutline = false
+        menuRow = nil
+        albumMenuRow = nil
+    }
 
     var hoverChanged: ((_ old: Int, _ new: Int) -> Void)?
     private(set) var hoveredRow = -1 {
@@ -172,9 +202,17 @@ final class MenuAction: NSObject {
     }
 }
 
-func ActionMenuItem(_ title: String, key: String? = nil, handler: @escaping () -> Void) -> NSMenuItem {
+extension NSMenuItem {
+    func setMenuSymbol(_ name: String) {
+        image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        preferredImageVisibility = .visible
+    }
+}
+
+func ActionMenuItem(_ title: String, systemImage: String? = nil, key: String? = nil, handler: @escaping () -> Void) -> NSMenuItem {
     let action = MenuAction(key: key, handler: handler)
     let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
+    if let systemImage { item.setMenuSymbol(systemImage) }
     item.target = action
     item.representedObject = action
     return item

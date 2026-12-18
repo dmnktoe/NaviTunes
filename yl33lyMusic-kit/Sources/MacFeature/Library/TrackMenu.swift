@@ -36,6 +36,79 @@ private struct TrackMenuPublisher: ViewModifier {
     }
 }
 
+extension View {
+    func symbolContextMenu<Items: View>(@ViewBuilder items: () -> Items) -> some View {
+        contextMenu {
+            items().labelStyle(.titleAndIcon)
+        }
+    }
+
+    func symbolContextMenu<ID: Hashable, Items: View>(
+        forSelectionType: ID.Type,
+        @ViewBuilder items: @escaping (Set<ID>) -> Items,
+        primaryAction: ((Set<ID>) -> Void)? = nil
+    ) -> some View {
+        contextMenu(forSelectionType: forSelectionType) { selection in
+            items(selection).labelStyle(.titleAndIcon)
+        } primaryAction: { selection in
+            primaryAction?(selection)
+        }
+    }
+}
+
+enum TrackMenuIcon {
+    static let play = "play.fill"
+    static let playNext = "text.line.first.and.arrowtriangle.forward"
+    static let enqueue = "text.line.last.and.arrowtriangle.forward"
+    static let playlist = "text.badge.plus"
+    static let newPlaylist = "plus"
+    static let rating = "star"
+    static let favorite = "heart"
+    static let unfavorite = "heart.slash"
+    static let download = "arrow.down.circle"
+    static let removeDownload = "trash"
+    static let album = "square.stack"
+    static let artist = "music.mic"
+    static let info = "info.circle"
+    static let export = "square.and.arrow.up"
+}
+
+struct TrackPlaybackMenuItems: View {
+    let play: () -> Void
+    let playNext: () -> Void
+    let enqueue: () -> Void
+
+    var body: some View {
+        Button("Play", systemImage: TrackMenuIcon.play, action: play)
+        Button("Play Next", systemImage: TrackMenuIcon.playNext, action: playNext)
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue, action: enqueue)
+    }
+}
+
+struct TrackEditMenuItems: View {
+    let rows: [TrackRow]
+    let content: LibraryContent?
+    let undoManager: UndoManager?
+
+    var body: some View {
+        let ids = rows.map(\.id)
+        let commonRating = Set(rows.map { $0.rating }).count == 1 ? rows.first?.rating : nil
+        let allStarred = !rows.isEmpty && rows.allSatisfy { $0.isStarred }
+        Menu("Rating", systemImage: TrackMenuIcon.rating) {
+            ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
+                Toggle(
+                    value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
+                    isOn: Binding(get: { commonRating == value }, set: { _ in content?.setRating(value, for: ids, undoManager: undoManager) })
+                )
+            }
+        }
+        Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+               systemImage: allStarred ? TrackMenuIcon.unfavorite : TrackMenuIcon.favorite) {
+            content?.setStarred(!allStarred, for: ids, undoManager: undoManager)
+        }
+    }
+}
+
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
     var openPage: OpenLibraryPageAction? = nil
@@ -46,66 +119,60 @@ struct TrackMenuItems: View {
     private var undoManager: UndoManager? { environmentUndoManager ?? NSApp.keyWindow?.undoManager }
 
     var body: some View {
+        items.labelStyle(.titleAndIcon)
+    }
+
+    @ViewBuilder
+    private var items: some View {
         let rows = context.map { $0.content.rows(for: $0.ids) } ?? []
         let trackIDs = rows.map(\.id)
-        let commonRating = Set(rows.map(\.rating)).count == 1 ? rows[0].rating : nil
-        let allStarred = !rows.isEmpty && rows.allSatisfy(\.isStarred)
         let single = rows.count == 1 ? rows.first : nil
 
-        Button("Play") { context?.play() }
-            .disabled(rows.isEmpty)
-        Button("Play Next") { context?.playback.playNext(context?.ordered() ?? []) }
-            .disabled(rows.isEmpty)
-        Button("Add to Up Next") { context?.playback.enqueue(context?.ordered() ?? []) }
-            .disabled(rows.isEmpty)
-        Button("Play Similar Songs") {
+        TrackPlaybackMenuItems(play: { context?.play() }, playNext: {
+            context?.playback.playNext(context?.ordered() ?? [])
+        }, enqueue: {
+            context?.playback.enqueue(context?.ordered() ?? [])
+        })
+        .disabled(rows.isEmpty)
+        Button("Play Similar Songs", systemImage: "sparkles") {
             guard let single, let session else { return }
             Task { await session.playSimilar(to: single) }
         }
         .disabled(single == nil || session == nil)
         let lists = context?.playlists.editable ?? []
-        Menu("Add to Playlist") {
-            Button("New Playlist") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
+        Menu("Add to Playlist", systemImage: TrackMenuIcon.playlist) {
+            Button("New Playlist", systemImage: TrackMenuIcon.newPlaylist) { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
             Divider()
             ForEach(lists) { list in
                 Button(list.name) { context?.playlists.add(context?.ordered() ?? [], to: list.id, undoManager: undoManager) }
             }
         }
         .disabled(rows.isEmpty)
-        Button("Move Up in Playlist") { context?.move?(-1) }
+        Button("Move Up in Playlist", systemImage: "arrow.up") { context?.move?(-1) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
-        Button("Move Down in Playlist") { context?.move?(1) }
+        Button("Move Down in Playlist", systemImage: "arrow.down") { context?.move?(1) }
             .keyboardShortcut(.downArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
 
         Divider()
 
-        Menu("Rating") {
-            ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
-                Toggle(
-                    value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
-                    isOn: Binding(get: { commonRating == value }, set: { _ in context?.content.setRating(value, for: trackIDs, undoManager: undoManager) })
-                )
-            }
-        }
-        .disabled(rows.isEmpty)
-
-        Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
-            context?.content.setStarred(!allStarred, for: trackIDs, undoManager: undoManager)
-        }
-        .disabled(rows.isEmpty)
+        TrackEditMenuItems(rows: rows, content: context?.content, undoManager: undoManager)
+            .disabled(rows.isEmpty)
 
         let downloads = context?.downloads
         let allDownloaded = !rows.isEmpty && rows.allSatisfy { downloads?.isDownloaded($0.id) == true }
-        Button(allDownloaded ? String(localized: "Remove Download") : String(localized: "Download")) {
+        Button(
+            allDownloaded ? String(localized: "Remove Download") : String(localized: "Download"),
+            systemImage: allDownloaded ? TrackMenuIcon.removeDownload : TrackMenuIcon.download
+        ) {
             if allDownloaded { downloads?.remove(trackIDs: trackIDs) } else { downloads?.download(trackIDs: trackIDs) }
         }
         .disabled(rows.isEmpty || downloads == nil)
 
         Divider()
 
-        Button("Show Album") {
+        Button("Show Album", systemImage: TrackMenuIcon.album) {
             if let single, let albumID = single.albumID, let openPage {
                 openPage(.album(albumID))
             } else if let single {
@@ -115,13 +182,13 @@ struct TrackMenuItems: View {
         .disabled(single?.albumID == nil)
 
         if let artists = single?.linkedArtists, artists.count > 1 {
-            Menu("Show Artist") {
+            Menu("Show Artist", systemImage: TrackMenuIcon.artist) {
                 ForEach(artists) { artist in
                     Button(artist.name) { showArtist(artist.key) }
                 }
             }
         } else {
-            Button("Show Artist") {
+            Button("Show Artist", systemImage: TrackMenuIcon.artist) {
                 if let key = single?.linkedArtists.first?.key { showArtist(key) }
             }
             .disabled(single == nil)

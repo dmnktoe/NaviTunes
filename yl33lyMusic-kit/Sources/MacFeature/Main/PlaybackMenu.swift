@@ -11,19 +11,22 @@ struct PlaybackCommands: Commands {
     var body: some Commands {
         CommandMenu("Controls") {
             PlaybackMenuItems(playback: app.session?.playback)
+                .labelStyle(.titleAndIcon)
 
             Divider()
 
-            Button("Go to Current Song") {
+            Button("Go to Current Song", systemImage: "music.note") {
                 guard let session = app.session, let track = session.playback.track else { return }
                 session.playlists.reveal = BrowserSelection(albumID: track.albumID)
                 session.playlists.selection = .music
                 openWindow(id: "main")
             }
+            .labelStyle(.titleAndIcon)
             .keyboardShortcut("l")
             .disabled(app.session?.playback.track == nil)
 
-            Button("Show Lyrics") { openWindow(id: "lyrics") }
+            Button("Show Lyrics", systemImage: "quote.bubble") { openWindow(id: "lyrics") }
+                .labelStyle(.titleAndIcon)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(app.session == nil)
         }
@@ -39,46 +42,50 @@ struct PlaybackMenuItems: View {
     var body: some View {
         let hasTrack = playback?.track != nil
 
-        Button(playback?.isPlaying == true ? String(localized: "Pause") : String(localized: "Play")) { playback?.togglePlayPause() }
+        let isPlaying = playback?.isPlaying == true
+        Button(
+            isPlaying ? String(localized: "Pause") : String(localized: "Play"),
+            systemImage: isPlaying ? "pause.fill" : "play.fill"
+        ) { playback?.togglePlayPause() }
             .keyboardShortcut(.space, modifiers: [])
             .disabled(playback == nil)
-        Button("Stop") { playback?.stop() }
+        Button("Stop", systemImage: "stop.fill") { playback?.stop() }
             .keyboardShortcut(".")
             .disabled(!hasTrack)
 
         Divider()
 
-        Button("Next") { playback?.next() }
+        Button("Next", systemImage: "forward.end.fill") { playback?.next() }
             .keyboardShortcut(.rightArrow)
             .disabled(!hasTrack)
-        Button("Previous") { playback?.previous() }
+        Button("Previous", systemImage: "backward.end.fill") { playback?.previous() }
             .keyboardShortcut(.leftArrow)
             .disabled(!hasTrack)
-        Button("Skip Forward 10 Seconds") { seek(by: Self.seekStep) }
+        Button("Skip Forward 10 Seconds", systemImage: "goforward.10") { seek(by: Self.seekStep) }
             .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
             .disabled(!hasTrack)
-        Button("Skip Back 10 Seconds") { seek(by: -Self.seekStep) }
+        Button("Skip Back 10 Seconds", systemImage: "gobackward.10") { seek(by: -Self.seekStep) }
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(!hasTrack)
 
         Divider()
 
-        Button("Increase Volume") { changeVolume(by: Self.volumeStep) }
+        Button("Increase Volume", systemImage: "speaker.wave.3.fill") { changeVolume(by: Self.volumeStep) }
             .keyboardShortcut(.upArrow)
             .disabled(playback == nil || (playback?.volume ?? 0) >= 1)
-        Button("Decrease Volume") { changeVolume(by: -Self.volumeStep) }
+        Button("Decrease Volume", systemImage: "speaker.wave.1.fill") { changeVolume(by: -Self.volumeStep) }
             .keyboardShortcut(.downArrow)
             .disabled(playback == nil || (playback?.volume ?? 0) <= 0)
 
         Divider()
 
-        Toggle("Shuffle", isOn: Binding(
+        Toggle("Shuffle", systemImage: "shuffle", isOn: Binding(
             get: { playback?.isShuffled ?? false },
             set: { playback?.setShuffled($0) }
         ))
         .disabled(playback == nil)
 
-        Picker("Repeat", selection: Binding(
+        Picker("Repeat", systemImage: "repeat", selection: Binding(
             get: { playback?.repeatMode ?? .off },
             set: { playback?.setRepeatMode($0) }
         )) {

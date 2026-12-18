@@ -84,6 +84,7 @@ struct TrackTable: NSViewRepresentable {
 
     struct Artwork {
         let covers: CoverArtCache
+        let albumTrackIDs: (String) -> [String]
 
         static let column = NSUserInterfaceItemIdentifier("artwork")
         static let sidePadding: CGFloat = 15
@@ -152,6 +153,10 @@ struct TrackTable: NSViewRepresentable {
             column.title = ""
             column.resizingMask = []
             table.addTableColumn(column)
+            table.coverMenu = { [weak coordinator] point in
+                guard let coordinator else { return nil }
+                return coordinator.overlay?.menu(at: point, build: coordinator.albumMenu)
+            }
             coordinator.overlay = ArtworkOverlay(table: table, covers: artwork.covers)
         }
         coordinator.apply(appearance, to: table)
@@ -758,6 +763,30 @@ struct TrackTable: NSViewRepresentable {
 
         // MARK: - Menus
 
+        fileprivate func albumMenu(for group: AlbumGroup) -> NSMenu? {
+            guard let first = track(at: group.firstRow), let artwork = parent.artwork else { return nil }
+            let row = rows[first]
+            let ids = row.albumID.map(artwork.albumTrackIDs) ?? tracks(
+                in: IndexSet(integersIn: group.firstRow..<(group.firstRow + group.rowCount))
+            ).map { rows[$0].id }
+            guard !ids.isEmpty else { return nil }
+            let actions = parent.actions
+            let menu = NSMenu(title: group.title)
+            menu.addItem(ActionMenuItem(String(localized: "Play Album"), systemImage: TrackMenuIcon.play) { actions.playOnly(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Play Next"), systemImage: TrackMenuIcon.playNext) { actions.playNext(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Add to Up Next"), systemImage: TrackMenuIcon.enqueue) { actions.enqueue(ids) })
+            menu.addItem(.separator())
+            if row.albumID != nil {
+                menu.addItem(ActionMenuItem(String(localized: "Show Album"), systemImage: TrackMenuIcon.album) { [weak self] in
+                    self?.showAlbum(row)
+                })
+            }
+            menu.addItem(ActionMenuItem(String(localized: "Show Artist"), systemImage: TrackMenuIcon.artist) { [weak self] in
+                self?.showArtist(row.albumArtistKey)
+            })
+            return menu
+        }
+
         func menuNeedsUpdate(_ menu: NSMenu) {
             if menu === headerMenu {
                 for item in menu.items {
@@ -771,8 +800,9 @@ struct TrackTable: NSViewRepresentable {
             menu.removeAllItems()
             guard let table else { return }
             var indexes = table.selectedRowIndexes
-            if table.clickedRow >= 0, !indexes.contains(table.clickedRow) {
-                indexes = IndexSet(integer: table.clickedRow)
+            let clicked = table.albumMenuRow ?? table.clickedRow
+            if clicked >= 0, !indexes.contains(clicked) {
+                indexes = IndexSet(integer: clicked)
             }
             let targetIndexes = tracks(in: indexes)
             let targets = targetIndexes.map { rows[$0] }
@@ -787,21 +817,22 @@ struct TrackTable: NSViewRepresentable {
             let undoManager = table.undoManager
 
             if targets.count == 1, let row = targetIndexes.first {
-                menu.addItem(ActionMenuItem(String(localized: "Play")) { actions.play(row) })
+                menu.addItem(ActionMenuItem(String(localized: "Play"), systemImage: TrackMenuIcon.play) { actions.play(row) })
             } else {
-                menu.addItem(ActionMenuItem(String(localized: "Play")) { actions.playOnly(ids) })
+                menu.addItem(ActionMenuItem(String(localized: "Play"), systemImage: TrackMenuIcon.play) { actions.playOnly(ids) })
             }
-            menu.addItem(ActionMenuItem(String(localized: "Play Next")) { actions.playNext(ids) })
-            menu.addItem(ActionMenuItem(String(localized: "Add to Up Next")) { actions.enqueue(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Play Next"), systemImage: TrackMenuIcon.playNext) { actions.playNext(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Add to Up Next"), systemImage: TrackMenuIcon.enqueue) { actions.enqueue(ids) })
 
             let addMenu = NSMenu()
-            addMenu.addItem(ActionMenuItem(String(localized: "New Playlist")) { playlists.create(trackIDs: ids) })
+            addMenu.addItem(ActionMenuItem(String(localized: "New Playlist"), systemImage: TrackMenuIcon.newPlaylist) { playlists.create(trackIDs: ids) })
             let editable = playlists.editable
             if !editable.isEmpty { addMenu.addItem(.separator()) }
             for list in editable {
                 addMenu.addItem(ActionMenuItem(list.name) { playlists.add(ids, to: list.id, undoManager: undoManager) })
             }
             let addItem = NSMenuItem(title: String(localized: "Add to Playlist"), action: nil, keyEquivalent: "")
+            addItem.setMenuSymbol(TrackMenuIcon.playlist)
             addItem.submenu = addMenu
             menu.addItem(addItem)
             menu.addItem(.separator())
@@ -816,23 +847,30 @@ struct TrackTable: NSViewRepresentable {
                 ratingMenu.addItem(item)
             }
             let ratingItem = NSMenuItem(title: String(localized: "Rating"), action: nil, keyEquivalent: "")
+            ratingItem.setMenuSymbol(TrackMenuIcon.rating)
             ratingItem.submenu = ratingMenu
             menu.addItem(ratingItem)
 
             let allStarred = targets.allSatisfy(\.isStarred)
-            menu.addItem(ActionMenuItem(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
+            menu.addItem(ActionMenuItem(
+                allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+                systemImage: allStarred ? TrackMenuIcon.unfavorite : TrackMenuIcon.favorite
+            ) {
                 content.setStarred(!allStarred, for: ids, undoManager: undoManager)
             })
             if let downloads = parent.downloads {
                 let allDownloaded = targets.allSatisfy { downloads.isDownloaded($0.id) }
-                menu.addItem(ActionMenuItem(allDownloaded ? String(localized: "Remove Download") : String(localized: "Download")) {
+                menu.addItem(ActionMenuItem(
+                    allDownloaded ? String(localized: "Remove Download") : String(localized: "Download"),
+                    systemImage: allDownloaded ? TrackMenuIcon.removeDownload : TrackMenuIcon.download
+                ) {
                     if allDownloaded { downloads.remove(trackIDs: ids) } else { downloads.download(trackIDs: ids) }
                 })
             }
 
             if targets.count == 1, let row = targets.first {
                 menu.addItem(.separator())
-                let album = ActionMenuItem(String(localized: "Show Album")) {
+                let album = ActionMenuItem(String(localized: "Show Album"), systemImage: TrackMenuIcon.album) {
                     if let openPage, let albumID = row.albumID {
                         openPage(.album(albumID))
                     } else {
@@ -850,27 +888,28 @@ struct TrackTable: NSViewRepresentable {
                 }
                 let artists = row.linkedArtists
                 if artists.count == 1, let artist = artists.first {
-                    menu.addItem(ActionMenuItem(String(localized: "Show Artist")) { showArtist(artist.key) })
+                    menu.addItem(ActionMenuItem(String(localized: "Show Artist"), systemImage: TrackMenuIcon.artist) { showArtist(artist.key) })
                 } else {
                     let artistMenu = NSMenu()
                     for artist in artists {
                         artistMenu.addItem(ActionMenuItem(artist.name) { showArtist(artist.key) })
                     }
                     let artistItem = NSMenuItem(title: String(localized: "Show Artist"), action: nil, keyEquivalent: "")
+                    artistItem.setMenuSymbol(TrackMenuIcon.artist)
                     artistItem.submenu = artistMenu
                     menu.addItem(artistItem)
                 }
             }
 
             menu.addItem(.separator())
-            menu.addItem(ActionMenuItem(String(localized: "Get Info")) { LibraryTools.shared.showInfo(ids) })
-            menu.addItem(ActionMenuItem(String(localized: "Export as Playlist…")) { LibraryTools.shared.export(targets) })
+            menu.addItem(ActionMenuItem(String(localized: "Get Info"), systemImage: TrackMenuIcon.info) { LibraryTools.shared.showInfo(ids) })
+            menu.addItem(ActionMenuItem(String(localized: "Export as Playlist…"), systemImage: TrackMenuIcon.export) { LibraryTools.shared.export(targets) })
 
             menu.addItem(.separator())
             if let playlist = parent.playlist, playlist.canEdit {
-                menu.addItem(ActionMenuItem(String(localized: "Remove from Playlist")) { playlist.remove(targetRows) })
+                menu.addItem(ActionMenuItem(String(localized: "Remove from Playlist"), systemImage: "minus.circle") { playlist.remove(targetRows) })
             }
-            menu.addItem(ActionMenuItem(String(localized: "Copy")) {
+            menu.addItem(ActionMenuItem(String(localized: "Copy"), systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(Self.clipboardText(targets), forType: .string)
             })

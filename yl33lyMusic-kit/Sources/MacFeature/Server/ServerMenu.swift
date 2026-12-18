@@ -18,8 +18,8 @@ struct ServerMenuItems: View {
             Toggle(app.accountList.title(for: account), isOn: activeBinding(for: account))
         }
         Divider()
-        Button("Add Server…") { management.isAdding = true }
-        Menu("Remove Server") {
+        Button("Add Server…", systemImage: "plus") { management.isAdding = true }
+        Menu("Remove Server", systemImage: "minus.circle") {
             ForEach(app.accounts, id: \.self) { account in
                 Button(app.accountList.title(for: account)) { management.removing = account }
             }
@@ -50,7 +50,7 @@ struct ServerListSection: View {
             }
             HStack {
                 Spacer()
-                Button("Add Server…") { management.isAdding = true }
+                Button("Add Server…", systemImage: "plus") { management.isAdding = true }
             }
         }
     }

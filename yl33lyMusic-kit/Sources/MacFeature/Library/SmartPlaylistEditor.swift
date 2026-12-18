@@ -15,26 +15,26 @@ struct SmartPlaylistSidebarRow: View {
             Text(playlist.name), systemImage: SmartPlaylists.systemImage, count: model.count(playlist.id),
             source: session.playback.isPlaying(fromAnyOrderOf: model.trackIDs[playlist.id] ?? []) ? session.playback : nil
         )
-            .contextMenu { menu }
+            .symbolContextMenu { menu }
     }
 
     @ViewBuilder
     private var menu: some View {
         let ids = model.trackIDs[playlist.id] ?? []
-        Button("Play") { session.playback.play(trackIDs: ids, startAt: 0) }
+        Button("Play", systemImage: TrackMenuIcon.play) { session.playback.play(trackIDs: ids, startAt: 0) }
             .disabled(ids.isEmpty)
-        Button("Shuffle") { session.playback.playShuffled(ids) }
+        Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(ids) }
             .disabled(ids.isEmpty)
-        Button("Play Next") { session.playback.playNext(ids) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { session.playback.playNext(ids) }
             .disabled(ids.isEmpty)
-        Button("Add to Up Next") { session.playback.enqueue(ids) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { session.playback.enqueue(ids) }
             .disabled(ids.isEmpty)
         Divider()
-        Button("Edit Smart Playlist…") { model.edit(playlist.id) }
-        Button("Duplicate") { _ = model.duplicate(playlist.id) }
-        Button("Delete…", role: .destructive) { model.confirmingDeletion = playlist }
+        Button("Edit Smart Playlist…", systemImage: "pencil") { model.edit(playlist.id) }
+        Button("Duplicate", systemImage: "plus.square.on.square") { _ = model.duplicate(playlist.id) }
+        Button("Delete…", systemImage: "trash", role: .destructive) { model.confirmingDeletion = playlist }
         Divider()
-        Button("New Smart Playlist…") { model.createNew() }
+        Button("New Smart Playlist…", systemImage: "plus") { model.createNew() }
     }
 }
 

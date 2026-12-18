@@ -34,7 +34,7 @@ struct GenreTilesView: View {
                                     open: { open(tile.name) },
                                     play: { PagePlayback.play(GenrePageView.trackIDs(of: tile.name, in: content.tracks), with: session.playback) }
                                 )
-                                .contextMenu { menu(tile.name) }
+                                .symbolContextMenu { menu(tile.name) }
                             }
                         } header: {
                             PageHeadline(title: String(localized: "Genres"))
@@ -60,12 +60,12 @@ struct GenreTilesView: View {
     private func menu(_ genre: String) -> some View {
         let playback = session.playback
         let ids = { GenrePageView.trackIDs(of: genre, in: content.tracks) }
-        Button("Play") { PagePlayback.play(ids(), with: playback) }
-        Button("Shuffle") { PagePlayback.shuffle(ids(), with: playback) }
-        Button("Play Next") { playback.playNext(ids()) }
-        Button("Add to Up Next") { playback.enqueue(ids()) }
+        Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(ids(), with: playback) }
+        Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(ids(), with: playback) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(ids()) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(ids()) }
         Divider()
-        Button("Show Songs") { open(genre) }
+        Button("Show Songs", systemImage: "music.note.list") { open(genre) }
     }
 
     private func open(_ genre: String) {

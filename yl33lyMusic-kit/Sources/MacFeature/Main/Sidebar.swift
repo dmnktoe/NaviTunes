@@ -61,7 +61,7 @@ struct Sidebar: View {
                             source: session.playback.isPlaying(fromAnyOrderOf: smartLists.trackIDs[list] ?? []) ? session.playback : nil
                         )
                             .sidebarItem(SidebarItem.smart(list), selected: model.selection)
-                            .contextMenu { smartMenu(list) }
+                            .symbolContextMenu { smartMenu(list) }
                     }
                     ForEach(session.smartPlaylists.definitions) { playlist in
                         SmartPlaylistSidebarRow(playlist: playlist, session: session)
@@ -103,10 +103,10 @@ struct Sidebar: View {
             }
             .ignoresSafeArea(.container, edges: .bottom)
         }
-        .contextMenu(forSelectionType: SidebarItem.self) { items in
+        .symbolContextMenu(forSelectionType: SidebarItem.self) { items in
             if items.isEmpty {
-                Button("New Playlist") { model.create() }
-                Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
+                Button("New Playlist", systemImage: TrackMenuIcon.newPlaylist) { model.create() }
+                Button("New Smart Playlist…", systemImage: "plus") { session.smartPlaylists.createNew() }
             }
         } primaryAction: { items in
             guard items.count == 1, let item = items.first else { return }
@@ -147,16 +147,16 @@ struct Sidebar: View {
     @ViewBuilder
     private func smartMenu(_ list: SmartList) -> some View {
         let ids = smartLists.trackIDs[list] ?? []
-        Button("Play") { session.playback.play(trackIDs: ids, startAt: 0) }
+        Button("Play", systemImage: TrackMenuIcon.play) { session.playback.play(trackIDs: ids, startAt: 0) }
             .disabled(ids.isEmpty)
-        Button("Shuffle") { session.playback.playShuffled(ids) }
+        Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(ids) }
             .disabled(ids.isEmpty)
-        Button("Play Next") { session.playback.playNext(ids) }
+        Button("Play Next", systemImage: TrackMenuIcon.playNext) { session.playback.playNext(ids) }
             .disabled(ids.isEmpty)
-        Button("Add to Up Next") { session.playback.enqueue(ids) }
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { session.playback.enqueue(ids) }
             .disabled(ids.isEmpty)
         Divider()
-        Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
+        Button("New Smart Playlist…", systemImage: "plus") { session.smartPlaylists.createNew() }
     }
 
 }
@@ -241,18 +241,18 @@ private struct PlaylistRow: View {
         } isTargeted: { targeted in
             isTargeted = targeted && !playlist.isReadOnly
         }
-        .contextMenu {
-            Button("Play") { session.playback.play(trackIDs: known(model.tracks(of: playlist.id)), startAt: 0) }
-            Button("Shuffle") { session.playback.playShuffled(known(model.tracks(of: playlist.id))) }
-            Button("Play Next") { session.playback.playNext(known(model.tracks(of: playlist.id))) }
-            Button("Add to Up Next") { session.playback.enqueue(known(model.tracks(of: playlist.id))) }
+        .symbolContextMenu {
+            Button("Play", systemImage: TrackMenuIcon.play) { session.playback.play(trackIDs: known(model.tracks(of: playlist.id)), startAt: 0) }
+            Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(known(model.tracks(of: playlist.id))) }
+            Button("Play Next", systemImage: TrackMenuIcon.playNext) { session.playback.playNext(known(model.tracks(of: playlist.id))) }
+            Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { session.playback.enqueue(known(model.tracks(of: playlist.id))) }
             Divider()
-            Button("Rename") { model.renaming = playlist.id }
+            Button("Rename", systemImage: "pencil") { model.renaming = playlist.id }
                 .disabled(playlist.isReadOnly)
-            Button("Delete…", role: .destructive, action: onDelete)
+            Button("Delete…", systemImage: "trash", role: .destructive, action: onDelete)
                 .disabled(playlist.isReadOnly)
             Divider()
-            Button("New Playlist") { model.create() }
+            Button("New Playlist", systemImage: TrackMenuIcon.newPlaylist) { model.create() }
         }
         .onChange(of: isRenaming, initial: true) { _, renaming in
             guard renaming else { return }
@@ -389,58 +389,6 @@ private struct SidebarArtwork: View {
 
     private var artworkToggleTitle: String {
         isExpanded ? String(localized: "Hide Artwork") : String(localized: "Show Artwork")
-    }
-}
-
-private struct SyncSpinner: NSViewRepresentable {
-    func makeNSView(context: Context) -> SpinnerView { SpinnerView() }
-    func updateNSView(_ view: SpinnerView, context: Context) {}
-
-    final class SpinnerView: NSView {
-        private let arc = CAShapeLayer()
-        private static let lineWidth: CGFloat = 1.75
-
-        override init(frame: NSRect) {
-            super.init(frame: frame)
-            wantsLayer = true
-            arc.fillColor = nil
-            arc.lineWidth = Self.lineWidth
-            arc.lineCap = .round
-            arc.strokeEnd = 0.72
-            layer?.addSublayer(arc)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-        override var wantsUpdateLayer: Bool { true }
-
-        override func updateLayer() {
-            arc.strokeColor = NSColor.secondaryLabelColor.cgColor
-        }
-
-        override func layout() {
-            super.layout()
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            arc.bounds = bounds
-            arc.position = CGPoint(x: bounds.midX, y: bounds.midY)
-            arc.path = CGPath(ellipseIn: bounds.insetBy(dx: Self.lineWidth / 2, dy: Self.lineWidth / 2), transform: nil)
-            CATransaction.commit()
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            arc.removeAnimation(forKey: "spin")
-            guard window != nil else { return }
-            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
-            spin.fromValue = 0
-            spin.toValue = -2 * Double.pi
-            spin.duration = 0.85
-            spin.repeatCount = .infinity
-            spin.isRemovedOnCompletion = false
-            arc.add(spin, forKey: "spin")
-        }
     }
 }
 
@@ -652,12 +600,6 @@ private struct SidebarAccountBar: View {
                 .buttonStyle(.plain)
                 .help(String(localized: "Server Details"))
 
-                if app.isSynchronizing {
-                    SyncSpinner()
-                        .frame(width: 12, height: 12)
-                        .accessibilityLabel("Syncing library")
-                }
-
                 Menu {
                     ServerMenuItems(management: servers)
                 } label: {
@@ -672,6 +614,21 @@ private struct SidebarAccountBar: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .help(String(localized: "Server Options"))
+
+                Button {
+                    app.refresh()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
+                        .frame(width: 20, height: 20)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(app.isSynchronizing)
+                .accessibilityLabel("Sync Library")
+                .help("Sync Library")
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
@@ -682,7 +639,7 @@ private struct SidebarAccountBar: View {
             .padding(.horizontal, 8)
             .frame(maxHeight: .infinity)
             .onHover { isHovered = $0 }
-            .contextMenu { ServerMenuItems(management: servers) }
+            .symbolContextMenu { ServerMenuItems(management: servers) }
         }
         .frame(height: Self.height)
         .background(.bar, ignoresSafeAreaEdges: .bottom)

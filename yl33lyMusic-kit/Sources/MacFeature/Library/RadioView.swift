@@ -116,17 +116,17 @@ private struct RadioStationTile: View {
         .onTapGesture(perform: toggle)
         .opacity(station.streamURL == nil ? Self.unavailableOpacity : 1)
         .help(station.homePageURL?.absoluteString ?? station.name)
-        .contextMenu {
+        .symbolContextMenu {
             if isCurrent {
-                Button(radio.isPlaying ? "Pause" : "Play") { radio.togglePlayPause() }
-                Button("Stop") { radio.stop() }
+                Button(radio.isPlaying ? "Pause" : "Play", systemImage: radio.isPlaying ? "pause.fill" : TrackMenuIcon.play) { radio.togglePlayPause() }
+                Button("Stop", systemImage: "stop.fill") { radio.stop() }
             } else {
-                Button("Play") { toggle() }
+                Button("Play", systemImage: TrackMenuIcon.play) { toggle() }
                     .disabled(station.streamURL == nil)
             }
             if let homePage = station.homePageURL {
                 Divider()
-                Button("Open Homepage") { openURL(homePage) }
+                Button("Open Homepage", systemImage: "globe") { openURL(homePage) }
             }
         }
         .task(id: station.homePageURL) {

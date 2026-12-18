@@ -48,9 +48,9 @@ struct QueueList: View {
                         QueueRow(track: rows[entry.trackID])
                             .contentShape(.rect)
                             .onTapGesture(count: 2) { playback.jump(to: entry.id) }
-                            .contextMenu {
-                                Button("Play Now") { playback.jump(to: entry.id) }
-                                Button("Remove from Up Next") { playback.removeFromQueue([entry.id]) }
+                            .symbolContextMenu {
+                                Button("Play Now", systemImage: "play.fill") { playback.jump(to: entry.id) }
+                                Button("Remove from Up Next", systemImage: "minus.circle") { playback.removeFromQueue([entry.id]) }
                             }
                     }
                     if upcoming.count > shown.count {

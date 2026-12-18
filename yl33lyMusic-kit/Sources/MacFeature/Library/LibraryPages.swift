@@ -291,12 +291,10 @@ struct AlbumTileButton: View {
         .accessibilityAction(named: Text("Show Artist")) { pages.open(.artist(album.artistKey)) }
         .onHover { isHovered = $0 }
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
-        .contextMenu {
-            Button("Play") { playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0) }
-            Button("Play Next") { playback.playNext(playback.albumTrackIDs(album.id)) }
-            Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
-            Divider()
-            Button("Show Artist") { pages.open(.artist(album.artistKey)) }
+        .overlay {
+            AlbumCoverMenu(album: album, playback: playback, radius: Radius.tile) {
+                pages.open(.artist(album.artistKey))
+            }
         }
     }
 
@@ -354,10 +352,15 @@ struct PageTrackMenu: View {
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
+        menuItems.labelStyle(.titleAndIcon)
+    }
+
+    @ViewBuilder
+    private var menuItems: some View {
         if !rows.isEmpty {
             playItems
             Divider()
-            editItems
+            TrackEditMenuItems(rows: rows, content: session.content, undoManager: undoManager)
             if rows.count == 1, let single = rows.first {
                 Divider()
                 showItems(single)
@@ -371,11 +374,13 @@ struct PageTrackMenu: View {
     private var playItems: some View {
         let ids = targetIDs
         let playlists = session.playlists
-        Button("Play", action: play)
-        Button("Play Next") { session.playback.playNext(ids) }
-        Button("Add to Up Next") { session.playback.enqueue(ids) }
-        Menu("Add to Playlist") {
-            Button("New Playlist") { playlists.create(trackIDs: ids) }
+        TrackPlaybackMenuItems(play: play, playNext: {
+            session.playback.playNext(ids)
+        }, enqueue: {
+            session.playback.enqueue(ids)
+        })
+        Menu("Add to Playlist", systemImage: TrackMenuIcon.playlist) {
+            Button("New Playlist", systemImage: TrackMenuIcon.newPlaylist) { playlists.create(trackIDs: ids) }
             Divider()
             ForEach(playlists.editable) { list in
                 Button(list.name) { playlists.add(ids, to: list.id, undoManager: undoManager) }
@@ -384,38 +389,19 @@ struct PageTrackMenu: View {
     }
 
     @ViewBuilder
-    private var editItems: some View {
-        let ids = targetIDs
-        let content = session.content
-        let commonRating = Set(rows.map { $0.rating }).count == 1 ? rows.first?.rating : nil
-        let allStarred = rows.allSatisfy { $0.isStarred }
-        Menu("Rating") {
-            ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
-                Toggle(
-                    value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
-                    isOn: Binding(get: { commonRating == value }, set: { _ in content.setRating(value, for: ids, undoManager: undoManager) })
-                )
-            }
-        }
-        Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
-            content.setStarred(!allStarred, for: ids, undoManager: undoManager)
-        }
-    }
-
-    @ViewBuilder
     private func showItems(_ row: TrackRow) -> some View {
         if let albumID = row.albumID {
-            Button("Show Album") { pages.open(.album(albumID)) }
+            Button("Show Album", systemImage: TrackMenuIcon.album) { pages.open(.album(albumID)) }
         }
         let artists = row.linkedArtists
         if artists.count > 1 {
-            Menu("Show Artist") {
+            Menu("Show Artist", systemImage: TrackMenuIcon.artist) {
                 ForEach(artists) { artist in
                     Button(artist.name) { pages.open(.artist(artist.key)) }
                 }
             }
         } else if let artist = artists.first {
-            Button("Show Artist") { pages.open(.artist(artist.key)) }
+            Button("Show Artist", systemImage: TrackMenuIcon.artist) { pages.open(.artist(artist.key)) }
         }
     }
 }

@@ -125,7 +125,7 @@ struct AlbumListView: View {
             .width(min: Metric.artistMinimum, ideal: Metric.genreIdeal)
         }
         .tableStyle(.inset(alternatesRowBackgrounds: stripes))
-        .contextMenu(forSelectionType: AlbumRow.ID.self) { ids in
+        .symbolContextMenu(forSelectionType: AlbumRow.ID.self) { ids in
             menu(for: ids)
         } primaryAction: { ids in
             let chosen = albums(ids)
@@ -141,15 +141,15 @@ struct AlbumListView: View {
     private func menu(for ids: Set<AlbumRow.ID>) -> some View {
         let chosen = albums(ids)
         if !chosen.isEmpty {
-            Button("Play") { PagePlayback.play(trackIDs(chosen), with: playback) }
-            Button("Shuffle") { PagePlayback.shuffle(trackIDs(chosen), with: playback) }
-            Button("Play Next") { playback.playNext(trackIDs(chosen)) }
-            Button("Add to Up Next") { playback.enqueue(trackIDs(chosen)) }
+            Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(trackIDs(chosen), with: playback) }
+            Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(trackIDs(chosen), with: playback) }
+            Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(trackIDs(chosen)) }
+            Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(trackIDs(chosen)) }
             if chosen.count == 1, let album = chosen.first {
                 Divider()
-                Button("Show Album") { open(album) }
-                Button("Show Artist") { showArtist(of: album) }
-                Button("Show Songs") { onReveal(BrowserSelection(artistKey: album.artistKey, albumID: album.id)) }
+                Button("Show Album", systemImage: TrackMenuIcon.album) { open(album) }
+                Button("Show Artist", systemImage: TrackMenuIcon.artist) { showArtist(of: album) }
+                Button("Show Songs", systemImage: "music.note.list") { onReveal(BrowserSelection(artistKey: album.artistKey, albumID: album.id)) }
             }
         }
     }

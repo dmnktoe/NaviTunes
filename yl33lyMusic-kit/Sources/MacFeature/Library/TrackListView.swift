@@ -93,7 +93,7 @@ struct TrackListView: View {
                     selection: $selection, sort: sortBinding, content: content, playlists: playlists, onReveal: onReveal,
                     onRate: { rate($0, clicked: $1) }, onStar: { star($0, clicked: $1) },
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
-                    actions: actions, artwork: covers.map { TrackTable.Artwork(covers: $0) },
+                    actions: actions, artwork: covers.map { TrackTable.Artwork(covers: $0, albumTrackIDs: playback.albumTrackIDs) },
                     downloads: app.session?.downloads
                 )
             }

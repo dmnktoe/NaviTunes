@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
@@ -72,15 +73,12 @@ struct AlbumGridView: View {
                                     onOpenArtist: { showArtist(of: album) }
                                 )
                                     .onTapGesture { show(.album(album.id), orReveal: album.selection) }
-                                    .contextMenu {
-                                        Button("Play") {
-                                            playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
-                                        }
-                                        Button("Play Next") { playback.playNext(playback.albumTrackIDs(album.id)) }
-                                        Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
-                                        Divider()
-                                        Button("Show Songs") { onReveal(album.selection) }
-                                        Button("Show Artist") { showArtist(of: album) }
+                                    .overlay {
+                                        AlbumCoverMenu(
+                                            album: album, playback: playback, radius: AlbumCellMetric.coverRadius,
+                                            showSongs: { onReveal(album.selection) },
+                                            showArtist: { showArtist(of: album) }
+                                        )
                                     }
                             }
                         } header: {
@@ -128,6 +126,76 @@ struct AlbumGridView: View {
 extension AlbumRow {
     fileprivate var selection: BrowserSelection {
         BrowserSelection(artistKey: artistKey, albumID: id)
+    }
+}
+
+struct AlbumCoverMenu: NSViewRepresentable {
+    let album: AlbumRow
+    let playback: Playback
+    let radius: CGFloat
+    var showSongs: (() -> Void)?
+    let showArtist: () -> Void
+
+    func makeNSView(context: Context) -> MenuView { MenuView() }
+
+    func updateNSView(_ view: MenuView, context: Context) {
+        view.radius = radius
+        view.build = makeMenu
+    }
+
+    private func makeMenu() -> NSMenu {
+        let ids = playback.albumTrackIDs(album.id)
+        let menu = NSMenu(title: album.name)
+        menu.addItem(ActionMenuItem(String(localized: "Play"), systemImage: TrackMenuIcon.play) {
+            playback.play(trackIDs: ids, startAt: 0)
+        })
+        menu.addItem(ActionMenuItem(String(localized: "Play Next"), systemImage: TrackMenuIcon.playNext) {
+            playback.playNext(ids)
+        })
+        menu.addItem(ActionMenuItem(String(localized: "Add to Up Next"), systemImage: TrackMenuIcon.enqueue) {
+            playback.enqueue(ids)
+        })
+        menu.addItem(.separator())
+        if let showSongs {
+            menu.addItem(ActionMenuItem(String(localized: "Show Songs"), systemImage: "music.note.list", handler: showSongs))
+        }
+        menu.addItem(ActionMenuItem(String(localized: "Show Artist"), systemImage: TrackMenuIcon.artist, handler: showArtist))
+        return menu
+    }
+
+    final class MenuView: NSView {
+        var build: (() -> NSMenu)?
+        var radius: CGFloat = 0
+        private var menuActive = false
+        override var isFlipped: Bool { true }
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard let event = NSApp.currentEvent,
+                  event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+            else { return nil }
+            return super.hitTest(point)
+        }
+
+        override func menu(for event: NSEvent) -> NSMenu? { build?() }
+
+        override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+            menuActive = true
+            needsDisplay = true
+        }
+
+        override func didCloseMenu(_ menu: NSMenu, with event: NSEvent?) {
+            menuActive = false
+            needsDisplay = true
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            guard menuActive else { return }
+            NSColor.controlAccentColor.setStroke()
+            let rect = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.width)
+            let path = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
+            path.lineWidth = 2
+            path.stroke()
+        }
     }
 }
 

@@ -31,11 +31,11 @@ struct FavoritesBand: View {
             .overlay(alignment: .bottomTrailing) {
                 shuffleButton
             }
-            .contextMenu {
-                Button("Play") { PagePlayback.play(trackIDs, with: playback) }
-                Button("Shuffle") { PagePlayback.shuffle(trackIDs, with: playback) }
-                Button("Play Next") { playback.playNext(trackIDs) }
-                Button("Add to Up Next") { playback.enqueue(trackIDs) }
+            .symbolContextMenu {
+                Button("Play", systemImage: TrackMenuIcon.play) { PagePlayback.play(trackIDs, with: playback) }
+                Button("Shuffle", systemImage: "shuffle") { PagePlayback.shuffle(trackIDs, with: playback) }
+                Button("Play Next", systemImage: TrackMenuIcon.playNext) { playback.playNext(trackIDs) }
+                Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) { playback.enqueue(trackIDs) }
             }
         }
     }
