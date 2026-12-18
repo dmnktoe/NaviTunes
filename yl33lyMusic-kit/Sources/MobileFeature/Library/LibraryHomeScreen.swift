@@ -139,7 +139,7 @@ struct LibraryHomeScreen: View {
     }
 
     private var sections: some View {
-        LazyVStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
             VStack(alignment: .leading, spacing: Spacing.l) {
                 continueListening
