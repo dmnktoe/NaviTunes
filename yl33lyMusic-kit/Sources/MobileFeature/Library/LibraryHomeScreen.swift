@@ -15,6 +15,7 @@ struct LibraryHomeScreen: View {
     @State private var recent: [AlbumRow] = []
     @State private var played: [AlbumRow] = []
     @State private var spotlight: [SpotlightArtist] = []
+    @State private var favorites = FavoritesArrangement()
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
     @State private var artistCount = 0
@@ -115,6 +116,7 @@ struct LibraryHomeScreen: View {
             recent = await HomeShelves.recentlyAdded(content.albums)
             played = await HomeShelves.recentlyPlayed(tracks: content.tracks, albums: content.albums)
             spotlight = await SpotlightArtist.pick(from: content.tracks)
+            favorites = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
             artistCount = content.browser.artists(genre: nil).count
             guard !Task.isCancelled, isLoaded else { return }
             isArranged = true
@@ -147,6 +149,9 @@ struct LibraryHomeScreen: View {
                 }
             }
             .padding(.bottom, -Spacing.m)
+            FavoritesSpotlight(
+                session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
+            )
             recentlyPlayed
             recentlyAdded
             playlistShelf
@@ -797,7 +802,7 @@ private struct RowStyle: ButtonStyle {
     }
 }
 
-private struct ContinueListeningCard: View {
+struct ContinueListeningCard: View {
     let title: String
     let artist: String
     let coverID: String?
