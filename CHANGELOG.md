@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.6.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.5.0...v1.6.0) (2026-12-18)
+
+
+### What’s New
+
+* **mac:** double-click a playlist in the sidebar to play it ([#187](https://github.com/dmnktoe/yl33ly-music-player/issues/187)) ([2eb3588](https://github.com/dmnktoe/yl33ly-music-player/commit/2eb3588e6b074f8c072ae4b148c7cbd0e029ba76))
+* **mac:** playlists get a header like albums ([#189](https://github.com/dmnktoe/yl33ly-music-player/issues/189)) ([7f3f250](https://github.com/dmnktoe/yl33ly-music-player/commit/7f3f2502355222745bcf8fc804772f8aeb6b054e))
+* **mac:** show the app name in the window toolbar ([#188](https://github.com/dmnktoe/yl33ly-music-player/issues/188)) ([eb4ac33](https://github.com/dmnktoe/yl33ly-music-player/commit/eb4ac33f17f5feb8c8fed9b3ba8e8e4f9ae577d2))
+* widget deep links, Continue Listening and a way to clear Recently Played ([#190](https://github.com/dmnktoe/yl33ly-music-player/issues/190)) ([7e03152](https://github.com/dmnktoe/yl33ly-music-player/commit/7e03152e30d9f68d8f6bc162cb7b825e2444a349))
+
+
+### Fixes
+
+* main builds again and the idle widget gets a calmer pink ([#192](https://github.com/dmnktoe/yl33ly-music-player/issues/192)) ([7518bee](https://github.com/dmnktoe/yl33ly-music-player/commit/7518bee2df3ae603ee7c368f3b45a157fff37d7c))
+
 ## [1.5.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.4.0...v1.5.0) (2026-12-18)
 
 
