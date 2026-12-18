@@ -40,7 +40,9 @@ struct PlayerToolbar: ToolbarContent {
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItemGroup(placement: .primaryAction) {
+            shuffleToggle
+            repeatToggle
             Button {
                 showsQueue.toggle()
             } label: {
@@ -51,6 +53,35 @@ struct PlayerToolbar: ToolbarContent {
             .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
                 QueueList(playback: session.playback, content: session.content)
             }
+        }
+    }
+
+    private var shuffleToggle: some View {
+        let playback = session.playback
+        return Toggle(isOn: Binding(get: { playback.isShuffled }, set: { playback.setShuffled($0) })) {
+            Label("Shuffle", systemImage: "shuffle")
+                .labelStyle(.iconOnly)
+        }
+        .disabled(isRadio)
+        .help("Shuffle")
+    }
+
+    private var repeatToggle: some View {
+        let playback = session.playback
+        return Toggle(isOn: Binding(get: { playback.repeatMode != .off }, set: { _ in playback.cycleRepeatMode() })) {
+            Label("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat")
+                .labelStyle(.iconOnly)
+        }
+        .disabled(isRadio)
+        .help(Self.repeatLabel(playback.repeatMode))
+        .accessibilityValue(Self.repeatLabel(playback.repeatMode))
+    }
+
+    private static func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
+        switch mode {
+        case .off: String(localized: "Repeat: Off")
+        case .all: String(localized: "Repeat: All")
+        case .one: String(localized: "Repeat: One")
         }
     }
 
@@ -103,12 +134,17 @@ struct NowPlayingDisplay: View {
     @State private var showsLoading = false
     @State private var isHovered = false
 
-    static let height: CGFloat = 40
+    static let height: CGFloat = 36
+    static let inset: CGFloat = 4
+    static let artworkSide = height - 2 * inset
+    static let artworkShape = RoundedRectangle(cornerRadius: artworkRadius, style: .continuous)
+    private static let artworkRadius: CGFloat = 12
     static let timeWidth: CGFloat = 32
     static let timeFont = Font.system(size: 9, weight: .medium).monospacedDigit()
-    static let glyph: CGFloat = 14
-    private static let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-    private static let tintOpacity = 0.22
+    static let titleFont = Font.system(size: 11, weight: .semibold)
+    static let subtitleFont = Font.system(size: 10)
+    static let glyph: CGFloat = 12
+    private static let tintOpacity = 0.14
 
     private var isLoading: Bool {
         session.radio.isActive ? session.radio.status == .loading : session.playback.status == .loading
@@ -122,8 +158,7 @@ struct NowPlayingDisplay: View {
         content
             .frame(maxWidth: .infinity)
             .frame(height: Self.height)
-            .clipShape(Self.shape)
-            .glassEffect(.regular.tint(tint.palette.isColorful ? tint.palette.accent.opacity(Self.tintOpacity) : .clear), in: Self.shape)
+            .glassEffect(.regular.tint(tint.palette.isColorful ? tint.palette.accent.opacity(Self.tintOpacity) : .clear), in: .capsule)
             .onHover { isHovered = $0 }
             .animation(Motion.standard, value: tint.palette)
             .task(id: coverID) {
@@ -150,7 +185,7 @@ struct NowPlayingDisplay: View {
         } else if let track = playback.track {
             TrackDisplay(
                 track: track, playback: playback, session: session, smartLists: smartLists, pages: pages,
-                isLoading: showsLoading, isHovered: isHovered
+                isLoading: showsLoading, isHovered: isHovered, levelTint: tint.palette.isColorful ? tint.palette.accent : nil
             )
         } else if let progress = app.syncProgress {
             DisplayRow {
@@ -163,7 +198,6 @@ struct NowPlayingDisplay: View {
                     }
                     SyncProgressBar(fraction: progress.fraction)
                         .padding(.horizontal, Self.timeWidth)
-                        .frame(height: ScrubberControl.knobSize)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -269,23 +303,37 @@ private struct HoverLink: View {
 }
 
 
-private struct DisplayRow<Artwork: View, Center: View>: View {
+private struct DisplayRow<Artwork: View, Center: View, Accessory: View>: View {
     let artwork: Artwork
     let center: Center
+    let accessory: Accessory
 
-    init(@ViewBuilder artwork: () -> Artwork, @ViewBuilder center: () -> Center) {
+    init(@ViewBuilder artwork: () -> Artwork, @ViewBuilder center: () -> Center, @ViewBuilder accessory: () -> Accessory) {
         self.artwork = artwork()
         self.center = center()
+        self.accessory = accessory()
     }
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Spacing.s) {
             artwork
-                .frame(width: NowPlayingDisplay.height, height: NowPlayingDisplay.height)
+                .frame(width: NowPlayingDisplay.artworkSide, height: NowPlayingDisplay.artworkSide)
+                .clipShape(NowPlayingDisplay.artworkShape)
+                .overlay {
+                    NowPlayingDisplay.artworkShape.strokeBorder(.primary.opacity(0.1), lineWidth: Stroke.hairline)
+                }
             center
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, Spacing.s)
+            accessory
+                .frame(width: NowPlayingDisplay.artworkSide, height: NowPlayingDisplay.artworkSide)
         }
+        .padding(.horizontal, NowPlayingDisplay.inset)
+    }
+}
+
+extension DisplayRow where Accessory == Color {
+    init(@ViewBuilder artwork: () -> Artwork, @ViewBuilder center: () -> Center) {
+        self.init(artwork: artwork, center: center) { Color.clear }
     }
 }
 
@@ -301,9 +349,9 @@ private struct DisplayTitle<Subtitle: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(NowPlayingDisplay.titleFont)
             subtitle
-                .font(.system(size: 11))
+                .font(NowPlayingDisplay.subtitleFont)
                 .foregroundStyle(.secondary)
         }
         .lineLimit(1)
@@ -357,8 +405,15 @@ private struct TrackDisplay: View {
     let pages: LibraryPageStack
     let isLoading: Bool
     let isHovered: Bool
+    let levelTint: Color?
 
     @AppStorage(SettingsKey.showsRemainingTime) private var showsRemaining = true
+
+    private static let levelWidth: CGFloat = 12
+    private static let levelHeight: CGFloat = 10
+    private static let titleHeight: CGFloat = 14
+    private static let subtitleHeight: CGFloat = 12
+    private static let scrubberHeight: CGFloat = 6
 
     var body: some View {
         let context = PlayingContext.current(in: session, smartLists: smartLists)
@@ -376,63 +431,79 @@ private struct TrackDisplay: View {
             .accessibilityLabel(context.map { String(localized: "Show \($0.title)") } ?? String(localized: "Show \(track.album)"))
         } center: {
             VStack(spacing: 0) {
-                HStack(spacing: Spacing.xs) {
-                    ModeButton(
-                        title: String(localized: "Shuffle"), systemImage: "shuffle",
-                        isOn: playback.isShuffled, isRevealed: isHovered
-                    ) {
-                        playback.setShuffled(!playback.isShuffled)
-                    }
-                    DisplayTitle(track.title) {
-                        NowPlayingSubtitle(
-                            track: track,
-                            openArtist: { pages.open(.artist($0)) },
-                            openAlbum: { pages.open(.album($0)) },
-                            context: context,
-                            openContext: {
-                                if let context { pages.visit(context.item) }
-                            }
-                        )
-                    }
-                    ModeButton(
-                        title: repeatLabel(playback.repeatMode),
-                        systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat",
-                        isOn: playback.repeatMode != .off, isRevealed: isHovered
-                    ) {
-                        playback.cycleRepeatMode()
-                    }
-                }
+                Text(track.title)
+                    .font(NowPlayingDisplay.titleFont)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, NowPlayingDisplay.timeWidth)
+                    .frame(height: Self.titleHeight)
                 TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { timeline in
-                    timeRow(at: playback.position(at: timeline.date))
+                    let position = playback.position(at: timeline.date)
+                    VStack(spacing: 0) {
+                        HStack(spacing: Spacing.xs) {
+                            elapsedTime(at: position)
+                            NowPlayingSubtitle(
+                                track: track,
+                                openArtist: { pages.open(.artist($0)) },
+                                openAlbum: { pages.open(.album($0)) },
+                                context: context,
+                                openContext: {
+                                    if let context { pages.visit(context.item) }
+                                }
+                            )
+                            .font(NowPlayingDisplay.subtitleFont)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                            trailingTimeButton(at: position)
+                        }
+                        .padding(.horizontal, ScrubberControl.knobSize / 2)
+                        .frame(height: Self.subtitleHeight)
+                        Scrubber(
+                            position: position, duration: playback.duration,
+                            downloaded: playback.downloaded, ink: .labelColor, isAccent: false, isLoading: isLoading
+                        ) { playback.seek(to: $0) }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(height: Self.scrubberHeight)
+                    }
                 }
             }
+        } accessory: {
+            LiveLevelIndicator(isAnimating: playback.isPlaying)
+                .frame(width: Self.levelWidth, height: Self.levelHeight)
+                .foregroundStyle(levelTint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
+                .opacity(isLoading ? 0 : 1)
+                .animation(Motion.standard, value: isLoading)
+                .accessibilityHidden(true)
         }
     }
 
-    private func timeRow(at position: TimeInterval) -> some View {
+    private func elapsedTime(at position: TimeInterval) -> some View {
+        Text(Formats.trackTime(seconds: Int(position)))
+            .font(NowPlayingDisplay.timeFont)
+            .foregroundStyle(.secondary)
+            .frame(width: NowPlayingDisplay.timeWidth, alignment: .leading)
+            .opacity(isHovered ? 1 : 0)
+            .animation(Motion.quick, value: isHovered)
+            .accessibilityHidden(true)
+    }
+
+    private func trailingTimeButton(at position: TimeInterval) -> some View {
         let trailing = trailingTime(at: position)
-        return HStack(spacing: 0) {
-            Text(Formats.trackTime(seconds: Int(position)))
-                .frame(width: NowPlayingDisplay.timeWidth, alignment: .leading)
-                .accessibilityHidden(true)
-            Scrubber(
-                position: position, duration: playback.duration,
-                downloaded: playback.downloaded, ink: .labelColor, isAccent: false, isLoading: isLoading
-            ) { playback.seek(to: $0) }
-            .fixedSize(horizontal: false, vertical: true)
-            Button {
-                showsRemaining.toggle()
-            } label: {
-                Text(trailing)
-                    .frame(width: NowPlayingDisplay.timeWidth, alignment: .trailing)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .help("Click to switch between remaining time and total duration")
-            .accessibilityLabel(timeLabel(trailing))
+        return Button {
+            showsRemaining.toggle()
+        } label: {
+            Text(trailing)
+                .font(NowPlayingDisplay.timeFont)
+                .foregroundStyle(.secondary)
+                .frame(width: NowPlayingDisplay.timeWidth, alignment: .trailing)
+                .contentShape(.rect)
         }
-        .font(NowPlayingDisplay.timeFont)
-        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
+        .opacity(isHovered ? 1 : 0)
+        .allowsHitTesting(isHovered)
+        .animation(Motion.quick, value: isHovered)
+        .help("Click to switch between remaining time and total duration")
+        .accessibilityLabel(timeLabel(trailing))
     }
 
     private func timeLabel(_ trailingTime: String) -> String {
@@ -444,44 +515,6 @@ private struct TrackDisplay: View {
         guard showsRemaining else { return Formats.trackTime(seconds: total) }
         return "-" + Formats.trackTime(seconds: max(0, total - Int(position)))
     }
-
-    private func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
-        switch mode {
-        case .off: String(localized: "Repeat: Off")
-        case .all: String(localized: "Repeat: All")
-        case .one: String(localized: "Repeat: One")
-        }
-    }
-}
-
-private struct ModeButton: View {
-    let title: String
-    let systemImage: String
-    let isOn: Bool
-    let isRevealed: Bool
-    let action: () -> Void
-
-    private static let symbol: CGFloat = 10
-    private static let side: CGFloat = 18
-
-    var body: some View {
-        let isShown = isOn || isRevealed
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: Self.symbol, weight: .semibold))
-                .frame(width: Self.side, height: Self.side)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.secondary))
-        .opacity(isShown ? 1 : 0)
-        .allowsHitTesting(isShown)
-        .allowsWindowActivationEvents(true)
-        .animation(Motion.quick, value: isShown)
-        .help(title)
-        .accessibilityLabel(Text(title))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
 }
 
 private struct RadioDisplay: View {
@@ -491,6 +524,7 @@ private struct RadioDisplay: View {
 
     private static let stopSymbol: CGFloat = 10
     private static let stopSide: CGFloat = 18
+    private static let liveHeight: CGFloat = 5
 
     var body: some View {
         DisplayRow {
@@ -499,30 +533,28 @@ private struct RadioDisplay: View {
             }
         } center: {
             VStack(spacing: 0) {
-                HStack(spacing: Spacing.xs) {
-                    Color.clear
-                        .frame(width: Self.stopSide, height: Self.stopSide)
-                    DisplayTitle(station.name) {
-                        Text(radio.streamTitle ?? radio.statusText)
-                            .contentTransition(.opacity)
-                            .animation(Motion.standard, value: radio.streamTitle)
-                    }
-                    Button {
-                        radio.stop()
-                    } label: {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: Self.stopSymbol, weight: .semibold))
-                            .frame(width: Self.stopSide, height: Self.stopSide)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .allowsWindowActivationEvents(true)
-                    .help("Stop")
-                    .accessibilityLabel(Text("Stop"))
+                DisplayTitle(station.name) {
+                    Text(radio.streamTitle ?? radio.statusText)
+                        .contentTransition(.opacity)
+                        .animation(Motion.standard, value: radio.streamTitle)
                 }
                 LiveTrack(status: radio.status, statusText: radio.statusText, isLoading: isLoading)
+                    .frame(height: Self.liveHeight)
             }
+        } accessory: {
+            Button {
+                radio.stop()
+            } label: {
+                Image(systemName: "stop.fill")
+                    .font(.system(size: Self.stopSymbol, weight: .semibold))
+                    .frame(width: Self.stopSide, height: Self.stopSide)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .allowsWindowActivationEvents(true)
+            .help("Stop")
+            .accessibilityLabel(Text("Stop"))
         }
     }
 }
