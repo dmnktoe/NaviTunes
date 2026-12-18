@@ -191,13 +191,13 @@ private struct PlaybackModeToolbar: ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Toggle(isOn: Binding(get: { playback.isShuffled }, set: { playback.setShuffled($0) })) {
                 Label("Shuffle", systemImage: "shuffle")
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.iconOnly)
             }
             .help("Shuffle")
 
             Toggle(isOn: Binding(get: { playback.repeatMode != .off }, set: { _ in playback.cycleRepeatMode() })) {
                 Label("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat")
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.iconOnly)
             }
             .help(repeatLabel(playback.repeatMode))
             .accessibilityValue(repeatLabel(playback.repeatMode))

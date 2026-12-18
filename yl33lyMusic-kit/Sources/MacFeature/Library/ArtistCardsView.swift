@@ -31,15 +31,19 @@ struct ArtistCardsView: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: Self.spacing) {
-                        ForEach(artists) { artist in
-                            ArtistCard(
-                                name: artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name,
-                                albumCount: content.browser.albumCount(artistKey: artist.id),
-                                coverID: content.artistCovers.coverArt(artistKey: artist.id), covers: session.covers,
-                                open: { open(artist.id) },
-                                play: { PagePlayback.play(trackIDs(artist.id), with: session.playback) }
-                            )
-                            .contextMenu { menu(artist.id) }
+                        Section {
+                            ForEach(artists) { artist in
+                                ArtistCard(
+                                    name: artist.name.isEmpty ? String(localized: "Unknown Artist") : artist.name,
+                                    albumCount: content.browser.albumCount(artistKey: artist.id),
+                                    coverID: content.artistCovers.coverArt(artistKey: artist.id), covers: session.covers,
+                                    open: { open(artist.id) },
+                                    play: { PagePlayback.play(trackIDs(artist.id), with: session.playback) }
+                                )
+                                .contextMenu { menu(artist.id) }
+                            }
+                        } header: {
+                            PageHeadline(title: String(localized: "Artists"))
                         }
                     }
                     .padding(Self.margin)
