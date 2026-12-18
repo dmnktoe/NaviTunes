@@ -50,7 +50,8 @@ struct IslandToastHost: View {
         let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(island.cutout.height / 2)), isUniform: true)
         return NoticeLabel(
             systemImage: notice.systemImage, title: notice.title, message: notice.message,
-            tint: notice.severity.tint, actionTitle: notice.action?.title
+            tint: notice.severity.tint, actionTitle: notice.action?.title,
+            actionSystemImage: notice.action?.systemImage
         ) {
             if let action = notice.action { center.perform(action) }
         }

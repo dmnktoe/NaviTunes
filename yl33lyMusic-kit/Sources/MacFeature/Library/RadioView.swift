@@ -155,8 +155,8 @@ private struct RadioStationTile: View {
         }
     }
 
-    private static let indicatorWidth: CGFloat = 14
-    private static let indicatorHeight: CGFloat = 11
+    private static let indicatorWidth: CGFloat = 16
+    private static let indicatorHeight: CGFloat = 12
     private static let unavailableOpacity = 0.5
     private static let buttonScale = 0.7
 }
