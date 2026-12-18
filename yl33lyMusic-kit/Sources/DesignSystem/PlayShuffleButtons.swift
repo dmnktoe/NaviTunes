@@ -22,12 +22,7 @@ public struct PlayShuffleButtons: View {
     public var body: some View {
         let buttons = HStack(spacing: Spacing.m) {
             playButton
-            Button(action: shuffle) {
-                Label(String(localized: "Shuffle", bundle: .module), systemImage: "shuffle")
-                    .labelStyle(.titleAndIcon)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glass)
+            shuffleButton
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -38,8 +33,23 @@ public struct PlayShuffleButtons: View {
             buttons
         case .neutral:
             buttons.tint(Color.primary)
+        case .tinted:
+            buttons
+        }
+    }
+
+    @ViewBuilder
+    private var shuffleButton: some View {
+        let label = Label(String(localized: "Shuffle", bundle: .module), systemImage: "shuffle")
+            .labelStyle(.titleAndIcon)
+            .frame(maxWidth: .infinity)
+        switch emphasis {
         case .tinted(let color):
-            buttons.tint(color)
+            Button(action: shuffle) { label.foregroundStyle(color) }
+                .buttonStyle(.glass)
+        case .accent, .neutral:
+            Button(action: shuffle) { label }
+                .buttonStyle(.glass)
         }
     }
 
@@ -55,6 +65,7 @@ public struct PlayShuffleButtons: View {
         case .tinted(let color):
             Button(action: play) { label.foregroundStyle(labelColor(on: color)) }
                 .buttonStyle(.glassProminent)
+                .tint(color)
         case .neutral:
             Button(action: play) { label }
                 .buttonStyle(.glass)

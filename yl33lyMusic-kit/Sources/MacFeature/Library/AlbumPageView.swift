@@ -1,6 +1,7 @@
 #if os(macOS)
 import DesignSystem
 import LibraryStore
+import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
@@ -12,6 +13,9 @@ struct AlbumPageView: View {
 
     @State private var page = Page()
     @State private var selection = Set<TrackRow.ID>()
+    @State private var coverAccent: CoverAccent?
+    @State private var release: Album?
+    @State private var scrollOffset: CGFloat = 0
 
     nonisolated struct Page: Sendable {
         var id: String?
@@ -30,13 +34,12 @@ struct AlbumPageView: View {
     }
 
     private static let coverSide: CGFloat = 232
-    private static let cardRadius: CGFloat = 24
-    private static let backdropBlur: CGFloat = 50
-    private static let backdropSaturation = 1.3
-    private static let scrimOpacity = 0.35
-    private static let linkOpacity = 0.85
-    private static let ringOpacity = 0.12
     private static let buttonsWidth: CGFloat = 280
+    private static let titleTracking: CGFloat = -0.4
+    private static let washHeight: CGFloat = 560
+    private static let washBlur: CGFloat = 80
+    private static let washSaturation = 1.4
+    private static let washOpacity = 0.5
     private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
 
@@ -52,11 +55,27 @@ struct AlbumPageView: View {
             } else {
                 skeletonSection
             }
+            if page.isReady, !page.tracks.isEmpty {
+                releaseFooter
+            }
             if !page.more.isEmpty {
                 moreSection
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .background { wash }
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            scrollOffset = offset
+        }
+        .task(id: albumID) {
+            release = nil
+            let album = try? await session.client.album(id: albumID).album
+            guard !Task.isCancelled else { return }
+            release = album
+        }
         .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
             PageTrackMenu(rows: rows(ids), session: session, pages: pages) { play(ids) }
         } primaryAction: { ids in
@@ -98,10 +117,36 @@ struct AlbumPageView: View {
     private var details: String {
         var parts: [String] = []
         if let album = page.album {
-            if album.year > 0 { parts.append(String(album.year)) }
             if !album.genres.isEmpty { parts.append(album.genres.joined(separator: ", ")) }
+            if album.year > 0 { parts.append(String(album.year)) }
         }
         return parts.joined(separator: " · ")
+    }
+
+    private var coverID: String? {
+        page.album?.coverArt ?? page.tracks.first?.coverArt
+    }
+
+    private var accentColor: Color {
+        switch coverAccent {
+        case .color(let color): color
+        case .monochrome, nil: Color.primary
+        }
+    }
+
+    private var releaseDate: String? {
+        guard let date = release?.releaseDate ?? release?.originalReleaseDate, let year = date.year else { return nil }
+        var components = DateComponents(calendar: .current, year: year, month: date.month, day: date.day)
+        components.hour = 12
+        guard let day = components.date else { return String(year) }
+        if date.month != nil, date.day != nil { return day.formatted(date: .long, time: .omitted) }
+        if date.month != nil { return day.formatted(.dateTime.month(.wide).year()) }
+        return String(year)
+    }
+
+    private var recordLabel: String? {
+        let labels = release?.recordLabels.filter { !$0.isEmpty } ?? []
+        return labels.isEmpty ? nil : labels.joined(separator: ", ")
     }
 
     private var summary: String {
@@ -114,22 +159,14 @@ struct AlbumPageView: View {
         !page.isReady && page.album == nil
     }
 
-    private var coverID: String? {
-        page.album?.coverArt ?? page.tracks.first?.coverArt
-    }
-
     private var header: some View {
-        HStack(alignment: .center, spacing: Spacing.xxl) {
+        HStack(alignment: .bottom, spacing: Spacing.xxl) {
             Group {
                 if isPlaceholder {
                     RoundedRectangle(cornerRadius: Radius.artwork).fill(.quaternary)
                 } else {
                     CoverView(id: coverID, size: .large, covers: session.covers)
                         .clipShape(.rect(cornerRadius: Radius.artwork))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Radius.artwork)
-                                .strokeBorder(.white.opacity(Self.ringOpacity), lineWidth: Stroke.hairline)
-                        }
                         .elevation(.artwork)
                 }
             }
@@ -139,51 +176,85 @@ struct AlbumPageView: View {
             Spacer(minLength: 0)
         }
         .skeletonShimmer(isActive: isPlaceholder)
-        .padding(Spacing.xxl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { backdrop }
-        .clipShape(.rect(cornerRadius: Self.cardRadius, style: .continuous))
-        .environment(\.colorScheme, .dark)
-        .padding(.top, Spacing.s)
-        .padding(.bottom, Spacing.l)
+        .padding(.horizontal, Spacing.s)
+        .padding(.top, Spacing.xl)
+        .padding(.bottom, Spacing.xxl)
+        .tint(accentColor)
+        .animation(Motion.standard, value: coverAccent)
+        .task(id: coverID) {
+            coverAccent = nil
+            guard let coverID, let image = try? await session.covers.image(id: coverID, size: .large) else { return }
+            let accent = await CoverAccent.extract(from: image)
+            guard !Task.isCancelled else { return }
+            coverAccent = accent
+        }
         .listRowSeparator(.hidden)
     }
 
-    private var backdrop: some View {
-        ZStack {
-            Color(white: 0.14)
+    private var wash: some View {
+        ZStack(alignment: .top) {
+            Color(nsColor: .controlBackgroundColor)
             if !isPlaceholder {
                 CoverView(id: coverID, size: .grid, covers: session.covers)
                     .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .saturation(Self.backdropSaturation)
-                    .blur(radius: Self.backdropBlur, opaque: true)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Self.washHeight)
+                    .saturation(Self.washSaturation)
+                    .blur(radius: Self.washBlur, opaque: true)
                     .clipped()
+                    .opacity(Self.washOpacity)
+                    .mask {
+                        LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
+                    }
+                    .offset(y: -max(scrollOffset, 0))
+                    .transition(.opacity)
             }
-            Color.black.opacity(Self.scrimOpacity)
         }
+        .animation(Motion.standard, value: isPlaceholder)
+        .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
+    private var releaseFooter: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            if let releaseDate {
+                Text(releaseDate)
+            }
+            Text(summary)
+            if let recordLabel {
+                Text(recordLabel)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .textSelection(.enabled)
+        .padding(.horizontal, Spacing.s)
+        .padding(.top, Spacing.m)
+        .listRowSeparator(.hidden)
+        .selectionDisabled()
+    }
+
     private var headerText: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(title)
                 .font(.largeTitle.weight(.bold))
+                .tracking(Self.titleTracking)
                 .lineLimit(2)
+                .textSelection(.enabled)
             artistLink
-            Text(page.isReady ? [details, summary].filter { !$0.isEmpty }.joined(separator: " · ") : Self.summaryPlaceholder)
-                .font(.callout.weight(.medium))
+            Text(details.isEmpty ? Self.summaryPlaceholder : details)
+                .font(.callout)
                 .foregroundStyle(.secondary)
-                .padding(.top, Spacing.xxs)
-                .redacted(reason: page.isReady ? [] : .placeholder)
+                .opacity(details.isEmpty && page.isReady ? 0 : 1)
+                .redacted(reason: details.isEmpty ? .placeholder : [])
             PlayShuffleButtons(
-                emphasis: .neutral,
+                emphasis: .tinted(accentColor),
                 play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
                 shuffle: { PagePlayback.shuffle(page.tracks.map { $0.id }, with: playback) }
             )
             .frame(width: Self.buttonsWidth)
-            .padding(.top, Spacing.s)
+            .padding(.top, Spacing.m)
             .disabled(page.tracks.isEmpty)
         }
     }
@@ -199,7 +270,7 @@ struct AlbumPageView: View {
                             .foregroundStyle(.secondary)
                     }
                     Button(artist.name) { pages.open(.artist(artist.key)) }
-                        .buttonStyle(.link(.white.opacity(Self.linkOpacity)))
+                        .buttonStyle(.link(accentColor))
                         .help("Show Artist")
                 }
             }
@@ -211,7 +282,7 @@ struct AlbumPageView: View {
                 Text(artistName)
                     .font(.title2)
             }
-            .buttonStyle(.link(.white.opacity(Self.linkOpacity)))
+            .buttonStyle(.link(accentColor))
             .help("Show Artist")
         } else {
             Text(artistName)

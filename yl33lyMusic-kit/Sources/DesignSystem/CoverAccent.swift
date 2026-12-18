@@ -1,14 +1,12 @@
-#if os(iOS)
 import CoreGraphics
 import SwiftUI
-import UIKit
 
-nonisolated enum CoverAccent: Equatable, Sendable {
+public nonisolated enum CoverAccent: Equatable, Sendable {
     case color(Color)
     case monochrome
 
     @concurrent
-    static func extract(from image: CGImage) async -> CoverAccent? {
+    public static func extract(from image: CGImage) async -> CoverAccent? {
         guard let pixels = sample(image) else { return nil }
         var buckets = Array(repeating: Bucket(), count: hueBuckets)
         var chromaticPixels = 0
@@ -16,11 +14,7 @@ nonisolated enum CoverAccent: Equatable, Sendable {
             let red = CGFloat(pixels[index]) / 255
             let green = CGFloat(pixels[index + 1]) / 255
             let blue = CGFloat(pixels[index + 2]) / 255
-            var hue: CGFloat = 0
-            var saturation: CGFloat = 0
-            var brightness: CGFloat = 0
-            UIColor(red: red, green: green, blue: blue, alpha: 1)
-                .getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: nil)
+            let (hue, saturation, brightness) = hsb(red, green, blue)
             guard saturation >= minimumSaturation, brightness >= minimumBrightness else { continue }
             chromaticPixels += 1
             let bucket = min(Int(hue * CGFloat(hueBuckets)), hueBuckets - 1)
@@ -30,16 +24,29 @@ nonisolated enum CoverAccent: Equatable, Sendable {
         guard CGFloat(chromaticPixels) >= pixelCount * minimumChromaticShare,
               let dominant = buckets.max(by: { $0.weight < $1.weight }),
               dominant.weight > 0 else { return .monochrome }
-        var hue: CGFloat = 0
-        var saturation: CGFloat = 0
-        var brightness: CGFloat = 0
-        UIColor(red: dominant.red / dominant.weight, green: dominant.green / dominant.weight, blue: dominant.blue / dominant.weight, alpha: 1)
-            .getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: nil)
+        let (hue, saturation, brightness) = hsb(
+            dominant.red / dominant.weight, dominant.green / dominant.weight, dominant.blue / dominant.weight
+        )
         return .color(Color(
             hue: hue,
             saturation: min(max(saturation, saturationRange.lowerBound), saturationRange.upperBound),
             brightness: min(max(brightness, brightnessRange.lowerBound), brightnessRange.upperBound)
         ))
+    }
+
+    private static func hsb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> (CGFloat, CGFloat, CGFloat) {
+        let maximum = max(red, green, blue)
+        let delta = maximum - min(red, green, blue)
+        guard delta > 0.0001, maximum > 0 else { return (0, 0, maximum) }
+        var hue: CGFloat
+        switch maximum {
+        case red: hue = ((green - blue) / delta).truncatingRemainder(dividingBy: 6)
+        case green: hue = (blue - red) / delta + 2
+        default: hue = (red - green) / delta + 4
+        }
+        hue /= 6
+        if hue < 0 { hue += 1 }
+        return (hue, delta / maximum, maximum)
     }
 
     private static func sample(_ image: CGImage) -> [UInt8]? {
@@ -80,4 +87,3 @@ nonisolated enum CoverAccent: Equatable, Sendable {
     private static let saturationRange: ClosedRange<CGFloat> = 0.45...0.9
     private static let brightnessRange: ClosedRange<CGFloat> = 0.45...0.85
 }
-#endif
