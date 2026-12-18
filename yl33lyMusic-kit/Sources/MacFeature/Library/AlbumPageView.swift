@@ -30,6 +30,13 @@ struct AlbumPageView: View {
     }
 
     private static let coverSide: CGFloat = 232
+    private static let cardRadius: CGFloat = 24
+    private static let backdropBlur: CGFloat = 50
+    private static let backdropSaturation = 1.3
+    private static let scrimOpacity = 0.35
+    private static let linkOpacity = 0.85
+    private static let ringOpacity = 0.12
+    private static let buttonsWidth: CGFloat = 280
     private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
 
@@ -107,14 +114,22 @@ struct AlbumPageView: View {
         !page.isReady && page.album == nil
     }
 
+    private var coverID: String? {
+        page.album?.coverArt ?? page.tracks.first?.coverArt
+    }
+
     private var header: some View {
-        HStack(alignment: .bottom, spacing: Spacing.xl) {
+        HStack(alignment: .center, spacing: Spacing.xxl) {
             Group {
                 if isPlaceholder {
                     RoundedRectangle(cornerRadius: Radius.artwork).fill(.quaternary)
                 } else {
-                    CoverView(id: page.album?.coverArt ?? page.tracks.first?.coverArt, size: .large, covers: session.covers)
+                    CoverView(id: coverID, size: .large, covers: session.covers)
                         .clipShape(.rect(cornerRadius: Radius.artwork))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.artwork)
+                                .strokeBorder(.white.opacity(Self.ringOpacity), lineWidth: Stroke.hairline)
+                        }
                         .elevation(.artwork)
                 }
             }
@@ -124,9 +139,31 @@ struct AlbumPageView: View {
             Spacer(minLength: 0)
         }
         .skeletonShimmer(isActive: isPlaceholder)
-        .padding(.horizontal, Spacing.s)
-        .padding(.vertical, Spacing.xl)
+        .padding(Spacing.xxl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { backdrop }
+        .clipShape(.rect(cornerRadius: Self.cardRadius, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        .padding(.top, Spacing.s)
+        .padding(.bottom, Spacing.l)
         .listRowSeparator(.hidden)
+    }
+
+    private var backdrop: some View {
+        ZStack {
+            Color(white: 0.14)
+            if !isPlaceholder {
+                CoverView(id: coverID, size: .grid, covers: session.covers)
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .saturation(Self.backdropSaturation)
+                    .blur(radius: Self.backdropBlur, opaque: true)
+                    .clipped()
+            }
+            Color.black.opacity(Self.scrimOpacity)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var headerText: some View {
@@ -135,18 +172,17 @@ struct AlbumPageView: View {
                 .font(.largeTitle.weight(.bold))
                 .lineLimit(2)
             artistLink
-            if !details.isEmpty {
-                Text(details)
-                    .foregroundStyle(.secondary)
-            }
-            Text(page.isReady ? summary : Self.summaryPlaceholder)
+            Text(page.isReady ? [details, summary].filter { !$0.isEmpty }.joined(separator: " · ") : Self.summaryPlaceholder)
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
+                .padding(.top, Spacing.xxs)
                 .redacted(reason: page.isReady ? [] : .placeholder)
             PlayShuffleButtons(
+                emphasis: .neutral,
                 play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
                 shuffle: { PagePlayback.shuffle(page.tracks.map { $0.id }, with: playback) }
             )
-            .frame(maxWidth: 300)
+            .frame(width: Self.buttonsWidth)
             .padding(.top, Spacing.s)
             .disabled(page.tracks.isEmpty)
         }
@@ -163,7 +199,7 @@ struct AlbumPageView: View {
                             .foregroundStyle(.secondary)
                     }
                     Button(artist.name) { pages.open(.artist(artist.key)) }
-                        .buttonStyle(.accentLink)
+                        .buttonStyle(.link(.white.opacity(Self.linkOpacity)))
                         .help("Show Artist")
                 }
             }
@@ -175,7 +211,7 @@ struct AlbumPageView: View {
                 Text(artistName)
                     .font(.title2)
             }
-            .buttonStyle(.accentLink)
+            .buttonStyle(.link(.white.opacity(Self.linkOpacity)))
             .help("Show Artist")
         } else {
             Text(artistName)
