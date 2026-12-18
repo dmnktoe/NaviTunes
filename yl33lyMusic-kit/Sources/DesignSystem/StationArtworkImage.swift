@@ -66,10 +66,10 @@ public struct LiveLevelIndicator: View {
                 let gap = size.width * Self.gapShare
                 let width = (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
                 for index in 0..<count {
-                    let level = paused ? Self.restingLevel : Self.level(index, at: time)
+                    let level = Self.envelope[index] * (paused ? Self.restingLevel : Self.level(index, at: time))
                     let height = max(size.height * level, width)
                     let rect = CGRect(
-                        x: CGFloat(index) * (width + gap), y: size.height - height,
+                        x: CGFloat(index) * (width + gap), y: (size.height - height) / 2,
                         width: width, height: height
                     )
                     canvas.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .foreground)
@@ -98,9 +98,10 @@ public struct LiveLevelIndicator: View {
         return floor + (1 - floor) * unit
     }
 
-    private static let periods: [Double] = [0.26, 0.21, 0.31]
-    private static let offsets: [Double] = [0, 0.37, 0.71]
-    private static let restingLevel: CGFloat = 0.3
-    private static let floor: CGFloat = 0.25
-    private static let gapShare: CGFloat = 0.28
+    private static let envelope: [CGFloat] = [0.45, 0.75, 1, 0.75, 0.45]
+    private static let periods: [Double] = [0.29, 0.23, 0.26, 0.21, 0.31]
+    private static let offsets: [Double] = [0, 0.53, 0.17, 0.71, 0.37]
+    private static let restingLevel: CGFloat = 0.7
+    private static let floor: CGFloat = 0.35
+    private static let gapShare: CGFloat = 0.11
 }
