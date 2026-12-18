@@ -82,7 +82,7 @@ struct AlbumListView: View {
                     isCurrent: playback.track?.albumID == album.id, isPlaying: playback.isPlaying,
                     open: { open(album) }
                 )
-                .background(LegacyScroller())
+                .background(AlbumBrowserScroller())
             }
             .width(min: Metric.titleMinimum, ideal: Metric.titleIdeal)
             TableColumn("Artist", value: \.artistSort) { album in
@@ -125,6 +125,7 @@ struct AlbumListView: View {
             .width(min: Metric.artistMinimum, ideal: Metric.genreIdeal)
         }
         .tableStyle(.inset(alternatesRowBackgrounds: stripes))
+        .scrollIndicators(.hidden, axes: .horizontal)
         .symbolContextMenu(forSelectionType: AlbumRow.ID.self) { ids in
             menu(for: ids)
         } primaryAction: { ids in

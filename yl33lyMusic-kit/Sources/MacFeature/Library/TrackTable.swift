@@ -409,9 +409,7 @@ struct TrackTable: NSViewRepresentable {
                 numbers = parent.playlist?.numbers ?? []
                 let groups = rebuildGroups()
                 if let column = table.tableColumn(withIdentifier: Artwork.column), column.isHidden != (display == nil) {
-                    let wasFitted = table.enclosingScrollView?.hasHorizontalScroller == false
                     column.isHidden = display == nil
-                    if wasFitted { table.fitColumns() }
                 }
                 table.reloadData()
                 overlay?.reload(groups)
