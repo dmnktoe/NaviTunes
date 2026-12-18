@@ -148,8 +148,11 @@ struct PlaylistCard: View {
                     }
                 }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(name)
-                    .font(.headline)
+                Button(action: open) {
+                    Text(name)
+                }
+                .buttonStyle(.plainLink)
+                .font(AlbumNameLinks.titleFont)
                 HStack(spacing: Spacing.xs) {
                     if isKept {
                         Image(systemName: "arrow.down.circle.fill")
@@ -161,7 +164,7 @@ struct PlaylistCard: View {
                     }
                     Text(detail)
                 }
-                .font(.subheadline)
+                .font(AlbumNameLinks.artistFont)
                 .foregroundStyle(.secondary)
             }
             .lineLimit(1)
