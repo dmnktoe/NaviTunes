@@ -27,13 +27,17 @@ struct GenreTilesView: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
-                        ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
-                            GenreTileButton(
-                                tile: tile, color: GenreTileView.color(at: index), covers: session.covers,
-                                open: { open(tile.name) },
-                                play: { PagePlayback.play(GenrePageView.trackIDs(of: tile.name, in: content.tracks), with: session.playback) }
-                            )
-                            .contextMenu { menu(tile.name) }
+                        Section {
+                            ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
+                                GenreTileButton(
+                                    tile: tile, color: GenreTileView.color(at: index), covers: session.covers,
+                                    open: { open(tile.name) },
+                                    play: { PagePlayback.play(GenrePageView.trackIDs(of: tile.name, in: content.tracks), with: session.playback) }
+                                )
+                                .contextMenu { menu(tile.name) }
+                            }
+                        } header: {
+                            PageHeadline(title: String(localized: "Genres"))
                         }
                     }
                     .padding(Spacing.xl)
@@ -108,6 +112,16 @@ private struct GenreTileButton: View {
         .animation(Motion.quick, value: isHovered)
         .onHover { isHovered = $0 }
         .help(Text(verbatim: tile.name))
+    }
+}
+struct PageHeadline: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.largeTitle.weight(.bold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 #endif
