@@ -3,6 +3,7 @@ import LibraryStore
 import yl33lyMusicCore
 import SwiftData
 import SwiftUI
+import Tokens
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
@@ -69,9 +70,9 @@ struct MainView: View {
     @State private var searchScope = SearchScope.all
     @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
-    @State private var windowWidth: CGFloat = 1200
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
+    @State private var hasStatusBar = false
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -80,11 +81,26 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
+                .environment(\.playerBarClearance, playerBarClearance)
+                .onPreferenceChange(StatusBarPresenceKey.self) { hasStatusBar = $0 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear
+                        .frame(height: hasStatusBar ? 0 : playerBarClearance)
+                        .allowsHitTesting(false)
+                }
+                .overlayPreferenceValue(StatusBarAnchorKey.self) { anchor in
+                    GeometryReader { proxy in
+                        PlayerBar(session: session, tint: tint, pages: pages)
+                            .padding(.horizontal, Spacing.l)
+                            .padding(.bottom, Spacing.m + (anchor.map { proxy.size.height - proxy[$0].minY } ?? 0))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
+                    .ignoresSafeArea(.container, edges: .bottom)
+                }
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session, root: historyRoot)
                     }
-                    PlayerToolbar(layout: PlayerToolbar.Layout(windowWidth: windowWidth), session: session, tint: tint)
                     ToolbarSpacer(.flexible, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
@@ -98,11 +114,6 @@ struct MainView: View {
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("yl33ly Music")
-        .onGeometryChange(for: CGFloat.self) { PlayerToolbar.Layout.step($0.size.width) } action: { width in
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { windowWidth = width }
-        }
         .onChange(of: session.playlists.selection) { leaveSearch() }
         .onChange(of: search.isEmpty) { _, isEmpty in
             if isEmpty { searchScope = .all }
@@ -133,6 +144,10 @@ struct MainView: View {
 
     private func leaveSearch() {
         search = ""
+    }
+
+    private var playerBarClearance: CGFloat {
+        PlayerBar.isShown(session: session, app: app) ? PlayerBar.clearance : 0
     }
 
     private var historyRoot: HistoryEntry {
@@ -197,138 +212,6 @@ private struct ToolbarViewModeSwitch: View {
     var body: some View {
         ViewModeSwitch(mode: $mode)
             .disabled((playlists.selection ?? .music) != .music)
-    }
-}
-
-struct PlayerToolbar: ToolbarContent {
-    struct Layout: Equatable {
-        var lcdWidth: CGFloat
-        var showsVolume: Bool
-
-        static let historyWidth: CGFloat = 88
-        static let controlsWidth: CGFloat = 142
-        static let volumeWidth: CGFloat = 134
-        static let trailingWidth: CGFloat = 50
-        static let sidebarAllowance: CGFloat = 320
-        static let widthStep: CGFloat = 16
-
-        static func step(_ width: CGFloat) -> CGFloat {
-            (width / widthStep).rounded(.down) * widthStep
-        }
-
-        init(windowWidth: CGFloat) {
-            let available = windowWidth - Self.sidebarAllowance - MusicViewMode.pickerWidth - Self.historyWidth
-            let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
-            showsVolume = withVolume >= LCDDisplay.minimumWidth + 120
-            lcdWidth = max(LCDDisplay.minimumWidth, showsVolume ? withVolume : withVolume + Self.volumeWidth)
-        }
-    }
-
-    let layout: Layout
-    let session: AppModel.Session
-    let tint: CoverTint
-
-    var body: some ToolbarContent {
-        let playback = session.playback
-        ToolbarItem(placement: .navigation) {
-            RoundGlassButton(String(localized: "Previous"), systemImage: "backward.fill", diameter: 30) { playback.previous() }
-                .disabled(playback.track == nil)
-                .help("Go to the beginning of the song; at the beginning, go to the previous song")
-                .padding(.leading, 24)
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .navigation) {
-            RoundGlassButton(
-                playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill",
-                diameter: 40, symbolSize: 18
-            ) {
-                playback.togglePlayPause()
-            }
-            .help(playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
-            .padding(.horizontal, 5)
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .navigation) {
-            RoundGlassButton(String(localized: "Next"), systemImage: "forward.fill", diameter: 30) { playback.next() }
-                .disabled(playback.track == nil)
-                .help("Next")
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .navigation) {
-            HStack(spacing: 0) {
-                if layout.showsVolume {
-                    VolumeSlider(playback: playback)
-                        .padding(.leading, 8)
-                }
-                LCDDisplay(width: layout.lcdWidth, session: session, tint: tint)
-                    .padding(.horizontal, 8)
-            }
-        }
-        .sharedBackgroundVisibility(.hidden)
-    }
-}
-
-private struct RoundGlassButton: View {
-    let title: String
-    let systemImage: String
-    let diameter: CGFloat
-    var symbolSize: CGFloat = 12
-    let action: () -> Void
-
-    @Environment(\.isEnabled) private var isEnabled
-
-    init(
-        _ title: String, systemImage: String, diameter: CGFloat, symbolSize: CGFloat = 12,
-        action: @escaping () -> Void
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.diameter = diameter
-        self.symbolSize = symbolSize
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .font(.system(size: symbolSize, weight: .semibold))
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: diameter, height: diameter)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(isEnabled ? .primary : .tertiary)
-        .glassEffect(.regular.interactive(isEnabled), in: .circle)
-        .allowsWindowActivationEvents(true)
-        .accessibilityLabel(Text(title))
-    }
-}
-
-private struct VolumeSlider: View {
-    let playback: Playback
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "speaker.fill")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Slider(value: Binding(get: { playback.volume }, set: { playback.setVolume($0) })) {
-                Text("Volume")
-            }
-            .labelsHidden()
-            .controlSize(.mini)
-            .frame(width: 84)
-            Image(systemName: "speaker.wave.3.fill")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 30)
-        .glassEffect(.regular, in: .capsule)
     }
 }
 

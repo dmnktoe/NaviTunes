@@ -19,11 +19,23 @@ struct StatusBar: View {
 
     @AppStorage(SettingsKey.albumGridCoverSize) private var gridCover = CoverSizes.gridStandard
     @AppStorage(SettingsKey.albumListCoverSize) private var listCover = CoverSizes.listStandard
+    @Environment(\.playerBarClearance) private var playerBarClearance
 
     var body: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: playerBarClearance)
+                .allowsHitTesting(false)
+            bar
+                .anchorPreference(key: StatusBarAnchorKey.self, value: .bounds) { $0 }
+        }
+        .preference(key: StatusBarPresenceKey.self, value: true)
+    }
+
+    private var bar: some View {
         @Bindable var presenter = ViewOptionsPresenter.shared
 
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             Divider()
             Text(text.isEmpty ? " " : text)
                 .font(.callout)

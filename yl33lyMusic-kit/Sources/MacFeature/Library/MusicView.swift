@@ -29,8 +29,6 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
         case .coverFlow: "square.stack.3d.forward.dottedline"
         }
     }
-
-    static let pickerWidth: CGFloat = ViewModeSwitch.width + 20
 }
 
 struct ViewModeSwitch: View {
@@ -44,7 +42,6 @@ struct ViewModeSwitch: View {
     private static let gap = Spacing.s
     private static let edge = Spacing.xs
     private static let disabledOpacity = 0.4
-    static let width = (segment + gap) * CGFloat(MusicViewMode.allCases.count) - gap + edge * 2
 
     var body: some View {
         HStack(spacing: Self.gap) {
