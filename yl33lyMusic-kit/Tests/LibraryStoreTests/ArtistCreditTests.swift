@@ -74,6 +74,18 @@ struct ArtistCreditTests {
         #expect(browser.albums(genre: nil, artistKey: "a7").map(\.id) == ["al1"])
     }
 
+    @Test("An artist's album count includes the albums they appear on")
+    func albumCount() async throws {
+        let (_, tracks, albums) = try await synced()
+        let browser = ColumnBrowser(albums: albums, tracks: tracks)
+        #expect(browser.albumCount(artistKey: "a8") == 2)
+        #expect(browser.albumCount(artistKey: "a7") == 1)
+        #expect(browser.albumCount(artistKey: "unknown") == 0)
+        for artist in browser.artists(genre: nil) {
+            #expect(browser.albumCount(artistKey: artist.id) == browser.albums(genre: nil, artistKey: artist.id).count)
+        }
+    }
+
     @Test("Filtering by artist finds every song the artist is credited on")
     func filter() async throws {
         let (_, tracks, _) = try await synced()

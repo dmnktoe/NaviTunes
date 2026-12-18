@@ -39,11 +39,33 @@ struct AlbumGridScreen: View {
         }
     }
 
+    nonisolated enum Layout: String, Sendable {
+        case grid, list
+
+        var toggled: Layout { self == .grid ? .list : .grid }
+
+        var toggleTitle: String {
+            switch self {
+            case .grid: String(localized: "Show as List")
+            case .list: String(localized: "Show as Grid")
+            }
+        }
+
+        var toggleSymbol: String {
+            switch self {
+            case .grid: "list.bullet"
+            case .list: "square.grid.2x2"
+            }
+        }
+    }
+
     let session: AppModel.Session
     let title: String
     let scope: Scope
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("mobileAlbumOrder") private var storedOrder = Order.artist.rawValue
+    @AppStorage(SettingsKey.mobileAlbumLayout) private var storedLayout = Layout.grid.rawValue
     @State private var albums: [AlbumRow] = []
     @State private var guests: [TrackRow] = []
     @State private var sections: [LetterSection<AlbumRow>] = []
@@ -59,6 +81,7 @@ struct AlbumGridScreen: View {
     }
 
     private var order: Order { Order(rawValue: storedOrder) ?? .artist }
+    private var layout: Layout { Layout(rawValue: storedLayout) ?? .grid }
     private var playback: Playback { session.playback }
 
     private static let columns = [
@@ -85,7 +108,13 @@ struct AlbumGridScreen: View {
                     HeroBarTitle(title: title, isShown: isPastHero)
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button(layout.toggleTitle, systemImage: layout.toggleSymbol) {
+                    withAnimation(reduceMotion ? nil : Motion.standard) {
+                        storedLayout = layout.toggled.rawValue
+                    }
+                }
+                .tint(heroCoverID == nil ? nil : Color.primary)
                 Menu("Sort", systemImage: "arrow.up.arrow.down") {
                     Picker("Sort By", selection: $storedOrder) {
                         ForEach(Order.allCases) { order in
@@ -134,12 +163,25 @@ struct AlbumGridScreen: View {
                 .padding(.horizontal, Spacing.l)
                 .padding(.bottom, Spacing.l)
             }
-            LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
-                ForEach(albums) { album in
-                    tile(album)
-                        .id(anchors[album.id] ?? album.id)
+            Group {
+                switch layout {
+                case .grid:
+                    LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
+                        ForEach(albums) { album in
+                            tile(album)
+                                .id(anchors[album.id] ?? album.id)
+                        }
+                    }
+                case .list:
+                    LazyVStack(spacing: 0) {
+                        ForEach(albums) { album in
+                            row(album)
+                                .id(anchors[album.id] ?? album.id)
+                        }
+                    }
                 }
             }
+            .transition(.opacity)
             .padding(.leading, Spacing.l)
             .padding(.trailing, sections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
             .padding(.bottom, Spacing.xl)
@@ -286,16 +328,27 @@ struct AlbumGridScreen: View {
             AlbumTile(album: album, covers: session.covers)
         }
         .buttonStyle(.plain)
-        .contextMenu {
-            Button("Play", systemImage: "play") {
-                playback.playInOrder(playback.albumTrackIDs(album.id))
-            }
-            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                playback.playNext(playback.albumTrackIDs(album.id))
-            }
-            Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
-                playback.enqueue(playback.albumTrackIDs(album.id))
-            }
+        .contextMenu { albumActions(album) }
+    }
+
+    private func row(_ album: AlbumRow) -> some View {
+        NavigationLink(value: MobileRoute.album(album.id)) {
+            AlbumListRow(album: album, covers: session.covers)
+        }
+        .buttonStyle(.plain)
+        .contextMenu { albumActions(album) }
+    }
+
+    @ViewBuilder
+    private func albumActions(_ album: AlbumRow) -> some View {
+        Button("Play", systemImage: "play") {
+            playback.playInOrder(playback.albumTrackIDs(album.id))
+        }
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+            playback.playNext(playback.albumTrackIDs(album.id))
+        }
+        Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") {
+            playback.enqueue(playback.albumTrackIDs(album.id))
         }
     }
 
@@ -338,6 +391,54 @@ struct AlbumGridScreen: View {
         }
     }
 }
+
+private struct AlbumListRow: View {
+    let album: AlbumRow
+    let covers: CoverArtCache
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            CoverView(id: album.coverArt, size: .grid, covers: covers)
+                .frame(width: Self.coverSide, height: Self.coverSide)
+                .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.thumbnail, style: .continuous)
+                        .strokeBorder(.primary.opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
+                }
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, Spacing.s)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(.separator)
+                .frame(height: Stroke.hairline)
+                .padding(.leading, Self.coverSide + Spacing.m)
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var detail: String {
+        let year = album.year > 0 ? String(album.year) : nil
+        return [album.artist.isEmpty ? nil : album.artist, year].compactMap(\.self).joined(separator: " · ")
+    }
+
+    private static let coverSide: CGFloat = 56
+    private static let edgeOpacity = 0.12
+}
+
 private struct BiographySheet: View {
     let name: String
     let text: String

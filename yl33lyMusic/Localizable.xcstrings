@@ -41,6 +41,16 @@
         }
       }
     },
+    "%@ genres" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Genres"
+          }
+        }
+      }
+    },
     "%@ Hertz" : {
       "localizations" : {
         "de" : {
@@ -67,6 +77,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ von %@ Albumcovern"
+          }
+        }
+      }
+    },
+    "%@ of %@ albums selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@ Alben ausgewählt"
           }
         }
       }
@@ -217,6 +237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Künstler"
+          }
+        }
+      }
+    },
+    "1 genre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Genre"
           }
         }
       }
@@ -757,6 +787,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interpret"
+          }
+        }
+      }
+    },
+    "Artist Cards" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstlerkarten"
+          }
+        }
+      }
+    },
+    "Artist List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstlerliste"
           }
         }
       }
@@ -2167,6 +2217,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genre"
+          }
+        }
+      }
+    },
+    "Genre List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genreliste"
+          }
+        }
+      }
+    },
+    "Genre Tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genrekacheln"
           }
         }
       }
@@ -4587,6 +4657,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cover einblenden"
+          }
+        }
+      }
+    },
+    "Show as Grid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Raster anzeigen"
+          }
+        }
+      }
+    },
+    "Show as List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Liste anzeigen"
           }
         }
       }

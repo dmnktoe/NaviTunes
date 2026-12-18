@@ -31,29 +31,36 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
     }
 }
 
-struct ViewModeSwitch: View {
-    @Binding var mode: MusicViewMode
+enum ViewModeSwitchMetric {
+    static let segment: CGFloat = 32
+    static let gap = Spacing.s
+    static let edge = Spacing.xs
+    static let disabledOpacity = 0.4
+}
+
+struct ViewModeSwitch<Mode: Hashable>: View {
+    @Binding var mode: Mode
+    let modes: [Mode]
+    let title: (Mode) -> String
+    let systemImage: (Mode) -> String
 
     @Environment(\.isEnabled) private var isEnabled
     @Namespace private var pill
-    @State private var hovered: MusicViewMode?
+    @State private var hovered: Mode?
 
-    private static let segment: CGFloat = 32
-    private static let gap = Spacing.s
-    private static let edge = Spacing.xs
-    private static let disabledOpacity = 0.4
+    private typealias Metric = ViewModeSwitchMetric
 
     var body: some View {
-        HStack(spacing: Self.gap) {
-            ForEach(MusicViewMode.allCases) { item in
+        HStack(spacing: Metric.gap) {
+            ForEach(modes, id: \.self) { item in
                 let isSelected = item == mode
                 Button {
                     mode = item
                 } label: {
-                    Image(systemName: item.systemImage)
+                    Image(systemName: systemImage(item))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        .frame(width: Self.segment, height: Self.segment)
+                        .frame(width: Metric.segment, height: Metric.segment)
                         .background {
                             if isSelected {
                                 Circle()
@@ -67,13 +74,13 @@ struct ViewModeSwitch: View {
                 }
                 .buttonStyle(.plain)
                 .onHover { hovered = $0 ? item : (hovered == item ? nil : hovered) }
-                .help(item.title)
-                .accessibilityLabel(item.title)
+                .help(title(item))
+                .accessibilityLabel(title(item))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(.horizontal, Self.edge)
-        .opacity(isEnabled ? 1 : Self.disabledOpacity)
+        .padding(.horizontal, Metric.edge)
+        .opacity(isEnabled ? 1 : Metric.disabledOpacity)
         .animation(.snappy(duration: 0.28), value: mode)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("View")
@@ -129,6 +136,7 @@ struct MusicView: View {
             covers: artwork ? session.covers : nil
         )
         .id(artwork)
+        .environment(\.offersColumnBrowser, true)
         if showBrowser {
             GeometryReader { geometry in
                 let limit = max(BrowserHeight.minimum, geometry.size.height - 150)

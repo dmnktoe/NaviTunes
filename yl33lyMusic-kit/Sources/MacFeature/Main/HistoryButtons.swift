@@ -85,6 +85,8 @@ struct HistoryButtons: View {
         case .artist(let key):
             let name = Discography.artist(key: key, albums: content.albums, tracks: content.tracks)?.name
             return HistoryEntry(title: name ?? String(localized: "Artist"), systemImage: "music.mic")
+        case .genre(let name):
+            return HistoryEntry(title: name, systemImage: "music.quarternote.3")
         }
     }
 }

@@ -143,6 +143,9 @@ private struct LibraryPageView: View {
         case .artist(let key):
             ArtistPageView(artistKey: key, session: session, pages: pages)
                 .id(page)
+        case .genre(let name):
+            GenrePageView(genre: name, session: session)
+                .id(page)
         }
     }
 }
