@@ -58,16 +58,19 @@ struct HomeView: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            Text("Home")
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-                .unredacted()
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Home")
+                    .font(.largeTitle.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .unredacted()
+                summary
+            }
+            .padding(.bottom, Self.headerGap - Self.sectionSpacing)
             continueListening
             albumShelf("Recently Played", albums: Array(played.dropFirst()), rows: 1)
             albumShelf("Recently Added", albums: recent, rows: 2)
             playlistShelf
             smartShelf
-            summary
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.xl)
@@ -201,13 +204,11 @@ struct HomeView: View {
 
     @ViewBuilder
     private var summary: some View {
-        if !isPlaceholder, !librarySentence.isEmpty {
-            Text(verbatim: librarySentence)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-        }
+        Text(verbatim: librarySentence.isEmpty ? Self.placeholderSentence : librarySentence.replacingOccurrences(of: "\n", with: " "))
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .opacity(librarySentence.isEmpty && !isPlaceholder ? 0 : 1)
     }
 
     // MARK: - Pieces
@@ -263,6 +264,8 @@ struct HomeView: View {
     }
 
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
+    private static let headerGap: CGFloat = Spacing.xl
+    private static let placeholderSentence = "000 artists, 000 albums and 000 songs on server"
     private static let minimumColumns = 2
     private static let smartColumns = [
         GridItem(.adaptive(minimum: 220, maximum: 320), spacing: Spacing.m, alignment: .top)
