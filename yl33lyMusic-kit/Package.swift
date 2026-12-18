@@ -94,6 +94,7 @@ let package = Package(
         ),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
         .testTarget(name: "yl33lyMusicCoreTests", dependencies: ["yl33lyMusicCore"]),
+        .testTarget(name: "NowPlayingShareTests", dependencies: ["NowPlayingShare"]),
     ],
     swiftLanguageModes: [.v6]
 )

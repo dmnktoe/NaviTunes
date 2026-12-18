@@ -22,6 +22,7 @@ struct NowPlayingWidgetView: View {
         .containerBackground(for: .widget) {
             WidgetBackground(tint: entry.snapshot?.tint)
         }
+        .widgetURL(snapshot == nil ? nil : WidgetLink.nowPlaying.url)
     }
 
     private var snapshot: NowPlayingSnapshot? { entry.snapshot }
@@ -156,6 +157,20 @@ struct NowPlayingWidgetView: View {
     }
 
     private func recentRow(_ item: WidgetItem) -> some View {
+        HStack(spacing: Spacing.s) {
+            if let url = WidgetLink.album(item.id).url {
+                Link(destination: url) { recentLabel(item) }
+            } else {
+                recentLabel(item)
+            }
+            Button(intent: PlayAlbumIntent(albumID: item.id)) {
+                WidgetRoundLabel(title: WidgetText.playTitle, systemImage: "play.fill", diameter: Self.controlHeight)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func recentLabel(_ item: WidgetItem) -> some View {
         HStack(spacing: Spacing.m) {
             WidgetCover(key: item.cover, cornerRadius: Radius.thumbnail)
                 .frame(width: Self.rowCover, height: Self.rowCover)
@@ -168,12 +183,9 @@ struct NowPlayingWidgetView: View {
                     .foregroundStyle(WidgetText.secondary)
                     .lineLimit(1)
             }
-            Spacer(minLength: Spacing.s)
-            Button(intent: PlayAlbumIntent(albumID: item.id)) {
-                WidgetRoundLabel(title: WidgetText.playTitle, systemImage: "play.fill", diameter: Self.controlHeight)
-            }
-            .buttonStyle(.plain)
+            Spacer(minLength: 0)
         }
+        .contentShape(.rect)
     }
 
     private static let smallCover: CGFloat = 56

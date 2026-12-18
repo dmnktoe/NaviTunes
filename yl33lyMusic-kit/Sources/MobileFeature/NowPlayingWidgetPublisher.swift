@@ -6,6 +6,7 @@ import yl33lyMusicCore
 import NowPlayingShare
 import Observation
 import OSLog
+import UIKit
 import WidgetKit
 
 final class NowPlayingWidgetPublisher {
@@ -66,6 +67,7 @@ final class NowPlayingWidgetPublisher {
     private var shelfRevision: Int?
     private var shelfTask: Task<Void, Never>?
     private var observed: Observed?
+    private var terminationObserver: (any NSObjectProtocol)?
 
     func start(app: AppModel) {
         guard !isStarted else { return }
@@ -73,6 +75,11 @@ final class NowPlayingWidgetPublisher {
         self.app = app
         if !NowPlayingShare.isAvailable {
             Self.log.error("The app group container is missing; widgets get no data. Sign the app with its entitlements.")
+        }
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.publishStopped() }
         }
         observe()
     }
@@ -173,6 +180,14 @@ final class NowPlayingWidgetPublisher {
         shown = snapshot
         NowPlayingShare.write(snapshot)
         pruneCovers()
+        WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingShare.Kind.nowPlaying)
+    }
+
+    private func publishStopped() {
+        guard var snapshot = shown, snapshot.isPlaying else { return }
+        snapshot.isPlaying = false
+        shown = snapshot
+        NowPlayingShare.write(snapshot)
         WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingShare.Kind.nowPlaying)
     }
 

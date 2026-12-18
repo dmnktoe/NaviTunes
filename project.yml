@@ -53,6 +53,9 @@ targets:
           NSAllowsLocalNetworking: true
         UIBackgroundModes: [audio, fetch]
         BGTaskSchedulerPermittedIdentifiers: [dev.yl33ly.Music.refresh]
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.yl33ly.Music
+            CFBundleURLSchemes: [yl33ly-music]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

@@ -52,16 +52,19 @@ struct MostPlayedWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        switch family {
-        case .accessoryRectangular:
-            rectangular
-                .containerBackground(for: .widget) { Color.clear }
-        case .accessoryInline:
-            inline
-                .containerBackground(for: .widget) { Color.clear }
-        default:
-            system
+        Group {
+            switch family {
+            case .accessoryRectangular:
+                rectangular
+                    .containerBackground(for: .widget) { Color.clear }
+            case .accessoryInline:
+                inline
+                    .containerBackground(for: .widget) { Color.clear }
+            default:
+                system
+            }
         }
+        .widgetURL(WidgetLink.mostPlayed.url)
     }
 
     private var rectangular: some View {
