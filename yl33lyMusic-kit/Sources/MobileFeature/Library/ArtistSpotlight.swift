@@ -1,45 +1,8 @@
 #if os(iOS)
 import DesignSystem
-import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
-
-nonisolated struct SpotlightArtist: Sendable, Identifiable, Hashable {
-    var id: String
-    var name: String
-    var songCount: Int
-    var playCount: Int
-    var albumCover: String?
-
-    @concurrent
-    static func pick(from tracks: [TrackRow]) async -> [SpotlightArtist] {
-        var artists: [String: SpotlightArtist] = [:]
-        var coverPlays: [String: Int] = [:]
-        for track in tracks where !track.isCompilation && !track.albumArtist.isEmpty {
-            let key = track.albumArtistKey
-            var artist = artists[key] ?? SpotlightArtist(id: key, name: track.albumArtist, songCount: 0, playCount: 0)
-            artist.songCount += 1
-            artist.playCount += track.playCount
-            if let cover = track.coverArt, artist.albumCover == nil || track.playCount > coverPlays[key, default: -1] {
-                artist.albumCover = cover
-                coverPlays[key] = track.playCount
-            }
-            artists[key] = artist
-        }
-        return Array(
-            artists.values
-                .sorted { first, second in
-                    if first.playCount != second.playCount { return first.playCount > second.playCount }
-                    if first.songCount != second.songCount { return first.songCount > second.songCount }
-                    return (first.name, first.id) < (second.name, second.id)
-                }
-                .prefix(limit)
-        )
-    }
-
-    private static let limit = 8
-}
 
 struct ArtistSpotlightShelf: View {
     let session: AppModel.Session
@@ -139,10 +102,7 @@ struct ArtistSpotlightShelf: View {
     }
 
     private func trackIDs(of artist: SpotlightArtist) -> [String] {
-        session.content.tracks
-            .filter { $0.albumArtistKey == artist.id }
-            .sorted(using: TrackSort(.album))
-            .map(\.id)
+        artist.trackIDs(in: session.content.tracks)
     }
 
     private var columns: Int { isCompact ? 4 : 3 }
@@ -155,64 +115,6 @@ struct ArtistSpotlightShelf: View {
     private static let arrowSize: CGFloat = 34
     private static let titleTracking: CGFloat = -0.5
     private static let titleMinimumScale: CGFloat = 0.8
-}
-
-private struct ArtistSpotlightCard: View {
-    let name: String
-    let detail: String
-    let coverID: String?
-    let covers: CoverArtCache
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(Self.aspectRatio, contentMode: .fit)
-            .overlay {
-                GeometryReader { proxy in
-                    let side = max(proxy.size.width, proxy.size.height)
-                    CoverView(id: coverID, size: .large, covers: covers)
-                        .frame(width: side, height: side)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                }
-            }
-            .overlay {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black.opacity(0), location: Self.scrimStart),
-                        .init(color: .black.opacity(Self.scrimOpacity), location: 1)
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(name)
-                        .font(.title2.weight(.bold))
-                        .tracking(-0.4)
-                        .lineLimit(2)
-                        .minimumScaleFactor(Self.titleMinimumScale)
-                    Text(detail)
-                        .font(.subheadline.weight(.medium))
-                        .opacity(Emphasis.secondaryOnArtwork)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.white)
-                .padding(.leading, Spacing.l)
-                .padding(.bottom, Spacing.l)
-                .padding(.trailing, Self.titleTrailingInset)
-            }
-            .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
-            .elevation(.tile)
-            .contentShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-    }
-
-    private static let aspectRatio: CGFloat = 4 / 5
-    private static let cornerRadius: CGFloat = 22
-    private static let scrimStart = 0.45
-    private static let scrimOpacity = 0.7
-    private static let titleMinimumScale: CGFloat = 0.7
-    private static let titleTrailingInset: CGFloat = 72
 }
 
 private struct SpotlightBackdrop: View {
