@@ -98,7 +98,7 @@ struct NumberedTrackList<Empty: View>: View {
             arrange(new, layoutChanged: old.search != new.search || old.sort != new.sort)
         }
         .onChange(of: selection) { registerStartList() }
-        .focusedSceneValue(\.trackMenu, TrackMenuContext(
+        .trackMenuContext(TrackMenuContext(
             ids: Set(selectedEntries.map(\.row.id)), ordered: { selectedEntries.map(\.row.id) }, content: content,
             playlists: session.playlists, reveal: reveal, playback: playback, play: { playSelection() },
             move: canReorder && !selection.isEmpty ? { moveSelection(by: $0) } : nil,

@@ -20,6 +20,22 @@ extension FocusedValues {
     @Entry var trackMenu: TrackMenuContext?
 }
 
+extension View {
+    func trackMenuContext(_ context: TrackMenuContext) -> some View {
+        modifier(TrackMenuPublisher(context: context))
+    }
+}
+
+private struct TrackMenuPublisher: ViewModifier {
+    let context: TrackMenuContext
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content.focusedSceneValue(\.trackMenu, isEnabled ? context : nil)
+    }
+}
+
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
     var openPage: OpenLibraryPageAction? = nil
