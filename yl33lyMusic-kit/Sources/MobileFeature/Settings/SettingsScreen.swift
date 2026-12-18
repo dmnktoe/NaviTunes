@@ -21,6 +21,7 @@ struct SettingsScreen: View {
     @State private var passwordError: String?
     @State private var isSigningIn = false
     @State private var isConfirmingSignOut = false
+    @State private var isConfirmingClearHistory = false
     @State private var servers = ServerManagement()
     @State private var serverName = ""
 
@@ -52,6 +53,7 @@ struct SettingsScreen: View {
                     page("Playback") {
                         playbackSection
                         StreamingQualitySection()
+                        historySection
                     }
                 } label: {
                     SettingsLabel(title: "Playback", systemImage: "play.fill")
@@ -223,6 +225,25 @@ struct SettingsScreen: View {
             Text("Playback")
         } footer: {
             Text("Consecutive songs from an album are never crossfaded; they play without a gap. Volume adjustment uses the ReplayGain information in the files.")
+        }
+    }
+
+    private var historySection: some View {
+        Section {
+            Button("Close Player") { session.endPlayback() }
+                .disabled(!session.hasPlayer)
+            Button("Clear Recently Played…", role: .destructive) { isConfirmingClearHistory = true }
+                .disabled(!session.content.hasRecentlyPlayed)
+        } header: {
+            Text("History")
+        } footer: {
+            Text("Closing the player ends playback and empties the queue. Clearing Recently Played empties the list, Continue Listening and the widgets on this device; play counts on the server stay.")
+        }
+        .confirmationDialog("Clear Recently Played?", isPresented: $isConfirmingClearHistory, titleVisibility: .visible) {
+            Button("Clear Recently Played", role: .destructive) { session.content.clearRecentlyPlayed() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Play counts and Most Played aren’t affected.")
         }
     }
 }

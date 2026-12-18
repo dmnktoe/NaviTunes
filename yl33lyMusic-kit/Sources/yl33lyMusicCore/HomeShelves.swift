@@ -12,10 +12,10 @@ public nonisolated enum HomeShelves {
     }
 
     @concurrent
-    public static func recentlyPlayed(tracks: [TrackRow], albums: [AlbumRow]) async -> [AlbumRow] {
+    public static func recentlyPlayed(tracks: [TrackRow], albums: [AlbumRow], since start: Date?) async -> [AlbumRow] {
         let albumsByID = Dictionary(albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let recentTracks = tracks
-            .filter { $0.lastPlayed != nil }
+            .filter { ($0.lastPlayed ?? .distantPast) > start ?? .distantPast }
             .sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
         var seen = Set<String>()
         var result: [AlbumRow] = []

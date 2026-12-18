@@ -117,7 +117,7 @@ struct LibraryHomeScreen: View {
         .task(id: content.revision) {
             let isLoaded = content.isLoaded
             recent = await HomeShelves.recentlyAdded(content.albums)
-            played = await HomeShelves.recentlyPlayed(tracks: content.tracks, albums: content.albums)
+            played = await HomeShelves.recentlyPlayed(tracks: content.tracks, albums: content.albums, since: content.historyStart)
             spotlight = await SpotlightArtist.pick(from: content.tracks)
             favorites = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
             mix = await DailyMix.make(from: content.tracks)

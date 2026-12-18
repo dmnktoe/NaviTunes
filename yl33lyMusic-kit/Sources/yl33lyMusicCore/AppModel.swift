@@ -39,6 +39,15 @@ public final class AppModel {
         public let lyrics: LyricsModel
         public let smartPlaylists: SmartPlaylists
         public let downloads: DownloadsModel
+
+        public var hasPlayer: Bool {
+            playback.track != nil || radio.station != nil
+        }
+
+        public func endPlayback() {
+            radio.stop()
+            playback.stop()
+        }
     }
 
     public enum Stage {
@@ -322,6 +331,7 @@ public final class AppModel {
             let location = account.location
             Library.removeData(at: location)
             DownloadsModel.removeSettings(for: location)
+            LibraryContent.removeSettings(for: location, defaults: defaults)
             PlaylistsModel.removeSettings(forServer: location.serverID, defaults: defaults)
         }
         Self.log.info("Signed out, local data deleted=\(deletingData)")

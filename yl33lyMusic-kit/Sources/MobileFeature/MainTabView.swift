@@ -33,12 +33,8 @@ struct MainTabView: View {
         }
     }
 
-    private var hasPlayer: Bool {
-        session.playback.track != nil || session.radio.station != nil
-    }
-
     private var isPlayerBarPresented: Binding<Bool> {
-        Binding(get: { hasPlayer }, set: { _ in })
+        Binding(get: { session.hasPlayer }, set: { _ in })
     }
 
     var body: some View {
@@ -48,6 +44,9 @@ struct MainTabView: View {
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
             PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in showInLibrary(route) })
+        }
+        .popupBarContextMenu {
+            Button("Close Player", systemImage: "xmark") { session.endPlayback() }
         }
         .popupCloseButtonStyle(.none)
         .popupBarProgressViewStyle(.none)
@@ -67,7 +66,7 @@ struct MainTabView: View {
             widgetLink = nil
             open(link)
         }
-        .onChange(of: hasPlayer) { _, hasPlayer in
+        .onChange(of: session.hasPlayer) { _, hasPlayer in
             guard hasPlayer, awaitsPlayer else { return }
             awaitsPlayer = false
             isPlayerOpen = true
@@ -164,7 +163,7 @@ struct MainTabView: View {
     private func open(_ link: WidgetLink) {
         switch link {
         case .nowPlaying:
-            if hasPlayer {
+            if session.hasPlayer {
                 isPlayerOpen = true
             } else {
                 awaitsPlayer = true

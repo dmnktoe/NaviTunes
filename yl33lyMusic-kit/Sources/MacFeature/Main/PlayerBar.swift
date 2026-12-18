@@ -23,39 +23,29 @@ struct PlayerBar: View {
     static let volumeMinimumWidth: CGFloat = 640
     private static let widthStep: CGFloat = 40
 
-    static func isShown(session: AppModel.Session, app: AppModel) -> Bool {
-        session.radio.station != nil || session.playback.track != nil || app.syncProgress != nil || notice(app) != nil
-    }
-
     private var isLoading: Bool {
         session.radio.isActive ? session.radio.status == .loading : session.playback.status == .loading
     }
 
     var body: some View {
-        Group {
-            if Self.isShown(session: session, app: app) {
-                content
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Self.height)
-                    .background(.bar)
-                    .overlay(alignment: .top) { Divider() }
-                    .overlay(alignment: .bottom) { Divider() }
-                    .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
-                        width = $0
-                    }
-                    .transition(.move(edge: .top).combined(with: .opacity))
+        content
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.height)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
+            .overlay(alignment: .bottom) { Divider() }
+            .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
+                width = $0
             }
-        }
-        .animation(Motion.standard, value: Self.isShown(session: session, app: app))
-        .task(id: isLoading) {
-            guard isLoading else {
-                withAnimation(.easeOut(duration: 0.35)) { showsLoading = false }
-                return
+            .task(id: isLoading) {
+                guard isLoading else {
+                    withAnimation(.easeOut(duration: 0.35)) { showsLoading = false }
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeIn(duration: 0.25)) { showsLoading = true }
             }
-            try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.25)) { showsLoading = true }
-        }
     }
 
     @ViewBuilder
@@ -99,6 +89,8 @@ struct PlayerBar: View {
             .padding(.horizontal, Spacing.xl)
             .help(notice.detail)
             .accessibilityElement(children: .combine)
+        } else {
+            IdlePlayer(playback: playback, width: width)
         }
     }
 
@@ -220,6 +212,48 @@ private struct BarTitle<Subtitle: View>: View {
                 .foregroundStyle(.secondary)
         }
         .lineLimit(1)
+    }
+}
+
+private struct IdlePlayer: View {
+    let playback: Playback
+    let width: CGFloat
+
+    private static let glyph: CGFloat = 18
+
+    var body: some View {
+        BarZones(width: width, isLoading: false) {
+            HStack(spacing: Spacing.m) {
+                BarArtwork(isLoading: false) {
+                    Rectangle()
+                        .fill(.quaternary)
+                        .overlay {
+                            Image(systemName: "music.note")
+                                .font(.system(size: Self.glyph, weight: .medium))
+                                .foregroundStyle(.secondary)
+                        }
+                }
+                Text("Not Playing")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        } center: {
+            HStack(spacing: Spacing.s) {
+                BarButton(String(localized: "Previous"), systemImage: "backward.fill") {}
+                    .disabled(true)
+                BarButton(String(localized: "Play"), systemImage: "play.fill", isPrimary: true) {
+                    playback.togglePlayPause()
+                }
+                .help(String(localized: "Play"))
+                BarButton(String(localized: "Next"), systemImage: "forward.fill") {}
+                    .disabled(true)
+            }
+        } trailing: {
+            if width >= PlayerBar.volumeMinimumWidth {
+                VolumeSlider(playback: playback)
+            }
+        }
     }
 }
 

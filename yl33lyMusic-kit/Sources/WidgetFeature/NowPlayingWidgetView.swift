@@ -22,10 +22,16 @@ struct NowPlayingWidgetView: View {
         .containerBackground(for: .widget) {
             WidgetBackground(tint: entry.snapshot?.tint)
         }
-        .widgetURL(snapshot == nil ? nil : WidgetLink.nowPlaying.url)
+        .widgetURL(link?.url)
     }
 
     private var snapshot: NowPlayingSnapshot? { entry.snapshot }
+    private var resume: WidgetItem? { entry.resume }
+
+    private var link: WidgetLink? {
+        if snapshot != nil { return .nowPlaying }
+        return resume.map { .album($0.id) }
+    }
     private var isPlaying: Bool { snapshot?.isPlaying ?? false }
 
     // MARK: - Families
@@ -85,7 +91,7 @@ struct NowPlayingWidgetView: View {
     // MARK: - Parts
 
     private func cover(cornerRadius: CGFloat) -> some View {
-        WidgetCover(key: snapshot?.cover, cornerRadius: cornerRadius)
+        WidgetCover(key: snapshot?.cover ?? resume?.cover, cornerRadius: cornerRadius)
     }
 
     @ViewBuilder
@@ -104,6 +110,8 @@ struct NowPlayingWidgetView: View {
             HStack(alignment: .firstTextBaseline) {
                 if snapshot != nil {
                     WidgetSectionHeader(title: String(localized: "Now Playing", bundle: .module))
+                } else if resume != nil {
+                    WidgetSectionHeader(title: String(localized: "Continue Listening", bundle: .module))
                 }
                 Spacer(minLength: Spacing.xs)
                 badge
@@ -137,6 +145,14 @@ struct NowPlayingWidgetView: View {
                     .font(.footnote)
                     .foregroundStyle(WidgetText.secondary)
                     .lineLimit(1)
+            } else if let resume {
+                Text(resume.title)
+                    .font(titleFont)
+                    .lineLimit(lines)
+                Text(resume.subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(WidgetText.secondary)
+                    .lineLimit(1)
             } else {
                 Text("Not Playing", bundle: .module)
                     .font(titleFont)
@@ -145,15 +161,24 @@ struct NowPlayingWidgetView: View {
         }
     }
 
+    @ViewBuilder
     private var playButton: some View {
-        Button(intent: TogglePlaybackIntent()) {
-            WidgetCapsuleLabel(
-                title: isPlaying ? WidgetText.pauseTitle : WidgetText.playTitle,
-                systemImage: isPlaying ? "pause.fill" : "play.fill"
-            )
-            .frame(height: Self.controlHeight)
+        if snapshot == nil, let resume {
+            Button(intent: PlayAlbumIntent(albumID: resume.id)) {
+                WidgetCapsuleLabel(title: WidgetText.playTitle, systemImage: "play.fill")
+                    .frame(height: Self.controlHeight)
+            }
+            .buttonStyle(.plain)
+        } else {
+            Button(intent: TogglePlaybackIntent()) {
+                WidgetCapsuleLabel(
+                    title: isPlaying ? WidgetText.pauseTitle : WidgetText.playTitle,
+                    systemImage: isPlaying ? "pause.fill" : "play.fill"
+                )
+                .frame(height: Self.controlHeight)
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
     private func recentRow(_ item: WidgetItem) -> some View {
@@ -200,6 +225,7 @@ struct NowPlayingWidgetView: View {
     NowPlayingWidget()
 } timeline: {
     NowPlayingEntry.placeholder()
+    NowPlayingEntry(date: .now, snapshot: nil, shelf: .sample)
     NowPlayingEntry(date: .now, snapshot: nil, shelf: WidgetShelf())
 }
 
@@ -207,6 +233,7 @@ struct NowPlayingWidgetView: View {
     NowPlayingWidget()
 } timeline: {
     NowPlayingEntry.placeholder()
+    NowPlayingEntry(date: .now, snapshot: nil, shelf: .sample)
 }
 
 #Preview("Large", as: .systemLarge) {

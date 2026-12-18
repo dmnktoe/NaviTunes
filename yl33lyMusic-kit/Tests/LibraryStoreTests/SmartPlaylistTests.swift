@@ -296,7 +296,18 @@ struct SmartPlaylistTests {
             track("never"),
             track("today", lastPlayed: now),
         ]
-        #expect(BuiltInSmartListRules.recentlyPlayed(in: tracks) == ["today", "yesterday"])
+        #expect(BuiltInSmartListRules.recentlyPlayed(in: tracks, since: nil) == ["today", "yesterday"])
+    }
+
+    @Test("Recently played: songs played before the history was cleared are left out")
+    func builtInRecentlyPlayedSinceClearing() {
+        let tracks = [
+            track("yesterday", lastPlayed: now.addingTimeInterval(-day)),
+            track("today", lastPlayed: now),
+        ]
+        let cleared = now.addingTimeInterval(-day / 2)
+        #expect(BuiltInSmartListRules.recentlyPlayed(in: tracks, since: cleared) == ["today"])
+        #expect(BuiltInSmartListRules.recentlyPlayed(in: tracks, since: now).isEmpty)
     }
 
     @Test("Most played: at most 25, ties by title")

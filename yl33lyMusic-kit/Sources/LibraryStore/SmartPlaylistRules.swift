@@ -301,8 +301,9 @@ public enum BuiltInSmartListRules {
             .prefix(recentLimit).map { $0.1.id }
     }
 
-    public static func recentlyPlayed(in tracks: [TrackRow]) -> [String] {
+    public static func recentlyPlayed(in tracks: [TrackRow], since start: Date?) -> [String] {
         tracks.compactMap { row in row.lastPlayed.map { ($0, row) } }
+            .filter { $0.0 > start ?? .distantPast }
             .sorted { $0.0 > $1.0 }
             .prefix(recentLimit).map { $0.1.id }
     }

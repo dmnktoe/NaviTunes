@@ -74,6 +74,7 @@ private struct GeneralSettings: View {
 
 private struct PlaybackSettings: View {
     @Environment(AppModel.self) private var app
+    @State private var isConfirmingClearHistory = false
     @AppStorage(SettingsKey.crossfade) private var crossfade = false
     @AppStorage(SettingsKey.crossfadeSeconds)
     private var crossfadeSeconds = SettingsKey.defaultCrossfadeSeconds
@@ -107,8 +108,28 @@ private struct PlaybackSettings: View {
                 Text("Evens out loudness differences using the ReplayGain information in the files. “Per Album” keeps the differences within an album. Songs without this information stay unchanged.")
             }
             StreamingQualitySection()
+            Section {
+                LabeledContent("Player") {
+                    Button("Stop Playback") { app.session?.endPlayback() }
+                        .disabled(app.session?.hasPlayer != true)
+                }
+                LabeledContent("Recently Played") {
+                    Button("Clear…") { isConfirmingClearHistory = true }
+                        .disabled(app.session?.content.hasRecentlyPlayed != true)
+                }
+            } header: {
+                Text("History")
+            } footer: {
+                Text("Stopping ends playback and empties the queue. Clearing Recently Played empties the list and Continue Listening on this Mac; play counts on the server stay.")
+            }
         }
         .formStyle(.grouped)
+        .confirmationDialog("Clear Recently Played?", isPresented: $isConfirmingClearHistory) {
+            Button("Clear Recently Played", role: .destructive) { app.session?.content.clearRecentlyPlayed() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Play counts and Most Played aren’t affected.")
+        }
         .onChange(of: crossfade) { app.session?.playback.playbackSettingsChanged() }
         .onChange(of: crossfadeSeconds) { app.session?.playback.playbackSettingsChanged() }
         .onChange(of: volumeAdjustment) { app.session?.playback.playbackSettingsChanged() }

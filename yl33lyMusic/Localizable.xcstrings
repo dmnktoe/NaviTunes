@@ -1241,6 +1241,46 @@
         }
       }
     },
+    "Clear Recently Played" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Zuletzt gespielt“ löschen"
+          }
+        }
+      }
+    },
+    "Clear Recently Played?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Zuletzt gespielt“ löschen?"
+          }
+        }
+      }
+    },
+    "Clear Recently Played…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Zuletzt gespielt“ löschen …"
+          }
+        }
+      }
+    },
+    "Clear…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen …"
+          }
+        }
+      }
+    },
     "Click to switch between remaining time and total duration" : {
       "localizations" : {
         "de" : {
@@ -1257,6 +1297,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schließen"
+          }
+        }
+      }
+    },
+    "Close Player" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player schließen"
+          }
+        }
+      }
+    },
+    "Closing the player ends playback and empties the queue. Clearing Recently Played empties the list, Continue Listening and the widgets on this device; play counts on the server stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Player schließen“ beendet die Wiedergabe und leert die Warteschlange. „Zuletzt gespielt“ löschen leert die Liste, „Weiterhören“ und die Widgets auf diesem Gerät; die Wiedergabezahlen auf dem Server bleiben erhalten."
           }
         }
       }
@@ -2377,6 +2437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mini-Player ausblenden"
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf"
           }
         }
       }
@@ -3811,6 +3881,16 @@
         }
       }
     },
+    "Play counts and Most Played aren’t affected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabezahlen und „Meistgespielt“ bleiben erhalten."
+          }
+        }
+      }
+    },
     "Play from Here" : {
       "localizations" : {
         "de" : {
@@ -3937,6 +4017,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach dem laufenden Titel endet die Wiedergabe."
+          }
+        }
+      }
+    },
+    "Player" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player"
           }
         }
       }
@@ -5357,6 +5447,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stopp"
+          }
+        }
+      }
+    },
+    "Stop Playback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe beenden"
+          }
+        }
+      }
+    },
+    "Stopping ends playback and empties the queue. Clearing Recently Played empties the list and Continue Listening on this Mac; play counts on the server stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Wiedergabe beenden“ stoppt die Musik und leert die Warteschlange. „Zuletzt gespielt“ löschen leert die Liste und „Weiterhören“ auf diesem Mac; die Wiedergabezahlen auf dem Server bleiben erhalten."
           }
         }
       }

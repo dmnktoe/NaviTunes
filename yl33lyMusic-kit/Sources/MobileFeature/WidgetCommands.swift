@@ -21,10 +21,13 @@ enum WidgetCommands {
         switch command {
         case .togglePlayPause:
             if playback.track == nil { await waitForRestoredQueue(playback) }
-            if playback.track == nil {
-                playback.play(trackIDs: BuiltInSmartListRules.recentlyPlayed(in: session.content.tracks))
-            } else {
+            let recent = playback.track == nil
+                ? BuiltInSmartListRules.recentlyPlayed(in: session.content.tracks, since: session.content.historyStart)
+                : []
+            if recent.isEmpty {
                 playback.togglePlayPause()
+            } else {
+                playback.play(trackIDs: recent)
             }
         case .next:
             playback.next()

@@ -46,7 +46,9 @@ struct HomeView: View {
         .task(id: content.revision) {
             let isLoaded = content.isLoaded
             let added = await HomeShelves.recentlyAdded(content.albums)
-            let recentlyPlayed = await HomeShelves.recentlyPlayed(tracks: content.tracks, albums: content.albums)
+            let recentlyPlayed = await HomeShelves.recentlyPlayed(
+                tracks: content.tracks, albums: content.albums, since: content.historyStart
+            )
             let starred = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
             let daily = await DailyMix.make(from: content.tracks)
             let byDecade = await Decade.arrange(content.tracks)
