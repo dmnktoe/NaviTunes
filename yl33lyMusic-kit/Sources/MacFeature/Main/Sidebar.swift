@@ -726,7 +726,9 @@ private struct OverlayScroller: NSViewRepresentable {
 }
 private extension View {
     func sidebarItem(_ item: SidebarItem, selected: SidebarItem?) -> some View {
-        tag(item)
+        frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+            .tag(item)
             .simultaneousGesture(TapGesture().onEnded {
                 if selected == item { WindowState.shared.rootRequests += 1 }
             })

@@ -40,6 +40,7 @@ struct HomeView: View {
             }
         }
         .scrollDisabled(isPlaceholder)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status)
