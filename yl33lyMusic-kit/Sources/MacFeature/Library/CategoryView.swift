@@ -28,6 +28,7 @@ struct CategoryView: View {
 
     @State private var picked: String?
     @Environment(\.openLibraryPage) private var openPage
+    @Environment(\.besideStatusBarInset) private var bottomInset
 
     private var content: LibraryContent { session.content }
 
@@ -66,6 +67,11 @@ struct CategoryView: View {
                     }
                 }
                 .listStyle(.inset)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear
+                        .frame(height: bottomInset)
+                        .allowsHitTesting(false)
+                }
                 .contextMenu(forSelectionType: String.self) { ids in
                     if let key = artistKey(ids) {
                         Button("Show Artist") { openArtist(key) }

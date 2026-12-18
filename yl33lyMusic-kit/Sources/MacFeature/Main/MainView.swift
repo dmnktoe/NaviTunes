@@ -73,6 +73,7 @@ struct MainView: View {
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
     @State private var hasStatusBar = false
+    @State private var statusBarHeight: CGFloat = 0
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -82,7 +83,9 @@ struct MainView: View {
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
                 .environment(\.playerBarClearance, playerBarClearance)
+                .environment(\.besideStatusBarInset, playerBarClearance + statusBarHeight)
                 .onPreferenceChange(StatusBarPresenceKey.self) { hasStatusBar = $0 }
+                .onPreferenceChange(StatusBarHeightKey.self) { statusBarHeight = $0 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Color.clear
                         .frame(height: hasStatusBar ? 0 : playerBarClearance)

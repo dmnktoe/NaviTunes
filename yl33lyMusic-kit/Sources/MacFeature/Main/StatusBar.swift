@@ -28,6 +28,9 @@ struct StatusBar: View {
                 .allowsHitTesting(false)
             bar
                 .anchorPreference(key: StatusBarAnchorKey.self, value: .bounds) { $0 }
+                .background {
+                    GeometryReader { Color.clear.preference(key: StatusBarHeightKey.self, value: $0.size.height) }
+                }
         }
         .preference(key: StatusBarPresenceKey.self, value: true)
     }

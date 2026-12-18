@@ -284,6 +284,8 @@ private struct Artwork: View {
 }
 
 private struct BarButton: View {
+    private static let symbolSpeed = 2.5
+
     let title: String
     let systemImage: String
     let size: CGFloat
@@ -306,7 +308,7 @@ private struct BarButton: View {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
                 .font(.system(size: size, weight: .semibold))
-                .contentTransition(.symbolEffect(.replace))
+                .contentTransition(.symbolEffect(.replace, options: .speed(Self.symbolSpeed)))
                 .frame(width: height + Spacing.xs, height: height)
                 .background(isHovered && isEnabled ? Palette.hoverFill : .clear, in: .capsule)
                 .contentShape(.capsule)
@@ -322,21 +324,23 @@ private struct BarButton: View {
 private struct VolumeSlider: View {
     let playback: Playback
 
+    private static let width: CGFloat = 110
+    private static let icon: CGFloat = 11
+
     var body: some View {
         HStack(spacing: Spacing.xs) {
             Image(systemName: "speaker.fill")
-                .font(.system(size: 9))
+                .font(.system(size: Self.icon))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Slider(value: Binding(get: { playback.volume }, set: { playback.setVolume($0) })) {
                 Text("Volume")
             }
             .labelsHidden()
-            .controlSize(.mini)
-            .tint(Color(nsColor: .secondaryLabelColor))
-            .frame(width: 84)
+            .controlSize(.small)
+            .frame(width: Self.width)
             Image(systemName: "speaker.wave.3.fill")
-                .font(.system(size: 9))
+                .font(.system(size: Self.icon))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }
@@ -386,6 +390,14 @@ struct StatusBarAnchorKey: PreferenceKey {
     }
 }
 
+struct StatusBarHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 struct StatusBarPresenceKey: PreferenceKey {
     static var defaultValue: Bool { false }
 
@@ -396,5 +408,6 @@ struct StatusBarPresenceKey: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var playerBarClearance: CGFloat = 0
+    @Entry var besideStatusBarInset: CGFloat = 0
 }
 #endif
