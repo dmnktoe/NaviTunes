@@ -391,10 +391,10 @@ private enum SettingsPage: CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .server: "server.rack"
-        case .display: "textformat.size"
+        case .display: "sun.max.fill"
         case .playback: "play.fill"
         case .equalizer: "slider.vertical.3"
-        case .downloads: "arrow.down"
+        case .downloads: "arrow.down.to.line"
         case .sync: "arrow.triangle.2.circlepath"
         case .storage: "internaldrive.fill"
         }
@@ -455,17 +455,47 @@ private struct SettingsIcon: View {
     let color: Color
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         Image(systemName: systemImage)
-            .font(.system(size: Self.glyph, weight: .semibold))
+            .symbolVariant(.fill)
+            .font(.system(size: Self.glyph, weight: .medium))
+            .imageScale(.medium)
             .foregroundStyle(.white)
+            .shadow(color: .black.opacity(Self.glyphShadowOpacity), radius: Self.glyphShadowRadius, y: Self.glyphShadowOffset)
             .frame(width: Self.side, height: Self.side)
-            .background(color.gradient, in: .rect(cornerRadius: Self.radius, style: .continuous))
+            .background {
+                shape.fill(
+                    LinearGradient(
+                        colors: [color.mix(with: .white, by: Self.lift), color, color.mix(with: .black, by: Self.sink)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(Self.rimTop), .white.opacity(Self.rimBottom)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: Stroke.hairline
+                )
+            }
+            .compositingGroup()
             .accessibilityHidden(true)
     }
 
-    private static let side: CGFloat = 30
-    private static let glyph: CGFloat = 15
-    private static let radius: CGFloat = 8
+    private static let side: CGFloat = 29
+    private static let glyph: CGFloat = 16
+    private static let radius: CGFloat = 7
+    private static let lift = 0.16
+    private static let sink = 0.1
+    private static let rimTop = 0.35
+    private static let rimBottom = 0.06
+    private static let glyphShadowOpacity = 0.18
+    private static let glyphShadowRadius: CGFloat = 0.5
+    private static let glyphShadowOffset: CGFloat = 0.5
 }
 
 private struct AccountCard: View {
