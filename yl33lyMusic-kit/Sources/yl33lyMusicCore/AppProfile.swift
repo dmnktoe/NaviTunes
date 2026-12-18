@@ -86,6 +86,7 @@ public enum SettingsKey {
     public static let artistViewMode = "artistViewMode"
     public static let genreViewMode = "genreViewMode"
     public static let albumViewMode = "albumViewMode"
+    public static let mobileAlbumLayout = "mobileAlbumLayout"
 
     public static let volume = "volume"
     #if os(iOS)

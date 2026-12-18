@@ -142,6 +142,7 @@ struct MusicView: View {
             covers: artwork ? session.covers : nil
         )
         .id(artwork)
+        .environment(\.offersColumnBrowser, true)
         if showBrowser {
             GeometryReader { geometry in
                 let limit = max(BrowserHeight.minimum, geometry.size.height - 150)
