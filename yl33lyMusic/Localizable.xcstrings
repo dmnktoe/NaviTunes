@@ -331,6 +331,16 @@
         }
       }
     },
+    "Acknowledgements" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danksagungen"
+          }
+        }
+      }
+    },
     "Activity" : {
       "localizations" : {
         "de" : {
@@ -811,6 +821,26 @@
         }
       }
     },
+    "API Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-Version"
+          }
+        }
+      }
+    },
+    "App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "de" : {
@@ -877,6 +907,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unscharfes Cover"
+          }
+        }
+      }
+    },
+    "Build" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build"
           }
         }
       }
@@ -1021,6 +1061,16 @@
         }
       }
     },
+    "Links" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        }
+      }
+    },
     "Listening" : {
       "localizations" : {
         "de" : {
@@ -1061,6 +1111,16 @@
         }
       }
     },
+    "Playing Time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieldauer"
+          }
+        }
+      }
+    },
     "Progress in Player Bar" : {
       "localizations" : {
         "de" : {
@@ -1077,6 +1137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restzeit"
+          }
+        }
+      }
+    },
+    "Report a Problem" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem melden"
           }
         }
       }
@@ -5561,6 +5631,16 @@
         }
       }
     },
+    "Size on Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe auf dem Server"
+          }
+        }
+      }
+    },
     "Skip Back 10 Seconds" : {
       "localizations" : {
         "de" : {
@@ -6621,6 +6701,16 @@
         }
       }
     },
+    "Unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verfügbar"
+          }
+        }
+      }
+    },
     "Unfavorite" : {
       "localizations" : {
         "de" : {
@@ -6901,6 +6991,16 @@
         }
       }
     },
+    "yl33ly Music is an independent client for Navidrome and other Subsonic servers. It isn’t affiliated with the Navidrome project." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yl33ly Music ist ein unabhängiger Client für Navidrome und andere Subsonic-Server. Die App gehört nicht zum Navidrome-Projekt."
+          }
+        }
+      }
+    },
     "Your Daily Mix" : {
       "localizations" : {
         "de" : {
@@ -6927,6 +7027,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Musik, von deinem eigenen Server."
+          }
+        }
+      }
+    },
+    "Your Navidrome library on iPhone, iPad and Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Navidrome-Mediathek auf iPhone, iPad und Mac."
           }
         }
       }

@@ -5,6 +5,12 @@ public enum AppProfile {
 
     public static let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.0.0"
 
+    public static let build = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1"
+
+    public static let repositoryURL = URL(string: "https://github.com/dmnktoe/yl33ly-music-player")!
+
+    public static let issuesURL = URL(string: "https://github.com/dmnktoe/yl33ly-music-player/issues")!
+
     public static var releaseNotesURL: URL {
         URL(string: "https://github.com/dmnktoe/yl33ly-music-player/releases/tag/v\(version)")
             ?? URL(string: "https://github.com/dmnktoe/yl33ly-music-player/releases")!

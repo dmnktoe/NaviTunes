@@ -52,6 +52,8 @@ struct SettingsScreen: View {
                         Text("Sign Out…")
                             .frame(maxWidth: .infinity)
                     }
+                } footer: {
+                    AppSignature()
                 }
             } else {
                 searchResults
@@ -139,21 +141,15 @@ struct SettingsScreen: View {
 
     private var aboutSection: some View {
         Section("About") {
-            LabeledContent {
-                Text(verbatim: AppProfile.version)
-            } label: {
-                SettingsRowLabel(title: String(localized: "Version"), systemImage: "info", color: .gray)
-            }
-            Link(destination: AppProfile.releaseNotesURL) {
-                HStack {
-                    SettingsRowLabel(title: String(localized: "Release Notes"), systemImage: "doc.text.fill", color: .gray)
-                        .foregroundStyle(.primary)
-                    Spacer(minLength: Spacing.s)
-                    Image(systemName: "arrow.up.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
+            pageRow(.about, value: AppProfile.version)
+            ExternalLinkRow(
+                title: String(localized: "Release Notes"), systemImage: "doc.text.fill", color: .gray,
+                destination: AppProfile.releaseNotesURL
+            )
+            ExternalLinkRow(
+                title: String(localized: "Report a Problem"), systemImage: "ladybug.fill", color: .red,
+                destination: AppProfile.issuesURL
+            )
         }
     }
 
@@ -213,6 +209,8 @@ struct SettingsScreen: View {
             page("Sync") { syncSection }
         case .storage:
             StorageScreen(session: session)
+        case .about:
+            AboutScreen(session: session)
         }
     }
 
@@ -372,7 +370,7 @@ struct SettingsScreen: View {
 }
 
 private enum SettingsPage: CaseIterable, Identifiable {
-    case server, display, playback, equalizer, downloads, sync, storage
+    case server, display, playback, equalizer, downloads, sync, storage, about
 
     var id: Self { self }
 
@@ -385,6 +383,7 @@ private enum SettingsPage: CaseIterable, Identifiable {
         case .downloads: String(localized: "Downloads")
         case .sync: String(localized: "Sync")
         case .storage: String(localized: "Storage")
+        case .about: String(localized: "About yl33ly Music")
         }
     }
 
@@ -397,6 +396,7 @@ private enum SettingsPage: CaseIterable, Identifiable {
         case .downloads: "arrow.down.to.line"
         case .sync: "arrow.triangle.2.circlepath"
         case .storage: "internaldrive.fill"
+        case .about: "info"
         }
     }
 
@@ -409,6 +409,7 @@ private enum SettingsPage: CaseIterable, Identifiable {
         case .downloads: .teal
         case .sync: .green
         case .storage: .gray
+        case .about: .gray
         }
     }
 
@@ -432,11 +433,15 @@ private enum SettingsPage: CaseIterable, Identifiable {
         case .downloads: [String(localized: "Cellular")]
         case .sync: [String(localized: "Reload Entire Library"), String(localized: "Check for Changes When Opened")]
         case .storage: [String(localized: "Covers")]
+        case .about: [
+            String(localized: "Version"), String(localized: "Release Notes"), String(localized: "Report a Problem"),
+            String(localized: "Acknowledgements"), String(localized: "Source Code"),
+        ]
         }
     }
 }
 
-private struct SettingsRowLabel: View {
+struct SettingsRowLabel: View {
     let title: String
     let systemImage: String
     let color: Color
@@ -450,7 +455,7 @@ private struct SettingsRowLabel: View {
     }
 }
 
-private struct SettingsIcon: View {
+struct SettingsIcon: View {
     let systemImage: String
     let color: Color
 
