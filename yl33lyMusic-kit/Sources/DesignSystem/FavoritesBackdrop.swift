@@ -81,6 +81,7 @@ public struct CoverMarquee: View {
     let speed: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.holdsArtworkStill) private var holdsStill
 
     public init(coverIDs: [String], covers: CoverArtCache, speed: CGFloat) {
         self.coverIDs = coverIDs
@@ -91,7 +92,7 @@ public struct CoverMarquee: View {
     public var body: some View {
         let tiles = repeated
         let cycle = CGFloat(tiles.count) * (Self.tileSide + Spacing.m)
-        TimelineView(.animation(paused: reduceMotion || tiles.isEmpty)) { context in
+        TimelineView(.animation(paused: reduceMotion || holdsStill || tiles.isEmpty)) { context in
             let travel = CGFloat(context.date.timeIntervalSinceReferenceDate) * speed
             let remainder = travel.truncatingRemainder(dividingBy: max(cycle, 1))
             let phase = remainder < 0 ? remainder + cycle : remainder

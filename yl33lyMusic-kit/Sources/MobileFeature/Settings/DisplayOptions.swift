@@ -13,6 +13,7 @@ struct DisplayOptions: ViewModifier {
     @AppStorage(SettingsKey.mobileRowSeparators) private var showsSeparators = true
     @AppStorage(SettingsKey.mobileTileTitles) private var showsTileTitles = true
     @AppStorage(SettingsKey.mobileAppearance) private var appearance = Appearance.system
+    @AppStorage(SettingsKey.mobileStillArtwork) private var holdsArtworkStill = false
 
     func body(content: Content) -> some View {
         content
@@ -27,6 +28,7 @@ struct DisplayOptions: ViewModifier {
             )
             .environment(\.showsRowSeparators, showsSeparators)
             .environment(\.showsTileTitles, showsTileTitles)
+            .environment(\.holdsArtworkStill, holdsArtworkStill)
     }
 }
 

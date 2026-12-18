@@ -2,11 +2,15 @@
 import DesignSystem
 import LibraryStore
 import SwiftUI
+import yl33lyMusicCore
 
 struct ArtworkBackground: View {
     let palette: ArtworkPalette
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @AppStorage(SettingsKey.mobileStillArtwork, store: AppProfile.defaults) private var holdsStill = false
+
+    private var reduceMotion: Bool { systemReduceMotion || holdsStill }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: Self.frameInterval, paused: reduceMotion)) { context in

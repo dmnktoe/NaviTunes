@@ -56,5 +56,4 @@ public struct TrackLabelStyle: Sendable, Equatable {
 
 extension EnvironmentValues {
     @Entry public var trackLabelStyle = TrackLabelStyle()
-    @Entry public var showsTileTitles = true
 }
