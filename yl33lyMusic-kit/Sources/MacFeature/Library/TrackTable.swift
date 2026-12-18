@@ -85,6 +85,7 @@ struct TrackTable: NSViewRepresentable {
 
     struct AlbumDetail: Equatable {
         let missing: [ReleaseTrack]
+        let showsArtist: Bool
     }
 
     struct Artwork {
@@ -146,10 +147,11 @@ struct TrackTable: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let coordinator = context.coordinator
         let table = TrackTableView()
-        table.style = .inset
+        let isAlbumDetail = albumDetail != nil
+        table.style = isAlbumDetail ? .plain : .inset
         table.allowsMultipleSelection = true
-        table.allowsColumnReordering = true
-        table.allowsColumnResizing = true
+        table.allowsColumnReordering = !isAlbumDetail
+        table.allowsColumnResizing = !isAlbumDetail
         table.allowsTypeSelect = true
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.setAccessibilityLabel(String(localized: "Songs"))
@@ -175,7 +177,7 @@ struct TrackTable: NSViewRepresentable {
                 NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
                     .applying(NSImage.SymbolConfiguration(paletteColors: [.secondaryLabelColor]))
             )
-        heart.headerCell.attributedStringValue = NSAttributedString(attachment: heartSymbol)
+        if !isAlbumDetail { heart.headerCell.attributedStringValue = NSAttributedString(attachment: heartSymbol) }
         heart.headerCell.alignment = .center
         heart.width = Self.heartWidth
         heart.minWidth = Self.heartWidth
@@ -186,7 +188,9 @@ struct TrackTable: NSViewRepresentable {
         table.addTableColumn(heart)
         if playlist != nil || albumDetail != nil {
             let column = NSTableColumn(identifier: Self.positionColumn)
-            column.title = ""
+            column.title = isAlbumDetail ? "#" : ""
+            column.headerCell.alignment = .right
+            if isAlbumDetail { column.resizingMask = [] }
             column.width = 36
             column.minWidth = 28
             column.maxWidth = 64
@@ -194,15 +198,40 @@ struct TrackTable: NSViewRepresentable {
             column.headerToolTip = albumDetail == nil ? String(localized: "Playlist Order") : String(localized: "Track Number")
             table.addTableColumn(column)
         }
-        for spec in TrackColumn.all {
+        let specs = isAlbumDetail
+            ? [TrackSortField.title, .artist, .rating, .duration].compactMap { field in
+                TrackColumn.all.first { $0.field == field }
+            }
+            : TrackColumn.all
+        for spec in specs {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(spec.field.rawValue))
             column.title = spec.field.title
             column.width = spec.width
             column.minWidth = spec.minWidth
             column.maxWidth = spec.maxWidth
-            column.isHidden = albumDetail == nil
-                ? spec.isHiddenByDefault
-                : ![.title, .artist, .duration, .rating].contains(spec.field)
+            column.isHidden = albumDetail.map { spec.field == .artist && !$0.showsArtist } ?? spec.isHiddenByDefault
+            if isAlbumDetail {
+                column.resizingMask = spec.field == .title ? .autoresizingMask : []
+                switch spec.field {
+                case .title:
+                    column.minWidth = 0
+                    column.maxWidth = .greatestFiniteMagnitude
+                case .artist:
+                    column.width = 200
+                case .rating:
+                    column.title = ""
+                case .duration:
+                    column.width = 52
+                    column.title = ""
+                    if let clock = NSImage(systemSymbolName: "clock", accessibilityDescription: String(localized: "Duration")) {
+                        let attachment = NSTextAttachment()
+                        attachment.image = clock
+                        attachment.bounds = NSRect(x: 0, y: -1, width: 12, height: 12)
+                        column.headerCell.attributedStringValue = NSAttributedString(attachment: attachment)
+                    }
+                default: break
+                }
+            }
             column.sortDescriptorPrototype = NSSortDescriptor(key: spec.field.rawValue, ascending: true)
             column.headerCell.alignment = spec.kind == .number ? .right : .left
             table.addTableColumn(column)
@@ -210,9 +239,11 @@ struct TrackTable: NSViewRepresentable {
         if albumDetail != nil {
             table.tableColumns.forEach { $0.sortDescriptorPrototype = nil }
         }
-        let autosave = albumDetail != nil ? "AlbumDetailTracks" : artwork != nil ? "AlbumList" : playlist == nil ? "TrackList" : "PlaylistTracks"
-        table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
-        table.autosaveTableColumns = true
+        if !isAlbumDetail {
+            let autosave = artwork != nil ? "AlbumList" : playlist == nil ? "TrackList" : "PlaylistTracks"
+            table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
+            table.autosaveTableColumns = true
+        }
         let heartIndex = table.column(withIdentifier: Self.heartColumn)
         let leading = artwork != nil ? 1 : 0
         if heartIndex >= 0, heartIndex != leading {
@@ -241,25 +272,27 @@ struct TrackTable: NSViewRepresentable {
         menu.delegate = coordinator
         table.menu = menu
 
-        let headerMenu = NSMenu()
-        headerMenu.delegate = coordinator
-        for spec in TrackColumn.all where spec.field != .title {
-            let item = ActionMenuItem(spec.field.title, key: spec.field.rawValue) { [weak table] in
-                guard let column = table?.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(spec.field.rawValue)) else { return }
-                column.isHidden.toggle()
-                table?.fitColumns()
-                ViewOptionsPresenter.shared.columnsRevision += 1
+        if !isAlbumDetail {
+            let headerMenu = NSMenu()
+            headerMenu.delegate = coordinator
+            for spec in TrackColumn.all where spec.field != .title {
+                let item = ActionMenuItem(spec.field.title, key: spec.field.rawValue) { [weak table] in
+                    guard let column = table?.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(spec.field.rawValue)) else { return }
+                    column.isHidden.toggle()
+                    table?.fitColumns()
+                    ViewOptionsPresenter.shared.columnsRevision += 1
+                }
+                headerMenu.addItem(item)
             }
-            headerMenu.addItem(item)
+            table.headerView?.menu = headerMenu
+            coordinator.headerMenu = headerMenu
         }
-        table.headerView?.menu = headerMenu
-        coordinator.headerMenu = headerMenu
         coordinator.table = table
 
         let scroll = TrackScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = albumDetail == nil
-        scroll.scrollsWithParent = albumDetail != nil
+        scroll.scrollsWithParent = isAlbumDetail
         scroll.autohidesScrollers = false
         scroll.borderType = .noBorder
         coordinator.observeLayout(of: scroll)
@@ -325,6 +358,10 @@ struct TrackTable: NSViewRepresentable {
             let needsReload = appearanceChanged && Artwork.needsReload(from: appearance, to: parent.appearance)
             let anchor = needsReload ? scrollAnchor(in: table) : nil
             if appearanceChanged { apply(parent.appearance, to: table) }
+            if albumChanged, let detail = parent.albumDetail {
+                table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(TrackSortField.artist.rawValue))?.isHidden = !detail.showsArtist
+                table.fitColumns()
+            }
 
             let oldMark = mark
             mark = parent.nowPlaying
@@ -372,7 +409,10 @@ struct TrackTable: NSViewRepresentable {
             table.rowHeight = new.rowHeight
             overlay?.metrics = AlbumCaptionMetrics(fontSize: new.fontSize)
             overlay?.coverSize = new.coverSize
-            if parent.artwork == nil {
+            if parent.albumDetail != nil {
+                table.usesAlternatingRowBackgroundColors = false
+                table.gridStyleMask = .solidHorizontalGridLineMask
+            } else if parent.artwork == nil {
                 table.usesAlternatingRowBackgroundColors = new.stripes
                 table.gridStyleMask = new.lines ? .solidHorizontalGridLineMask : []
             } else if let column = table.tableColumn(withIdentifier: Artwork.column) {
@@ -687,9 +727,10 @@ struct TrackTable: NSViewRepresentable {
                 return cell
             case .text where field == .artist:
                 let cell = tableView.makeView(withIdentifier: LinksCell.identifier, owner: nil) as? LinksCell ?? LinksCell()
-                let credits = item.artistCredits
+                let showsCredit = parent.albumDetail == nil || item.hasGuestArtists
+                let credits = showsCredit ? item.artistCredits : []
                 cell.field.font = textFont
-                cell.field.fallback = item.artist
+                cell.field.fallback = showsCredit ? item.artist : ""
                 cell.field.links = credits.map(\.name)
                 cell.field.onOpen = { [weak self] index in self?.showArtist(credits[index].key) }
                 return cell

@@ -56,7 +56,6 @@ struct AlbumPageView: View {
             } else if !page.tracks.isEmpty {
                 trackTable
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
             }
             if page.isReady, info.date != nil || info.copyright != nil {
                 releaseFooter
@@ -319,7 +318,7 @@ struct AlbumPageView: View {
                 togglePlayPause: { playback.togglePlayPause() }
             ),
             downloads: session.downloads,
-            albumDetail: .init(missing: missingTracks)
+            albumDetail: .init(missing: missingTracks, showsArtist: page.tracks.contains(where: \.hasGuestArtists))
         )
         .id(albumID)
     }
