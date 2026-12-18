@@ -77,9 +77,23 @@ public struct ArtistDetail: Sendable, Hashable, Decodable {
 
 public struct ArtistInfo: Sendable, Hashable, Decodable {
     public let biography: String?
+    public let musicBrainzID: String?
+    public let lastFmURL: URL?
+    public let similarArtists: [ArtistReference]
 
-    public init(biography: String?) {
+    public init(biography: String?, musicBrainzID: String? = nil, lastFmURL: URL? = nil, similarArtists: [ArtistReference] = []) {
         self.biography = biography
+        self.musicBrainzID = musicBrainzID
+        self.lastFmURL = lastFmURL
+        self.similarArtists = similarArtists
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        biography = try c.string("biography")
+        musicBrainzID = try c.string("musicBrainzId").flatMap { $0.isEmpty ? nil : $0 }
+        lastFmURL = try c.string("lastFmUrl").flatMap(URL.init(string:))
+        similarArtists = try c.array("similarArtist", of: ArtistReference.self).filter { !$0.id.isEmpty }
     }
 
     public var plainBiography: String? {

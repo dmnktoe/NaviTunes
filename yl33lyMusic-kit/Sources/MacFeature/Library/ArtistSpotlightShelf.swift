@@ -68,7 +68,6 @@ struct ArtistSpotlightShelf: View {
                     .foregroundStyle(.black)
                     .frame(width: Self.arrowSize, height: Self.arrowSize)
                     .background(.white, in: .circle)
-                    .elevation(.control)
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)

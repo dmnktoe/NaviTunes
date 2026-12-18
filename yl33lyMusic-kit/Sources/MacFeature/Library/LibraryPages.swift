@@ -247,6 +247,7 @@ struct AlbumTileButton: View {
     let album: AlbumRow
     let session: AppModel.Session
     let pages: LibraryPageStack
+    var subtitle: String?
 
     @State private var isHovered = false
 
@@ -277,6 +278,7 @@ struct AlbumTileButton: View {
                     }
                 AlbumNameLinks(
                     album: album,
+                    subtitle: subtitle,
                     openAlbum: { pages.open(.album(album.id)) },
                     openArtist: { pages.open(.artist(album.artistKey)) }
                 )
@@ -312,6 +314,7 @@ struct AlbumNameLinks: View {
     static let artistFont = Font.callout
 
     let album: AlbumRow
+    var subtitle: String?
     let openAlbum: () -> Void
     let openArtist: () -> Void
 
@@ -321,7 +324,11 @@ struct AlbumNameLinks: View {
                 Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
             }
             .font(Self.titleFont)
-            if album.artist.isEmpty {
+            if let subtitle {
+                Text(verbatim: subtitle)
+                    .font(Self.artistFont)
+                    .foregroundStyle(.secondary)
+            } else if album.artist.isEmpty {
                 Text("Unknown Artist")
                     .font(Self.artistFont)
                     .foregroundStyle(.secondary)

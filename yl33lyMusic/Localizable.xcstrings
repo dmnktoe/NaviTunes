@@ -981,6 +981,16 @@
         }
       }
     },
+    "favorite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
+          }
+        }
+      }
+    },
     "Favorite Heart" : {
       "localizations" : {
         "de" : {
@@ -991,12 +1001,32 @@
         }
       }
     },
+    "favorites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        }
+      }
+    },
     "Grids" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raster"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band"
           }
         }
       }
@@ -1207,6 +1237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cover anzeigen"
+          }
+        }
+      }
+    },
+    "Show Genre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre anzeigen"
           }
         }
       }
@@ -5621,6 +5661,26 @@
         }
       }
     },
+    "Similar Artists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche Interpreten"
+          }
+        }
+      }
+    },
+    "since %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %@"
+          }
+        }
+      }
+    },
     "Single" : {
       "localizations" : {
         "de" : {
@@ -5737,6 +5797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Software"
+          }
+        }
+      }
+    },
+    "Solo Artist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo-Interpret"
           }
         }
       }
@@ -6947,6 +7017,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lautstärke anpassen"
+          }
+        }
+      }
+    },
+    "Website" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website"
           }
         }
       }
