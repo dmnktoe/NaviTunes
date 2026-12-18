@@ -295,14 +295,23 @@ struct TrackTable: NSViewRepresentable {
         if !isAlbumDetail {
             let headerMenu = NSMenu()
             headerMenu.delegate = coordinator
-            for spec in TrackColumn.all where spec.field != .title {
-                let item = ActionMenuItem(spec.field.title, key: spec.field.rawValue) { [weak table] in
-                    guard let column = table?.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(spec.field.rawValue)) else { return }
-                    column.isHidden.toggle()
-                    table?.fitColumns()
-                    ViewOptionsPresenter.shared.columnsRevision += 1
+            for group in TrackColumnGroup.allCases {
+                if !headerMenu.items.isEmpty { headerMenu.addItem(.separator()) }
+                headerMenu.addItem(.sectionHeader(title: group.title))
+                if group == .music, playlist != nil {
+                    let position = NSMenuItem(title: String(localized: "Position"), action: nil, keyEquivalent: "")
+                    position.setMenuSymbol("list.number")
+                    position.state = .on
+                    position.isEnabled = false
+                    headerMenu.addItem(position)
                 }
-                headerMenu.addItem(item)
+                for field in group.fields {
+                    let item = ActionMenuItem(field.title, systemImage: TrackColumnGroup.symbol(for: field), key: field.rawValue) { [weak table] in
+                        guard let column = table?.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(field.rawValue)) else { return }
+                        TrackColumnGroup.setVisible(column.isHidden, field: field, in: table)
+                    }
+                    headerMenu.addItem(item)
+                }
             }
             table.headerView?.menu = headerMenu
             coordinator.headerMenu = headerMenu
