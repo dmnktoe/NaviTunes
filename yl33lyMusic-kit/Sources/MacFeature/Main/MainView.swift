@@ -209,20 +209,24 @@ private struct ToolbarViewModeSwitch: View {
     @AppStorage(.albums) private var albums: BrowseViewMode
 
     var body: some View {
-        switch playlists.selection ?? .music {
-        case .music:
-            slots($music, available: [.list, .albumList]) { $0.title }
-        case .albums, .compilations:
-            browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
-        case .artists:
-            browse($artists, section: .artists, list: .list, available: [.list, .grid])
-        case .genres:
-            browse($genres, section: .genres, list: .list, available: [.list, .grid])
-        case .home, .playlists, .radio:
-            fixed(.grid)
-        case .smart, .smartPlaylist, .playlist, .server:
-            fixed(.list)
+        let selection = playlists.selection ?? .music
+        Group {
+            switch selection {
+            case .music:
+                slots($music, available: [.list, .albumList]) { $0.title }
+            case .albums, .compilations:
+                browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
+            case .artists:
+                browse($artists, section: .artists, list: .list, available: [.list, .grid])
+            case .genres:
+                browse($genres, section: .genres, list: .list, available: [.list, .grid])
+            case .home, .playlists, .radio:
+                fixed(.grid)
+            case .smart, .smartPlaylist, .playlist, .server:
+                fixed(.list)
+            }
         }
+        .id(selection)
     }
 
     private func fixed(_ shown: MusicViewMode) -> some View {
