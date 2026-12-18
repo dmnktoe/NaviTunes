@@ -94,7 +94,6 @@ struct MainView: View {
                         ToolbarViewModeSwitch(playlists: session.playlists)
                     }
                 }
-                .toolbar(removing: .title)
                 .environment(\.openLibraryPage, pages.openAction)
                 .overlay(alignment: .top) { NoticeBanner(center: app.notices) }
         }
