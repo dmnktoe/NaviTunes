@@ -178,6 +178,7 @@ private struct AlbumCell: View {
         .contentShape(.rect)
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
         .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Show Artist"), onOpenArtist)
     }
 }
 

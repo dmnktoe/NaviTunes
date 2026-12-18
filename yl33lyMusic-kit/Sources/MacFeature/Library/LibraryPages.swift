@@ -191,6 +191,7 @@ struct AlbumTileButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAction(named: Text("Show Artist")) { pages.open(.artist(album.artistKey)) }
         .onHover { isHovered = $0 }
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
         .contextMenu {
@@ -219,7 +220,7 @@ struct AlbumNameLinks: View {
     let openArtist: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
             Button(action: openAlbum) {
                 Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
             }
