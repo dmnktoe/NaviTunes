@@ -259,6 +259,7 @@ struct TrackTable: NSViewRepresentable {
         let scroll = TrackScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = albumDetail == nil
+        scroll.scrollsWithParent = albumDetail != nil
         scroll.autohidesScrollers = false
         scroll.borderType = .noBorder
         coordinator.observeLayout(of: scroll)
