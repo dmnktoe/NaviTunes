@@ -16,6 +16,7 @@ struct FavoritesScreen: View {
     @State private var arrangement = FavoritesArrangement()
     @State private var isReady = false
     @State private var isPastHero = false
+    @State private var barBottom: CGFloat = 0
     @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
@@ -55,6 +56,7 @@ struct FavoritesScreen: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barBottom = $0 }
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
@@ -106,7 +108,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, isHidden: isPastHero) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -140,8 +142,8 @@ struct FavoritesScreen: View {
             .padding(.horizontal, Self.margin)
             .padding(.bottom, Spacing.xl)
         }
-        .onGeometryChange(for: Bool.self) { proxy in
-            proxy.frame(in: .global).maxY <= 0
+        .onGeometryChange(for: Bool.self) { [barBottom] proxy in
+            proxy.frame(in: .global).maxY <= barBottom
         } action: { isPast in
             isPastHero = isPast
         }
@@ -219,6 +221,7 @@ private struct ArtistChip: View {
 private struct FavoritesHeader<Content: View>: View {
     let coverIDs: [String]
     let covers: CoverArtCache
+    let isHidden: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -229,6 +232,8 @@ private struct FavoritesHeader<Content: View>: View {
                 FavoritesBackdrop(coverIDs: coverIDs, covers: covers, stretch: FavoritesHeaderMetric.stretch)
                     .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.stretch)
             }
+            .opacity(isHidden ? 0 : 1)
+            .animation(Motion.quick, value: isHidden)
             .environment(\.colorScheme, .dark)
     }
 }
