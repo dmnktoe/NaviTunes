@@ -58,7 +58,7 @@ struct HomeView: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Home")
                     .font(.largeTitle.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
@@ -204,10 +204,9 @@ struct HomeView: View {
 
     @ViewBuilder
     private var summary: some View {
-        Text(verbatim: librarySentence.isEmpty ? Self.placeholderSentence : librarySentence.replacingOccurrences(of: "\n", with: " "))
-            .font(.callout.weight(.semibold))
+        Text(verbatim: librarySentence.isEmpty ? Self.placeholderSentence : librarySentence)
+            .font(.largeTitle.weight(.bold))
             .foregroundStyle(.secondary)
-            .lineLimit(1)
             .opacity(librarySentence.isEmpty && !isPlaceholder ? 0 : 1)
     }
 
@@ -265,7 +264,7 @@ struct HomeView: View {
 
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let headerGap: CGFloat = Spacing.xl
-    private static let placeholderSentence = "000 artists, 000 albums and 000 songs on server"
+    private static let placeholderSentence = "000 artists, 000 albums and 000 songs\non server"
     private static let minimumColumns = 2
     private static let smartColumns = [
         GridItem(.adaptive(minimum: 220, maximum: 320), spacing: Spacing.m, alignment: .top)
