@@ -26,7 +26,8 @@ struct TopSongsView: View {
                     ForEach(rows.indices, id: \.self) { index in
                         TopSongsRow(
                             rank: index + 1, track: rows[index], covers: session.covers,
-                            isCurrent: playback.track?.id == rows[index].id, isPlaying: playback.isPlaying
+                            isCurrent: playback.track?.id == rows[index].id, isPlaying: playback.isPlaying,
+                            openArtist: { pages.open(.artist($0)) }
                         )
                         .tag(rows[index].id)
                     }
@@ -147,6 +148,7 @@ private struct TopSongsRow: View {
     let covers: CoverArtCache
     let isCurrent: Bool
     let isPlaying: Bool
+    let openArtist: (String) -> Void
 
     var body: some View {
         HStack(spacing: Spacing.m) {
@@ -159,8 +161,14 @@ private struct TopSongsRow: View {
                 Text(verbatim: track.title)
                     .fontWeight(isCurrent ? .semibold : .medium)
                     .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                Text(verbatim: track.artist)
-                    .foregroundStyle(.secondary)
+                Group {
+                    if track.artistCredits.isEmpty {
+                        Text(verbatim: track.artist)
+                    } else {
+                        ArtistLinks(track.artistCredits) { openArtist($0.key) }
+                    }
+                }
+                .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)

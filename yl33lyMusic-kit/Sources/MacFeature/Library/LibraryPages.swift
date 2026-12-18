@@ -164,22 +164,34 @@ struct AlbumTileButton: View {
         Button {
             pages.open(.album(album.id))
         } label: {
-            AlbumTile(album: album, covers: session.covers) {
-                if isHovered {
-                    CoverPlayButton(
-                        isPlayingHere ? String(localized: "Pause") : String(localized: "Play \(album.name)"),
-                        isPlaying: isPlayingHere,
-                        action: play
-                    )
-                    .allowsWindowActivationEvents(true)
-                    .padding(Spacing.s)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
-                }
+            VStack(alignment: .leading, spacing: Spacing.s - Spacing.xxs) {
+                CoverView(id: album.coverArt, size: .grid, covers: session.covers)
+                    .clipShape(.rect(cornerRadius: Radius.tile))
+                    .elevation(.tile)
+                    .overlay(alignment: .bottomTrailing) {
+                        if isHovered {
+                            CoverPlayButton(
+                                isPlayingHere ? String(localized: "Pause") : String(localized: "Play \(album.name)"),
+                                isPlaying: isPlayingHere,
+                                action: play
+                            )
+                            .allowsWindowActivationEvents(true)
+                            .padding(Spacing.s)
+                            .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        }
+                    }
+                AlbumNameLinks(
+                    album: album,
+                    openAlbum: { pages.open(.album(album.id)) },
+                    openArtist: { pages.open(.artist(album.artistKey)) }
+                )
             }
+            .accessibilityElement(children: .combine)
             .animation(Motion.quick, value: isHovered)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAction(named: Text("Show Artist")) { pages.open(.artist(album.artistKey)) }
         .onHover { isHovered = $0 }
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
         .contextMenu {
@@ -197,6 +209,37 @@ struct AlbumTileButton: View {
         } else {
             playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
         }
+    }
+}
+
+struct AlbumNameLinks: View {
+    static let titleFont = Font.body.weight(.semibold)
+    static let artistFont = Font.callout
+
+    let album: AlbumRow
+    let openAlbum: () -> Void
+    let openArtist: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Button(action: openAlbum) {
+                Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
+            }
+            .font(Self.titleFont)
+            if album.artist.isEmpty {
+                Text("Unknown Artist")
+                    .font(Self.artistFont)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button(action: openArtist) {
+                    Text(verbatim: album.artist)
+                }
+                .font(Self.artistFont)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plainLink)
+        .lineLimit(1)
     }
 }
 

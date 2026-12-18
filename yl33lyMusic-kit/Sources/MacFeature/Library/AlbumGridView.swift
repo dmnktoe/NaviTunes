@@ -56,13 +56,18 @@ struct AlbumGridView: View {
                     LazyVGrid(columns: columns, spacing: Self.rowSpacing) {
                         ForEach(albums) { album in
                             let isCurrent = playback.track?.albumID == album.id
-                            AlbumCell(album: album, covers: covers, isCurrent: isCurrent, isPlaying: isCurrent && playback.isPlaying) {
-                                if isCurrent {
-                                    playback.togglePlayPause()
-                                } else {
-                                    playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
-                                }
-                            }
+                            AlbumCell(
+                                album: album, covers: covers, isCurrent: isCurrent, isPlaying: isCurrent && playback.isPlaying,
+                                onPlay: {
+                                    if isCurrent {
+                                        playback.togglePlayPause()
+                                    } else {
+                                        playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
+                                    }
+                                },
+                                onOpen: { show(.album(album.id), orReveal: album.selection) },
+                                onOpenArtist: { showArtist(of: album) }
+                            )
                                 .onTapGesture { show(.album(album.id), orReveal: album.selection) }
                                 .contextMenu {
                                     Button("Play") {
@@ -72,9 +77,7 @@ struct AlbumGridView: View {
                                     Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
                                     Divider()
                                     Button("Show Songs") { onReveal(album.selection) }
-                                    Button("Show Artist") {
-                                        show(.artist(album.artistKey), orReveal: BrowserSelection(artistKey: album.artistKey))
-                                    }
+                                    Button("Show Artist") { showArtist(of: album) }
                                 }
                         }
                     }
@@ -101,6 +104,10 @@ struct AlbumGridView: View {
         }
     }
 
+    private func showArtist(of album: AlbumRow) {
+        show(.artist(album.artistKey), orReveal: BrowserSelection(artistKey: album.artistKey))
+    }
+
     private func status(_ shown: Int) -> String {
         guard content.isLoaded else { return String(localized: "Loading Library…") }
         if shown == 0, let progress = app.syncProgress { return progress.label }
@@ -122,6 +129,8 @@ private struct AlbumCell: View {
     let isCurrent: Bool
     let isPlaying: Bool
     let onPlay: () -> Void
+    let onOpen: () -> Void
+    let onOpenArtist: () -> Void
 
     @State private var isHovered = false
 
@@ -161,27 +170,23 @@ private struct AlbumCell: View {
                 .animation(.spring(duration: 0.3), value: isCurrent)
                 .onHover { isHovered = $0 }
 
-            VStack(alignment: .leading, spacing: AlbumCellMetric.lineGap) {
-                Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(1)
-                Text(album.artist.isEmpty ? String(localized: "Unknown Artist") : album.artist)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
+            AlbumNameLinks(
+                album: album,
+                openAlbum: onOpen, openArtist: onOpenArtist
+            )
         }
         .contentShape(.rect)
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
         .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Show Artist"), onOpenArtist)
     }
 }
 
 private enum AlbumCellMetric {
     static let coverRadius: CGFloat = 6
     static let textGap: CGFloat = 6
-    static let lineGap: CGFloat = 1
-    static let captionHeight: CGFloat = 34
+    static let lineGap = Spacing.xxs
+    static let captionHeight: CGFloat = 36
 }
 
 private struct AlbumGridSkeleton: View {
@@ -211,9 +216,9 @@ private struct AlbumGridSkeleton: View {
                         .aspectRatio(1, contentMode: .fit)
                     VStack(alignment: .leading, spacing: AlbumCellMetric.lineGap) {
                         Text(verbatim: Self.titles[index % Self.titles.count])
-                            .font(.callout.weight(.semibold))
+                            .font(AlbumNameLinks.titleFont)
                         Text(verbatim: Self.artists[index % Self.artists.count])
-                            .font(.callout)
+                            .font(AlbumNameLinks.artistFont)
                     }
                     .lineLimit(1)
                     .redacted(reason: .placeholder)

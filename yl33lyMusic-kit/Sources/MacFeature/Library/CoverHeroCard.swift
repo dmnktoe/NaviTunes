@@ -12,6 +12,8 @@ struct CoverHeroCard: View {
     var isRound = false
     var mosaicIDs: [String] = []
     let covers: CoverArtCache
+    var openTitle: (() -> Void)?
+    var openSubtitle: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Spacing.xl) {
@@ -22,11 +24,11 @@ struct CoverHeroCard: View {
                 Text(verbatim: eyebrow)
                     .font(.callout.weight(.semibold))
                     .opacity(Emphasis.secondaryOnArtwork)
-                Text(verbatim: title)
+                link(title, open: openTitle)
                     .font(.title.weight(.bold))
                     .lineLimit(2)
                 if !subtitle.isEmpty {
-                    Text(verbatim: subtitle)
+                    link(subtitle, open: openSubtitle)
                         .font(.title3.weight(.medium))
                         .opacity(Emphasis.secondaryOnArtwork)
                         .lineLimit(1)
@@ -56,6 +58,19 @@ struct CoverHeroCard: View {
         .contentShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private func link(_ text: String, open: (() -> Void)?) -> some View {
+        if let open {
+            Button(action: open) {
+                Text(verbatim: text)
+                    .multilineTextAlignment(.leading)
+            }
+            .buttonStyle(.plainLink)
+        } else {
+            Text(verbatim: text)
+        }
     }
 
     @ViewBuilder
