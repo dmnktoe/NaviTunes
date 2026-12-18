@@ -151,6 +151,7 @@ struct LibraryHomeScreen: View {
         .disabled(isPlaceholder)
         .skeletonShimmer(isActive: isPlaceholder)
         .animation(Motion.standard, value: isPlaceholder)
+        .animation(Motion.standard, value: isBrowseExpanded)
         .onChange(of: app.syncProgress) { _, progress in
             if case .syncing? = syncPill, !isPulling, let progress { syncPill = .syncing(progress) }
         }
@@ -202,7 +203,7 @@ struct LibraryHomeScreen: View {
     private var browse: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Button {
-                withAnimation(Motion.standard) { isBrowseExpanded.toggle() }
+                isBrowseExpanded.toggle()
             } label: {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Browse")
