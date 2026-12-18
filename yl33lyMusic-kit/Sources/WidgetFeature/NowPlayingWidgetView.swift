@@ -101,7 +101,9 @@ struct NowPlayingWidgetView: View {
     private var nowPlayingColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                WidgetSectionHeader(title: String(localized: "Now Playing", bundle: .module))
+                if snapshot != nil {
+                    WidgetSectionHeader(title: String(localized: "Now Playing", bundle: .module))
+                }
                 Spacer(minLength: Spacing.xs)
                 badge
             }
@@ -126,13 +128,19 @@ struct NowPlayingWidgetView: View {
 
     private func titles(titleFont: Font, lines: Int) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(snapshot?.title ?? String(localized: "Not Playing", bundle: .module))
-                .font(titleFont)
-                .lineLimit(lines)
-            Text(snapshot?.artist ?? String(localized: "Pick something to play.", bundle: .module))
-                .font(.footnote)
-                .foregroundStyle(WidgetText.secondary)
-                .lineLimit(1)
+            if let snapshot {
+                Text(snapshot.title)
+                    .font(titleFont)
+                    .lineLimit(lines)
+                Text(snapshot.artist)
+                    .font(.footnote)
+                    .foregroundStyle(WidgetText.secondary)
+                    .lineLimit(1)
+            } else {
+                Text("Not Playing", bundle: .module)
+                    .font(titleFont)
+                    .lineLimit(Self.idleTitleLines)
+            }
         }
     }
 
@@ -173,6 +181,7 @@ struct NowPlayingWidgetView: View {
     private static let rowCover: CGFloat = CoverMetric.row
     private static let glyphHeight: CGFloat = 14
     private static let controlHeight: CGFloat = 28
+    private static let idleTitleLines = 2
 }
 
 #Preview("Small", as: .systemSmall) {

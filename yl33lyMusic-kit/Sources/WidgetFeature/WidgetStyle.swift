@@ -39,21 +39,11 @@ struct WidgetBackground: View {
 
 struct LogoMark: View {
     let height: CGFloat
-    var isLayered = false
 
     var body: some View {
-        ZStack {
-            if isLayered {
-                ForEach(Array(BrandMark.layers.enumerated()), id: \.offset) { _, layer in
-                    LogoGlyph(scale: layer.scale)
-                        .opacity(layer.opacity)
-                }
-            } else {
-                LogoGlyph(scale: 1)
-            }
-        }
-        .frame(width: height * LogoGlyph.aspect, height: height)
-        .accessibilityHidden(true)
+        LogoGlyph(scale: 1)
+            .frame(width: height * LogoGlyph.aspect, height: height)
+            .accessibilityHidden(true)
     }
 }
 
@@ -106,14 +96,11 @@ struct WidgetCover: View {
             } else {
                 GeometryReader { proxy in
                     Rectangle()
-                        .fill(WidgetTint.brandGradient)
+                        .fill(.quaternary)
                         .overlay {
-                            LogoMark(height: proxy.size.width * Self.glyphShare, isLayered: true)
-                                .foregroundStyle(.white)
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                                .strokeBorder(.white.opacity(Self.rimOpacity), lineWidth: Stroke.hairline)
+                            Image(systemName: "music.note")
+                                .font(.system(size: proxy.size.width * Self.glyphShare, weight: .medium))
+                                .foregroundStyle(.secondary)
                         }
                 }
             }
@@ -123,8 +110,7 @@ struct WidgetCover: View {
         .accessibilityHidden(true)
     }
 
-    private static let glyphShare: CGFloat = 0.42
-    private static let rimOpacity = 0.12
+    private static let glyphShare: CGFloat = 0.4
 }
 
 struct LiveTag: View {
