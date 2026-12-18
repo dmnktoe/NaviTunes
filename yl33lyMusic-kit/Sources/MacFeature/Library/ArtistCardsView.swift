@@ -136,7 +136,7 @@ private struct ArtistCard: View {
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityValue(Text(albums))
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction(open)
+        .accessibilityAction(.default, open)
         .accessibilityAction(named: Text("Play"), play)
     }
 }
