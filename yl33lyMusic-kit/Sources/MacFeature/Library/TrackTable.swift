@@ -232,11 +232,10 @@ struct TrackTable: NSViewRepresentable {
         coordinator.headerMenu = headerMenu
         coordinator.table = table
 
-        let scroll = NSScrollView()
+        let scroll = TrackScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
-        scroll.hasHorizontalScroller = true
-        scroll.autohidesScrollers = true
+        scroll.autohidesScrollers = false
         scroll.borderType = .noBorder
         coordinator.observeLayout(of: scroll)
         return scroll
