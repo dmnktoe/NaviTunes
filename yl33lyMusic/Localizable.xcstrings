@@ -2871,6 +2871,16 @@
         }
       }
     },
+    "Mark a few songs as favorites to get a mix every day." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markiere ein paar Titel als Favoriten, dann gibt es jeden Tag einen Mix."
+          }
+        }
+      }
+    },
     "Mark songs with the heart and they appear here." : {
       "localizations" : {
         "de" : {

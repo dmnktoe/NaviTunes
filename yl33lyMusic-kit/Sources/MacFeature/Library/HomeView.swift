@@ -85,10 +85,10 @@ struct HomeView: View {
             }
             albumShelf("Recently Added", albums: recent, rows: 2)
             mixOfTheDay
-            decadeShelf
             playlistShelf
             smartShelf
             artistSpotlight
+            decadeShelf
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.xl)
@@ -168,7 +168,7 @@ struct HomeView: View {
     @ViewBuilder
     private var mixOfTheDay: some View {
         if !isPlaceholder, !mix.trackIDs.isEmpty {
-            let isCurrent = playback.track != nil && playback.queue.sourceOrder.map(\.trackID) == mix.trackIDs
+            let isCurrent = playback.isPlaying(from: mix.trackIDs)
             DailyMixPoster(
                 eyebrow: String(localized: "Mix of the Day"),
                 title: mix.title,
@@ -181,7 +181,8 @@ struct HomeView: View {
                 play: {
                     if isCurrent { playback.togglePlayPause() } else { PagePlayback.play(mix.trackIDs, with: playback) }
                 },
-                shuffle: { PagePlayback.shuffle(mix.trackIDs, with: playback) }
+                shuffle: { PagePlayback.shuffle(mix.trackIDs, with: playback) },
+                open: { pages.open(.dailyMix) }
             )
             .frame(height: Self.mixHeight)
             .contextMenu { trackMenu(mix.trackIDs) }
@@ -199,9 +200,9 @@ struct HomeView: View {
         if isPlaceholder || decades.count >= Self.minimumDecades {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 header("Decades")
-                LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.xl) {
+                LazyVGrid(columns: decadeColumns, alignment: .leading, spacing: Spacing.l) {
                     if isPlaceholder {
-                        ForEach(Decade.startYears.prefix(columns.count), id: \.self) { year in
+                        ForEach(Decade.startYears.prefix(decadeColumns.count), id: \.self) { year in
                             DecadeTile(
                                 title: Self.placeholderDecade, detail: Self.placeholderSongs, startYear: year,
                                 coverIDs: [], covers: session.covers
@@ -378,6 +379,12 @@ struct HomeView: View {
         return Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: count)
     }
 
+    private var decadeColumns: [GridItem] {
+        let available = width - Spacing.xl * 2
+        let count = max(Self.minimumColumns, Int((available + Spacing.l) / (Self.decadeMinimum + Spacing.l)))
+        return Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: count)
+    }
+
     private func songCount(_ count: Int) -> String {
         Formats.count(count, one: String(localized: "song"), many: String(localized: "songs"))
     }
@@ -403,6 +410,7 @@ struct HomeView: View {
     private static let minimumColumns = 2
     private static let minimumDecades = 2
     private static let mixHeight: CGFloat = 320
+    private static let decadeMinimum: CGFloat = 240
     private static let mixRadius = Radius.artwork + Spacing.l
     private static let minimumSpotlight = 3
     private static let placeholderDecade = "’80s"

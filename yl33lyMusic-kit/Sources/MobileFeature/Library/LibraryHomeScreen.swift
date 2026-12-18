@@ -10,6 +10,7 @@ struct LibraryHomeScreen: View {
     let smartLists: SmartLists
 
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator: Navigator?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var recent: [AlbumRow] = []
@@ -159,10 +160,10 @@ struct LibraryHomeScreen: View {
             )
             recentlyAdded
             mixOfTheDay
-            decadeShelf
             playlistShelf
             smartPlaylistShelf
             artistSpotlight
+            decadeShelf
             summary
         }
         .padding(.bottom, Spacing.xxl)
@@ -363,7 +364,7 @@ struct LibraryHomeScreen: View {
     private var mixOfTheDay: some View {
         if !isPlaceholder, !mix.trackIDs.isEmpty {
             let playback = session.playback
-            let isCurrent = playback.track != nil && playback.queue.sourceOrder.map(\.trackID) == mix.trackIDs
+            let isCurrent = playback.isPlaying(from: mix.trackIDs)
             DailyMixPoster(
                 eyebrow: String(localized: "Mix of the Day"),
                 title: mix.title,
@@ -375,7 +376,8 @@ struct LibraryHomeScreen: View {
                 play: {
                     if isCurrent { playback.togglePlayPause() } else { playback.playInOrder(mix.trackIDs) }
                 },
-                shuffle: { playback.playShuffled(mix.trackIDs) }
+                shuffle: { playback.playShuffled(mix.trackIDs) },
+                open: { navigator?.show(.dailyMix) }
             )
             .frame(height: isCompact ? Self.mixHeight : Self.mixHeightRegular)
             .contextMenu {
@@ -404,12 +406,12 @@ struct LibraryHomeScreen: View {
                                 title: Self.placeholderDecade, detail: Self.placeholderDetail, startYear: year,
                                 coverIDs: [], covers: session.covers
                             )
-                            .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 5, span: isCompact ? 4 : 1, spacing: Spacing.m)
+                            .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 7, span: isCompact ? 3 : 2, spacing: Spacing.m)
                         }
                     } else {
                         ForEach(decades) { decade in
                             decadeTile(decade)
-                                .containerRelativeFrame(.horizontal, count: isCompact ? 9 : 5, span: isCompact ? 4 : 1, spacing: Spacing.m)
+                                .containerRelativeFrame(.horizontal, count: isCompact ? 4 : 7, span: isCompact ? 3 : 2, spacing: Spacing.m)
                         }
                     }
                 }

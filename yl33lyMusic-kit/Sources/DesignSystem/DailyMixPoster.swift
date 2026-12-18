@@ -13,10 +13,12 @@ public struct DailyMixPoster: View {
     let cornerRadius: CGFloat
     let play: () -> Void
     let shuffle: () -> Void
+    let open: (() -> Void)?
 
     public init(
         eyebrow: String, title: String, detail: String, date: Date, coverIDs: [String], covers: CoverArtCache,
-        isPlaying: Bool, cornerRadius: CGFloat = 0, play: @escaping () -> Void, shuffle: @escaping () -> Void
+        isPlaying: Bool, cornerRadius: CGFloat = 0, play: @escaping () -> Void, shuffle: @escaping () -> Void,
+        open: (() -> Void)? = nil
     ) {
         self.eyebrow = eyebrow
         self.title = title
@@ -28,6 +30,7 @@ public struct DailyMixPoster: View {
         self.cornerRadius = cornerRadius
         self.play = play
         self.shuffle = shuffle
+        self.open = open
     }
 
     public var body: some View {
@@ -54,6 +57,8 @@ public struct DailyMixPoster: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background { backdrop }
         .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
+        .contentShape(.rect(cornerRadius: cornerRadius, style: .continuous))
+        .onTapGesture { open?() }
         .environment(\.colorScheme, .dark)
     }
 
@@ -61,8 +66,15 @@ public struct DailyMixPoster: View {
         HStack(spacing: Spacing.m) {
             DayStamp(date: date)
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: eyebrow)
-                    .font(.headline.weight(.bold))
+                HStack(spacing: Spacing.xs) {
+                    Text(verbatim: eyebrow)
+                    if open != nil {
+                        Image(systemName: "chevron.forward")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
+                    }
+                }
+                .font(.headline.weight(.bold))
                 Text(date, format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))

@@ -35,6 +35,10 @@ public final class Playback {
     @ObservationIgnored public var localFile: (@Sendable (String) -> URL?)?
 
     public var isPlaying: Bool { status == .playing || status == .loading }
+
+    public func isPlaying(from trackIDs: [String]) -> Bool {
+        track != nil && queue.sourceOrder.map(\.trackID) == trackIDs
+    }
     public var duration: TimeInterval { Double(track?.duration ?? 0) }
     public var isShuffled: Bool { queue.isShuffled }
     public var repeatMode: Queue.RepeatMode { queue.repeatMode }
