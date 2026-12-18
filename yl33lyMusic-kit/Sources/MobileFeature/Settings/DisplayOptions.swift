@@ -39,6 +39,30 @@ nonisolated enum CollectionLayout: String, CaseIterable, Identifiable, Sendable 
     case grid, list
 
     var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .grid: String(localized: "Grid")
+        case .list: String(localized: "List")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .grid: "square.grid.2x2"
+        case .list: "list.bullet"
+        }
+    }
+}
+
+enum GridColumns {
+    static let automatic = 0
+    static let compactChoices = [2, 3]
+    static let regularChoices = [3, 4, 5, 6]
+
+    static func items(_ count: Int, spacing: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: count)
+    }
 }
 
 nonisolated enum PlayerBackground: String, CaseIterable, Identifiable, Sendable {

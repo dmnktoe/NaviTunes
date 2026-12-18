@@ -65,6 +65,9 @@ struct AlbumGridScreen: View {
     let scope: Scope
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage(SettingsKey.mobileAlbumColumns) private var compactColumns = GridColumns.automatic
+    @AppStorage(SettingsKey.mobileAlbumColumnsRegular) private var regularColumns = GridColumns.automatic
     @AppStorage("mobileAlbumOrder") private var storedOrder = Order.artist.rawValue
     @AppStorage(SettingsKey.mobileAlbumLayout) private var storedLayout = Layout.grid.rawValue
     @State private var albums: [AlbumRow] = []
@@ -86,9 +89,15 @@ struct AlbumGridScreen: View {
     private var layout: Layout { Layout(rawValue: storedLayout) ?? .grid }
     private var playback: Playback { session.playback }
 
-    private static let columns = [
+    private static let adaptiveColumns = [
         GridItem(.adaptive(minimum: CoverMetric.tileMinimum, maximum: CoverMetric.tileMaximum), spacing: Spacing.l, alignment: .top)
     ]
+
+    private var columns: [GridItem] {
+        let count = sizeClass == .regular ? regularColumns : compactColumns
+        guard count > GridColumns.automatic else { return Self.adaptiveColumns }
+        return GridColumns.items(count, spacing: count > 2 ? Spacing.m : Spacing.l)
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -176,7 +185,7 @@ struct AlbumGridScreen: View {
             Group {
                 switch layout {
                 case .grid:
-                    LazyVGrid(columns: Self.columns, spacing: Spacing.xl) {
+                    LazyVGrid(columns: columns, spacing: Spacing.xl) {
                         ForEach(albums) { album in
                             tile(album)
                                 .id(anchors[album.id] ?? album.id)
