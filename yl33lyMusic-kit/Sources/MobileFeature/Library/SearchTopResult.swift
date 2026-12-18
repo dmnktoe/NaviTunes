@@ -10,6 +10,7 @@ struct SearchTopHit {
     let subtitle: String
     let coverID: String?
     var isRound = false
+    var isPlaying = false
     let open: () -> Void
     let play: () -> Void
 }
@@ -26,9 +27,10 @@ struct SearchTopResult<Menu: View>: View {
         .buttonStyle(PressStyle())
         .overlay(alignment: .trailing) {
             Button(action: hit.play) {
-                Image(systemName: "play.fill")
+                Image(systemName: hit.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: SearchTopResultCard.playGlyph, weight: .bold))
                     .foregroundStyle(hit.coverID == nil ? Color.white : Color.black)
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
                     .glassEffect(
                         .regular.tint(hit.coverID == nil ? Palette.accent : .white.opacity(SearchTopResultCard.playTint)).interactive(),
@@ -37,7 +39,7 @@ struct SearchTopResult<Menu: View>: View {
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Play \(hit.title)"))
+            .accessibilityLabel(hit.isPlaying ? Text("Pause") : Text("Play \(hit.title)"))
             .padding(.trailing, SearchTopResultCard.playTrailing)
         }
         .contextMenu { menu() }
@@ -45,7 +47,7 @@ struct SearchTopResult<Menu: View>: View {
         .accessibilityLabel(Text(verbatim: [hit.kind, hit.title, hit.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, hit.open)
-        .accessibilityAction(named: Text("Play"), hit.play)
+        .accessibilityAction(named: hit.isPlaying ? Text("Pause") : Text("Play"), hit.play)
     }
 }
 

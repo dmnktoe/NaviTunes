@@ -150,24 +150,33 @@ struct SearchScreen: View {
         switch top {
         case .artist(let artist):
             let route = MobileRoute.artist(key: artist.id, name: artist.name)
+            let isCurrent = playback.track?.involves(artistKey: artist.id) == true
+                && playback.isPlaying(from: artistTrackIDs(artist.id))
             return SearchTopHit(
                 kind: String(localized: "Artist"), title: artist.name, subtitle: albumCount(artist.albumCount),
                 coverID: session.content.artistCovers.coverArt(artistKey: artist.id), isRound: true,
+                isPlaying: isCurrent && playback.isPlaying,
                 open: { navigator?.show(route) },
-                play: { playback.playInOrder(artistTrackIDs(artist.id)) }
+                play: { isCurrent ? playback.togglePlayPause() : playback.playInOrder(artistTrackIDs(artist.id)) }
             )
         case .album(let album):
+            let isCurrent = playback.track?.albumID == album.id
+                && playback.isPlaying(fromAnyOrderOf: playback.albumTrackIDs(album.id))
             return SearchTopHit(
                 kind: String(localized: "Album"),
                 title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name, subtitle: album.artist,
                 coverID: album.coverArt,
+                isPlaying: isCurrent && playback.isPlaying,
                 open: { navigator?.show(.album(album.id)) },
-                play: { playback.playInOrder(playback.albumTrackIDs(album.id)) }
+                play: { isCurrent ? playback.togglePlayPause() : playback.playInOrder(playback.albumTrackIDs(album.id)) }
             )
         case .track(let track):
+            let isCurrent = playback.track?.id == track.id
             return SearchTopHit(
                 kind: String(localized: "Song"), title: track.title, subtitle: track.artist, coverID: track.coverArt,
-                open: { play(track.id) }, play: { play(track.id) }
+                isPlaying: isCurrent && playback.isPlaying,
+                open: { play(track.id) },
+                play: { isCurrent ? playback.togglePlayPause() : play(track.id) }
             )
         case .playlist:
             return nil
