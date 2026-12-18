@@ -13,6 +13,7 @@ struct AlbumPageView: View {
 
     @Environment(\.undoManager) private var undoManager
     @State private var page = Page()
+    @State private var showsTrackProgress = false
     @State private var selection = Set<TrackRow.ID>()
     @State private var coverAccent: CoverAccent?
     @State private var release: Album?
@@ -38,7 +39,6 @@ struct AlbumPageView: View {
     private static let titleTracking: CGFloat = -0.4
     private static let avatarSide: CGFloat = 24
 
-    private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
 
     private var playback: Playback { session.playback }
@@ -46,16 +46,25 @@ struct AlbumPageView: View {
     var body: some View {
         List {
             header
+            if !page.tracks.isEmpty || !page.isReady {
+                Group {
+                    if page.isReady {
+                        trackTable
+                    } else if showsTrackProgress {
+                        ProgressView("Loading Library…")
+                            .controlSize(.small)
+                    } else {
+                        Color.clear.frame(height: 1)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .listRowSeparator(.hidden)
+                .transaction { $0.animation = nil }
+            }
             if page.isReady, release?.musicBrainzID.flatMap(UUID.init(uuidString:)) != nil {
                 Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
                     .toggleStyle(.switch)
                     .selectionDisabled()
-            }
-            if !page.isReady {
-                skeletonSection
-            } else if !page.tracks.isEmpty {
-                trackTable
-                    .listRowSeparator(.hidden)
             }
             if page.isReady, info.date != nil || info.copyright != nil {
                 releaseFooter
@@ -84,6 +93,13 @@ struct AlbumPageView: View {
             if page.isReady, page.album == nil, page.tracks.isEmpty {
                 ContentUnavailableView("Album Not Found", systemImage: "square.stack")
             }
+        }
+        .task(id: page.isReady) {
+            showsTrackProgress = false
+            guard !page.isReady else { return }
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            showsTrackProgress = true
         }
         .task(id: Inputs(revision: session.content.revision, albumID: albumID)) {
             if page.id != albumID {
@@ -277,17 +293,6 @@ struct AlbumPageView: View {
 
     // MARK: - Songs
 
-    private var skeletonSection: some View {
-        Section {
-            ForEach(0..<Self.skeletonRows, id: \.self) { index in
-                AlbumPageSkeletonRow(index: index)
-            }
-        }
-        .skeletonShimmer()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Loading Library…"))
-    }
-
     private var missingTracks: [ReleaseTrack] {
         guard showMissingAlbumTracks, !page.tracks.isEmpty, releaseTracks.count > page.tracks.count else { return [] }
         let positions = Dictionary(grouping: releaseTracks, by: \.id)
@@ -381,32 +386,6 @@ struct AlbumPageView: View {
             isReady: true
         )
     }
-}
-
-private enum AlbumPageRowMetric {
-    static let numberWidth: CGFloat = 28
-    static let timeWidth: CGFloat = 52
-}
-
-private struct AlbumPageSkeletonRow: View {
-    let index: Int
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            Text(verbatim: "00")
-                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
-            Text(verbatim: Self.titles[index % Self.titles.count])
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: "0:00")
-                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
-        }
-        .lineLimit(1)
-        .padding(.vertical, Spacing.xxs)
-        .redacted(reason: .placeholder)
-        .listRowSeparator(.hidden)
-    }
-
-    private static let titles = ["Opening Song", "A Much Longer Song Title", "Interlude", "Single", "Title Track Here", "Outro", "Another Song", "Short", "Track With a Feature", "Closing Song"]
 }
 
 #endif

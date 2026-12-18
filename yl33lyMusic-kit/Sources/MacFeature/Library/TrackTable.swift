@@ -227,7 +227,11 @@ struct TrackTable: NSViewRepresentable {
                         let attachment = NSTextAttachment()
                         attachment.image = clock
                         attachment.bounds = NSRect(x: 0, y: -1, width: 12, height: 12)
-                        column.headerCell.attributedStringValue = NSAttributedString(attachment: attachment)
+                        let icon = NSMutableAttributedString(attachment: attachment)
+                        let paragraph = NSMutableParagraphStyle()
+                        paragraph.alignment = .right
+                        icon.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: icon.length))
+                        column.headerCell.attributedStringValue = icon
                     }
                 default: break
                 }
@@ -370,7 +374,7 @@ struct TrackTable: NSViewRepresentable {
             }
 
             if generation != parent.generation || needsReload || albumChanged {
-                if generation == -1 {
+                if generation == -1, parent.albumDetail == nil {
                     DispatchQueue.main.async { [weak table] in table?.fitColumns() }
                 }
                 let layoutChanged = layout != parent.layout
