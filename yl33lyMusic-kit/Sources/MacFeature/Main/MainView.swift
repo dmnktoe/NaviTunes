@@ -1,4 +1,5 @@
 #if os(macOS)
+import AudioEngine
 import LibraryStore
 import yl33lyMusicCore
 import SwiftData
@@ -102,6 +103,8 @@ struct MainView: View {
                         HistoryButtons(pages: pages, session: session, root: historyRoot)
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
+                    PlaybackModeToolbar(session: session)
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
                     }
@@ -200,6 +203,49 @@ struct MainView: View {
         case .playlist(let id):
             PlaylistView(playlistID: id, session: session)
                 .id(id)
+        }
+    }
+}
+
+private struct PlaybackModeToolbar: ToolbarContent {
+    let session: AppModel.Session
+
+    @State private var showsQueue = false
+
+    var body: some ToolbarContent {
+        let playback = session.playback
+        ToolbarItemGroup(placement: .primaryAction) {
+            Toggle(isOn: Binding(get: { playback.isShuffled }, set: { playback.setShuffled($0) })) {
+                Label("Shuffle", systemImage: "shuffle")
+                    .labelStyle(.titleAndIcon)
+            }
+            .help("Shuffle")
+
+            Toggle(isOn: Binding(get: { playback.repeatMode != .off }, set: { _ in playback.cycleRepeatMode() })) {
+                Label("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat")
+                    .labelStyle(.titleAndIcon)
+            }
+            .help(repeatLabel(playback.repeatMode))
+            .accessibilityValue(repeatLabel(playback.repeatMode))
+
+            Button {
+                showsQueue.toggle()
+            } label: {
+                Label("Up Next", systemImage: "list.bullet")
+                    .labelStyle(.titleAndIcon)
+            }
+            .help("Up Next")
+            .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
+                QueueList(playback: playback, content: session.content)
+            }
+        }
+    }
+
+    private func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
+        switch mode {
+        case .off: String(localized: "Repeat: Off")
+        case .all: String(localized: "Repeat: All")
+        case .one: String(localized: "Repeat: One")
         }
     }
 }

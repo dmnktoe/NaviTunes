@@ -15,7 +15,9 @@ struct PlayerBar: View {
     @State private var showsLoading = false
     @State private var width: CGFloat = 0
 
-    static let height: CGFloat = 56
+    static let height: CGFloat = 64
+    static let disc: CGFloat = 44
+    static var inset: CGFloat { (height - disc) / 2 }
     static let clearance: CGFloat = height + 2 * Spacing.m
     static let maximumWidth: CGFloat = 1100
     private static let widthStep: CGFloat = 40
@@ -160,13 +162,13 @@ private struct NowPlaying: View {
     let isLoading: Bool
 
     @AppStorage(SettingsKey.lcdShowsRemaining) private var showsRemaining = true
-    @State private var showsQueue = false
 
-    private static let centerMinimum: CGFloat = 240
+    private static let centerMinimum: CGFloat = 260
     private static let centerMaximum: CGFloat = 440
-    private static let centerShare: CGFloat = 0.38
-    private static let modesMinimumWidth: CGFloat = 640
-    private static let volumeMinimumWidth: CGFloat = 840
+    private static let centerShare: CGFloat = 0.4
+    private static let volumeMinimumWidth: CGFloat = 640
+    private static let timeWidth: CGFloat = 38
+    private static let buttonHeight: CGFloat = 26
 
     var body: some View {
         HStack(spacing: Spacing.l) {
@@ -180,14 +182,14 @@ private struct NowPlaying: View {
                         openArtist: { pages.open(.artist($0)) },
                         openAlbum: { pages.open(.album($0)) }
                     )
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
-            VStack(spacing: Spacing.xxs) {
+            VStack(spacing: Spacing.xs) {
                 transport
                 TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { context in
                     timeRow(at: playback.position(at: context.date))
@@ -198,43 +200,43 @@ private struct NowPlaying: View {
             }
             .frame(width: min(Self.centerMaximum, max(Self.centerMinimum, width * Self.centerShare)))
 
-            HStack(spacing: Spacing.s) {
-                if width >= Self.modesMinimumWidth {
-                    modes
-                }
+            HStack(spacing: 0) {
                 if width >= Self.volumeMinimumWidth {
                     VolumeSlider(playback: playback)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.leading, Spacing.s)
-        .padding(.trailing, Spacing.l)
+        .padding(.horizontal, PlayerBar.inset)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(isLoading ? String(localized: "Loading") : String(localized: "Now Playing"))
     }
 
     private var transport: some View {
-        HStack(spacing: Spacing.l) {
-            BarButton(String(localized: "Previous"), systemImage: "backward.fill", size: 13) { playback.previous() }
-                .help("Go to the beginning of the song; at the beginning, go to the previous song")
+        HStack(spacing: Spacing.xl) {
+            BarButton(String(localized: "Previous"), systemImage: "backward.fill", size: 13, height: Self.buttonHeight) {
+                playback.previous()
+            }
+            .help("Go to the beginning of the song; at the beginning, go to the previous song")
             BarButton(
                 playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill", size: 18
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill", size: 18, height: Self.buttonHeight
             ) {
                 playback.togglePlayPause()
             }
             .help(playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
-            BarButton(String(localized: "Next"), systemImage: "forward.fill", size: 13) { playback.next() }
-                .help("Next")
+            BarButton(String(localized: "Next"), systemImage: "forward.fill", size: 13, height: Self.buttonHeight) {
+                playback.next()
+            }
+            .help("Next")
         }
     }
 
     private func timeRow(at position: TimeInterval) -> some View {
         let trailing = trailingTime(at: position)
-        return HStack(spacing: Spacing.xs) {
+        return HStack(spacing: Spacing.s) {
             Text(Formats.trackTime(seconds: Int(position)))
-                .frame(minWidth: 30, alignment: .trailing)
+                .frame(width: Self.timeWidth, alignment: .trailing)
                 .accessibilityHidden(true)
             Scrubber(
                 position: position, duration: playback.duration,
@@ -242,7 +244,7 @@ private struct NowPlaying: View {
             ) { playback.seek(to: $0) }
             Button(trailing) { showsRemaining.toggle() }
                 .buttonStyle(.plain)
-                .frame(minWidth: 34, alignment: .leading)
+                .frame(width: Self.timeWidth, alignment: .leading)
                 .help("Click to switch between remaining time and total duration")
                 .accessibilityLabel(timeLabel(trailing))
         }
@@ -257,34 +259,6 @@ private struct NowPlaying: View {
         guard showsRemaining else { return Formats.trackTime(seconds: total) }
         return "-" + Formats.trackTime(seconds: max(0, total - Int(position)))
     }
-
-    private var modes: some View {
-        HStack(spacing: Spacing.xxs) {
-            BarToggle(systemImage: "shuffle", isOn: playback.isShuffled, label: String(localized: "Shuffle")) {
-                playback.setShuffled(!playback.isShuffled)
-            }
-            BarToggle(
-                systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat",
-                isOn: playback.repeatMode != .off, label: repeatLabel
-            ) {
-                playback.cycleRepeatMode()
-            }
-            BarToggle(systemImage: "list.bullet", isOn: showsQueue, label: String(localized: "Up Next")) {
-                showsQueue.toggle()
-            }
-            .popover(isPresented: $showsQueue, arrowEdge: .top) {
-                QueueList(playback: playback, content: session.content)
-            }
-        }
-    }
-
-    private var repeatLabel: String {
-        switch playback.repeatMode {
-        case .off: String(localized: "Repeat: Off")
-        case .all: String(localized: "Repeat: All")
-        case .one: String(localized: "Repeat: One")
-        }
-    }
 }
 
 private struct SpinningDisc: View {
@@ -296,7 +270,7 @@ private struct SpinningDisc: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let diameter: CGFloat = 40
+    private static var diameter: CGFloat { PlayerBar.disc }
     private static let hole: CGFloat = 7
     private static let secondsPerTurn = 12.0
     private static let glowSpread: CGFloat = 10
@@ -354,15 +328,17 @@ private struct BarButton: View {
     let title: String
     let systemImage: String
     let size: CGFloat
+    let height: CGFloat
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
-    init(_ title: String, systemImage: String, size: CGFloat, action: @escaping () -> Void) {
+    init(_ title: String, systemImage: String, size: CGFloat, height: CGFloat, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
         self.size = size
+        self.height = height
         self.action = action
     }
 
@@ -372,7 +348,7 @@ private struct BarButton: View {
                 .labelStyle(.iconOnly)
                 .font(.system(size: size, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: size + Spacing.m, height: size + Spacing.xs)
+                .frame(width: height + Spacing.xs, height: height)
                 .background(isHovered && isEnabled ? Palette.hoverFill : .clear, in: .capsule)
                 .contentShape(.capsule)
         }
@@ -384,33 +360,11 @@ private struct BarButton: View {
     }
 }
 
-private struct BarToggle: View {
-    let systemImage: String
-    let isOn: Bool
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 24, height: 22)
-                .background(isOn ? Palette.selectedFill : .clear, in: .capsule)
-                .opacity(isOn ? 1 : 0.55)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
 private struct VolumeSlider: View {
     let playback: Playback
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: Spacing.xs) {
             Image(systemName: "speaker.fill")
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
