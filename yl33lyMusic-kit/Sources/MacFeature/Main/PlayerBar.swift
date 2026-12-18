@@ -14,8 +14,8 @@ struct PlayerBar: View {
     @State private var showsLoading = false
     @State private var width: CGFloat = 0
 
-    static let height: CGFloat = 64
-    static let artwork: CGFloat = 44
+    static let height: CGFloat = 72
+    static let artwork: CGFloat = 48
     static let inset = Spacing.l
     private static let widthStep: CGFloat = 40
 
@@ -238,6 +238,7 @@ private struct NowPlaying: View {
                 position: position, duration: playback.duration,
                 downloaded: playback.downloaded, ink: .labelColor
             ) { playback.seek(to: $0) }
+            .fixedSize(horizontal: false, vertical: true)
             Button(trailing) { showsRemaining.toggle() }
                 .buttonStyle(.plain)
                 .frame(width: Self.timeWidth, alignment: .leading)
@@ -332,6 +333,7 @@ private struct VolumeSlider: View {
             }
             .labelsHidden()
             .controlSize(.mini)
+            .tint(Color(nsColor: .secondaryLabelColor))
             .frame(width: 84)
             Image(systemName: "speaker.wave.3.fill")
                 .font(.system(size: 9))

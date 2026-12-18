@@ -16,6 +16,7 @@ struct Scrubber: NSViewRepresentable {
         let control = ScrubberControl()
         control.setContentHuggingPriority(.defaultLow, for: .horizontal)
         control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        control.setContentHuggingPriority(.required, for: .vertical)
         return control
     }
 

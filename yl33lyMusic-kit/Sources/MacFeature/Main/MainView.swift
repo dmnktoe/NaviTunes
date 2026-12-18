@@ -97,6 +97,7 @@ struct MainView: View {
                                 Rectangle()
                                     .fill(.bar)
                                     .frame(width: statusBar.minX, height: below)
+                                    .overlay(alignment: .top) { Divider() }
                             }
                             PlayerBar(session: session, pages: pages)
                                 .padding(.bottom, below)
