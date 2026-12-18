@@ -8,25 +8,61 @@ import Tokens
 @Observable
 final class LibraryPageStack {
     private(set) var path: [LibraryPage] = []
+    private var ahead: [LibraryPage] = []
 
     var current: LibraryPage? { path.last }
+    var canGoBack: Bool { !path.isEmpty }
+    var canGoForward: Bool { !ahead.isEmpty }
+    var backHistory: [LibraryPage] { path.dropLast().reversed() }
+    var forwardHistory: [LibraryPage] { ahead.reversed() }
 
     func open(_ page: LibraryPage) {
         guard path.last != page else { return }
         path.append(page)
+        ahead.removeAll()
     }
 
-    func back() {
-        guard !path.isEmpty else { return }
-        path.removeLast()
+    func back(steps: Int = 1) {
+        let count = min(steps, path.count)
+        guard count > 0 else { return }
+        ahead.append(contentsOf: path.suffix(count).reversed())
+        path.removeLast(count)
+    }
+
+    func forward(steps: Int = 1) {
+        let count = min(steps, ahead.count)
+        guard count > 0 else { return }
+        path.append(contentsOf: ahead.suffix(count).reversed())
+        ahead.removeLast(count)
     }
 
     func reset() {
-        guard !path.isEmpty else { return }
-        path.removeAll()
+        if !path.isEmpty { path.removeAll() }
+        if !ahead.isEmpty { ahead.removeAll() }
     }
 
     var openAction: OpenLibraryPageAction { OpenLibraryPageAction(stack: self) }
+    var history: LibraryHistory { LibraryHistory(stack: self, canGoBack: canGoBack, canGoForward: canGoForward) }
+}
+
+nonisolated struct LibraryHistory: Sendable, Equatable {
+    fileprivate let stack: LibraryPageStack
+    let canGoBack: Bool
+    let canGoForward: Bool
+
+    @MainActor
+    func back() {
+        stack.back()
+    }
+
+    @MainActor
+    func forward() {
+        stack.forward()
+    }
+
+    static func == (lhs: LibraryHistory, rhs: LibraryHistory) -> Bool {
+        lhs.stack === rhs.stack && lhs.canGoBack == rhs.canGoBack && lhs.canGoForward == rhs.canGoForward
+    }
 }
 
 nonisolated struct OpenLibraryPageAction: Sendable, Equatable {
@@ -55,6 +91,7 @@ extension EnvironmentValues {
 
 extension FocusedValues {
     @Entry var openLibraryPage: OpenLibraryPageAction?
+    @Entry var libraryHistory: LibraryHistory?
 }
 
 struct LibraryPageHost<Content: View>: View {
@@ -73,16 +110,14 @@ struct LibraryPageHost<Content: View>: View {
     var body: some View {
         Group {
             if let page = pages.current {
-                VStack(spacing: 0) {
-                    PageBackBar(pages: pages)
-                    LibraryPageView(page: page, session: session, pages: pages)
-                }
+                LibraryPageView(page: page, session: session, pages: pages)
             } else {
                 content
             }
         }
         .environment(\.openLibraryPage, pages.openAction)
         .focusedSceneValue(\.openLibraryPage, pages.openAction)
+        .focusedSceneValue(\.libraryHistory, pages.history)
         .onChange(of: session.playlists.selection) {
             pages.reset()
         }
@@ -111,29 +146,6 @@ private struct LibraryPageView: View {
         case .genre(let name):
             GenrePageView(genre: name, session: session)
                 .id(page)
-        }
-    }
-}
-
-private struct PageBackBar: View {
-    let pages: LibraryPageStack
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button {
-                    pages.back()
-                } label: {
-                    Label("Back", systemImage: "chevron.backward")
-                }
-                .buttonStyle(.borderless)
-                .keyboardShortcut("[", modifiers: .command)
-                .help("Back (⌘[)")
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Spacing.m)
-            .frame(height: 27)
-            Divider()
         }
     }
 }

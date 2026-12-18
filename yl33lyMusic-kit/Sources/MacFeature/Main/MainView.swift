@@ -1,8 +1,10 @@
 #if os(macOS)
+import AudioEngine
 import LibraryStore
 import yl33lyMusicCore
 import SwiftData
 import SwiftUI
+import Tokens
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
@@ -67,9 +69,7 @@ struct MainView: View {
 
     @State private var search = ""
     @State private var searchScope = SearchScope.all
-    @State private var tint = CoverTint()
     @State private var smartLists = SmartLists()
-    @State private var windowWidth: CGFloat = 1200
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
     @FocusState private var searchFocused: Bool
@@ -80,9 +80,16 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    PlayerBar(session: session, pages: pages)
+                }
                 .toolbar {
-                    PlayerToolbar(layout: PlayerToolbar.Layout(windowWidth: windowWidth), session: session, tint: tint)
+                    ToolbarItem(placement: .navigation) {
+                        HistoryButtons(pages: pages, session: session, root: historyRoot)
+                    }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
+                    PlaybackModeToolbar(session: session)
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
                     }
@@ -95,17 +102,9 @@ struct MainView: View {
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusSearch) { searchFocused = true }
         .navigationTitle("yl33ly Music")
-        .onGeometryChange(for: CGFloat.self) { PlayerToolbar.Layout.step($0.size.width) } action: { width in
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { windowWidth = width }
-        }
         .onChange(of: session.playlists.selection) { leaveSearch() }
         .onChange(of: search.isEmpty) { _, isEmpty in
             if isEmpty { searchScope = .all }
-        }
-        .task(id: session.playback.track?.coverArt) {
-            await tint.update(coverID: session.playback.track?.coverArt, covers: session.covers)
         }
         .onChange(of: WindowState.shared.requestedPage, initial: true) { _, page in
             guard let page else { return }
@@ -130,6 +129,10 @@ struct MainView: View {
 
     private func leaveSearch() {
         search = ""
+    }
+
+    private var historyRoot: HistoryEntry {
+        isSearchShown ? .search : (session.playlists.selection ?? .music).historyEntry(in: session)
     }
 
     @ViewBuilder
@@ -177,6 +180,49 @@ struct MainView: View {
     }
 }
 
+private struct PlaybackModeToolbar: ToolbarContent {
+    let session: AppModel.Session
+
+    @State private var showsQueue = false
+
+    var body: some ToolbarContent {
+        let playback = session.playback
+        ToolbarItemGroup(placement: .primaryAction) {
+            Toggle(isOn: Binding(get: { playback.isShuffled }, set: { playback.setShuffled($0) })) {
+                Label("Shuffle", systemImage: "shuffle")
+                    .labelStyle(.titleAndIcon)
+            }
+            .help("Shuffle")
+
+            Toggle(isOn: Binding(get: { playback.repeatMode != .off }, set: { _ in playback.cycleRepeatMode() })) {
+                Label("Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat")
+                    .labelStyle(.titleAndIcon)
+            }
+            .help(repeatLabel(playback.repeatMode))
+            .accessibilityValue(repeatLabel(playback.repeatMode))
+
+            Button {
+                showsQueue.toggle()
+            } label: {
+                Label("Up Next", systemImage: "list.bullet")
+                    .labelStyle(.titleAndIcon)
+            }
+            .help("Up Next")
+            .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
+                QueueList(playback: playback, content: session.content)
+            }
+        }
+    }
+
+    private func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
+        switch mode {
+        case .off: String(localized: "Repeat: Off")
+        case .all: String(localized: "Repeat: All")
+        case .one: String(localized: "Repeat: One")
+        }
+    }
+}
+
 private struct ToolbarViewModeSwitch: View {
     let playlists: PlaylistsModel
 
@@ -194,137 +240,6 @@ private struct ToolbarViewModeSwitch: View {
             ViewModeSwitch(mode: $mode, modes: MusicViewMode.allCases, title: \.title, systemImage: \.systemImage)
                 .disabled(selection != .music)
         }
-    }
-}
-
-struct PlayerToolbar: ToolbarContent {
-    struct Layout: Equatable {
-        var lcdWidth: CGFloat
-        var showsVolume: Bool
-
-        static let controlsWidth: CGFloat = 142
-        static let volumeWidth: CGFloat = 134
-        static let trailingWidth: CGFloat = 50
-        static let sidebarAllowance: CGFloat = 320
-        static let widthStep: CGFloat = 16
-
-        static func step(_ width: CGFloat) -> CGFloat {
-            (width / widthStep).rounded(.down) * widthStep
-        }
-
-        init(windowWidth: CGFloat) {
-            let available = windowWidth - Self.sidebarAllowance - MusicViewMode.pickerWidth
-            let withVolume = available - Self.controlsWidth - Self.volumeWidth - Self.trailingWidth
-            showsVolume = withVolume >= LCDDisplay.minimumWidth + 120
-            lcdWidth = max(LCDDisplay.minimumWidth, showsVolume ? withVolume : withVolume + Self.volumeWidth)
-        }
-    }
-
-    let layout: Layout
-    let session: AppModel.Session
-    let tint: CoverTint
-
-    var body: some ToolbarContent {
-        let playback = session.playback
-        ToolbarItem(placement: .navigation) {
-            RoundGlassButton(String(localized: "Previous"), systemImage: "backward.fill", diameter: 30) { playback.previous() }
-                .disabled(playback.track == nil)
-                .help("Go to the beginning of the song; at the beginning, go to the previous song")
-                .padding(.leading, 24)
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .navigation) {
-            RoundGlassButton(
-                playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"),
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill",
-                diameter: 40, symbolSize: 18
-            ) {
-                playback.togglePlayPause()
-            }
-            .help(playback.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
-            .padding(.horizontal, 5)
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .navigation) {
-            RoundGlassButton(String(localized: "Next"), systemImage: "forward.fill", diameter: 30) { playback.next() }
-                .disabled(playback.track == nil)
-                .help("Next")
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .navigation) {
-            HStack(spacing: 0) {
-                if layout.showsVolume {
-                    VolumeSlider(playback: playback)
-                        .padding(.leading, 8)
-                }
-                LCDDisplay(width: layout.lcdWidth, session: session, tint: tint)
-                    .padding(.horizontal, 8)
-            }
-        }
-        .sharedBackgroundVisibility(.hidden)
-    }
-}
-
-private struct RoundGlassButton: View {
-    let title: String
-    let systemImage: String
-    let diameter: CGFloat
-    var symbolSize: CGFloat = 12
-    let action: () -> Void
-
-    @Environment(\.isEnabled) private var isEnabled
-
-    init(
-        _ title: String, systemImage: String, diameter: CGFloat, symbolSize: CGFloat = 12,
-        action: @escaping () -> Void
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.diameter = diameter
-        self.symbolSize = symbolSize
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .font(.system(size: symbolSize, weight: .semibold))
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: diameter, height: diameter)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(isEnabled ? .primary : .tertiary)
-        .glassEffect(.regular.interactive(isEnabled), in: .circle)
-        .allowsWindowActivationEvents(true)
-        .accessibilityLabel(Text(title))
-    }
-}
-
-private struct VolumeSlider: View {
-    let playback: Playback
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "speaker.fill")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Slider(value: Binding(get: { playback.volume }, set: { playback.setVolume($0) })) {
-                Text("Volume")
-            }
-            .labelsHidden()
-            .controlSize(.mini)
-            .frame(width: 84)
-            Image(systemName: "speaker.wave.3.fill")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 30)
-        .glassEffect(.regular, in: .capsule)
     }
 }
 

@@ -29,8 +29,6 @@ enum MusicViewMode: String, CaseIterable, Identifiable {
         case .coverFlow: "square.stack.3d.forward.dottedline"
         }
     }
-
-    static let pickerWidth: CGFloat = ViewModeSwitchMetric.width(count: allCases.count) + 20
 }
 
 enum ViewModeSwitchMetric {
@@ -38,10 +36,6 @@ enum ViewModeSwitchMetric {
     static let gap = Spacing.s
     static let edge = Spacing.xs
     static let disabledOpacity = 0.4
-
-    static func width(count: Int) -> CGFloat {
-        (segment + gap) * CGFloat(count) - gap + edge * 2
-    }
 }
 
 struct ViewModeSwitch<Mode: Hashable>: View {
