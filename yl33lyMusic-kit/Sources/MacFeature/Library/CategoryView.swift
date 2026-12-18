@@ -21,11 +21,19 @@ struct CategoryView: View {
             case .genres: String(localized: "All Genres")
             }
         }
+
+        var section: BrowseSection {
+            switch self {
+            case .artists: .artists
+            case .genres: .genres
+            }
+        }
     }
 
     let kind: Kind
     let session: AppModel.Session
 
+    @AppStorage private var mode: BrowseViewMode
     @State private var picked: String?
     @Environment(\.openLibraryPage) private var openPage
 
@@ -45,7 +53,24 @@ struct CategoryView: View {
         }
     }
 
+    init(kind: Kind, session: AppModel.Session) {
+        self.kind = kind
+        self.session = session
+        _mode = AppStorage(kind.section)
+    }
+
     var body: some View {
+        switch (mode, kind) {
+        case (.grid, .artists):
+            ArtistCardsView(session: session, onReveal: reveal)
+        case (.grid, .genres):
+            GenreTilesView(session: session, onReveal: reveal)
+        case (.list, _):
+            list
+        }
+    }
+
+    private var list: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 Text(kind.title)

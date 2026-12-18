@@ -14,13 +14,6 @@ struct SearchScreen: View {
     @State private var found = LibrarySearch.Results()
     @State private var genres: [GenreTile] = []
 
-    nonisolated struct GenreTile: Sendable, Identifiable, Equatable {
-        let name: String
-        let coverArt: String?
-
-        var id: String { name }
-    }
-
     private struct Inputs: Equatable {
         var text: String
         var revision: Int
@@ -43,7 +36,7 @@ struct SearchScreen: View {
         .autocorrectionDisabled()
         .onChange(of: activation) { isSearching = true }
         .task(id: session.content.revision) {
-            genres = await Self.genreTiles(genres: session.content.browser.genres, albums: session.content.albums)
+            genres = await GenreTile.tiles(genres: session.content.browser.genres, albums: session.content.albums)
         }
         .task(id: Inputs(text: text, revision: session.content.revision)) {
             let query = text.trimmingCharacters(in: .whitespaces)
@@ -81,10 +74,7 @@ struct SearchScreen: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.m), GridItem(.flexible(), spacing: Spacing.m)], spacing: Spacing.m) {
                     ForEach(Array(genres.enumerated()), id: \.element.id) { index, genre in
                         NavigationLink(value: MobileRoute.genre(genre.name)) {
-                            GenreTileView(
-                                genre: genre, color: GenreTileView.palette[index % GenreTileView.palette.count],
-                                covers: session.covers
-                            )
+                            GenreTileView(genre: genre, color: GenreTileView.color(at: index), covers: session.covers)
                         }
                         .buttonStyle(.plain)
                     }
@@ -140,64 +130,6 @@ struct SearchScreen: View {
             }
         }
         .listStyle(.plain)
-    }
-
-    @concurrent
-    private nonisolated static func genreTiles(genres: [String], albums: [AlbumRow]) async -> [GenreTile] {
-        var songs: [String: Int] = [:]
-        var covers: [String: (id: String, songs: Int)] = [:]
-        for album in albums {
-            for genre in album.genres {
-                songs[genre, default: 0] += album.songCount
-                if let cover = album.coverArt, album.songCount > covers[genre]?.songs ?? -1 {
-                    covers[genre] = (cover, album.songCount)
-                }
-            }
-        }
-        return genres
-            .sorted { (songs[$0] ?? 0, $1) > (songs[$1] ?? 0, $0) }
-            .map { GenreTile(name: $0, coverArt: covers[$0]?.id) }
-    }
-}
-
-private struct GenreTileView: View {
-    let genre: SearchScreen.GenreTile
-    let color: Color
-    let covers: CoverArtCache
-
-    static let palette: [Color] = [.pink, .orange, .indigo, .green, .red, .teal, .purple, .yellow, .blue, .mint, .brown, .cyan]
-    private static let aspect: CGFloat = 1.5
-    private static let shade = 0.35
-    private static let imageStrength = 0.5
-
-    var body: some View {
-        color
-            .overlay {
-                GeometryReader { proxy in
-                    CoverView(id: genre.coverArt, size: .grid, covers: covers)
-                        .frame(width: proxy.size.width, height: proxy.size.width)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .opacity(Self.imageStrength)
-                        .blendMode(.luminosity)
-                }
-            }
-            .compositingGroup()
-            .overlay {
-                LinearGradient(colors: [.clear, .black.opacity(Self.shade)], startPoint: .center, endPoint: .bottom)
-            }
-            .overlay(alignment: .bottomLeading) {
-                Text(genre.name)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .padding(Spacing.m)
-            }
-            .aspectRatio(Self.aspect, contentMode: .fit)
-            .clipShape(.rect(cornerRadius: Radius.tile))
-            .contentShape(.rect(cornerRadius: Radius.tile))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(genre.name))
-            .accessibilityAddTraits(.isButton)
     }
 }
 #endif

@@ -83,6 +83,9 @@ public enum SettingsKey {
     public static let trackRowLines = "trackRowLines"
     public static let albumGridCoverSize = "albumGridCoverSize"
     public static let albumListCoverSize = "albumListCoverSize"
+    public static let artistViewMode = "artistViewMode"
+    public static let genreViewMode = "genreViewMode"
+    public static let albumViewMode = "albumViewMode"
     public static let mobileAlbumLayout = "mobileAlbumLayout"
 
     public static let volume = "volume"
