@@ -95,17 +95,21 @@ public struct CoverMarquee: View {
             let travel = CGFloat(context.date.timeIntervalSinceReferenceDate) * speed
             let remainder = travel.truncatingRemainder(dividingBy: max(cycle, 1))
             let phase = remainder < 0 ? remainder + cycle : remainder
-            HStack(spacing: Spacing.m) {
-                ForEach(Array((tiles + tiles + tiles).enumerated()), id: \.offset) { _, id in
-                    CoverView(id: id, size: .grid, covers: covers)
-                        .frame(width: Self.tileSide, height: Self.tileSide)
-                        .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+            Color.clear
+                .overlay(alignment: .leading) {
+                    HStack(spacing: Spacing.m) {
+                        ForEach(Array((tiles + tiles + tiles).enumerated()), id: \.offset) { _, id in
+                            CoverView(id: id, size: .grid, covers: covers)
+                                .frame(width: Self.tileSide, height: Self.tileSide)
+                                .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
+                        }
+                    }
+                    .fixedSize()
+                    .offset(x: phase - 2 * cycle)
                 }
-            }
-            .offset(x: phase - 2 * cycle)
         }
         .frame(height: Self.tileSide)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     private var repeated: [String] {
