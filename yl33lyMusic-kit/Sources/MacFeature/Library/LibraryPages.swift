@@ -291,12 +291,10 @@ struct AlbumTileButton: View {
         .accessibilityAction(named: Text("Show Artist")) { pages.open(.artist(album.artistKey)) }
         .onHover { isHovered = $0 }
         .help(Text(verbatim: "\(album.name) – \(album.artist)"))
-        .contextMenu {
-            Button("Play") { playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0) }
-            Button("Play Next") { playback.playNext(playback.albumTrackIDs(album.id)) }
-            Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
-            Divider()
-            Button("Show Artist") { pages.open(.artist(album.artistKey)) }
+        .overlay {
+            AlbumCoverMenu(album: album, playback: playback, radius: Radius.tile) {
+                pages.open(.artist(album.artistKey))
+            }
         }
     }
 
