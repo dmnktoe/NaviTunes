@@ -85,13 +85,9 @@ public struct DailyMixPoster: View {
     private var controls: some View {
         HStack(spacing: Spacing.m) {
             Button(action: play) {
-                Label(
-                    isPlaying ? String(localized: "Pause", bundle: .module) : String(localized: "Play", bundle: .module),
-                    systemImage: isPlaying ? "pause.fill" : "play.fill"
-                )
+                PlayPauseLabel(isPlaying: isPlaying)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.black)
-                .contentTransition(.symbolEffect(.replace))
                 .padding(.horizontal, Spacing.xl)
                 .frame(minWidth: Self.playWidth, minHeight: Self.controlHeight, maxHeight: Self.controlHeight)
                 .background(.white, in: .capsule)

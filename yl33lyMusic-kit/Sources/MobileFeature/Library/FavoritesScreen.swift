@@ -39,6 +39,7 @@ struct FavoritesScreen: View {
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
                 .listSectionSeparator(.hidden)
@@ -71,7 +72,7 @@ struct FavoritesScreen: View {
             }
             if !rows.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Toggle(isOn: $showsArtists) {
+                    Toggle(isOn: $showsArtists.animation(Motion.standard)) {
                         Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
                     }
                     .disabled(arrangement.artists.count < Self.minimumArtists)
