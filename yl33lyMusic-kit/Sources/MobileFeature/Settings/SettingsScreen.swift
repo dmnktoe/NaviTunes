@@ -455,47 +455,19 @@ private struct SettingsIcon: View {
     let color: Color
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         Image(systemName: systemImage)
             .symbolVariant(.fill)
             .font(.system(size: Self.glyph, weight: .medium))
             .imageScale(.medium)
             .foregroundStyle(.white)
-            .shadow(color: .black.opacity(Self.glyphShadowOpacity), radius: Self.glyphShadowRadius, y: Self.glyphShadowOffset)
             .frame(width: Self.side, height: Self.side)
-            .background {
-                shape.fill(
-                    LinearGradient(
-                        colors: [color.mix(with: .white, by: Self.lift), color, color.mix(with: .black, by: Self.sink)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(Self.rimTop), .white.opacity(Self.rimBottom)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: Stroke.hairline
-                )
-            }
-            .compositingGroup()
+            .background(color, in: .rect(cornerRadius: Self.radius, style: .continuous))
             .accessibilityHidden(true)
     }
 
     private static let side: CGFloat = 29
     private static let glyph: CGFloat = 16
     private static let radius: CGFloat = 7
-    private static let lift = 0.16
-    private static let sink = 0.1
-    private static let rimTop = 0.35
-    private static let rimBottom = 0.06
-    private static let glyphShadowOpacity = 0.18
-    private static let glyphShadowRadius: CGFloat = 0.5
-    private static let glyphShadowOffset: CGFloat = 0.5
 }
 
 private struct AccountCard: View {
