@@ -112,7 +112,8 @@ struct CategoryView: View {
                         .gesture(resize)
                 }
             TrackListView(
-                content: content, playback: session.playback, playlists: session.playlists, filter: filter, onReveal: reveal
+                content: content, playback: session.playback, playlists: session.playlists, filter: filter,
+                section: kind.section, onReveal: reveal
             )
         }
     }

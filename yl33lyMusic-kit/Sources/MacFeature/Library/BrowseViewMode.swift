@@ -21,6 +21,17 @@ enum BrowseSection {
         }
     }
 
+    var sortFieldKey: String { "\(SettingsKey.trackSortField).\(name)" }
+    var sortAscendingKey: String { "\(SettingsKey.trackSortAscending).\(name)" }
+
+    private var name: String {
+        switch self {
+        case .artists: "artists"
+        case .genres: "genres"
+        case .albums: "albums"
+        }
+    }
+
     func title(_ mode: BrowseViewMode) -> String {
         switch (self, mode) {
         case (.artists, .grid): String(localized: "Artist Cards")

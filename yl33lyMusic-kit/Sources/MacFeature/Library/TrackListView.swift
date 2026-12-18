@@ -23,8 +23,22 @@ struct TrackListView: View {
     @State private var selectionTotals: (count: Int, duration: Int, size: Int)?
     @State private var filterText = ""
 
-    @AppStorage(SettingsKey.trackSortField) private var sortField = TrackSortField.albumArtist
-    @AppStorage(SettingsKey.trackSortAscending) private var sortAscending = true
+    @AppStorage private var sortField: TrackSortField
+    @AppStorage private var sortAscending: Bool
+
+    init(
+        content: LibraryContent, playback: Playback, playlists: PlaylistsModel, filter: TrackFilter,
+        section: BrowseSection? = nil, onReveal: @escaping (BrowserSelection) -> Void, covers: CoverArtCache? = nil
+    ) {
+        self.content = content
+        self.playback = playback
+        self.playlists = playlists
+        self.filter = filter
+        self.onReveal = onReveal
+        self.covers = covers
+        _sortField = AppStorage(wrappedValue: .albumArtist, section?.sortFieldKey ?? SettingsKey.trackSortField)
+        _sortAscending = AppStorage(wrappedValue: true, section?.sortAscendingKey ?? SettingsKey.trackSortAscending)
+    }
 
     private struct Query: Hashable {
         var revision: Int
