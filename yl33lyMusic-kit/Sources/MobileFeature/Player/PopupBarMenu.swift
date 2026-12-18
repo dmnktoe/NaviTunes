@@ -15,7 +15,7 @@ final class PopupBarMenu: NSObject, UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        UIContextMenuConfiguration { _ in
+        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
             UIMenu(children: [
                 UIAction(title: String(localized: "Close Player"), image: UIImage(systemName: "xmark")) { [weak self] _ in
                     self?.close()
