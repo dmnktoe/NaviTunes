@@ -105,7 +105,7 @@ struct FavoritesSpotlight: View {
             side: isCompact ? Self.compactCard : Self.regularCard,
             showsGlow: !isPlaceholder
         )
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var footer: some View {
@@ -204,9 +204,9 @@ struct FavoritesSpotlight: View {
     private static let eyebrowTracking: CGFloat = 0.4
     private static let titleTracking: CGFloat = -0.5
     private static let titleMinimumScale: CGFloat = 0.8
-    private static let compactCard: CGFloat = 132
+    private static let compactCard: CGFloat = 156
     private static let regularCard: CGFloat = 176
-    private static let deckLimit = 5
+    private static let deckLimit = 4
     private static let placeholderCards = 3
     private static let glow = 0.4
     private static let glowRadius: CGFloat = 420
@@ -232,42 +232,33 @@ private struct FavoritesDeck: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack(alignment: .leading) {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                let pose = FanPose(index: index, count: cards.count, side: side)
+                let step = Double(index)
                 cover(card.coverID)
-                    .elevation(index == 0 ? .artwork : .tile)
-                    .zIndex(pose.depth)
-                    .scrollTransition(transition, axis: .vertical) { content, phase in
-                        let openness = 1 - abs(phase.value) * DeckMotion.closedShare
-                        return content
-                            .rotationEffect(.degrees(pose.angle * openness), anchor: .bottom)
-                            .offset(x: pose.x * openness, y: pose.y * openness)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous)
+                            .fill(.black.opacity(step * Self.dimStep))
                     }
+                    .scaleEffect(1 - step * Self.scaleStep, anchor: .trailing)
+                    .offset(x: side * Self.peekShare * step)
+                    .elevation(index == 0 ? .artwork : .tile)
+                    .zIndex(-step)
             }
         }
-        .frame(height: side * Self.heightShare, alignment: .top)
-        .background {
+        .frame(width: side + side * Self.peekShare * Double(max(cards.count - 1, 0)), height: side, alignment: .leading)
+        .background(alignment: .leading) {
             if showsGlow, let front = cards.first?.coverID {
                 CoverView(id: front, size: .grid, covers: covers)
-                    .frame(width: side * Self.glowScale, height: side * Self.glowScale)
+                    .frame(width: side, height: side)
                     .blur(radius: Self.glowBlur)
                     .opacity(Self.glowOpacity)
             }
-        }
-        .scrollTransition(transition, axis: .vertical) { content, phase in
-            content.rotation3DEffect(
-                .degrees(phase.value * DeckMotion.tilt), axis: (x: 1, y: 0, z: 0), perspective: DeckMotion.perspective
-            )
         }
         .scaleEffect(isPressed ? Self.pressedScale : 1)
         .animation(Motion.quick, value: isPressed)
         .animation(reduceMotion ? nil : Motion.notice, value: cards)
         .accessibilityHidden(true)
-    }
-
-    private var transition: ScrollTransitionConfiguration {
-        reduceMotion ? .identity : .interactive.threshold(.visible(Self.visibleThreshold))
     }
 
     private func cover(_ id: String?) -> some View {
@@ -280,45 +271,13 @@ private struct FavoritesDeck: View {
             }
     }
 
-    private static let heightShare: CGFloat = 1.35
-    private static let visibleThreshold = 0.9
-    private static let pressedScale: CGFloat = 0.96
-    private static let glowScale: CGFloat = 1.5
-    private static let glowBlur: CGFloat = 48
-    private static let glowOpacity = 0.55
+    private static let peekShare: CGFloat = 0.4
+    private static let scaleStep = 0.1
+    private static let dimStep = 0.14
+    private static let pressedScale: CGFloat = 0.97
+    private static let glowBlur: CGFloat = 40
+    private static let glowOpacity = 0.5
     private static let edgeOpacity = 0.14
-}
-
-private nonisolated enum DeckMotion {
-    static let closedShare = 0.8
-    static let tilt = 10.0
-    static let perspective: CGFloat = 0.6
-}
-
-private nonisolated struct FanPose: Sendable {
-    let angle: Double
-    let x: CGFloat
-    let y: CGFloat
-    let depth: Double
-
-    init(index: Int, count: Int, side: CGFloat) {
-        let slots = (0..<count).map(Self.slot)
-        let center = (slots.max() ?? 0) + (slots.min() ?? 0)
-        let slot = Self.slot(index) - center / 2
-        angle = slot * Self.angleStep
-        x = side * Self.spreadShare * slot
-        y = side * Self.dropShare * slot * slot
-        depth = -abs(slot) - Double(index) * Self.depthTieBreak
-    }
-
-    private static func slot(_ index: Int) -> Double {
-        index.isMultiple(of: 2) ? -Double(index / 2) : Double((index + 1) / 2)
-    }
-
-    private static let angleStep = 7.0
-    private static let spreadShare = 0.34
-    private static let dropShare = 0.05
-    private static let depthTieBreak = 0.01
 }
 
 private struct SpotlightPressStyle: ButtonStyle {
