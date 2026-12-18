@@ -41,12 +41,10 @@ struct SmartListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsHeader {
-                PlaylistHeader(
-                    kicker: String(localized: "Smart Playlist"), title: title, trackIDs: trackIDs, session: session
-                )
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
+            PlaylistHeader(
+                kicker: String(localized: "Smart Playlist"), title: title, trackIDs: trackIDs, session: session
+            )
+            .collapsible(isShown: showsHeader, height: PlaylistHeader.height)
             list
         }
         .environment(\.offersPlaylistHeader, true)

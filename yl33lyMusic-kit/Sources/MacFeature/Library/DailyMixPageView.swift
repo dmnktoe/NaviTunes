@@ -33,7 +33,7 @@ struct DailyMixPageView: View {
 
     @ViewBuilder
     private var poster: some View {
-        if showsHeader, !mix.trackIDs.isEmpty {
+        if !mix.trackIDs.isEmpty {
             let isCurrent = playback.isPlaying(from: mix.trackIDs)
             DailyMixPoster(
                 eyebrow: String(localized: "Mix of the Day"),
@@ -49,6 +49,7 @@ struct DailyMixPageView: View {
                 shuffle: { PagePlayback.shuffle(mix.trackIDs, with: playback) }
             )
             .frame(height: Self.posterHeight)
+            .collapsible(isShown: showsHeader, height: Self.posterHeight)
         }
     }
 

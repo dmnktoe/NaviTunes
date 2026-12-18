@@ -18,9 +18,9 @@ struct FavoritesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsHeader, !arrangement.rows.isEmpty {
+            if !arrangement.rows.isEmpty {
                 banner
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .collapsible(isShown: showsHeader, height: Self.height)
             }
             NumberedTrackList(trackIDs: ids, session: session, sort: $sort, editing: nil) {
                 ContentUnavailableView(

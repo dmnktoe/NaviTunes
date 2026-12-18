@@ -19,9 +19,9 @@ struct TopSongsView: View {
     var body: some View {
         let rows = rows
         VStack(spacing: 0) {
-            if showsHeader, !rows.isEmpty {
+            if !rows.isEmpty {
                 TopSongsHeader(rows: rows, session: session)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .collapsible(isShown: showsHeader, height: PlaylistHeader.height)
             }
             list(rows)
         }

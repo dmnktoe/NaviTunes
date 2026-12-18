@@ -30,13 +30,11 @@ struct PlaylistView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsHeader {
-                PlaylistHeader(
-                    kicker: String(localized: "Playlist"), title: playlists.first?.name ?? "",
-                    trackIDs: trackIDs, session: session
-                )
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
+            PlaylistHeader(
+                kicker: String(localized: "Playlist"), title: playlists.first?.name ?? "",
+                trackIDs: trackIDs, session: session
+            )
+            .collapsible(isShown: showsHeader, height: PlaylistHeader.height)
             list
         }
         .environment(\.offersPlaylistHeader, true)

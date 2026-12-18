@@ -115,4 +115,14 @@ enum HeaderAccents {
         return accent
     }
 }
+extension View {
+    func collapsible(isShown: Bool, height: CGFloat) -> some View {
+        frame(height: isShown ? height : 0, alignment: .bottom)
+            .clipped()
+            .opacity(isShown ? 1 : 0)
+            .allowsHitTesting(isShown)
+            .accessibilityHidden(!isShown)
+            .animation(Motion.standard, value: isShown)
+    }
+}
 #endif
