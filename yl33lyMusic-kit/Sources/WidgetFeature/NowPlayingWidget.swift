@@ -42,8 +42,7 @@ struct NowPlayingEntry: TimelineEntry, Sendable {
             albumID: nil,
             title: String(localized: "Song Title", bundle: .module),
             artist: String(localized: "Artist", bundle: .module),
-            isPlaying: true,
-            tint: .brandTop
+            isPlaying: true
         )
         return NowPlayingEntry(date: Date(), snapshot: snapshot, shelf: .sample)
     }
