@@ -229,6 +229,15 @@ struct NowPlayingScreen: View {
             }
         }
         .labelStyle(.iconOnly)
+        .sensoryFeedback(trigger: favoriteState) { old, new in
+            guard old.trackID == new.trackID, old.isStarred != new.isStarred else { return nil }
+            return new.isStarred ? .impact(weight: .medium) : .impact(weight: .light)
+        }
+    }
+
+    private var favoriteState: FavoriteState {
+        let row = playback.track.map { session.content.row(for: $0.id) ?? $0 }
+        return FavoriteState(trackID: row?.id, isStarred: row?.isStarred ?? false)
     }
 
     private var transport: some View {
@@ -283,6 +292,8 @@ struct NowPlayingScreen: View {
         }
         .labelStyle(.iconOnly)
         .font(.title3)
+        .sensoryFeedback(.selection, trigger: playback.isShuffled)
+        .sensoryFeedback(.selection, trigger: playback.repeatMode)
     }
 
     private var repeatDescription: String {
@@ -304,6 +315,11 @@ struct NowPlayingScreen: View {
     private static let playSymbolSpeed = 2.0
     private static let playButtonSide: CGFloat = 64
     private static let routeSide: CGFloat = 28
+}
+
+private struct FavoriteState: Equatable {
+    var trackID: String?
+    var isStarred: Bool
 }
 
 private struct CircleLabel: ViewModifier {
@@ -366,6 +382,7 @@ private struct PlaybackScrubber: View {
         let duration = max(playback.duration, 1)
         let position = min(scrub ?? playbackPosition, duration)
         let isScrubbing = scrub != nil
+        let isPinned = scrub.map { $0 <= 0 || $0 >= duration } ?? false
         let isLoading = playback.status == .loading
 
         return VStack(spacing: Spacing.s) {
@@ -409,6 +426,8 @@ private struct PlaybackScrubber: View {
             .frame(height: Self.touchHeight)
             .padding(.horizontal, isScrubbing ? -Spacing.xs : 0)
             .animation(Motion.quick, value: isScrubbing)
+            .sensoryFeedback(.impact(weight: .light), trigger: isScrubbing) { old, new in !old && new }
+            .sensoryFeedback(.impact(flexibility: .rigid), trigger: isPinned) { old, new in !old && new }
             .disabled(playback.track == nil)
             .accessibilityElement()
             .accessibilityLabel("Playback Position")

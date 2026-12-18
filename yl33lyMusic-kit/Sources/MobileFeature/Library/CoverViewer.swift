@@ -17,6 +17,7 @@ struct CoverViewer: View {
     @State private var offset: CGSize = .zero
     @State private var restingOffset: CGSize = .zero
     @State private var showsChrome = true
+    @State private var zoomTaps = 0
 
     private var isZoomed: Bool { restingScale > 1 }
 
@@ -41,6 +42,7 @@ struct CoverViewer: View {
             if showsChrome { caption }
         }
         .statusBarHidden(!showsChrome)
+        .sensoryFeedback(.impact(weight: .light), trigger: zoomTaps)
         .environment(\.colorScheme, .dark)
         .task(id: coverID) { await load() }
     }
@@ -112,7 +114,9 @@ struct CoverViewer: View {
     private func magnify(in size: CGSize) -> some Gesture {
         MagnifyGesture()
             .onChanged { value in
-                scale = min(max(restingScale * value.magnification, Self.minimumPinch), Self.maximumZoom)
+                let next = min(max(restingScale * value.magnification, Self.minimumPinch), Self.maximumZoom)
+                if next == Self.maximumZoom, scale < Self.maximumZoom { zoomTaps += 1 }
+                scale = next
             }
             .onEnded { _ in
                 withAnimation(Motion.standard) {
@@ -143,6 +147,7 @@ struct CoverViewer: View {
     }
 
     private func toggleZoom(at location: CGPoint, in size: CGSize) {
+        zoomTaps += 1
         withAnimation(Motion.standard) {
             if isZoomed {
                 reset()

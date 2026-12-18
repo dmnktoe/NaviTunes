@@ -104,8 +104,13 @@ private struct LyricsLine: View {
     let isCurrent: Bool
     let action: () -> Void
 
+    @State private var seeks = 0
+
     var body: some View {
-        Button(action: action) {
+        Button {
+            if line.start != nil { seeks += 1 }
+            action()
+        } label: {
             Text(line.text)
                 .font(.title2.weight(isCurrent ? .bold : .semibold))
                 .foregroundStyle(isCurrent ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
@@ -113,6 +118,7 @@ private struct LyricsLine: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .light), trigger: seeks)
         .animation(Motion.quick, value: isCurrent)
         .accessibilityHint("Plays from this line")
     }

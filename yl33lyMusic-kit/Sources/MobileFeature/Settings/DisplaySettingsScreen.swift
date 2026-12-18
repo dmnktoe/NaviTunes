@@ -194,6 +194,7 @@ private struct AppearancePicker: View {
             }
         }
         .animation(Motion.quick, value: selection)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 
     private func title(of appearance: Appearance) -> LocalizedStringKey {

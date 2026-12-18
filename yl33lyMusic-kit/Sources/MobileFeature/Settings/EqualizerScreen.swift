@@ -83,6 +83,8 @@ private struct BandSlider: View {
     let value: Float
     let onChange: (Float) -> Void
 
+    @GestureState private var isDragging = false
+
     var body: some View {
         VStack(spacing: Spacing.s) {
             Text(value, format: .number.precision(.fractionLength(0...1)).sign(strategy: .always(includingZero: false)))
@@ -135,7 +137,13 @@ private struct BandSlider: View {
                     let snapped = ((range.lowerBound + fraction * span) * 2).rounded() / 2
                     if snapped != value { onChange(snapped) }
                 }
+                .updating($isDragging) { _, dragging, _ in dragging = true }
         )
+        .sensoryFeedback(trigger: value) { old, new in
+            guard isDragging, old != new else { return nil }
+            if new == 0 { return .impact(weight: .light) }
+            return new == range.lowerBound || new == range.upperBound ? .impact(flexibility: .rigid) : nil
+        }
     }
 
     private static let trackWidth: CGFloat = 6

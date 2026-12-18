@@ -14,6 +14,7 @@ struct LibraryHomeScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var recent: [AlbumRow] = []
+    @State private var shuffles = 0
     @State private var played: [AlbumRow] = []
     @State private var spotlight: [SpotlightArtist] = []
     @State private var favorites = FavoritesArrangement()
@@ -85,9 +86,11 @@ struct LibraryHomeScreen: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 libraryMenu
                 Button("Shuffle All", systemImage: "dice.fill") {
+                    shuffles += 1
                     session.playback.playShuffled(content.tracks.map(\.id))
                 }
                 .disabled(content.tracks.isEmpty)
+                .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
             }
         }
         .refreshable {

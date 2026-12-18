@@ -41,6 +41,7 @@ struct KeepOfflineButton: View {
             label
         }
         .disabled(!isKept && trackIDs.isEmpty)
+        .sensoryFeedback(.impact(weight: .light), trigger: isKept) { old, new in !old && new }
         .accessibilityLabel(isKept ? Text("Remove Download") : Text("Download"))
         .confirmationDialog("Remove the downloaded songs?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
             Button("Remove Download", role: .destructive) { setKept(false) }

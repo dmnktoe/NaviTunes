@@ -57,6 +57,7 @@ struct SignInView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background { backdrop }
+        .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
         .onSubmit(advance)
         .onAppear(perform: prefill)
     }
