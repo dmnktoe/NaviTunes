@@ -5,28 +5,33 @@ import Tokens
 public struct FavoritesBackdrop: View {
     let coverIDs: [String]
     let covers: CoverArtCache
-    let reach: CGFloat
+    let stretch: CGFloat
 
-    public init(coverIDs: [String], covers: CoverArtCache, reach: CGFloat = 0) {
+    public init(coverIDs: [String], covers: CoverArtCache, stretch: CGFloat = 0) {
         self.coverIDs = coverIDs
         self.covers = covers
-        self.reach = reach
+        self.stretch = stretch
     }
 
     public var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                Self.night.frame(height: reach)
+                Self.night.frame(height: stretch)
                 LinearGradient(colors: [Self.night, Self.plum], startPoint: .top, endPoint: .bottom)
             }
-            marquee
+            Color.clear
+                .overlay { marquee }
+                .visualEffect { [stretch] content, proxy in
+                    let pull = min(max(proxy.frame(in: .global).minY + stretch, 0), stretch)
+                    return content.offset(y: -pull / 2)
+                }
                 .opacity(Self.marqueeOpacity)
             RadialGradient(
                 colors: [Palette.favorite.opacity(Self.glow), .clear],
                 center: .bottom, startRadius: 0, endRadius: Self.glowRadius
             )
             VStack(spacing: 0) {
-                Self.night.opacity(Self.topShade).frame(height: reach)
+                Self.night.opacity(Self.topShade).frame(height: stretch)
                 LinearGradient(
                     stops: [
                         .init(color: Self.night.opacity(Self.topShade), location: 0),
@@ -53,7 +58,7 @@ public struct FavoritesBackdrop: View {
         }
         .rotationEffect(.degrees(Self.tilt))
         .scaleEffect(Self.marqueeScale)
-        .offset(y: reach / 2)
+        .offset(y: stretch / 2)
     }
 
     public static let night = Color(red: 0.06, green: 0.02, blue: 0.06)

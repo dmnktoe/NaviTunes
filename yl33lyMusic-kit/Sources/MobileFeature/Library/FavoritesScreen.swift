@@ -15,9 +15,8 @@ struct FavoritesScreen: View {
     @AppStorage("mobileFavoritesShowsArtists") private var showsArtists = true
     @State private var arrangement = FavoritesArrangement()
     @State private var isReady = false
-    @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
-    @State private var heroTop: CGFloat = 0
+    @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -55,22 +54,8 @@ struct FavoritesScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(alignment: .top) {
-            if !rows.isEmpty {
-                FavoritesBackdrop(coverIDs: arrangement.coverIDs, covers: session.covers, reach: max(heroTop, 0))
-                    .frame(height: FavoritesHeaderMetric.height + max(heroTop, 0))
-                    .offset(y: min(heroTop, 0))
-                    .ignoresSafeArea()
-            }
-        }
-
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight * Self.heroTitleThreshold
-        } action: { _, isPast in
-            isPastHero = isPast
-        }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
@@ -78,6 +63,7 @@ struct FavoritesScreen: View {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
                     HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
+                        .environment(\.colorScheme, colorScheme)
                 }
             }
             if !rows.isEmpty {
@@ -120,7 +106,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -154,8 +140,11 @@ struct FavoritesScreen: View {
             .padding(.horizontal, Self.margin)
             .padding(.bottom, Spacing.xl)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { heroTop = $0 }
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.frame(in: .global).maxY <= 0
+        } action: { isPast in
+            isPastHero = isPast
+        }
         .padding(.bottom, Spacing.l)
     }
 
@@ -195,7 +184,6 @@ struct FavoritesScreen: View {
 
     private static let margin: CGFloat = Spacing.l + Spacing.xs
     private static let buttonsMaxWidth: CGFloat = 520
-    private static let heroTitleThreshold: CGFloat = 0.7
     private static let minimumArtists = 3
 }
 
@@ -229,18 +217,25 @@ private struct ArtistChip: View {
 }
 
 private struct FavoritesHeader<Content: View>: View {
+    let coverIDs: [String]
+    let covers: CoverArtCache
     @ViewBuilder let content: Content
 
     var body: some View {
         content
             .frame(maxWidth: .infinity)
             .frame(height: FavoritesHeaderMetric.height, alignment: .bottom)
+            .background(alignment: .bottom) {
+                FavoritesBackdrop(coverIDs: coverIDs, covers: covers, stretch: FavoritesHeaderMetric.stretch)
+                    .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.stretch)
+            }
             .environment(\.colorScheme, .dark)
     }
 }
 
 private enum FavoritesHeaderMetric {
     static let height: CGFloat = 400
+    static let stretch: CGFloat = 800
 }
 
 #endif
