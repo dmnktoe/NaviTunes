@@ -157,10 +157,10 @@ struct LibraryToolsMenuItems: View {
     var body: some View {
         let isEmpty = context?.ids.isEmpty ?? true
         Divider()
-        Button("Get Info") { LibraryTools.shared.showInfo(context?.ordered() ?? []) }
+        Button("Get Info", systemImage: "info.circle") { LibraryTools.shared.showInfo(context?.ordered() ?? []) }
             .keyboardShortcut("i")
             .disabled(isEmpty)
-        Button("Export as Playlist…") {
+        Button("Export as Playlist…", systemImage: "square.and.arrow.up") {
             if let context { LibraryTools.shared.export(context.content.rows(for: context.ordered())) }
         }
         .disabled(isEmpty)

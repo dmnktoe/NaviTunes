@@ -52,36 +52,40 @@ struct TrackMenuItems: View {
         let allStarred = !rows.isEmpty && rows.allSatisfy(\.isStarred)
         let single = rows.count == 1 ? rows.first : nil
 
-        Button("Play") { context?.play() }
+        Button("Play", systemImage: "play.fill") { context?.play() }
             .disabled(rows.isEmpty)
-        Button("Play Next") { context?.playback.playNext(context?.ordered() ?? []) }
-            .disabled(rows.isEmpty)
-        Button("Add to Up Next") { context?.playback.enqueue(context?.ordered() ?? []) }
-            .disabled(rows.isEmpty)
-        Button("Play Similar Songs") {
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+            context?.playback.playNext(context?.ordered() ?? [])
+        }
+        .disabled(rows.isEmpty)
+        Button("Add to Up Next", systemImage: "text.line.last.and.arrowtriangle.forward") {
+            context?.playback.enqueue(context?.ordered() ?? [])
+        }
+        .disabled(rows.isEmpty)
+        Button("Play Similar Songs", systemImage: "sparkles") {
             guard let single, let session else { return }
             Task { await session.playSimilar(to: single) }
         }
         .disabled(single == nil || session == nil)
         let lists = context?.playlists.editable ?? []
-        Menu("Add to Playlist") {
-            Button("New Playlist") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
+        Menu("Add to Playlist", systemImage: "text.badge.plus") {
+            Button("New Playlist", systemImage: "plus") { context?.playlists.create(trackIDs: context?.ordered() ?? []) }
             Divider()
             ForEach(lists) { list in
                 Button(list.name) { context?.playlists.add(context?.ordered() ?? [], to: list.id, undoManager: undoManager) }
             }
         }
         .disabled(rows.isEmpty)
-        Button("Move Up in Playlist") { context?.move?(-1) }
+        Button("Move Up in Playlist", systemImage: "arrow.up") { context?.move?(-1) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
-        Button("Move Down in Playlist") { context?.move?(1) }
+        Button("Move Down in Playlist", systemImage: "arrow.down") { context?.move?(1) }
             .keyboardShortcut(.downArrow, modifiers: [.command, .option])
             .disabled(context?.move == nil)
 
         Divider()
 
-        Menu("Rating") {
+        Menu("Rating", systemImage: "star") {
             ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
                 Toggle(
                     value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
@@ -91,21 +95,27 @@ struct TrackMenuItems: View {
         }
         .disabled(rows.isEmpty)
 
-        Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
+        Button(
+            allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+            systemImage: allStarred ? "heart.slash" : "heart"
+        ) {
             context?.content.setStarred(!allStarred, for: trackIDs, undoManager: undoManager)
         }
         .disabled(rows.isEmpty)
 
         let downloads = context?.downloads
         let allDownloaded = !rows.isEmpty && rows.allSatisfy { downloads?.isDownloaded($0.id) == true }
-        Button(allDownloaded ? String(localized: "Remove Download") : String(localized: "Download")) {
+        Button(
+            allDownloaded ? String(localized: "Remove Download") : String(localized: "Download"),
+            systemImage: allDownloaded ? "trash" : "arrow.down.circle"
+        ) {
             if allDownloaded { downloads?.remove(trackIDs: trackIDs) } else { downloads?.download(trackIDs: trackIDs) }
         }
         .disabled(rows.isEmpty || downloads == nil)
 
         Divider()
 
-        Button("Show Album") {
+        Button("Show Album", systemImage: "square.stack") {
             if let single, let albumID = single.albumID, let openPage {
                 openPage(.album(albumID))
             } else if let single {
@@ -115,13 +125,13 @@ struct TrackMenuItems: View {
         .disabled(single?.albumID == nil)
 
         if let artists = single?.linkedArtists, artists.count > 1 {
-            Menu("Show Artist") {
+            Menu("Show Artist", systemImage: "music.mic") {
                 ForEach(artists) { artist in
                     Button(artist.name) { showArtist(artist.key) }
                 }
             }
         } else {
-            Button("Show Artist") {
+            Button("Show Artist", systemImage: "music.mic") {
                 if let key = single?.linkedArtists.first?.key { showArtist(key) }
             }
             .disabled(single == nil)

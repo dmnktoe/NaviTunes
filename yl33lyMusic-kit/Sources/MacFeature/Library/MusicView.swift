@@ -191,25 +191,35 @@ struct MusicViewCommands: Commands {
     var body: some Commands {
         CommandGroup(before: .toolbar) {
             Picker("View", selection: $mode) {
-                Text("as Song List").tag(MusicViewMode.list).keyboardShortcut("3", modifiers: [.command, .option])
-                Text("as Album List").tag(MusicViewMode.albumList).keyboardShortcut("4", modifiers: [.command, .option])
+                Label("as Song List", systemImage: MusicViewMode.list.systemImage)
+                    .tag(MusicViewMode.list)
+                    .keyboardShortcut("3", modifiers: [.command, .option])
+                Label("as Album List", systemImage: MusicViewMode.albumList.systemImage)
+                    .tag(MusicViewMode.albumList)
+                    .keyboardShortcut("4", modifiers: [.command, .option])
             }
             .pickerStyle(.inline)
             .labelsHidden()
 
-            Button(showBrowser ? String(localized: "Hide Column Browser") : String(localized: "Show Column Browser")) {
+            Button(
+                showBrowser ? String(localized: "Hide Column Browser") : String(localized: "Show Column Browser"),
+                systemImage: "rectangle.split.3x1"
+            ) {
                 showBrowser.toggle()
             }
             .keyboardShortcut("b")
 
-            Button(showHeader ? String(localized: "Hide Playlist Header") : String(localized: "Show Playlist Header")) {
+            Button(
+                showHeader ? String(localized: "Hide Playlist Header") : String(localized: "Show Playlist Header"),
+                systemImage: "rectangle.topthird.inset.filled"
+            ) {
                 showHeader.toggle()
             }
 
-            Button("Show View Options") { ViewOptionsPresenter.shared.toggle() }
+            Button("Show View Options", systemImage: "slider.horizontal.3") { ViewOptionsPresenter.shared.toggle() }
                 .keyboardShortcut("j")
 
-            Menu("Sort By") {
+            Menu("Sort By", systemImage: "arrow.up.arrow.down") {
                 Picker("Column", selection: $sortField) {
                     ForEach(TrackSortField.menuOrder, id: \.self) { field in
                         Text(field.title).tag(field)
