@@ -385,7 +385,6 @@ private struct AlbumPageColumnHeader: View {
                 .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
             Text("Title")
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if showsArtistColumn {
                 Text("Artist")
                     .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
@@ -399,6 +398,7 @@ private struct AlbumPageColumnHeader: View {
         }
         .font(.subheadline)
         .foregroundStyle(.secondary)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowSeparator(.hidden, edges: .top)
         .listRowSeparator(.visible, edges: .bottom)
         .selectionDisabled()
@@ -449,7 +449,6 @@ private struct AlbumPageTrackRow: View {
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if showsArtistColumn {
                 Group {
                     if track.hasGuestArtists {
@@ -468,6 +467,7 @@ private struct AlbumPageTrackRow: View {
                 .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
         }
         .padding(.vertical, Spacing.xxs)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .contentShape(.rect)
         .onHover { isHovered = $0 }
     }
