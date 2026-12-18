@@ -348,6 +348,7 @@ struct TrackTable: NSViewRepresentable {
 
         func update(_ parent: TrackTable) {
             let albumChanged = self.parent.albumDetail != parent.albumDetail
+            let compactModeChanged = (self.parent.compactCovers != nil) != (parent.compactCovers != nil)
             let compactColumnsChanged = self.parent.compactColumnsRevision != parent.compactColumnsRevision
             self.parent = parent
             guard let table else { return }
@@ -355,7 +356,7 @@ struct TrackTable: NSViewRepresentable {
             defer { isUpdating = false }
 
             let appearanceChanged = appearance != parent.appearance
-            let needsReload = appearanceChanged && Artwork.needsReload(from: appearance, to: parent.appearance)
+            let needsReload = compactModeChanged || (appearanceChanged && Artwork.needsReload(from: appearance, to: parent.appearance))
             let anchor = needsReload ? scrollAnchor(in: table) : nil
             if appearanceChanged { apply(parent.appearance, to: table) }
             if albumChanged, let detail = parent.albumDetail {

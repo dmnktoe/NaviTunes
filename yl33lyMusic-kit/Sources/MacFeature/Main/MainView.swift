@@ -189,6 +189,7 @@ struct MainView: View {
 private struct ToolbarViewModeSwitch: View {
     let playlists: PlaylistsModel
 
+    @AppStorage(SettingsKey.playlistCompactList, store: AppProfile.defaults) private var playlistCompactList = false
     @AppStorage(SettingsKey.musicViewMode) private var music = MusicViewMode.list
     @AppStorage(.artists) private var artists: BrowseViewMode
     @AppStorage(.genres) private var genres: BrowseViewMode
@@ -208,11 +209,23 @@ private struct ToolbarViewModeSwitch: View {
                 browse($genres, section: .genres, list: .list, available: [.list, .grid])
             case .home, .playlists, .radio:
                 fixed(.grid)
-            case .smart, .smartPlaylist, .playlist, .server:
+            case .smart(.mostPlayed), .server:
                 fixed(.list)
+            case .playlist, .smartPlaylist, .smart:
+                playlistSlots
             }
         }
         .id(selection)
+    }
+
+    private var playlistSlots: some View {
+        let mode = Binding<MusicViewMode>(
+            get: { playlistCompactList ? .albumList : .list },
+            set: { playlistCompactList = $0 == .albumList }
+        )
+        return slots(mode, available: [.list, .albumList]) {
+            $0 == .albumList ? String(localized: "Compact List") : $0.title
+        }
     }
 
     private func fixed(_ shown: MusicViewMode) -> some View {

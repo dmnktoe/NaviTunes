@@ -27,6 +27,7 @@ struct NumberedTrackList<Empty: View>: View {
         self.empty = empty()
     }
 
+    @AppStorage(SettingsKey.playlistCompactList, store: AppProfile.defaults) private var playlistCompactList = false
     @State private var arranged = Arranged()
     @State private var selection = Set<String>()
     @State private var search = ""
@@ -86,7 +87,7 @@ struct NumberedTrackList<Empty: View>: View {
                         keys: arranged.keys, numbers: arranged.numbers, canEdit: editing != nil, canReorder: canReorder,
                         move: { move($0, to: $1) }, remove: { remove($0) }
                     ),
-                    downloads: session.downloads, compactCovers: session.covers,
+                    downloads: session.downloads, compactCovers: playlistCompactList ? session.covers : nil,
                     compactColumnsRevision: ViewOptionsPresenter.shared.columnsRevision
                 )
             }
