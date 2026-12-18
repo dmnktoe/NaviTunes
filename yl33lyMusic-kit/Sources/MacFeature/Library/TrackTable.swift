@@ -21,6 +21,8 @@ struct TrackColumn {
     let maxWidth: CGFloat
     var isHiddenByDefault = false
 
+    static let numberingWidth: CGFloat = 48
+
     static let all: [TrackColumn] = [
         TrackColumn(field: .title, kind: .text, width: 260, minWidth: 120, maxWidth: 2000),
         TrackColumn(field: .duration, kind: .number, width: 56, minWidth: 48, maxWidth: 90),
@@ -30,7 +32,7 @@ struct TrackColumn {
         TrackColumn(field: .rating, kind: .rating, width: 82, minWidth: 82, maxWidth: 100),
         TrackColumn(field: .playCount, kind: .number, width: 84, minWidth: 40, maxWidth: 120),
         TrackColumn(field: .year, kind: .number, width: 48, minWidth: 40, maxWidth: 70, isHiddenByDefault: true),
-        TrackColumn(field: .trackNumber, kind: .number, width: 56, minWidth: 30, maxWidth: 80, isHiddenByDefault: true),
+        TrackColumn(field: .trackNumber, kind: .number, width: numberingWidth, minWidth: numberingWidth, maxWidth: numberingWidth, isHiddenByDefault: true),
         TrackColumn(field: .albumArtist, kind: .text, width: 180, minWidth: 80, maxWidth: 2000, isHiddenByDefault: true),
         TrackColumn(field: .dateAdded, kind: .number, width: 90, minWidth: 70, maxWidth: 130, isHiddenByDefault: true),
         TrackColumn(field: .lastPlayed, kind: .number, width: 104, minWidth: 70, maxWidth: 130, isHiddenByDefault: true),
@@ -113,6 +115,7 @@ struct TrackTable: NSViewRepresentable {
     }
 
     static let positionColumn = NSUserInterfaceItemIdentifier("position")
+    static let trackNumberColumn = NSUserInterfaceItemIdentifier(TrackSortField.trackNumber.rawValue)
     static let heartColumn = NSUserInterfaceItemIdentifier("heart")
     static let heartWidth: CGFloat = 22
 
@@ -195,12 +198,13 @@ struct TrackTable: NSViewRepresentable {
         table.addTableColumn(heart)
         if playlist != nil || albumDetail != nil {
             let column = NSTableColumn(identifier: Self.positionColumn)
-            column.title = isAlbumDetail ? "#" : String(localized: "Position")
+            column.title = isAlbumDetail ? "#" : String(localized: "Pos.")
             column.headerCell.alignment = .right
-            if isAlbumDetail { column.resizingMask = [] }
-            column.width = isAlbumDetail ? 36 : 86
-            column.minWidth = isAlbumDetail ? 28 : 64
-            column.maxWidth = isAlbumDetail ? 64 : 160
+            let width = isAlbumDetail ? 36 : TrackColumn.numberingWidth
+            column.minWidth = width
+            column.maxWidth = width
+            column.width = width
+            column.resizingMask = []
             column.sortDescriptorPrototype = NSSortDescriptor(key: Self.positionColumn.rawValue, ascending: true)
             column.headerToolTip = albumDetail == nil
                 ? String(localized: "Playlist Position — ascending restores playlist order")
@@ -236,7 +240,11 @@ struct TrackTable: NSViewRepresentable {
             }
             column.sortDescriptorPrototype = NSSortDescriptor(key: spec.field.rawValue, ascending: true)
             column.headerCell.alignment = spec.kind == .number ? .right : .left
-            if spec.field == .trackNumber { column.headerToolTip = String(localized: "Album Track Number") }
+            if spec.field == .trackNumber {
+                column.title = "#"
+                column.resizingMask = []
+                column.headerToolTip = String(localized: "Album Track Number")
+            }
             table.addTableColumn(column)
         }
         if albumDetail != nil {
@@ -247,10 +255,19 @@ struct TrackTable: NSViewRepresentable {
             table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
             table.autosaveTableColumns = true
         }
-        let heartIndex = table.column(withIdentifier: Self.heartColumn)
         let leading = artwork != nil ? 1 : 0
-        if heartIndex >= 0, heartIndex != leading {
-            table.moveColumn(heartIndex, toColumn: min(leading, table.numberOfColumns - 1))
+        let pinned = playlist == nil ? [Self.heartColumn] : [Self.heartColumn, Self.positionColumn, Self.trackNumberColumn]
+        for (offset, identifier) in pinned.enumerated() {
+            let index = table.column(withIdentifier: identifier)
+            let destination = leading + offset
+            if index >= 0, index != destination {
+                table.moveColumn(index, toColumn: destination)
+            }
+        }
+        if playlist != nil {
+            for identifier in [Self.positionColumn, Self.trackNumberColumn] {
+                table.tableColumn(withIdentifier: identifier)?.width = TrackColumn.numberingWidth
+            }
         }
         coordinator.apply(appearance, to: table)
 
@@ -617,7 +634,10 @@ struct TrackTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
             let heart = tableView.column(withIdentifier: TrackTable.heartColumn)
-            if heart >= 0 { return columnIndex > heart && (newColumnIndex == -1 || newColumnIndex > heart) }
+            if heart >= 0 {
+                let lastPinned = parent.playlist == nil ? heart : tableView.column(withIdentifier: TrackTable.trackNumberColumn)
+                return columnIndex > lastPinned && (newColumnIndex == -1 || newColumnIndex > lastPinned)
+            }
             guard parent.artwork != nil else { return true }
             return columnIndex != 0 && newColumnIndex != 0
         }
