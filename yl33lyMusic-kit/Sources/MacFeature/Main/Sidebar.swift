@@ -221,16 +221,15 @@ private struct PlaylistRow: View {
     var body: some View {
         Label {
             HStack(spacing: Spacing.xs) {
-                title
                 if isSource {
-                    Spacer(minLength: 0)
                     SourceSpeaker(isPlaying: session.playback.isPlaying)
                 }
+                title
             }
         } icon: {
             PlaylistThumbnail(coverIDs: coverIDs, covers: session.covers, isReadOnly: playlist.isReadOnly)
         }
-        .badge(session.content.isLoaded && !isSource ? playlist.trackIDs.count : 0)
+        .badge(session.content.isLoaded ? playlist.trackIDs.count : 0)
         .listRowBackground(
             isTargeted ? DropHighlight() : nil
         )
@@ -540,16 +539,15 @@ struct SidebarRow: View {
     var body: some View {
         Label {
             HStack(spacing: Spacing.xs) {
-                title.lineLimit(1)
                 if let source {
-                    Spacer(minLength: 0)
                     SourceSpeaker(isPlaying: source.isPlaying)
                 }
+                title.lineLimit(1)
             }
         } icon: {
             Image(systemName: systemImage)
         }
-        .badge(source == nil ? count : 0)
+        .badge(count)
     }
 }
 
