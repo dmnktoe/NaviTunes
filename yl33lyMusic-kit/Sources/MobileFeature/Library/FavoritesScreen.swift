@@ -40,7 +40,6 @@ struct FavoritesScreen: View {
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
                 .listSectionSeparator(.hidden)
@@ -54,6 +53,7 @@ struct FavoritesScreen: View {
             }
         }
         .listStyle(.plain)
+        .animation(Motion.standard, value: showsArtists)
         .scrollContentBackground(.hidden)
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barBottom = $0 }
@@ -70,7 +70,7 @@ struct FavoritesScreen: View {
             }
             if !rows.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Toggle(isOn: $showsArtists.animation(Motion.standard)) {
+                    Toggle(isOn: $showsArtists) {
                         Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
                     }
                     .disabled(arrangement.artists.count < Self.minimumArtists)
