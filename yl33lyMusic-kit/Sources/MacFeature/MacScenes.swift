@@ -138,8 +138,11 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.libraryHistory) private var history
 
     private static let views: [(title: String, item: SidebarItem, key: KeyEquivalent)] = [
-        (String(localized: "Home"), .home, "0"), (String(localized: "Songs"), .music, "1"), (String(localized: "Artists"), .artists, "2"),
-        (String(localized: "Albums"), .albums, "3"), (String(localized: "Genres"), .genres, "4"),
+        (String(localized: "Home"), .home, "1"),
+        (String(localized: "Songs"), .music, "2"),
+        (String(localized: "Artists"), .artists, "3"),
+        (String(localized: "Albums"), .albums, "4"),
+        (String(localized: "Genres"), .genres, "5"),
     ]
 
     var body: some Commands {
@@ -156,7 +159,11 @@ struct LibraryCommands: Commands {
 
             ForEach(Self.views, id: \.title) { view in
                 Button(view.title) {
-                    app.session?.playlists.selection = view.item
+                    if app.session?.playlists.selection == view.item {
+                        WindowState.shared.rootRequests += 1
+                    } else {
+                        app.session?.playlists.selection = view.item
+                    }
                     openWindow(id: "main")
                 }
                 .keyboardShortcut(view.key)
