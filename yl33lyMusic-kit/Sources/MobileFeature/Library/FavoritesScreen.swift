@@ -17,6 +17,7 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
+    @State private var isHeroGone = false
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -61,9 +62,14 @@ struct FavoritesScreen: View {
         } action: { _, isPast in
             isPastHero = isPast
         }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight
+        } action: { _, isGone in
+            isHeroGone = isGone
+        }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
+        .toolbarColorScheme(rows.isEmpty || isHeroGone ? nil : .dark, for: .navigationBar)
         .toolbar {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
@@ -76,7 +82,7 @@ struct FavoritesScreen: View {
                         Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
                     }
                     .disabled(arrangement.artists.count < Self.minimumArtists)
-                    .tint(isPastHero ? nil : Color.white)
+                    .tint(isHeroGone ? Color.primary : Color.white)
                     Menu("Sort", systemImage: "line.3.horizontal.decrease") {
                         Picker("Sort By", selection: $storedOrder) {
                             ForEach(Order.allCases) { order in
@@ -84,7 +90,7 @@ struct FavoritesScreen: View {
                             }
                         }
                     }
-                    .tint(isPastHero ? nil : Color.white)
+                    .tint(isHeroGone ? Color.primary : Color.white)
                 }
             }
         }
