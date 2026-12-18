@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.8.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.7.0...v1.8.0) (2026-12-18)
+
+
+### What’s New
+
+* a lower iOS favorites hero, smooth Play/Pause, Sync in the Mac toolbar ([#200](https://github.com/dmnktoe/yl33ly-music-player/issues/200)) ([8cca21b](https://github.com/dmnktoe/yl33ly-music-player/commit/8cca21b1f1b256a7c310e6f0d2053ab5c97ca8c7))
+* **mac:** calmer toolbar toggles and headlines above the browse grids ([#196](https://github.com/dmnktoe/yl33ly-music-player/issues/196)) ([92915fa](https://github.com/dmnktoe/yl33ly-music-player/commit/92915fa81197d12f5b94e6116ab10bbe03226f8e))
+* **mac:** one history across the library, pointers on Home, steadier lists ([#198](https://github.com/dmnktoe/yl33ly-music-player/issues/198)) ([f0293ac](https://github.com/dmnktoe/yl33ly-music-player/commit/f0293ac23ea4041cf5dde309ee69772113c7de2c))
+* **mac:** the app knows which playlist is playing ([#194](https://github.com/dmnktoe/yl33ly-music-player/issues/194)) ([10282ba](https://github.com/dmnktoe/yl33ly-music-player/commit/10282ba3ea7eb198470f0763e00a901c62765154))
+
+
+### Fixes
+
+* **mac:** a heart over the favorite column, scroll bars on every page ([#199](https://github.com/dmnktoe/yl33ly-music-player/issues/199)) ([773c93f](https://github.com/dmnktoe/yl33ly-music-player/commit/773c93fd1cf2128229214d83c582d851655c962a))
+
 ## [1.7.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.6.0...v1.7.0) (2026-12-18)
 
 
