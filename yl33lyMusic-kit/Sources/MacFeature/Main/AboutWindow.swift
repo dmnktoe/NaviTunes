@@ -98,10 +98,13 @@ struct AboutWindow: View {
 
 struct AboutCommands: Commands {
     @Environment(\.openWindow) private var openWindow
+    @State private var updater = AppUpdater.shared
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About yl33ly Music") { openWindow(id: AboutWindow.id) }
+            Button("Check for Updates…") { updater.checkForUpdates() }
+                .disabled(!updater.canCheck)
         }
     }
 }

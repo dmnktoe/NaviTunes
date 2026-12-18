@@ -45,13 +45,7 @@ final class AppUpdater {
 }
 
 struct UpdateCommands: Commands {
-    @State private var updater = AppUpdater.shared
-
     var body: some Commands {
-        CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { updater.checkForUpdates() }
-                .disabled(!updater.canCheck)
-        }
         CommandGroup(after: .help) {
             Link("Release Notes", destination: AppProfile.releaseNotesURL)
         }
