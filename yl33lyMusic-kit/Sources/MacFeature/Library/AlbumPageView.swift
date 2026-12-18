@@ -1,6 +1,7 @@
 #if os(macOS)
 import DesignSystem
 import LibraryStore
+import NavidromeKit
 import yl33lyMusicCore
 import SwiftUI
 import Tokens
@@ -12,6 +13,8 @@ struct AlbumPageView: View {
 
     @State private var page = Page()
     @State private var selection = Set<TrackRow.ID>()
+    @State private var coverAccent: CoverAccent?
+    @State private var release: Album?
 
     nonisolated struct Page: Sendable {
         var id: String?
@@ -30,6 +33,10 @@ struct AlbumPageView: View {
     }
 
     private static let coverSide: CGFloat = 232
+    private static let buttonsWidth: CGFloat = 280
+    private static let titleTracking: CGFloat = -0.4
+    private static let avatarSide: CGFloat = 24
+
     private static let skeletonRows = 10
     private static let summaryPlaceholder = "00 songs, 00 minutes"
 
@@ -38,6 +45,9 @@ struct AlbumPageView: View {
     var body: some View {
         List(selection: $selection) {
             header
+            if page.isReady, !page.tracks.isEmpty {
+                AlbumPageColumnHeader(showsArtistColumn: page.hasGuests)
+            }
             if page.isReady {
                 ForEach(page.discs) { disc in
                     discSection(disc)
@@ -45,11 +55,20 @@ struct AlbumPageView: View {
             } else {
                 skeletonSection
             }
+            if page.isReady, releaseDate != nil || recordLabel != nil {
+                releaseFooter
+            }
             if !page.more.isEmpty {
                 moreSection
             }
         }
         .listStyle(.inset)
+        .task(id: albumID) {
+            release = nil
+            let album = try? await session.client.album(id: albumID).album
+            guard !Task.isCancelled else { return }
+            release = album
+        }
         .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
             PageTrackMenu(rows: rows(ids), session: session, pages: pages) { play(ids) }
         } primaryAction: { ids in
@@ -88,13 +107,64 @@ struct AlbumPageView: View {
         page.album?.artistKey ?? page.tracks.first?.albumArtistKey
     }
 
+    private var kicker: String {
+        var parts = [releaseType]
+        if let genres = page.album?.genres, !genres.isEmpty { parts.append(genres.joined(separator: ", ")) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var releaseType: String {
+        let types = Set(release?.releaseTypes.map { $0.lowercased() } ?? [])
+        if types.contains("compilation") || release?.isCompilation == true { return String(localized: "Compilation") }
+        if types.contains("single") { return String(localized: "Single") }
+        if types.contains("ep") { return String(localized: "EP") }
+        if types.contains("live") { return String(localized: "Live") }
+        return String(localized: "Album")
+    }
+
+    private var year: Int? {
+        if let year = release?.releaseDate?.year ?? release?.originalReleaseDate?.year { return year }
+        if let year = page.album?.year, year > 0 { return year }
+        return nil
+    }
+
     private var details: String {
         var parts: [String] = []
-        if let album = page.album {
-            if album.year > 0 { parts.append(String(album.year)) }
-            if !album.genres.isEmpty { parts.append(album.genres.joined(separator: ", ")) }
-        }
+        if let year { parts.append(String(year)) }
+        if page.isReady, !page.tracks.isEmpty { parts.append(summary) }
         return parts.joined(separator: " · ")
+    }
+
+    private var artistCoverID: String? {
+        artistKey.flatMap { session.content.artistCovers.coverArt(artistKey: $0) }
+    }
+
+    private var coverID: String? {
+        page.album?.coverArt ?? page.tracks.first?.coverArt
+    }
+
+    private var accentColor: Color {
+        switch coverAccent {
+        case .color(let color): color
+        case .monochrome, nil: Color.primary
+        }
+    }
+
+    private var releaseDate: String? {
+        guard let date = release?.releaseDate ?? release?.originalReleaseDate, let year = date.year else { return nil }
+        var components = DateComponents(calendar: .current, year: year, month: date.month, day: date.day)
+        components.hour = 12
+        guard let day = components.date else { return String(year) }
+        if date.month != nil, date.day != nil { return day.formatted(date: .long, time: .omitted) }
+        if date.month != nil { return day.formatted(.dateTime.month(.wide).year()) }
+        return String(year)
+    }
+
+    private var recordLabel: String? {
+        let labels = release?.recordLabels.filter { !$0.isEmpty } ?? []
+        guard !labels.isEmpty else { return nil }
+        let names = labels.joined(separator: ", ")
+        return year.map { "℗ \($0) \(names)" } ?? "℗ \(names)"
     }
 
     private var summary: String {
@@ -108,12 +178,12 @@ struct AlbumPageView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: Spacing.xl) {
+        HStack(alignment: .bottom, spacing: Spacing.xxl) {
             Group {
                 if isPlaceholder {
                     RoundedRectangle(cornerRadius: Radius.artwork).fill(.quaternary)
                 } else {
-                    CoverView(id: page.album?.coverArt ?? page.tracks.first?.coverArt, size: .large, covers: session.covers)
+                    CoverView(id: coverID, size: .large, covers: session.covers)
                         .clipShape(.rect(cornerRadius: Radius.artwork))
                         .elevation(.artwork)
                 }
@@ -125,29 +195,72 @@ struct AlbumPageView: View {
         }
         .skeletonShimmer(isActive: isPlaceholder)
         .padding(.horizontal, Spacing.s)
-        .padding(.vertical, Spacing.xl)
+        .padding(.top, Spacing.xl)
+        .padding(.bottom, Spacing.xxl)
+        .tint(accentColor)
+        .animation(Motion.standard, value: coverAccent)
+        .task(id: coverID) {
+            coverAccent = nil
+            guard let coverID, let image = try? await session.covers.image(id: coverID, size: .large) else { return }
+            let accent = await CoverAccent.extract(from: image)
+            guard !Task.isCancelled else { return }
+            coverAccent = accent
+        }
         .listRowSeparator(.hidden)
     }
 
+    private var releaseFooter: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            if let releaseDate {
+                Text(releaseDate)
+            }
+            if let recordLabel {
+                Text(verbatim: recordLabel)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .textSelection(.enabled)
+        .padding(.horizontal, Spacing.s)
+        .padding(.top, Spacing.m)
+        .listRowSeparator(.hidden)
+        .selectionDisabled()
+    }
+
     private var headerText: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(kicker)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
             Text(title)
                 .font(.largeTitle.weight(.bold))
+                .tracking(Self.titleTracking)
                 .lineLimit(2)
-            artistLink
-            if !details.isEmpty {
-                Text(details)
-                    .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            HStack(spacing: Spacing.s) {
+                if artistCoverID != nil {
+                    ArtistImage(id: artistCoverID, size: .thumbnail, covers: session.covers)
+                        .frame(width: Self.avatarSide, height: Self.avatarSide)
+                }
+                artistLink
+                if !details.isEmpty || !page.isReady {
+                    Text(verbatim: "·")
+                        .foregroundStyle(.tertiary)
+                    Text(page.isReady ? details : Self.summaryPlaceholder)
+                        .foregroundStyle(.secondary)
+                        .redacted(reason: page.isReady ? [] : .placeholder)
+                }
             }
-            Text(page.isReady ? summary : Self.summaryPlaceholder)
-                .foregroundStyle(.secondary)
-                .redacted(reason: page.isReady ? [] : .placeholder)
+            .font(.title3)
+            .lineLimit(1)
+            .padding(.top, Spacing.xxs)
             PlayShuffleButtons(
+                emphasis: .tinted(accentColor),
                 play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
                 shuffle: { PagePlayback.shuffle(page.tracks.map { $0.id }, with: playback) }
             )
-            .frame(maxWidth: 300)
-            .padding(.top, Spacing.s)
+            .frame(width: Self.buttonsWidth)
+            .padding(.top, Spacing.m)
             .disabled(page.tracks.isEmpty)
         }
     }
@@ -163,23 +276,23 @@ struct AlbumPageView: View {
                             .foregroundStyle(.secondary)
                     }
                     Button(artist.name) { pages.open(.artist(artist.key)) }
-                        .buttonStyle(.accentLink)
+                        .buttonStyle(.link(accentColor))
                         .help("Show Artist")
                 }
             }
-            .font(.title2)
+            .fontWeight(.semibold)
         } else if let artistKey {
             Button {
                 pages.open(.artist(artistKey))
             } label: {
                 Text(artistName)
-                    .font(.title2)
+                    .fontWeight(.semibold)
             }
-            .buttonStyle(.accentLink)
+            .buttonStyle(.link(accentColor))
             .help("Show Artist")
         } else {
             Text(artistName)
-                .font(.title2)
+                .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
         }
     }
@@ -285,6 +398,37 @@ private enum AlbumPageRowMetric {
     static let numberWidth: CGFloat = 28
     static let timeWidth: CGFloat = 52
     static let artistWidth: CGFloat = 200
+}
+
+private struct AlbumPageColumnHeader: View {
+    let showsArtistColumn: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Text(verbatim: "#")
+                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
+            Text("Title")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if showsArtistColumn {
+                Text("Artist")
+                    .frame(width: AlbumPageRowMetric.artistWidth, alignment: .leading)
+            }
+            Group {
+                FavoriteButton(isStarred: false) { _ in }
+                RatingView(rating: 0) { _ in }
+            }
+            .hidden()
+            .accessibilityHidden(true)
+            Image(systemName: "clock")
+                .accessibilityLabel(Text("Duration"))
+                .frame(width: AlbumPageRowMetric.timeWidth, alignment: .trailing)
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .listRowSeparator(.hidden, edges: .top)
+        .listRowSeparator(.visible, edges: .bottom)
+        .selectionDisabled()
+    }
 }
 
 private struct AlbumPageSkeletonRow: View {

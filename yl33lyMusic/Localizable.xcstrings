@@ -1241,6 +1241,16 @@
         }
       }
     },
+    "Compilation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compilation"
+          }
+        }
+      }
+    },
     "Compilations & Appearances" : {
       "localizations" : {
         "de" : {
@@ -1827,6 +1837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dauer %@"
+          }
+        }
+      }
+    },
+    "EP" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EP"
           }
         }
       }
@@ -4837,6 +4857,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anmeldung fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Single" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single"
           }
         }
       }
