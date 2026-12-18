@@ -53,6 +53,42 @@ enum TrackMenuIcon {
     static let export = "square.and.arrow.up"
 }
 
+struct TrackPlaybackMenuItems: View {
+    let play: () -> Void
+    let playNext: () -> Void
+    let enqueue: () -> Void
+
+    var body: some View {
+        Button("Play", systemImage: TrackMenuIcon.play, action: play)
+        Button("Play Next", systemImage: TrackMenuIcon.playNext, action: playNext)
+        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue, action: enqueue)
+    }
+}
+
+struct TrackEditMenuItems: View {
+    let rows: [TrackRow]
+    let content: LibraryContent?
+    let undoManager: UndoManager?
+
+    var body: some View {
+        let ids = rows.map(\.id)
+        let commonRating = Set(rows.map { $0.rating }).count == 1 ? rows.first?.rating : nil
+        let allStarred = !rows.isEmpty && rows.allSatisfy { $0.isStarred }
+        Menu("Rating", systemImage: TrackMenuIcon.rating) {
+            ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
+                Toggle(
+                    value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
+                    isOn: Binding(get: { commonRating == value }, set: { _ in content?.setRating(value, for: ids, undoManager: undoManager) })
+                )
+            }
+        }
+        Button(allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+               systemImage: allStarred ? TrackMenuIcon.unfavorite : TrackMenuIcon.favorite) {
+            content?.setStarred(!allStarred, for: ids, undoManager: undoManager)
+        }
+    }
+}
+
 struct TrackMenuItems: View {
     let context: TrackMenuContext?
     var openPage: OpenLibraryPageAction? = nil
@@ -70,19 +106,13 @@ struct TrackMenuItems: View {
     private var items: some View {
         let rows = context.map { $0.content.rows(for: $0.ids) } ?? []
         let trackIDs = rows.map(\.id)
-        let commonRating = Set(rows.map(\.rating)).count == 1 ? rows[0].rating : nil
-        let allStarred = !rows.isEmpty && rows.allSatisfy(\.isStarred)
         let single = rows.count == 1 ? rows.first : nil
 
-        Button("Play", systemImage: TrackMenuIcon.play) { context?.play() }
-            .disabled(rows.isEmpty)
-        Button("Play Next", systemImage: TrackMenuIcon.playNext) {
+        TrackPlaybackMenuItems(play: { context?.play() }, playNext: {
             context?.playback.playNext(context?.ordered() ?? [])
-        }
-        .disabled(rows.isEmpty)
-        Button("Add to Up Next", systemImage: TrackMenuIcon.enqueue) {
+        }, enqueue: {
             context?.playback.enqueue(context?.ordered() ?? [])
-        }
+        })
         .disabled(rows.isEmpty)
         Button("Play Similar Songs", systemImage: "sparkles") {
             guard let single, let session else { return }
@@ -107,23 +137,8 @@ struct TrackMenuItems: View {
 
         Divider()
 
-        Menu("Rating", systemImage: TrackMenuIcon.rating) {
-            ForEach(Array(stride(from: 5, through: 0, by: -1)), id: \.self) { value in
-                Toggle(
-                    value == 0 ? String(localized: "None") : String(repeating: "★", count: value),
-                    isOn: Binding(get: { commonRating == value }, set: { _ in context?.content.setRating(value, for: trackIDs, undoManager: undoManager) })
-                )
-            }
-        }
-        .disabled(rows.isEmpty)
-
-        Button(
-            allStarred ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
-            systemImage: allStarred ? TrackMenuIcon.unfavorite : TrackMenuIcon.favorite
-        ) {
-            context?.content.setStarred(!allStarred, for: trackIDs, undoManager: undoManager)
-        }
-        .disabled(rows.isEmpty)
+        TrackEditMenuItems(rows: rows, content: context?.content, undoManager: undoManager)
+            .disabled(rows.isEmpty)
 
         let downloads = context?.downloads
         let allDownloaded = !rows.isEmpty && rows.allSatisfy { downloads?.isDownloaded($0.id) == true }
