@@ -100,9 +100,14 @@ struct Sidebar: View {
             }
             .ignoresSafeArea(.container, edges: .bottom)
         }
-        .contextMenu {
-            Button("New Playlist") { model.create() }
-            Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
+        .contextMenu(forSelectionType: SidebarItem.self) { items in
+            if items.isEmpty {
+                Button("New Playlist") { model.create() }
+                Button("New Smart Playlist…") { session.smartPlaylists.createNew() }
+            }
+        } primaryAction: { items in
+            guard items.count == 1, let item = items.first else { return }
+            play(item)
         }
         .smartPlaylistEditing(session: session)
         .serverManagement(servers)
@@ -122,6 +127,18 @@ struct Sidebar: View {
         } message: { _ in
             Text("The playlist is also deleted on the server. The songs stay in the library.")
         }
+    }
+
+    private func play(_ item: SidebarItem) {
+        let ids: [String]
+        switch item {
+        case .smart(let list): ids = smartLists.trackIDs[list] ?? []
+        case .smartPlaylist(let id): ids = session.smartPlaylists.trackIDs[id] ?? []
+        case .playlist(let id): ids = session.content.rows(for: model.tracks(of: id)).map(\.id)
+        default: return
+        }
+        guard !ids.isEmpty else { return }
+        session.playback.play(trackIDs: ids, startAt: 0)
     }
 
     @ViewBuilder
