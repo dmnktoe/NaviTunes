@@ -80,11 +80,11 @@ struct HomeView: View {
             .padding(.bottom, Self.headerGap - Self.sectionSpacing)
             continueListening
             albumShelf("Recently Played", albums: Array(played.dropFirst()), rows: 1)
-            mixOfTheDay
             FavoritesBand(session: session, favorites: favorites, isPlaceholder: isPlaceholder) {
                 playlists.selection = .smart(.favorites)
             }
             albumShelf("Recently Added", albums: recent, rows: 2)
+            mixOfTheDay
             decadeShelf
             playlistShelf
             smartShelf
@@ -168,22 +168,22 @@ struct HomeView: View {
     @ViewBuilder
     private var mixOfTheDay: some View {
         if !isPlaceholder, !mix.trackIDs.isEmpty {
-            let title = mix.title
-            Button {
-                PagePlayback.play(mix.trackIDs, with: playback)
-            } label: {
-                CoverHeroCard(
-                    eyebrow: String(localized: "Mix of the Day"), title: title, subtitle: mixSummary,
-                    coverID: mix.coverIDs.first, mosaicIDs: CompilationMosaic.tiles(mix.coverIDs), stampDate: .now,
-                    covers: session.covers
-                )
-            }
-            .buttonStyle(.plain)
-            .overlay(alignment: .trailing) {
-                heroPlayButton(name: title, isTinted: !mix.coverIDs.isEmpty) {
-                    PagePlayback.play(mix.trackIDs, with: playback)
-                }
-            }
+            let isCurrent = playback.track != nil && playback.queue.sourceOrder.map(\.trackID) == mix.trackIDs
+            DailyMixPoster(
+                eyebrow: String(localized: "Mix of the Day"),
+                title: mix.title,
+                detail: mixSummary,
+                date: .now,
+                coverIDs: mix.coverIDs,
+                covers: session.covers,
+                isPlaying: isCurrent && playback.isPlaying,
+                cornerRadius: Self.mixRadius,
+                play: {
+                    if isCurrent { playback.togglePlayPause() } else { PagePlayback.play(mix.trackIDs, with: playback) }
+                },
+                shuffle: { PagePlayback.shuffle(mix.trackIDs, with: playback) }
+            )
+            .frame(height: Self.mixHeight)
             .contextMenu { trackMenu(mix.trackIDs) }
         }
     }
@@ -402,6 +402,8 @@ struct HomeView: View {
     private static let placeholderSentence = "000 artists, 000 albums and 000 songs\non server"
     private static let minimumColumns = 2
     private static let minimumDecades = 2
+    private static let mixHeight: CGFloat = 320
+    private static let mixRadius = Radius.artwork + Spacing.l
     private static let minimumSpotlight = 3
     private static let placeholderDecade = "’80s"
     private static let placeholderSongs = "240 songs"

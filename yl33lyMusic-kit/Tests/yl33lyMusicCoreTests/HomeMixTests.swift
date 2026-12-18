@@ -34,7 +34,7 @@ struct HomeMixTests {
         let decades = Decade.group([
             track("a", year: 1975), track("b", year: 1984), track("c", year: 2003),
             track("d", year: 2029), track("e", year: 0), track("f", year: 1989),
-        ])
+        ], minimumSongs: 1)
         #expect(decades.map(\.startYear) == [1980, 2000, 2020])
         #expect(decades.first?.trackIDs.sorted() == ["b", "f"])
     }
@@ -46,7 +46,7 @@ struct HomeMixTests {
             track("second", album: "B", year: 1991, trackNumber: 2),
             track("first", album: "B", year: 1991, trackNumber: 1),
             track("early", album: "Z", year: 1990),
-        ])
+        ], minimumSongs: 1)
         #expect(decades.first?.trackIDs == ["early", "first", "second", "late"])
     }
 
@@ -59,8 +59,15 @@ struct HomeMixTests {
             track("d", year: 2014, cover: "never"),
             track("e", year: 2015, cover: "silent"),
             track("f", year: 2016, playCount: 2, cover: "loud"),
-        ])
+        ], minimumSongs: 1)
         #expect(decades.first?.coverIDs == ["loud", "middle", "quiet", "never"])
+    }
+
+    @Test("Decades: a decade needs ten songs to show")
+    func decadeMinimum() {
+        let eighties = (0..<9).map { track("e\($0)", year: 1985) }
+        let nineties = (0..<10).map { track("n\($0)", year: 1995) }
+        #expect(Decade.group(eighties + nineties).map(\.startYear) == [1990])
     }
 
     // MARK: - Daily mix
@@ -88,7 +95,8 @@ struct HomeMixTests {
         #expect(mix.favoriteCount == DailyMix.favoriteShare)
         #expect(!mix.trackIDs.contains { $0.hasPrefix("jazz") })
         #expect(mix.genres == ["Indie"])
-        #expect(mix.coverIDs.count == 4)
+        #expect(mix.coverIDs.count == DailyMix.favoriteShare)
+        #expect(Set(mix.coverIDs).count == mix.coverIDs.count)
     }
 
     @Test("Daily mix: the same day gives the same mix, another day a different one")

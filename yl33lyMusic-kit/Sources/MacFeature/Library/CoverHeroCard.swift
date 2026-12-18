@@ -11,7 +11,6 @@ struct CoverHeroCard: View {
     let coverID: String?
     var isRound = false
     var mosaicIDs: [String] = []
-    var stampDate: Date?
     let covers: CoverArtCache
     var openTitle: (() -> Void)?
     var openSubtitle: (() -> Void)?
@@ -35,12 +34,6 @@ struct CoverHeroCard: View {
                     }
                 }
                 .shadow(color: .black.opacity(Self.coverShadowOpacity), radius: Self.coverShadowRadius, y: Self.coverShadowOffset)
-                .overlay(alignment: .bottomTrailing) {
-                    if let stampDate {
-                        DayStamp(date: stampDate)
-                            .offset(x: Self.stampOverhang, y: Self.stampOverhang)
-                    }
-                }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(verbatim: eyebrow)
                     .font(.callout.weight(.bold))
@@ -143,6 +136,5 @@ struct CoverHeroCard: View {
     private static let coverShadowOpacity = 0.35
     private static let coverShadowRadius: CGFloat = 12
     private static let coverShadowOffset: CGFloat = 6
-    private static let stampOverhang: CGFloat = Spacing.s
 }
 #endif

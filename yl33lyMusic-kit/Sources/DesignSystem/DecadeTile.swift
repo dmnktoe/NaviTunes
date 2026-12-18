@@ -22,7 +22,7 @@ public struct DecadeTile: View {
     private var isRedacted: Bool { !redactionReasons.isEmpty }
 
     public var body: some View {
-        CompilationMosaic(coverIDs: coverIDs, covers: covers)
+        artwork
             .overlay {
                 if !isRedacted { shade }
             }
@@ -35,6 +35,18 @@ public struct DecadeTile: View {
             .elevation(.tile)
             .contentShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var artwork: some View {
+        if isRedacted {
+            CoverView(id: nil, size: .grid, covers: covers)
+        } else {
+            CoverView(id: coverIDs.first, size: .grid, covers: covers)
+                .grayscale(1)
+                .contrast(Self.coverContrast)
+                .colorMultiply(Self.tint(for: startYear).mix(with: .white, by: Self.tintLift))
+        }
     }
 
     private var shade: some View {
@@ -97,9 +109,11 @@ public struct DecadeTile: View {
     private static let titleMinimumScale: CGFloat = 0.6
     private static let shuffleSide: CGFloat = 32
     private static let shuffleGlyph: CGFloat = 13
-    private static let shadeStart = 0.2
-    private static let shadeMiddle = 0.62
-    private static let tintStrength = 0.6
-    private static let floorStrength = 0.75
+    private static let coverContrast = 0.9
+    private static let tintLift = 0.15
+    private static let shadeStart = 0.35
+    private static let shadeMiddle = 0.7
+    private static let tintStrength = 0.35
+    private static let floorStrength = 0.6
     private static let edgeOpacity = 0.12
 }

@@ -25,7 +25,6 @@ struct LibraryHomeScreen: View {
     @State private var awaitsSyncResult = false
     @State private var continuePalette: ArtworkPalette?
     @State private var mix = DailyMix()
-    @State private var mixPalette: ArtworkPalette?
     @State private var decades: [Decade] = []
 
     private struct PlaylistInputs: Equatable {
@@ -155,11 +154,11 @@ struct LibraryHomeScreen: View {
             }
             .padding(.bottom, -Spacing.m)
             recentlyPlayed
-            mixOfTheDay
             FavoritesSpotlight(
                 session: session, favorites: favorites, isPlaceholder: isPlaceholder, isCompact: isCompact, margin: Self.margin
             )
             recentlyAdded
+            mixOfTheDay
             decadeShelf
             playlistShelf
             smartPlaylistShelf
@@ -363,48 +362,25 @@ struct LibraryHomeScreen: View {
     @ViewBuilder
     private var mixOfTheDay: some View {
         if !isPlaceholder, !mix.trackIDs.isEmpty {
-            let palette: ArtworkPalette? = mix.coverIDs.isEmpty ? nil : mixPalette ?? .neutral
-            Button {
-                session.playback.playInOrder(mix.trackIDs)
-            } label: {
-                ContinueListeningCard(
-                    title: mix.title,
-                    artist: mixSummary,
-                    coverID: mix.coverIDs.first,
-                    palette: palette,
-                    covers: session.covers,
-                    eyebrow: String(localized: "Mix of the Day"),
-                    mosaicIDs: mix.coverIDs,
-                    stampDate: .now
-                )
-            }
-            .buttonStyle(PressStyle())
-            .overlay(alignment: .trailing) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: ContinueListeningCard.playGlyph, weight: .bold))
-                    .foregroundStyle(palette == nil ? Color.white : Color.black)
-                    .frame(width: CoverPlayButton.large, height: CoverPlayButton.large)
-                    .glassEffect(
-                        .regular.tint(palette == nil ? Palette.accent : .white.opacity(ContinueListeningCard.playTint)),
-                        in: .circle
-                    )
-                    .padding(.trailing, ContinueListeningCard.playTrailing)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-            .accessibilityHint(Text("Play"))
+            let playback = session.playback
+            let isCurrent = playback.track != nil && playback.queue.sourceOrder.map(\.trackID) == mix.trackIDs
+            DailyMixPoster(
+                eyebrow: String(localized: "Mix of the Day"),
+                title: mix.title,
+                detail: mixSummary,
+                date: .now,
+                coverIDs: mix.coverIDs,
+                covers: session.covers,
+                isPlaying: isCurrent && playback.isPlaying,
+                play: {
+                    if isCurrent { playback.togglePlayPause() } else { playback.playInOrder(mix.trackIDs) }
+                },
+                shuffle: { playback.playShuffled(mix.trackIDs) }
+            )
+            .frame(height: isCompact ? Self.mixHeight : Self.mixHeightRegular)
             .contextMenu {
-                Button("Play", systemImage: "play") { session.playback.playInOrder(mix.trackIDs) }
-                Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(mix.trackIDs) }
-            }
-            .padding(.horizontal, Self.margin)
-            .animation(Motion.standard, value: mixPalette)
-            .task(id: mix.coverIDs.first) {
-                guard let id = mix.coverIDs.first,
-                      let image = try? await session.covers.image(id: id, size: .grid) else { return }
-                let extracted = await ArtworkPalette.extract(from: image)
-                guard !Task.isCancelled else { return }
-                mixPalette = extracted
+                Button("Play", systemImage: "play") { playback.playInOrder(mix.trackIDs) }
+                Button("Shuffle", systemImage: "shuffle") { playback.playShuffled(mix.trackIDs) }
             }
         }
     }
@@ -697,6 +673,8 @@ struct LibraryHomeScreen: View {
     private static let pinnedCount = 6
     private static let minimumSpotlight = 3
     private static let minimumDecades = 2
+    private static let mixHeight: CGFloat = 420
+    private static let mixHeightRegular: CGFloat = 380
     private static let recentCount = 8
     private static let placeholderArtist = "Artist Name"
     private static let placeholderAlbum = "Album Title"
@@ -924,13 +902,10 @@ struct ContinueListeningCard: View {
     let coverID: String?
     let palette: ArtworkPalette?
     let covers: CoverArtCache
-    var eyebrow = String(localized: "Continue Listening")
-    var mosaicIDs: [String] = []
-    var stampDate: Date?
 
     var body: some View {
         HStack(spacing: Spacing.l) {
-            artwork
+            CoverView(id: coverID, size: .grid, covers: covers)
                 .frame(width: Self.coverSide)
                 .clipShape(.rect(cornerRadius: Self.coverRadius, style: .continuous))
                 .overlay {
@@ -938,14 +913,8 @@ struct ContinueListeningCard: View {
                         .strokeBorder(.white.opacity(Self.edgeOpacity), lineWidth: Stroke.hairline)
                 }
                 .shadow(color: .black.opacity(Self.coverShadowOpacity), radius: Self.coverShadowRadius, y: Self.coverShadowOffset)
-                .overlay(alignment: .bottomTrailing) {
-                    if let stampDate {
-                        DayStamp(date: stampDate)
-                            .offset(x: Self.stampOverhang, y: Self.stampOverhang)
-                    }
-                }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(verbatim: eyebrow)
+                Text("Continue Listening")
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
                     .tracking(0.4)
@@ -995,15 +964,6 @@ struct ContinueListeningCard: View {
 
     private var isTinted: Bool { palette != nil }
 
-    @ViewBuilder
-    private var artwork: some View {
-        if mosaicIDs.isEmpty {
-            CoverView(id: coverID, size: .grid, covers: covers)
-        } else {
-            CompilationMosaic(coverIDs: mosaicIDs, covers: covers)
-        }
-    }
-
     static let inset: CGFloat = Spacing.m
     static let playTrailing: CGFloat = Spacing.l + Spacing.xs
     static let playGlyph: CGFloat = 18
@@ -1024,7 +984,6 @@ struct ContinueListeningCard: View {
     private static let coverShadowOpacity = 0.35
     private static let coverShadowRadius: CGFloat = 12
     private static let coverShadowOffset: CGFloat = 6
-    private static let stampOverhang: CGFloat = Spacing.xs + Spacing.xxs
 }
 
 private enum LibraryHomeMetric {

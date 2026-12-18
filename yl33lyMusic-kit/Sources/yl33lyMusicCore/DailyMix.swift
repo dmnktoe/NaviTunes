@@ -136,7 +136,7 @@ public nonisolated struct DailyMix: Sendable, Equatable {
     private static let artistCap = 2
     private static let lovedRating = 4
     private static let fallbackSeeds = 50
-    private static let coverLimit = 4
+    public static let coverLimit = 12
 }
 
 private nonisolated struct DayGenerator: RandomNumberGenerator {

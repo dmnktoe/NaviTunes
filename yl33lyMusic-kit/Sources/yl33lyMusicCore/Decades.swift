@@ -20,13 +20,14 @@ public nonisolated struct Decade: Sendable, Identifiable, Equatable {
     }
 
     public static let startYears = [1980, 1990, 2000, 2010, 2020]
+    public static let minimumSongs = 10
 
     @concurrent
     public static func arrange(_ tracks: [TrackRow]) async -> [Decade] {
         group(tracks)
     }
 
-    public static func group(_ tracks: [TrackRow]) -> [Decade] {
+    public static func group(_ tracks: [TrackRow], minimumSongs: Int = Decade.minimumSongs) -> [Decade] {
         var buckets: [Int: [TrackRow]] = [:]
         for track in tracks where track.year > 0 {
             let start = track.year - track.year % 10
@@ -34,7 +35,7 @@ public nonisolated struct Decade: Sendable, Identifiable, Equatable {
             buckets[start, default: []].append(track)
         }
         return startYears.compactMap { start in
-            guard let rows = buckets[start], !rows.isEmpty else { return nil }
+            guard let rows = buckets[start], rows.count >= max(minimumSongs, 1) else { return nil }
             return Decade(
                 startYear: start,
                 trackIDs: rows.sorted(by: isChronological).map(\.id),
