@@ -708,6 +708,8 @@ private struct OverlayScroller: NSViewRepresentable {
     final class Probe: NSView {
         private static let holds = NSMapTable<NSScrollView, NSKeyValueObservation>.weakToStrongObjects()
 
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard window != nil, let scrollView = enclosingScrollView,
