@@ -10,23 +10,18 @@ struct TopSongsView: View {
     let smartLists: SmartLists
     let pages: LibraryPageStack
 
+    @State private var visibleOrder: [String]?
     @State private var selection = Set<TrackRow.ID>()
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
 
-    private var rows: [TrackRow] {
-        let ranked = smartLists.trackIDs[.mostPlayed] ?? []
-        // Recording a play can move the current song up the chart mid-track.
-        // Keep the next visible row in sync with the queue while its songs still match.
-        if !playback.isShuffled, playback.isPlaying(fromAnyOrderOf: ranked) {
-            return session.content.rows(for: playback.queue.sourceOrder.map(\.trackID))
-        }
-        return session.content.rows(for: ranked)
-    }
-
     var body: some View {
-        let rows = rows
+        let ranked = smartLists.trackIDs[.mostPlayed] ?? []
+        // Detail pages cover the chart without removing it from the view hierarchy.
+        let keepOrder = pages.currentEntry == nil && !playback.isShuffled
+            && playback.isPlaying(fromAnyOrderOf: ranked)
+        let rows = session.content.rows(for: keepOrder ? (visibleOrder ?? ranked) : ranked)
         VStack(spacing: 0) {
             if !rows.isEmpty {
                 TopSongsHeader(rows: rows, session: session)
@@ -36,6 +31,10 @@ struct TopSongsView: View {
         }
         .environment(\.offersPlaylistHeader, true)
         .animation(CollapsibleHeader.motion, value: showsHeader)
+        .onChange(of: keepOrder, initial: true) { _, active in
+            visibleOrder = active ? ranked : nil
+        }
+        .onDisappear { visibleOrder = nil }
     }
 
     private func list(_ rows: [TrackRow]) -> some View {
