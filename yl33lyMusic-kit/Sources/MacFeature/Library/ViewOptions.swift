@@ -287,6 +287,7 @@ struct ViewOptionsView: View {
             column.isHidden = spec.isHiddenByDefault
             column.width = spec.width
         }
+        presenter.table?.tableColumn(withIdentifier: TrackTable.positionColumn)?.width = TrackColumn.numberingWidth
         (presenter.table as? TrackTableView)?.fitColumns()
         presenter.columnsRevision += 1
     }
