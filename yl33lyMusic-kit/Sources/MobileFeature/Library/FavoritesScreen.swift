@@ -17,7 +17,7 @@ struct FavoritesScreen: View {
     @State private var isReady = false
     @State private var heroHeight: CGFloat = 0
     @State private var isPastHero = false
-    @State private var isHeroGone = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private struct Inputs: Equatable {
         var revision: Int
@@ -62,18 +62,14 @@ struct FavoritesScreen: View {
         } action: { _, isPast in
             isPastHero = isPast
         }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > heroHeight
-        } action: { _, isGone in
-            isHeroGone = isGone
-        }
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(rows.isEmpty || isHeroGone ? nil : .dark, for: .navigationBar)
+        .toolbarColorScheme(rows.isEmpty || isPastHero ? nil : .dark, for: .navigationBar)
         .toolbar {
             if !rows.isEmpty {
                 ToolbarItem(placement: .principal) {
                     HeroBarTitle(title: String(localized: "Favorites"), isShown: isPastHero)
+                        .environment(\.colorScheme, colorScheme)
                 }
             }
             if !rows.isEmpty {
@@ -82,7 +78,7 @@ struct FavoritesScreen: View {
                         Label("Top Artists", systemImage: showsArtists ? "person.2.fill" : "person.2")
                     }
                     .disabled(arrangement.artists.count < Self.minimumArtists)
-                    .tint(isHeroGone ? Color.primary : Color.white)
+                    .tint(isPastHero ? Color.primary : Color.white)
                     Menu("Sort", systemImage: "line.3.horizontal.decrease") {
                         Picker("Sort By", selection: $storedOrder) {
                             ForEach(Order.allCases) { order in
@@ -90,7 +86,7 @@ struct FavoritesScreen: View {
                             }
                         }
                     }
-                    .tint(isHeroGone ? Color.primary : Color.white)
+                    .tint(isPastHero ? Color.primary : Color.white)
                 }
             }
         }
@@ -116,7 +112,7 @@ struct FavoritesScreen: View {
     // MARK: Hero
 
     private var hero: some View {
-        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers) {
+        FavoritesHeader(coverIDs: arrangement.coverIDs, covers: session.covers, isHidden: isPastHero) {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Favorites")
@@ -226,6 +222,7 @@ private struct ArtistChip: View {
 private struct FavoritesHeader<Content: View>: View {
     let coverIDs: [String]
     let covers: CoverArtCache
+    let isHidden: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -236,6 +233,8 @@ private struct FavoritesHeader<Content: View>: View {
                 FavoritesBackdrop(coverIDs: coverIDs, covers: covers, stretch: FavoritesHeaderMetric.stretch)
                     .frame(height: FavoritesHeaderMetric.height + FavoritesHeaderMetric.stretch)
             }
+            .opacity(isHidden ? 0 : 1)
+            .animation(Motion.quick, value: isHidden)
             .environment(\.colorScheme, .dark)
     }
 }
