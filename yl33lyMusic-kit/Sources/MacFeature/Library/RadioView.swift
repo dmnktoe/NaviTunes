@@ -24,6 +24,7 @@ struct RadioView: View {
                     }
                 }
             }
+            .background(LegacyScroller())
             .padding(Spacing.xl)
         }
         .overlay { placeholder }

@@ -75,6 +75,7 @@ struct AlbumListView: View {
                     isCurrent: playback.track?.albumID == album.id, isPlaying: playback.isPlaying,
                     open: { open(album) }
                 )
+                .background(LegacyScroller())
             }
             .width(min: Metric.titleMinimum, ideal: Metric.titleIdeal)
             TableColumn("Artist", value: \.artistSort) { album in

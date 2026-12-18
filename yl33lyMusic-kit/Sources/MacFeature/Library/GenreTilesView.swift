@@ -40,6 +40,7 @@ struct GenreTilesView: View {
                             PageHeadline(title: String(localized: "Genres"))
                         }
                     }
+                    .background(LegacyScroller())
                     .padding(Spacing.xl)
                 }
             }
