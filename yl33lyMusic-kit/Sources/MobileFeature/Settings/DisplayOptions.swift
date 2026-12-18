@@ -143,6 +143,64 @@ nonisolated struct HomeLayout: RawRepresentable, Equatable, Sendable {
     private static let hiddenMark = "!"
 }
 
+nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
+    case playlists, favorites, albums, compilations, artists, songs, genres, radio
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .playlists: String(localized: "Playlists")
+        case .favorites: String(localized: "Favorites")
+        case .albums: String(localized: "Albums")
+        case .compilations: String(localized: "Compilations")
+        case .artists: String(localized: "Artists")
+        case .songs: String(localized: "Songs")
+        case .genres: String(localized: "Genres")
+        case .radio: String(localized: "Radio")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .playlists: "music.note.list"
+        case .favorites: "heart.fill"
+        case .albums: "square.stack"
+        case .compilations: "person.2.crop.square.stack"
+        case .artists: "music.mic"
+        case .songs: "music.note"
+        case .genres: "guitars"
+        case .radio: "dot.radiowaves.left.and.right"
+        }
+    }
+}
+
+nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
+    var pages: [LibraryPage]
+
+    init(pages: [LibraryPage]) {
+        self.pages = Array(pages.prefix(Self.limit))
+    }
+
+    init?(rawValue: String) {
+        var pages: [LibraryPage] = []
+        for name in rawValue.split(separator: Self.separator) {
+            guard let page = LibraryPage(rawValue: String(name)), !pages.contains(page) else { continue }
+            pages.append(page)
+        }
+        self.init(pages: pages)
+    }
+
+    var rawValue: String {
+        pages.map(\.rawValue).joined(separator: String(Self.separator))
+    }
+
+    static let standard = TabChoice(pages: [.playlists, .favorites])
+    static let limit = 3
+
+    private static let separator: Character = ","
+}
+
 nonisolated enum PlayerBackground: String, CaseIterable, Identifiable, Sendable {
     case colors, artwork, black
 
