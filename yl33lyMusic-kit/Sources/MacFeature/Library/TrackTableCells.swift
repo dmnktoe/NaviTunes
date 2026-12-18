@@ -6,6 +6,48 @@ import Tokens
 final class TrackTableView: NSTableView {
     private var isTrimming = false
 
+    var hoverChanged: ((_ old: Int, _ new: Int) -> Void)?
+    private(set) var hoveredRow = -1 {
+        didSet { if hoveredRow != oldValue { hoverChanged?(oldValue, hoveredRow) } }
+    }
+
+    private var hoverArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(
+            rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self
+        )
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        trackHover(event)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        trackHover(event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        hoveredRow = -1
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        super.scrollWheel(with: event)
+        trackHover(event)
+    }
+
+    private func trackHover(_ event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        hoveredRow = visibleRect.contains(point) ? row(at: point) : -1
+    }
+
     func fitColumns() {
         sizeToFit()
         trimOverflow()
@@ -100,6 +142,19 @@ final class TrackTableView: NSTableView {
             return links.link(at: links.convert(event.locationInWindow, from: nil)) != nil
         }
         return super.validateProposedFirstResponder(responder, for: event)
+    }
+}
+
+final class TrackScrollView: NSScrollView {
+    override var scrollerStyle: NSScroller.Style {
+        get { .legacy }
+        set { super.scrollerStyle = .legacy }
+    }
+
+    override func tile() {
+        super.tile()
+        let overflows = (documentView?.frame.width ?? 0) > contentSize.width + 0.5
+        if hasHorizontalScroller != overflows { hasHorizontalScroller = overflows }
     }
 }
 
@@ -374,7 +429,7 @@ final class FavoriteCell: NSTableCellView {
         control.translatesAutoresizingMaskIntoConstraints = false
         addSubview(control)
         NSLayoutConstraint.activate([
-            control.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            control.centerXAnchor.constraint(equalTo: centerXAnchor),
             control.centerYAnchor.constraint(equalTo: centerYAnchor),
             control.widthAnchor.constraint(equalToConstant: 20),
             control.heightAnchor.constraint(equalToConstant: 18),
@@ -467,6 +522,9 @@ final class FavoriteControl: NSControl {
     var isEmphasized = false {
         didSet { if isEmphasized != oldValue { needsDisplay = true } }
     }
+    var isRowHovered = false {
+        didSet { if isRowHovered != oldValue { needsDisplay = true } }
+    }
     private var isHovering = false {
         didSet { if isHovering != oldValue { needsDisplay = true } }
     }
@@ -486,9 +544,10 @@ final class FavoriteControl: NSControl {
 
     override func draw(_ dirtyRect: NSRect) {
         if isStarred {
-            drawSymbol("heart.fill", pointSize: 10, color: isEmphasized ? .alternateSelectedControlTextColor : Palette.accentNSColor, in: bounds)
-        } else if isHovering {
-            drawSymbol("heart", pointSize: 10, color: isEmphasized ? .alternateSelectedControlTextColor : .tertiaryLabelColor, in: bounds)
+            drawSymbol("heart.fill", pointSize: 11, color: isEmphasized ? .alternateSelectedControlTextColor : Palette.accentNSColor, in: bounds)
+        } else if isHovering || isRowHovered {
+            let color: NSColor = isEmphasized ? .alternateSelectedControlTextColor : isHovering ? .labelColor : .secondaryLabelColor
+            drawSymbol("heart", pointSize: 11, color: color, in: bounds)
         }
     }
 

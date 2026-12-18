@@ -56,31 +56,35 @@ struct AlbumGridView: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: Self.rowSpacing) {
-                        ForEach(albums) { album in
-                            let isCurrent = playback.track?.albumID == album.id
-                            AlbumCell(
-                                album: album, covers: covers, isCurrent: isCurrent, isPlaying: isCurrent && playback.isPlaying,
-                                onPlay: {
-                                    if isCurrent {
-                                        playback.togglePlayPause()
-                                    } else {
-                                        playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
+                        Section {
+                            ForEach(albums) { album in
+                                let isCurrent = playback.track?.albumID == album.id
+                                AlbumCell(
+                                    album: album, covers: covers, isCurrent: isCurrent, isPlaying: isCurrent && playback.isPlaying,
+                                    onPlay: {
+                                        if isCurrent {
+                                            playback.togglePlayPause()
+                                        } else {
+                                            playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
+                                        }
+                                    },
+                                    onOpen: { show(.album(album.id), orReveal: album.selection) },
+                                    onOpenArtist: { showArtist(of: album) }
+                                )
+                                    .onTapGesture { show(.album(album.id), orReveal: album.selection) }
+                                    .contextMenu {
+                                        Button("Play") {
+                                            playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
+                                        }
+                                        Button("Play Next") { playback.playNext(playback.albumTrackIDs(album.id)) }
+                                        Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
+                                        Divider()
+                                        Button("Show Songs") { onReveal(album.selection) }
+                                        Button("Show Artist") { showArtist(of: album) }
                                     }
-                                },
-                                onOpen: { show(.album(album.id), orReveal: album.selection) },
-                                onOpenArtist: { showArtist(of: album) }
-                            )
-                                .onTapGesture { show(.album(album.id), orReveal: album.selection) }
-                                .contextMenu {
-                                    Button("Play") {
-                                        playback.play(trackIDs: playback.albumTrackIDs(album.id), startAt: 0)
-                                    }
-                                    Button("Play Next") { playback.playNext(playback.albumTrackIDs(album.id)) }
-                                    Button("Add to Up Next") { playback.enqueue(playback.albumTrackIDs(album.id)) }
-                                    Divider()
-                                    Button("Show Songs") { onReveal(album.selection) }
-                                    Button("Show Artist") { showArtist(of: album) }
-                                }
+                            }
+                        } header: {
+                            PageHeadline(title: filter.compilationsOnly ? String(localized: "Compilations") : String(localized: "Albums"))
                         }
                     }
                     .padding(Self.margin)
