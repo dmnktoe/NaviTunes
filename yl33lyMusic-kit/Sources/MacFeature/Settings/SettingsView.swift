@@ -33,6 +33,7 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsPlaylistHeader = true
     @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
     @AppStorage(SettingsKey.songNotifications) private var songNotifications = true
+    @AppStorage(SettingsKey.showMissingAlbumTracks, store: AppProfile.defaults) private var showMissingAlbumTracks = false
     @State private var updater = AppUpdater.shared
 
     var body: some View {
@@ -60,6 +61,11 @@ private struct GeneralSettings: View {
                 Toggle("Show a notification when the song changes", isOn: $songNotifications)
             } footer: {
                 Text("Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one.")
+            }
+            Section {
+                Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
+            } footer: {
+                Text("Look up track lists for tagged albums on MusicBrainz.")
             }
             Section("Updates") {
                 if updater.isAvailable {
