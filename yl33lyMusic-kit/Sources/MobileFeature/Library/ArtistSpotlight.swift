@@ -80,12 +80,20 @@ struct ArtistSpotlightShelf: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: Spacing.l) {
-            Text("Artist Spotlight")
-                .font(.title.weight(.bold))
-                .tracking(Self.titleTracking)
-                .lineLimit(1)
-                .minimumScaleFactor(Self.titleMinimumScale)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("For You")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.tint)
+                Text("Artist Spotlight")
+                    .font(.title.weight(.bold))
+                    .tracking(Self.titleTracking)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Self.titleMinimumScale)
+                    .accessibilityAddTraits(.isHeader)
+                Text("The artists you have on repeat.")
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+            }
             Spacer(minLength: 0)
             NavigationLink(value: MobileRoute.artists) {
                 Image(systemName: "arrow.right")
@@ -93,7 +101,6 @@ struct ArtistSpotlightShelf: View {
                     .foregroundStyle(.black)
                     .frame(width: Self.arrowSize, height: Self.arrowSize)
                     .background(.white, in: .circle)
-                    .elevation(.tile)
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(Text("Artists"))

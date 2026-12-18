@@ -2151,6 +2151,16 @@
         }
       }
     },
+    "For You" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dich"
+          }
+        }
+      }
+    },
     "Format" : {
       "localizations" : {
         "de" : {
@@ -5457,6 +5467,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schrift"
+          }
+        }
+      }
+    },
+    "The artists you have on repeat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Dauerbrenner."
           }
         }
       }
