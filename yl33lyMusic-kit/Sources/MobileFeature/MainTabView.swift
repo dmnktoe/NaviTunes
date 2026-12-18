@@ -23,7 +23,7 @@ struct MainTabView: View {
     @State private var searchActivation = 0
     @State private var barMenu = PopupBarMenu()
     private enum Tabs: Hashable {
-        case library, favorites, playlists, settings, search
+        case library, playlists, favorites, settings, search
         case albums, compilations, artists, songs, genres, radio
         case playlist(String)
     }
@@ -90,11 +90,11 @@ struct MainTabView: View {
                     LibraryHomeScreen(session: session, smartLists: smartLists)
                 }
             }
-            Tab("Favorites", systemImage: "heart.fill", value: Tabs.favorites) {
-                stack { FavoritesScreen(session: session) }
-            }
             Tab("Playlists", systemImage: "music.note.list", value: Tabs.playlists) {
                 stack { PlaylistListScreen(session: session, smartLists: smartLists) }
+            }
+            Tab("Favorites", systemImage: "heart.fill", value: Tabs.favorites) {
+                stack { FavoritesScreen(session: session) }
             }
             Tab("More", systemImage: "ellipsis.circle", value: Tabs.settings) {
                 NavigationStack {
