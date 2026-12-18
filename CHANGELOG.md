@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.8.0...v1.9.0) (2026-12-18)
+
+
+### What’s New
+
+* **mac:** grouped player toolbar, native view picker, hard scroll edge ([#204](https://github.com/dmnktoe/yl33ly-music-player/issues/204)) ([18722e8](https://github.com/dmnktoe/yl33ly-music-player/commit/18722e85186fbf0d2962e5bd2283ef9efc7d860b))
+* **mac:** the player moves into the toolbar ([#202](https://github.com/dmnktoe/yl33ly-music-player/issues/202)) ([32d9000](https://github.com/dmnktoe/yl33ly-music-player/commit/32d900080dcdc869412cc967cf163ad984d473f9))
+
 ## [1.8.0](https://github.com/dmnktoe/yl33ly-music-player/compare/v1.7.0...v1.8.0) (2026-12-18)
 
 
