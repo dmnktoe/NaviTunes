@@ -7,6 +7,31 @@ struct AlbumGroup {
     var firstRow: Int
     var rowCount: Int
     var coverID: String?
+    var title: String
+    var artist: String
+    var details: String
+}
+
+struct AlbumCaptionMetrics: Equatable {
+    var titleFont: NSFont
+    var detailFont: NSFont
+
+    init(fontSize: CGFloat) {
+        titleFont = NSFont.systemFont(ofSize: fontSize - 1, weight: .semibold)
+        detailFont = NSFont.systemFont(ofSize: fontSize - 2)
+    }
+
+    static let gap: CGFloat = 8
+    static let lineGap: CGFloat = 1
+    static let minimumCover: CGFloat = 80
+
+    var height: CGFloat {
+        Self.gap + 2 * Self.lineHeight(titleFont) + 2 * Self.lineHeight(detailFont) + 2 * Self.lineGap
+    }
+
+    static func lineHeight(_ font: NSFont) -> CGFloat {
+        (font.ascender - font.descender + font.leading).rounded(.up)
+    }
 }
 
 final class AlbumRowView: NSTableRowView {
@@ -75,6 +100,15 @@ final class ArtworkOverlay {
     private var groups: [AlbumGroup] = []
     private var shown: [Int: ArtworkView] = [:]
     private var spare: [ArtworkView] = []
+    private var captions: [Int: AlbumCaptionView] = [:]
+    private var spareCaptions: [AlbumCaptionView] = []
+    var coverSize: CGFloat = 0
+    var metrics = AlbumCaptionMetrics(fontSize: NSFont.systemFontSize) {
+        didSet {
+            guard metrics != oldValue else { return }
+            for caption in captions.values { caption.metrics = metrics }
+        }
+    }
 
     init(table: NSTableView, covers: CoverArtCache) {
         self.table = table
@@ -84,6 +118,8 @@ final class ArtworkOverlay {
     func reload(_ groups: [AlbumGroup]) {
         for view in shown.values { recycle(view) }
         shown.removeAll()
+        for caption in captions.values { recycle(caption) }
+        captions.removeAll()
         self.groups = groups
         layout()
     }
@@ -91,6 +127,7 @@ final class ArtworkOverlay {
     func layout() {
         guard let table else { return }
         var needed = Set<Int>()
+        var captioned = Set<Int>()
         let column = table.column(withIdentifier: TrackTable.Artwork.column)
         let range = table.rows(in: table.visibleRect)
         if column >= 0, !groups.isEmpty, range.length > 0, !table.tableColumns[column].isHidden {
@@ -100,10 +137,10 @@ final class ArtworkOverlay {
                 let group = groups[index]
                 let top = table.rect(ofRow: group.firstRow)
                 let bottom = table.rect(ofRow: group.firstRow + group.rowCount - 1)
-                let side = max(0, min(
-                    columnRect.width - 2 * TrackTable.Artwork.sidePadding,
-                    bottom.maxY - top.minY - 2 * TrackTable.Artwork.topPadding
-                ))
+                let width = min(coverSize, columnRect.width - 2 * TrackTable.Artwork.sidePadding)
+                let hasCaption = coverSize >= AlbumCaptionMetrics.minimumCover
+                let room = bottom.maxY - top.minY - 2 * TrackTable.Artwork.topPadding - (hasCaption ? metrics.height : 0)
+                let side = max(0, min(width, room))
                 let frame = NSRect(
                     x: columnRect.minX + (columnRect.width - side) / 2, y: top.minY + TrackTable.Artwork.topPadding,
                     width: side, height: side
@@ -112,11 +149,24 @@ final class ArtworkOverlay {
                 if view.frame != frame { view.frame = frame }
                 view.show(group.coverID, covers: covers)
                 needed.insert(index)
+                if hasCaption {
+                    let caption = captions[index] ?? makeCaption(at: index, in: table)
+                    let captionFrame = NSRect(
+                        x: frame.minX, y: frame.maxY + AlbumCaptionMetrics.gap,
+                        width: frame.width, height: metrics.height - AlbumCaptionMetrics.gap
+                    )
+                    if caption.frame != captionFrame { caption.frame = captionFrame }
+                    caption.show(group)
+                    captioned.insert(index)
+                }
                 index += 1
             }
         }
         for index in shown.keys where !needed.contains(index) {
             if let view = shown.removeValue(forKey: index) { recycle(view) }
+        }
+        for index in captions.keys where !captioned.contains(index) {
+            if let caption = captions.removeValue(forKey: index) { recycle(caption) }
         }
     }
 
@@ -142,6 +192,89 @@ final class ArtworkOverlay {
         view.clear()
         view.isHidden = true
         spare.append(view)
+    }
+
+    private func makeCaption(at index: Int, in table: NSTableView) -> AlbumCaptionView {
+        let caption = spareCaptions.popLast() ?? AlbumCaptionView()
+        caption.metrics = metrics
+        caption.isHidden = false
+        if caption.superview !== table { table.addSubview(caption) }
+        captions[index] = caption
+        return caption
+    }
+
+    private func recycle(_ caption: AlbumCaptionView) {
+        caption.isHidden = true
+        spareCaptions.append(caption)
+    }
+}
+
+private final class AlbumCaptionView: NSView {
+    private let title = AlbumCaptionView.label(lines: 2, color: .labelColor)
+    private let artist = AlbumCaptionView.label(lines: 1, color: .secondaryLabelColor)
+    private let details = AlbumCaptionView.label(lines: 1, color: .tertiaryLabelColor)
+    private var shown: (title: String, artist: String, details: String)?
+
+    var metrics = AlbumCaptionMetrics(fontSize: NSFont.systemFontSize) {
+        didSet {
+            guard metrics != oldValue else { return }
+            title.font = metrics.titleFont
+            artist.font = metrics.detailFont
+            details.font = metrics.detailFont
+            needsLayout = true
+        }
+    }
+
+    override var isFlipped: Bool { true }
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.zPosition = 1
+        for label in [title, artist, details] { addSubview(label) }
+        title.font = metrics.titleFont
+        artist.font = metrics.detailFont
+        details.font = metrics.detailFont
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("Created in code only")
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func show(_ group: AlbumGroup) {
+        guard shown?.title != group.title || shown?.artist != group.artist || shown?.details != group.details else { return }
+        shown = (group.title, group.artist, group.details)
+        title.stringValue = group.title
+        artist.stringValue = group.artist
+        details.stringValue = group.details
+        needsLayout = true
+    }
+
+    override func layout() {
+        super.layout()
+        let width = bounds.width
+        var y: CGFloat = 0
+        for label in [title, artist, details] where !label.stringValue.isEmpty {
+            label.preferredMaxLayoutWidth = width
+            let height = min(label.fittingSize.height, AlbumCaptionMetrics.lineHeight(label.font ?? metrics.detailFont) * CGFloat(label.maximumNumberOfLines))
+            label.frame = NSRect(x: 0, y: y, width: width, height: height)
+            y += height + AlbumCaptionMetrics.lineGap
+        }
+        for label in [title, artist, details] { label.isHidden = label.stringValue.isEmpty }
+    }
+
+    private static func label(lines: Int, color: NSColor) -> NSTextField {
+        let label = NSTextField(wrappingLabelWithString: "")
+        label.maximumNumberOfLines = lines
+        label.lineBreakMode = .byTruncatingTail
+        label.cell?.truncatesLastVisibleLine = true
+        label.textColor = color
+        label.isSelectable = false
+        return label
     }
 }
 
