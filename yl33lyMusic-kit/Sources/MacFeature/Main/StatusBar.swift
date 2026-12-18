@@ -148,10 +148,7 @@ private struct FilterField: View {
             TextField("Search in List", text: $text)
                 .textFieldStyle(.plain)
                 .focused($isFocused)
-                .onExitCommand {
-                    text = ""
-                    isFocused = false
-                }
+                .onExitCommand { text = "" }
             if !text.isEmpty {
                 Button {
                     text = ""
