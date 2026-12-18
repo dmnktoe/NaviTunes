@@ -92,14 +92,14 @@ struct LibraryHomeScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                libraryMenu
                 Button {
                     app.refresh()
                 } label: {
-                    Label("Sync Now", systemImage: "arrow.triangle.2.circlepath")
+                    Label("Sync Now", systemImage: "arrow.clockwise")
                         .symbolEffect(.rotate, options: .repeating, isActive: app.isSynchronizing)
                 }
                 .disabled(app.isSynchronizing)
-                libraryMenu
             }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
