@@ -11,7 +11,10 @@ struct SmartPlaylistSidebarRow: View {
     private var model: SmartPlaylists { session.smartPlaylists }
 
     var body: some View {
-        SidebarRow(Text(playlist.name), systemImage: SmartPlaylists.systemImage, count: model.count(playlist.id))
+        SidebarRow(
+            Text(playlist.name), systemImage: SmartPlaylists.systemImage, count: model.count(playlist.id),
+            source: session.playback.isPlaying(fromAnyOrderOf: model.trackIDs[playlist.id] ?? []) ? session.playback : nil
+        )
             .contextMenu { menu }
     }
 
