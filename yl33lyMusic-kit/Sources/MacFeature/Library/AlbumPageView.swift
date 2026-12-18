@@ -15,6 +15,7 @@ struct AlbumPageView: View {
     @State private var selection = Set<TrackRow.ID>()
     @State private var coverAccent: CoverAccent?
     @State private var release: Album?
+    @State private var releaseTracks: [ReleaseTrack] = []
 
     nonisolated struct Page: Sendable {
         var id: String?
@@ -49,8 +50,10 @@ struct AlbumPageView: View {
                 AlbumPageColumnHeader(showsArtistColumn: page.hasGuests)
             }
             if page.isReady {
-                ForEach(page.discs) { disc in
-                    discSection(disc)
+                let missing = missingTracks
+                let numbers = Set(page.discs.map(\.number)).union(missing.map(\.disc)).sorted()
+                ForEach(numbers, id: \.self) { number in
+                    discSection(number, missing: missing.filter { $0.disc == number }, showsDisc: numbers.count > 1)
                 }
             } else {
                 skeletonSection
@@ -66,9 +69,14 @@ struct AlbumPageView: View {
         .tint(accentColor)
         .task(id: albumID) {
             release = nil
+            releaseTracks = []
             let album = try? await session.client.album(id: albumID).album
             guard !Task.isCancelled else { return }
             release = album
+            guard let releaseID = album?.musicBrainzID else { return }
+            let tracks = await MusicBrainz.tracks(releaseID: releaseID)
+            guard !Task.isCancelled else { return }
+            releaseTracks = tracks
         }
         .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
             PageTrackMenu(rows: rows(ids), session: session, pages: pages) { play(ids) }
@@ -283,9 +291,28 @@ struct AlbumPageView: View {
         .accessibilityLabel(Text("Loading Library…"))
     }
 
-    private func discSection(_ disc: AlbumDisc) -> some View {
-        Section {
-            ForEach(disc.tracks) { track in
+    private var missingTracks: [ReleaseTrack] {
+        guard !page.tracks.isEmpty, releaseTracks.count > page.tracks.count else { return [] }
+        let positions = Dictionary(grouping: releaseTracks, by: \.id)
+        var matched = Set<String>()
+        for track in page.tracks {
+            let position = "\(max(track.discNumber, 1)):\(track.trackNumber)"
+            guard let candidates = positions[position], candidates.count == 1,
+                  candidates[0].title.compare(track.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame,
+                  matched.insert(position).inserted else { return [] }
+        }
+        guard positions.count == releaseTracks.count else { return [] }
+        return releaseTracks.filter { !matched.contains($0.id) }.sorted { $0.position < $1.position }
+    }
+
+    private func discSection(_ number: Int, missing: [ReleaseTrack], showsDisc: Bool) -> some View {
+        let local = page.discs.first { $0.number == number }?.tracks ?? []
+        return Section {
+            ForEach(local) { track in
+                ForEach(missing.filter { candidate in
+                    candidate.position < track.trackNumber &&
+                    !local.contains { $0.trackNumber < track.trackNumber && $0.trackNumber > candidate.position }
+                }) { missingTrackRow($0) }
                 AlbumPageTrackRow(
                     track: track, showsArtistColumn: page.hasGuests,
                     isCurrent: playback.track?.id == track.id, isPlaying: playback.isPlaying,
@@ -295,11 +322,31 @@ struct AlbumPageView: View {
                 }
                 .tag(track.id)
             }
-        } header: {
-            if page.discs.count > 1 {
-                Text("Disc \(disc.number)")
+            ForEach(missing.filter { $0.position > (local.last?.trackNumber ?? 0) }) {
+                missingTrackRow($0)
             }
+        } header: {
+            if showsDisc { Text("Disc \(number)") }
         }
+    }
+
+    private func missingTrackRow(_ track: ReleaseTrack) -> some View {
+        HStack(spacing: Spacing.m) {
+            FavoriteButton(isStarred: false) { _ in }.hidden().accessibilityHidden(true)
+            Text(track.number)
+                .monospacedDigit()
+                .frame(width: AlbumPageRowMetric.numberWidth, alignment: .trailing)
+            Text(track.title)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("Not in Your Library")
+                .font(.caption)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.vertical, Spacing.xxs)
+        .selectionDisabled()
+        .disabled(true)
+        .accessibilityElement(children: .combine)
     }
 
     private var moreSection: some View {
