@@ -182,6 +182,8 @@ struct ArtistPageView: View {
     private var backdropArtwork: some View {
         if showsMosaic {
             CompilationMosaic(coverIDs: page.mosaic, covers: session.covers)
+                .aspectRatio(1, contentMode: .fit)
+                .compositingGroup()
         } else {
             CoverView(id: coverID, size: .large, covers: session.covers)
         }
