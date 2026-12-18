@@ -98,7 +98,7 @@ struct Sidebar: View {
         }
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
-                SidebarArtwork(session: session, reserved: $artworkInset)
+                SidebarArtwork(session: session, smartLists: smartLists, reserved: $artworkInset)
                 SidebarAccountBar(session: session, servers: servers)
             }
             .ignoresSafeArea(.container, edges: .bottom)
@@ -307,6 +307,7 @@ private struct PlaylistRow: View {
 
 private struct SidebarArtwork: View {
     let session: AppModel.Session
+    let smartLists: SmartLists
     @Binding var reserved: CGFloat
 
     @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
@@ -364,8 +365,7 @@ private struct SidebarArtwork: View {
             .accessibilityAction { isExpanded.toggle() }
 
             Button {
-                session.playlists.reveal = BrowserSelection(albumID: track.albumID)
-                session.playlists.selection = .music
+                PlayingContext.open(in: session, smartLists: smartLists)
             } label: {
                 NowPlayingCover(id: track.coverArt, covers: session.covers)
                     .frame(maxWidth: .infinity)
@@ -373,7 +373,7 @@ private struct SidebarArtwork: View {
                     .clipped()
             }
             .buttonStyle(.plain)
-            .help("Show \(track.album)")
+            .help("Show \(PlayingContext.current(in: session, smartLists: smartLists)?.title ?? track.album)")
             .accessibilityLabel("Artwork of \(track.album). Show album")
             .frame(height: isExpanded ? width : 0, alignment: .top)
             .clipped()
