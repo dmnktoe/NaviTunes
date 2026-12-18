@@ -11,6 +11,7 @@ struct FavoritesView: View {
 
     @State private var arrangement = FavoritesArrangement()
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
     private var ids: [String] { arrangement.rows.map(\.id) }
@@ -19,6 +20,7 @@ struct FavoritesView: View {
         VStack(spacing: 0) {
             if !arrangement.rows.isEmpty {
                 banner
+                    .collapsible(isShown: showsHeader, height: Self.height)
             }
             NumberedTrackList(trackIDs: ids, session: session, sort: $sort, editing: nil) {
                 ContentUnavailableView(
@@ -27,6 +29,8 @@ struct FavoritesView: View {
                 )
             }
         }
+        .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
         .task(id: session.content.revision) {
             let arranged = await FavoritesArrangement.arrange(session.content.tracks, order: .dateStarred)
             guard !Task.isCancelled else { return }
@@ -110,7 +114,7 @@ struct FavoritesView: View {
         .fixedSize()
     }
 
-    private static let height: CGFloat = 200
+    private static let height = PlaylistHeader.height
     private static let badgeSide: CGFloat = 64
     private static let buttonsWidth: CGFloat = 300
     private static let minimumArtists = 3

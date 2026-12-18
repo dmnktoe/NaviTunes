@@ -23,6 +23,7 @@ struct SmartListView: View {
     }
 
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var trackIDs: [String] {
         switch source {
@@ -31,7 +32,26 @@ struct SmartListView: View {
         }
     }
 
+    private var title: String {
+        switch source {
+        case .builtIn(let list, _): list.title
+        case .defined(let id, let lists): lists.definition(id)?.name ?? ""
+        }
+    }
+
     var body: some View {
+        VStack(spacing: 0) {
+            PlaylistHeader(
+                kicker: String(localized: "Smart Playlist"), title: title, trackIDs: trackIDs, session: session
+            )
+            .collapsible(isShown: showsHeader, height: PlaylistHeader.height)
+            list
+        }
+        .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
+    }
+
+    private var list: some View {
         NumberedTrackList(trackIDs: trackIDs, session: session, sort: $sort, editing: nil) {
             switch source {
             case .builtIn(let list, _):

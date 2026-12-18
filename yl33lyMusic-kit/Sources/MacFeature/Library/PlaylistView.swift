@@ -10,6 +10,7 @@ struct PlaylistView: View {
 
     @Query private var playlists: [LibraryPlaylist]
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
     @Environment(\.undoManager) private var undoManager
 
     init(playlistID: String, session: AppModel.Session) {
@@ -28,6 +29,19 @@ struct PlaylistView: View {
     private var canEdit: Bool { playlists.first.map { !$0.isReadOnly } ?? false }
 
     var body: some View {
+        VStack(spacing: 0) {
+            PlaylistHeader(
+                kicker: String(localized: "Playlist"), title: playlists.first?.name ?? "",
+                trackIDs: trackIDs, session: session
+            )
+            .collapsible(isShown: showsHeader, height: PlaylistHeader.height)
+            list
+        }
+        .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
+    }
+
+    private var list: some View {
         NumberedTrackList(
             trackIDs: trackIDs, session: session, sort: $sort,
             editing: canEdit ? TrackOrderEditing(move: { move($0, before: $1) }, remove: { remove($0) }) : nil

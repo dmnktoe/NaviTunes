@@ -11,35 +11,36 @@ struct TopSongsView: View {
     let pages: LibraryPageStack
 
     @State private var selection = Set<TrackRow.ID>()
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
     private var rows: [TrackRow] { session.content.rows(for: smartLists.trackIDs[.mostPlayed] ?? []) }
 
     var body: some View {
         let rows = rows
-        List(selection: $selection) {
+        VStack(spacing: 0) {
             if !rows.isEmpty {
-                hero(rows)
-                    .listRowSeparator(.hidden)
-                    .selectionDisabled()
-                Section {
-                    ForEach(rows.indices, id: \.self) { index in
-                        TopSongsRow(
-                            rank: index + 1, track: rows[index], covers: session.covers,
-                            isCurrent: playback.track?.id == rows[index].id, isPlaying: playback.isPlaying,
-                            openArtist: { pages.open(.artist($0)) }
-                        )
-                        .tag(rows[index].id)
-                    }
-                }
+                TopSongsHeader(rows: rows, session: session)
+                    .collapsible(isShown: showsHeader, height: PlaylistHeader.height)
+            }
+            list(rows)
+        }
+        .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
+    }
+
+    private func list(_ rows: [TrackRow]) -> some View {
+        List(selection: $selection) {
+            ForEach(rows.indices, id: \.self) { index in
+                TopSongsRow(
+                    rank: index + 1, track: rows[index], covers: session.covers,
+                    isCurrent: playback.track?.id == rows[index].id, isPlaying: playback.isPlaying,
+                    openArtist: { pages.open(.artist($0)) }
+                )
+                .tag(rows[index].id)
             }
         }
         .listStyle(.inset)
-        .scrollContentBackground(.hidden)
-        .background(alignment: .top) {
-            TopSongsGlow()
-                .frame(height: Self.glowHeight)
-        }
         .contextMenu(forSelectionType: TrackRow.ID.self) { ids in
             PageTrackMenu(rows: rows.filter { ids.contains($0.id) }, session: session, pages: pages) { play(ids, in: rows) }
         } primaryAction: { ids in
@@ -65,60 +66,6 @@ struct TopSongsView: View {
         ))
     }
 
-    // MARK: - Hero
-
-    private func hero(_ rows: [TrackRow]) -> some View {
-        VStack(spacing: Spacing.xl) {
-            Text(SmartList.mostPlayed.title)
-                .font(.largeTitle.weight(.bold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .bottom, spacing: Spacing.xl) {
-                if rows.count > 1 { podium(rows, rank: 2) }
-                podium(rows, rank: 1)
-                if rows.count > 2 { podium(rows, rank: 3) }
-            }
-            VStack(spacing: Spacing.m) {
-                Text(verbatim: [
-                    Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")),
-                    Formats.count(rows.reduce(0) { $0 + $1.playCount }, one: String(localized: "play"), many: String(localized: "plays"))
-                ].joined(separator: " · "))
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
-                PlayShuffleButtons(
-                    emphasis: .neutral,
-                    play: { PagePlayback.play(rows.map(\.id), with: playback) },
-                    shuffle: { PagePlayback.shuffle(rows.map(\.id), with: playback) }
-                )
-                .frame(maxWidth: Self.buttonsWidth)
-            }
-        }
-        .padding(.horizontal, Spacing.s)
-        .padding(.top, Spacing.l)
-        .padding(.bottom, Spacing.xl)
-    }
-
-    private func podium(_ rows: [TrackRow], rank: Int) -> some View {
-        let track = rows[rank - 1]
-        return Button {
-            playback.play(trackIDs: rows.map(\.id), startAt: rank - 1)
-        } label: {
-            PodiumTile(
-                rank: rank, coverID: track.coverArt, title: track.title,
-                detail: Formats.count(track.playCount, one: String(localized: "play"), many: String(localized: "plays")),
-                covers: session.covers, side: rank == 1 ? Self.firstPodium : Self.otherPodium
-            )
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(Text(verbatim: "\(track.title) – \(track.artist)"))
-        .contextMenu {
-            PageTrackMenu(rows: [track], session: session, pages: pages) {
-                playback.play(trackIDs: rows.map(\.id), startAt: rank - 1)
-            }
-        }
-    }
-
     // MARK: - Playback
 
     private func play(_ ids: Set<TrackRow.ID>, in rows: [TrackRow]) {
@@ -136,10 +83,6 @@ struct TopSongsView: View {
         session.playlists.selection = .music
     }
 
-    private static let glowHeight: CGFloat = 520
-    private static let buttonsWidth: CGFloat = 300
-    private static let firstPodium: CGFloat = 176
-    private static let otherPodium: CGFloat = 128
 }
 
 private struct TopSongsRow: View {
@@ -204,5 +147,171 @@ private struct TopSongsRow: View {
     private static let rankWidth: CGFloat = 32
     private static let albumWidth: CGFloat = 240
     private static let timeWidth: CGFloat = 52
+}
+private struct TopSongsHeader: View {
+    let rows: [TrackRow]
+    let session: AppModel.Session
+
+    @State private var coverAccent: CoverAccent?
+
+    init(rows: [TrackRow], session: AppModel.Session) {
+        self.rows = rows
+        self.session = session
+        _coverAccent = State(initialValue: rows.first?.coverArt.flatMap { HeaderAccents.known[$0] })
+    }
+
+    private var playback: Playback { session.playback }
+    private var leader: TrackRow { rows[0] }
+    private var runnersUp: [Int] { Array(rows.indices.dropFirst().prefix(Self.runnerUpCount)) }
+
+    private var accentColor: Color {
+        switch coverAccent {
+        case .color(let color): color
+        case .monochrome, nil: Color.primary
+        }
+    }
+
+    private var details: String {
+        [
+            Formats.count(rows.count, one: String(localized: "song"), many: String(localized: "songs")),
+            Formats.count(rows.reduce(0) { $0 + $1.playCount }, one: String(localized: "play"), many: String(localized: "plays")),
+        ].joined(separator: " · ")
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: Spacing.xxl) {
+            leaderArtwork
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Smart Playlist")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(SmartList.mostPlayed.title)
+                    .font(.largeTitle.weight(.bold))
+                    .tracking(PlaylistHeader.titleTracking)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: details)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.top, Spacing.xxs)
+                PlayShuffleButtons(
+                    emphasis: .tinted(accentColor),
+                    play: { PagePlayback.play(rows.map(\.id), with: playback) },
+                    shuffle: { PagePlayback.shuffle(rows.map(\.id), with: playback) }
+                )
+                .frame(width: PlaylistHeader.buttonsWidth)
+                .padding(.top, Spacing.m)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: Spacing.xl)
+            ViewThatFits(in: .horizontal) {
+                ranking
+                Color.clear.frame(width: 0, height: 0)
+            }
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.top, Spacing.xl)
+        .padding(.bottom, Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            LinearGradient(
+                colors: [accentColor.opacity(coverAccent == nil ? 0 : PlaylistHeader.washOpacity), .clear],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
+        .tint(accentColor)
+        .animation(Motion.standard, value: coverAccent)
+        .task(id: leader.coverArt) {
+            coverAccent = await HeaderAccents.accent(of: leader.coverArt, covers: session.covers)
+        }
+    }
+
+    private var leaderArtwork: some View {
+        Button {
+            playback.play(trackIDs: rows.map(\.id), startAt: 0)
+        } label: {
+            CoverView(id: leader.coverArt, size: .large, covers: session.covers)
+                .frame(width: PlaylistHeader.artworkSide, height: PlaylistHeader.artworkSide)
+                .overlay(alignment: .bottomLeading) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: leader.title)
+                            .font(.callout.weight(.semibold))
+                        Text(Formats.count(leader.playCount, one: String(localized: "play"), many: String(localized: "plays")))
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(Emphasis.secondaryOnArtwork))
+                    }
+                    .lineLimit(1)
+                    .foregroundStyle(.white)
+                    .padding(Spacing.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background {
+                        LinearGradient(colors: [.clear, .black.opacity(Self.captionShade)], startPoint: .top, endPoint: .bottom)
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    Text(verbatim: 1.formatted())
+                        .font(.system(size: Self.leaderRankSize, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                        .frame(width: Self.leaderBadge, height: Self.leaderBadge)
+                        .glassEffect(.regular.tint(accentColor), in: .circle)
+                        .padding(Spacing.s)
+                }
+                .clipShape(.rect(cornerRadius: Radius.artwork))
+                .elevation(.artwork)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: "\(leader.title) – \(leader.artist)"))
+    }
+
+    private var ranking: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ForEach(runnersUp, id: \.self) { index in
+                runnerUp(at: index)
+            }
+        }
+        .fixedSize()
+    }
+
+    private func runnerUp(at index: Int) -> some View {
+        let track = rows[index]
+        return Button {
+            playback.play(trackIDs: rows.map(\.id), startAt: index)
+        } label: {
+            HStack(spacing: Spacing.m) {
+                Text(verbatim: (index + 1).formatted())
+                    .font(.system(size: Self.rankSize, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.tint)
+                    .frame(width: Self.rankWidth, alignment: .trailing)
+                CoverView(id: track.coverArt, size: .thumbnail, covers: session.covers)
+                    .frame(width: Self.runnerUpCover, height: Self.runnerUpCover)
+                    .clipShape(.rect(cornerRadius: Radius.thumbnail))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: track.title)
+                        .font(.callout.weight(.semibold))
+                    Text(verbatim: track.artist)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .frame(width: Self.runnerUpTextWidth, alignment: .leading)
+                PlayCountBadge(count: track.playCount)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: "\(track.title) – \(track.artist)"))
+    }
+
+    private static let runnerUpCount = 4
+    private static let runnerUpCover: CGFloat = 40
+    private static let runnerUpTextWidth: CGFloat = 180
+    private static let rankSize: CGFloat = 26
+    private static let rankWidth: CGFloat = 28
+    private static let leaderRankSize: CGFloat = 20
+    private static let leaderBadge: CGFloat = 38
+    private static let captionShade = 0.6
 }
 #endif

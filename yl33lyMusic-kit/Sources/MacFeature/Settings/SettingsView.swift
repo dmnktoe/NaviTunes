@@ -29,6 +29,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
     @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsPlaylistHeader = true
     @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
     @AppStorage(SettingsKey.songNotifications) private var songNotifications = true
     @State private var updater = AppUpdater.shared
@@ -44,6 +45,13 @@ private struct GeneralSettings: View {
                 Toggle("Show in menu bar", isOn: $showsMenuBarPlayer)
             } footer: {
                 Text("A small player with the current song, the controls and the next songs.")
+            }
+            Section {
+                Toggle("Show a header above playlists", isOn: $showsPlaylistHeader)
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text("Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day.")
             }
             Section {
                 Toggle("Notify me about problems in the background", isOn: $backgroundNotifications)

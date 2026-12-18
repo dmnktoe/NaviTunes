@@ -10,6 +10,7 @@ struct DailyMixPageView: View {
 
     @State private var mix = DailyMix()
     @State private var sort: TrackSort?
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsHeader = true
 
     private var playback: Playback { session.playback }
 
@@ -23,6 +24,8 @@ struct DailyMixPageView: View {
                 )
             }
         }
+        .environment(\.offersPlaylistHeader, true)
+        .animation(CollapsibleHeader.motion, value: showsHeader)
         .task(id: session.content.revision) {
             guard session.content.isLoaded else { return }
             mix = await DailyMix.make(from: session.content.tracks)
@@ -47,6 +50,7 @@ struct DailyMixPageView: View {
                 shuffle: { PagePlayback.shuffle(mix.trackIDs, with: playback) }
             )
             .frame(height: Self.posterHeight)
+            .collapsible(isShown: showsHeader, height: Self.posterHeight)
         }
     }
 
