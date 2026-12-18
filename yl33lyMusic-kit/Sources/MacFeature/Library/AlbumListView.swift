@@ -45,6 +45,13 @@ struct AlbumListView: View {
     @State private var selection = Set<AlbumRow.ID>()
     @State private var sortOrder: [KeyPathComparator<AlbumRow>] = []
 
+    init(session: AppModel.Session, filter: TrackFilter, onReveal: @escaping (BrowserSelection) -> Void) {
+        self.session = session
+        self.filter = filter
+        self.onReveal = onReveal
+        _rows = State(initialValue: filter.apply(to: session.content.albums))
+    }
+
     private var content: LibraryContent { session.content }
     private var playback: Playback { session.playback }
 
