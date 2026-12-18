@@ -11,6 +11,7 @@ struct FavoritesScreen: View {
     let session: AppModel.Session
 
     @Environment(Navigator.self) private var navigator: Navigator?
+    @Environment(AppModel.self) private var app
     @AppStorage("mobileFavoritesOrder") private var storedOrder = Order.dateStarred.rawValue
     @AppStorage("mobileFavoritesShowsArtists") private var showsArtists = true
     @State private var arrangement = FavoritesArrangement()
@@ -55,6 +56,7 @@ struct FavoritesScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .refreshable { await app.refreshAndWait() }
         .ignoresSafeArea(.container, edges: rows.isEmpty ? [] : .top)
         .scrollEdgeEffectHidden(!rows.isEmpty && !isPastHero, for: .top)
         .onScrollGeometryChange(for: Bool.self) { geometry in
