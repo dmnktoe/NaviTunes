@@ -61,16 +61,19 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            if content.isLoaded, home.isArranged, content.tracks.isEmpty {
-                ContentUnavailableView(
-                    "No Music Yet", systemImage: "music.note.house",
-                    description: Text("No songs were found on the server.")
-                )
-                .containerRelativeFrame(.vertical)
-            } else {
-                sections
-                    .background(LegacyScroller())
+            Group {
+                if content.isLoaded, home.isArranged, content.tracks.isEmpty {
+                    ContentUnavailableView(
+                        "No Music Yet", systemImage: "music.note.house",
+                        description: Text("No songs were found on the server.")
+                    )
+                    .containerRelativeFrame(.vertical)
+                } else {
+                    sections
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(OverlayScroller())
         }
         .scrollDisabled(isPlaceholder)
         .scrollEdgeEffectStyle(.hard, for: .top)

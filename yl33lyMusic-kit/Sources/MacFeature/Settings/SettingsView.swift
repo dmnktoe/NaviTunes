@@ -74,7 +74,7 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
-    @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
     @State private var updater = AppUpdater.shared
 
     var body: some View {

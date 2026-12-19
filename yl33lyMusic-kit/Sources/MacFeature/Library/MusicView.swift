@@ -185,6 +185,7 @@ struct MusicViewCommands: Commands {
     @AppStorage(SettingsKey.musicViewMode, store: AppProfile.defaults) private var mode = MusicViewMode.list
     @AppStorage(SettingsKey.showColumnBrowser, store: AppProfile.defaults) private var showBrowser = false
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showHeader = true
+    @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
     @AppStorage(SettingsKey.trackSortField, store: AppProfile.defaults) private var sortField = TrackSortField.albumArtist
     @AppStorage(SettingsKey.trackSortAscending, store: AppProfile.defaults) private var sortAscending = true
 
@@ -221,6 +222,8 @@ struct MusicViewCommands: Commands {
         ) {
             showHeader.toggle()
         }
+
+        Toggle("Show in menu bar", systemImage: "music.note", isOn: $showsMenuBarPlayer)
 
         Button("Show View Options", systemImage: "slider.horizontal.3") { ViewOptionsPresenter.shared.toggle() }
             .keyboardShortcut("j")
