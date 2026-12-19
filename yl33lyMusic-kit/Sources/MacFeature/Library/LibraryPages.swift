@@ -26,7 +26,7 @@ final class LibraryPageStack {
     private(set) var entries: [LibraryPageEntry] = []
     private(set) var index = -1
     @ObservationIgnored private var nextID = 0
-    @ObservationIgnored private var lastAlbum: [SidebarItem: LibraryPage] = [:]
+    @ObservationIgnored private var lastPage: [SidebarItem: LibraryPage] = [:]
 
     private var location: LibraryLocation? { entries.indices.contains(index) ? entries[index].location : nil }
     var root: SidebarItem? { location?.root }
@@ -45,7 +45,7 @@ final class LibraryPageStack {
 
     func selectRoot(_ root: SidebarItem) {
         guard root != self.root else { return }
-        push(LibraryLocation(root: root, page: lastAlbum[root]))
+        push(LibraryLocation(root: root, page: lastPage[root]))
     }
 
     func visit(_ root: SidebarItem) {
@@ -53,35 +53,31 @@ final class LibraryPageStack {
     }
 
     func resetRoot(_ root: SidebarItem) {
-        lastAlbum[root] = nil
+        lastPage[root] = nil
         visit(root)
     }
 
     func open(_ page: LibraryPage) {
         guard let root else { return }
         push(LibraryLocation(root: root, page: page))
-        rememberAlbum()
+        rememberPage()
     }
 
     func back(steps: Int = 1) {
         guard canGoBack else { return }
         index -= min(steps, index)
-        rememberAlbum()
+        rememberPage()
     }
 
     func forward(steps: Int = 1) {
         guard canGoForward else { return }
         index += min(steps, entries.count - 1 - index)
-        rememberAlbum()
+        rememberPage()
     }
 
-    private func rememberAlbum() {
-        guard let root, root == .albums || root == .compilations else { return }
-        switch current {
-        case .album: lastAlbum[root] = current
-        case nil: lastAlbum[root] = nil
-        default: break
-        }
+    private func rememberPage() {
+        guard let root else { return }
+        lastPage[root] = current
     }
 
     private func push(_ location: LibraryLocation) {
