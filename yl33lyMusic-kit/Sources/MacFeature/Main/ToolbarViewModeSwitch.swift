@@ -3,7 +3,8 @@ import SwiftUI
 import yl33lyMusicCore
 
 struct ToolbarViewModeSwitch: View {
-    let playlists: PlaylistsModel
+    let selection: SidebarItem
+    let layout: MainWindowLayout
 
     @AppStorage(SettingsKey.playlistCompactList, store: AppProfile.defaults) private var playlistCompactList = false
     @AppStorage(SettingsKey.musicViewMode) private var music = MusicViewMode.list
@@ -13,7 +14,7 @@ struct ToolbarViewModeSwitch: View {
     @AppStorage(.compilations) private var compilations: BrowseViewMode
 
     var body: some View {
-        switch playlists.selection ?? .music {
+        switch selection {
         case .music:
             modeMenu($music, available: [.list, .albumList]) { $0.title }
         case .albums:
@@ -46,21 +47,35 @@ struct ToolbarViewModeSwitch: View {
     private func modeMenu(
         _ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String
     ) -> some View {
-        Menu {
-            Picker("View", selection: mode) {
-                ForEach(MusicViewMode.allCases.filter { available.contains($0) }) { item in
-                    Label(title(item), systemImage: item.systemImage)
-                        .tag(item)
+        Group {
+            if layout.playerMetrics.showsViewModes {
+                Picker("View", selection: mode) {
+                    ForEach(MusicViewMode.allCases) { item in
+                        Label(title(item), systemImage: item.systemImage)
+                            .help(title(item))
+                            .tag(item)
+                            .selectionDisabled(!available.contains(item))
+                    }
                 }
+                .pickerStyle(.segmented)
+                .frame(width: PlayerToolbarMetrics.expandedViewWidth)
+            } else {
+                Menu {
+                    Picker("View", selection: mode) {
+                        ForEach(MusicViewMode.allCases.filter { available.contains($0) }) { item in
+                            Label(title(item), systemImage: item.systemImage).tag(item)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("View", systemImage: mode.wrappedValue.systemImage).labelStyle(.iconOnly)
+                }
+                .menuIndicator(.hidden)
+                .help("View")
             }
-            .pickerStyle(.inline)
-        } label: {
-            Label("View", systemImage: mode.wrappedValue.systemImage)
-                .labelStyle(.iconOnly)
         }
-        .menuIndicator(.hidden)
+        .modifier(ToolbarHover())
         .disabled(available.isEmpty)
-        .help("View")
         .accessibilityValue(title(mode.wrappedValue))
     }
 

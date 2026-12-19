@@ -141,18 +141,15 @@ extension AlbumRow {
     }
 }
 
-struct AlbumCoverMenu: NSViewRepresentable {
+struct AlbumCoverMenu: View {
     let album: AlbumRow
     let playback: Playback
     let radius: CGFloat
     var showSongs: (() -> Void)?
     let showArtist: () -> Void
 
-    func makeNSView(context: Context) -> MenuView { MenuView() }
-
-    func updateNSView(_ view: MenuView, context: Context) {
-        view.radius = radius
-        view.build = makeMenu
+    var body: some View {
+        FramedContextMenu(radius: radius, square: true, makeMenu: makeMenu)
     }
 
     private func makeMenu() -> NSMenu {
@@ -173,41 +170,6 @@ struct AlbumCoverMenu: NSViewRepresentable {
         }
         menu.addItem(ActionMenuItem(String(localized: "Show Artist"), systemImage: TrackMenuIcon.artist, handler: showArtist))
         return menu
-    }
-
-    final class MenuView: NSView {
-        var build: (() -> NSMenu)?
-        var radius: CGFloat = 0
-        private var menuActive = false
-        override var isFlipped: Bool { true }
-
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            guard let event = NSApp.currentEvent,
-                  event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
-            else { return nil }
-            return super.hitTest(point)
-        }
-
-        override func menu(for event: NSEvent) -> NSMenu? { build?() }
-
-        override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
-            menuActive = true
-            needsDisplay = true
-        }
-
-        override func didCloseMenu(_ menu: NSMenu, with event: NSEvent?) {
-            menuActive = false
-            needsDisplay = true
-        }
-
-        override func draw(_ dirtyRect: NSRect) {
-            guard menuActive else { return }
-            NSColor.controlAccentColor.setStroke()
-            let rect = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.width)
-            let path = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
-            path.lineWidth = 2
-            path.stroke()
-        }
     }
 }
 

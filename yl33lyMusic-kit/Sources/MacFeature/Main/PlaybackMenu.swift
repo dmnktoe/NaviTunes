@@ -10,7 +10,7 @@ struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Controls") {
-            PlaybackMenuItems(playback: app.session?.playback)
+            PlaybackMenuItems(playback: app.session?.playback, radio: app.session?.radio)
                 .labelStyle(.titleAndIcon)
 
             Divider()
@@ -35,6 +35,7 @@ struct PlaybackCommands: Commands {
 
 struct PlaybackMenuItems: View {
     let playback: Playback?
+    var radio: RadioPlayer?
 
     private static let seekStep: TimeInterval = 10
     private static let volumeStep = 0.1
@@ -42,11 +43,13 @@ struct PlaybackMenuItems: View {
     var body: some View {
         let hasTrack = playback?.track != nil
 
-        let isPlaying = playback?.isPlaying == true
+        let isPlaying = radio?.station != nil ? radio?.isPlaying == true : playback?.isPlaying == true
         Button(
             isPlaying ? String(localized: "Pause") : String(localized: "Play"),
             systemImage: isPlaying ? "pause.fill" : "play.fill"
-        ) { playback?.togglePlayPause() }
+        ) {
+            if let radio, radio.station != nil { radio.togglePlayPause() } else { playback?.togglePlayPause() }
+        }
             .keyboardShortcut(.space, modifiers: [])
             .disabled(playback == nil)
         Button("Stop", systemImage: "stop.fill") { playback?.stop() }
@@ -58,7 +61,7 @@ struct PlaybackMenuItems: View {
         Button("Next", systemImage: "forward.end.fill") { playback?.next() }
             .keyboardShortcut(.rightArrow)
             .disabled(!hasTrack)
-        Button("Previous", systemImage: "backward.end.fill") { playback?.previous() }
+        Button("Previous", systemImage: "backward.end.fill") { playback?.previousTrackOrRestart() }
             .keyboardShortcut(.leftArrow)
             .disabled(!hasTrack)
         Button("Skip Forward 10 Seconds", systemImage: "goforward.10") { seek(by: Self.seekStep) }

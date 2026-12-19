@@ -4,25 +4,35 @@ import SwiftUI
 import Tokens
 
 struct PlayerToolbarMetrics: Equatable {
-    static let buttonWidth: CGFloat = 32
-    static let groupInset = Spacing.xxs
-    static let groupSpacing = Spacing.s
-    static let speakerWidth: CGFloat = 12
-    static let volumeInset = Spacing.xs
+    static let buttonWidth: CGFloat = 34
+    static let groupInset = Spacing.xs
+    static let groupSpacing = Spacing.m
+    static let speakerWidth: CGFloat = 14
+    static let volumeInset = Spacing.s
+    static let separatorWidth = Spacing.xs
+    static let expandedViewWidth: CGFloat = 152
+    static let trailingActionWidth: CGFloat = 44
 
-    private static let windowChromeReserve: CGFloat = 200
-    private static let minimumDisplayWidth: CGFloat = 140
+    private static let minimumDisplayWidth: CGFloat = 136
     private static let maximumDisplayWidth: CGFloat = 520
     private static let minimumVolumeWidth: CGFloat = 32
     private static let maximumVolumeWidth: CGFloat = 88
     private static let fixedWidth = 6 * buttonWidth + 4 * groupInset + 2 * groupSpacing
-        + speakerWidth + Spacing.s + 2 * volumeInset
+        + speakerWidth + Spacing.s + 2 * volumeInset + separatorWidth
 
     let displayWidth: CGFloat
     let volumeWidth: CGFloat
+    let pageTitleWidth: CGFloat
+    let showsViewModes: Bool
 
     init(detailWidth: CGFloat) {
-        let available = (detailWidth - Self.windowChromeReserve - Self.fixedWidth).rounded(.down)
+        let width = detailWidth.rounded(.down)
+        pageTitleWidth = min(140, max(0, (width - 900) / 3).rounded(.down))
+        showsViewModes = width >= 1260
+        let navigationWidth = 76 + pageTitleWidth
+        let viewModeWidth = (showsViewModes ? Self.expandedViewWidth : 32) + Self.trailingActionWidth
+        let chrome = 2 * max(navigationWidth, viewModeWidth) + 32
+        let available = width - chrome - Self.fixedWidth
         let expandable = max(0, available - Self.minimumDisplayWidth - Self.minimumVolumeWidth)
         volumeWidth = min(Self.maximumVolumeWidth, Self.minimumVolumeWidth + (expandable / 6).rounded(.down))
         displayWidth = min(Self.maximumDisplayWidth, max(Self.minimumDisplayWidth, available - volumeWidth))

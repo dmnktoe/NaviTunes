@@ -61,7 +61,7 @@ struct AlbumPageView: View {
         var albumID: String
     }
 
-    private static let buttonsWidth: CGFloat = 280
+    private static let buttonsWidth = PlaylistHeader.buttonsWidth
     private static let titleTracking: CGFloat = -0.4
     private static let avatarSide: CGFloat = 24
 
@@ -95,6 +95,7 @@ struct AlbumPageView: View {
             }
         }
         .listStyle(.inset)
+        .contentMargins(.top, 0, for: .scrollContent)
         .tint(accentColor)
         .task(id: albumRetry) {
             albumLookupFailed = false
@@ -222,9 +223,8 @@ struct AlbumPageView: View {
             Spacer(minLength: 0)
         }
         .skeletonShimmer(isActive: isPlaceholder)
-        .padding(.horizontal, Spacing.s)
-        .padding(.top, Spacing.xl)
-        .padding(.bottom, Spacing.xxl)
+        .modifier(DetailHeaderInsets())
+        .listRowInsets(EdgeInsets())
         .tint(accentColor)
         .background(OverlayScroller())
         .task(id: coverID) {
@@ -421,7 +421,7 @@ struct AlbumPageView: View {
             onStar: { starred, id in session.content.setStarred(starred, for: [id], undoManager: undoManager) },
             nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
             actions: TrackTable.Actions(
-                play: { playback.play(trackIDs: page.tracks.map(\.id), startAt: $0) },
+                play: { PagePlayback.play(page.tracks.map(\.id), from: $0, with: playback) },
                 playOnly: { playback.play(trackIDs: $0, startAt: 0) },
                 playNext: { playback.playNext($0) },
                 enqueue: { playback.enqueue($0) },
@@ -460,7 +460,7 @@ struct AlbumPageView: View {
         let all = page.tracks.map { $0.id }
         let chosen = all.filter { ids.contains($0) }
         if chosen.count == 1, let index = all.firstIndex(of: chosen[0]) {
-            playback.play(trackIDs: all, startAt: index)
+            PagePlayback.play(all, from: index, with: playback)
         } else if !chosen.isEmpty {
             playback.play(trackIDs: chosen, startAt: 0)
         }
