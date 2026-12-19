@@ -60,7 +60,7 @@ struct HomeView: View {
     private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && home.isArranged) }
 
     var body: some View {
-        ScrollView {
+        LibraryScrollView {
             Group {
                 if content.isLoaded, home.isArranged, content.tracks.isEmpty {
                     ContentUnavailableView(
@@ -72,8 +72,6 @@ struct HomeView: View {
                     sections
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(OverlayScroller())
         }
         .scrollDisabled(isPlaceholder)
         .scrollEdgeEffectStyle(.hard, for: .top)

@@ -17,8 +17,33 @@ struct AlbumPageView: View {
     @State private var selection = Set<TrackRow.ID>()
     @State private var artworkAccent = HeaderAccentState()
     @State private var release: Album?
+    @State private var albumLookupFailed = false
+    @State private var albumRetry = 0
+    @State private var releaseRetry = 0
+    @State private var missingTracksOverride: Bool?
+    @State private var releaseLookup = ReleaseLookup.idle
     @AppStorage(SettingsKey.showMissingAlbumTracks, store: AppProfile.defaults) private var showMissingAlbumTracks = false
-    @State private var releaseTracks: [ReleaseTrack] = []
+
+    private enum ReleaseLookup {
+        case idle, loading, failed
+        case loaded([ReleaseTrack])
+    }
+
+    private struct ReleaseRequest: Equatable {
+        let id: UUID
+        let retry: Int
+    }
+
+    private var musicBrainzID: UUID? {
+        release?.musicBrainzID.flatMap { UUID(uuidString: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
+
+    private var showsMissingTracks: Bool { missingTracksOverride ?? showMissingAlbumTracks }
+
+    private var releaseRequest: ReleaseRequest? {
+        guard showsMissingTracks, let musicBrainzID else { return nil }
+        return ReleaseRequest(id: musicBrainzID, retry: releaseRetry)
+    }
 
     nonisolated struct Page: Sendable {
         var id: String?
@@ -46,6 +71,11 @@ struct AlbumPageView: View {
     var body: some View {
         List {
             header
+            if page.isReady, !page.tracks.isEmpty {
+                missingTrackControls
+                    .listRowSeparator(.hidden)
+                    .selectionDisabled()
+            }
             if !page.tracks.isEmpty || !page.isReady {
                 Group {
                     if page.isReady {
@@ -61,11 +91,6 @@ struct AlbumPageView: View {
                 .listRowSeparator(.hidden)
                 .transaction { $0.animation = nil }
             }
-            if page.isReady, release?.musicBrainzID.flatMap(UUID.init(uuidString:)) != nil {
-                Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
-                    .toggleStyle(.switch)
-                    .selectionDisabled()
-            }
             if page.isReady, info.date != nil || info.copyright != nil {
                 releaseFooter
             }
@@ -75,19 +100,31 @@ struct AlbumPageView: View {
         }
         .listStyle(.inset)
         .tint(accentColor)
-        .task(id: albumID) {
-            release = nil
-            releaseTracks = []
-            let album = try? await session.client.album(id: albumID).album
-            guard !Task.isCancelled else { return }
-            release = album
+        .task(id: albumRetry) {
+            albumLookupFailed = false
+            do {
+                let album = try await session.client.album(id: albumID).album
+                guard !Task.isCancelled else { return }
+                release = album
+            } catch {
+                guard !Task.isCancelled else { return }
+                albumLookupFailed = true
+            }
         }
-        .task(id: showMissingAlbumTracks ? release?.musicBrainzID : nil) {
-            releaseTracks = []
-            guard showMissingAlbumTracks, let releaseID = release?.musicBrainzID else { return }
-            let tracks = await MusicBrainz.tracks(releaseID: releaseID)
-            guard !Task.isCancelled else { return }
-            releaseTracks = tracks
+        .task(id: releaseRequest) {
+            guard let request = releaseRequest else {
+                releaseLookup = .idle
+                return
+            }
+            releaseLookup = .loading
+            do {
+                let tracks = try await MusicBrainz.tracks(releaseID: request.id)
+                guard !Task.isCancelled else { return }
+                releaseLookup = .loaded(tracks)
+            } catch {
+                guard !Task.isCancelled else { return }
+                releaseLookup = .failed
+            }
         }
         .overlay {
             if page.isReady, page.album == nil, page.tracks.isEmpty {
@@ -294,22 +331,94 @@ struct AlbumPageView: View {
 
     // MARK: - Songs
 
-    private var missingTracks: [ReleaseTrack] {
-        guard showMissingAlbumTracks, !page.tracks.isEmpty, releaseTracks.count > page.tracks.count else { return [] }
-        let positions = Dictionary(grouping: releaseTracks, by: \.id)
-        var matched = Set<String>()
-        for track in page.tracks {
-            let position = "\(max(track.discNumber, 1)):\(track.trackNumber)"
-            guard let candidates = positions[position], candidates.count == 1,
-                  candidates[0].title.compare(track.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame,
-                  matched.insert(position).inserted else { return [] }
+    private var trackMatch: ReleaseTrackMatch? {
+        guard showsMissingTracks, case .loaded(let tracks) = releaseLookup else { return nil }
+        return ReleaseTrackMatch.compare(page.tracks, with: tracks)
+    }
+
+    private var missingTrackControls: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.m) {
+                Toggle("Show Missing Album Tracks", isOn: Binding(
+                    get: { showsMissingTracks },
+                    set: { missingTracksOverride = $0 }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .disabled(musicBrainzID == nil)
+
+                Spacer(minLength: Spacing.s)
+                if let musicBrainzID,
+                   let url = URL(string: "https://musicbrainz.org/release/\(musicBrainzID.uuidString.lowercased())") {
+                    Link(destination: url) {
+                        Label("MusicBrainz", systemImage: "arrow.up.right")
+                    }
+                    .buttonStyle(.accentLink)
+                }
+            }
+
+            HStack(spacing: Spacing.s) {
+                missingTrackStatus
+                    .foregroundStyle(.secondary)
+                if albumLookupFailed {
+                    Button("Try Again") { albumRetry += 1 }
+                        .buttonStyle(.borderless)
+                } else if showsMissingTracks, case .failed = releaseLookup {
+                    Button("Try Again") { releaseRetry += 1 }
+                        .buttonStyle(.borderless)
+                }
+            }
+            .font(.callout)
+            .frame(minHeight: 18, alignment: .leading)
         }
-        guard positions.count == releaseTracks.count else { return [] }
-        return releaseTracks.filter { !matched.contains($0.id) }.sorted { $0.position < $1.position }
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, Spacing.s)
+        .background(.fill.quaternary, in: .rect(cornerRadius: Radius.tile))
+    }
+
+    @ViewBuilder
+    private var missingTrackStatus: some View {
+        if albumLookupFailed {
+            Text("Couldn’t load the album’s release information.")
+        } else if release == nil {
+            Text("Checking album metadata…")
+        } else if musicBrainzID == nil {
+            Text("This album has no MusicBrainz release ID.")
+        } else if !showsMissingTracks {
+            Text("Compare this edition with the tracks in your library.")
+        } else {
+            switch releaseLookup {
+            case .idle, .loading:
+                ProgressView("Checking MusicBrainz…")
+                    .controlSize(.small)
+            case .failed:
+                Text("Couldn’t load the MusicBrainz track list.")
+            case .loaded:
+                switch trackMatch {
+                case .ambiguous:
+                    Text("The tracks in your library couldn’t be matched to this edition.")
+                case .matched(let tracks, _) where tracks.count == 1:
+                    Text("1 missing track is dimmed in the list.")
+                case .matched(let tracks, _) where !tracks.isEmpty:
+                    Text("\(tracks.count) missing tracks are dimmed in the list.")
+                default:
+                    Text("All tracks from this edition are in your library.")
+                }
+            }
+        }
     }
 
     private var trackTable: some View {
-        TrackTable(
+        let missing: [ReleaseTrack]
+        let placements: [TrackRow.ID: ReleaseTrack]
+        if case .matched(let tracks, let matchedPositions) = trackMatch {
+            missing = tracks
+            placements = matchedPositions
+        } else {
+            missing = []
+            placements = [:]
+        }
+        return TrackTable(
             rows: page.tracks, generation: page.trackGeneration, layout: 0,
             selection: $selection, sort: .constant(nil), content: session.content,
             playlists: session.playlists, onReveal: reveal,
@@ -324,7 +433,7 @@ struct AlbumPageView: View {
                 togglePlayPause: { playback.togglePlayPause() }
             ),
             downloads: session.downloads,
-            albumDetail: .init(missing: missingTracks, showsArtist: page.tracks.contains(where: \.hasGuestArtists))
+            albumDetail: .init(missing: missing, placements: placements, showsArtist: page.tracks.contains(where: \.hasGuestArtists))
         )
         .id(albumID)
     }

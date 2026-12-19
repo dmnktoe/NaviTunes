@@ -12,7 +12,7 @@ struct PlaylistsOverview: View {
     private var playlists: PlaylistsModel { session.playlists }
 
     var body: some View {
-        ScrollView {
+        LibraryScrollView {
             VStack(alignment: .leading, spacing: Spacing.xxl) {
                 Text("Playlists")
                     .font(.largeTitle.weight(.bold))
@@ -20,7 +20,6 @@ struct PlaylistsOverview: View {
                 playlistSection
                 smartSection
             }
-            .background(LegacyScroller())
             .padding(.horizontal, Spacing.xl)
             .padding(.vertical, Spacing.xl)
         }

@@ -4,9 +4,10 @@ import DesignSystem
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct SettingsView: View {
-    @State private var selection: Category? = .general
+    @State private var selection = Category.general
 
     private enum Category: String, CaseIterable, Identifiable {
         case general, library, playback, notifications, server, storage
@@ -48,27 +49,52 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        let category = selection ?? .general
-        NavigationSplitView {
-            List(Category.allCases, selection: $selection) { item in
-                Label(item.title, systemImage: item.icon)
-                    .tag(item)
+        VStack(spacing: 0) {
+            HStack(spacing: Spacing.xs) {
+                ForEach(Category.allCases) { category in
+                    Button {
+                        selection = category
+                    } label: {
+                        VStack(spacing: Spacing.xs) {
+                            Image(systemName: category.icon)
+                                .font(.system(size: 20, weight: .medium))
+                                .accessibilityHidden(true)
+                            Text(category.title)
+                                .font(.callout.weight(.medium))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .padding(.horizontal, Spacing.s)
+                        .foregroundStyle(selection == category ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .background {
+                            if selection == category {
+                                RoundedRectangle(cornerRadius: Radius.tile)
+                                    .fill(.fill.tertiary)
+                            }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(selection == category ? .isSelected : [])
+                }
             }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 168, ideal: 180, max: 210)
-        } detail: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(category.title)
-                    .font(.title2.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 16)
-                category.pane
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.s)
+            .background(.bar)
+            Divider()
+            ScrollView {
+                selection.pane
+                    .toggleStyle(.checkbox)
+                    .padding(Spacing.xl)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .id(selection)
+            .background(.fill.quaternary, in: .rect(cornerRadius: Radius.tile))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.tile).strokeBorder(.separator, lineWidth: Stroke.hairline)
+                    .allowsHitTesting(false)
+            }
+            .padding(Spacing.l)
         }
-        .navigationSplitViewStyle(.balanced)
-        .toolbar(removing: .sidebarToggle)
         .frame(minWidth: 700, idealWidth: 760, minHeight: 450, idealHeight: 560)
     }
 }
@@ -103,7 +129,7 @@ private struct GeneralSettings: View {
                     .buttonStyle(.accentLink)
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.columns)
     }
 }
 
@@ -135,10 +161,10 @@ private struct LibrarySettings: View {
             } header: {
                 Text(verbatim: "MusicBrainz")
             } footer: {
-                Text("Look up track lists for tagged albums on MusicBrainz.")
+                Text("Show tracks you do not own by default when MusicBrainz identifies the album edition.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.columns)
     }
 }
 
@@ -155,7 +181,7 @@ private struct NotificationSettings: View {
                 Text("Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.columns)
     }
 }
 
@@ -214,7 +240,7 @@ private struct PlaybackSettings: View {
                 Text("Stopping ends playback and empties the queue. Clearing Recently Played empties the list and Continue Listening on this Mac; play counts on the server stay.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.columns)
         .confirmationDialog("Clear Recently Played?", isPresented: $isConfirmingClearHistory) {
             Button("Clear Recently Played", role: .destructive) { app.session?.content.clearRecentlyPlayed() }
             Button("Cancel", role: .cancel) {}
@@ -265,7 +291,7 @@ private struct ServerSettings: View {
             }
             ServerListSection(management: servers)
         }
-        .formStyle(.grouped)
+        .formStyle(.columns)
         .serverManagement(servers)
         .confirmationDialog("Sign out of the server?", isPresented: $isConfirmingSignOut) {
             Button("Sign Out") {
@@ -348,7 +374,7 @@ private struct StorageSettings: View {
             }
             DownloadStorageSection()
         }
-        .formStyle(.grouped)
+        .formStyle(.columns)
         .task(id: app.session?.library.location) { await measure() }
         .onChange(of: prefetchCovers) { app.prefetchCovers() }
         .onChange(of: app.coverPrefetch == nil) {
