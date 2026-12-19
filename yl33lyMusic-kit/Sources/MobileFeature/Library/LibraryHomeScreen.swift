@@ -13,6 +13,7 @@ struct LibraryHomeScreen: View {
     @Environment(Navigator.self) private var navigator: Navigator?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var recent: [AlbumRow] = []
     @State private var shuffles = 0
     @State private var played: [AlbumRow] = []
@@ -20,6 +21,8 @@ struct LibraryHomeScreen: View {
     @State private var favorites = FavoritesArrangement()
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
+    @State private var showsSearch = false
+    @State private var randomTrackIDs: [String] = []
     @State private var artistCount = 0
     @State private var syncPill: SyncStatus?
     @State private var isBadgeShown = false
@@ -29,7 +32,6 @@ struct LibraryHomeScreen: View {
     @State private var mix = DailyMix()
     @State private var decades: [Decade] = []
     @AppStorage(SettingsKey.mobileHomeSections) private var homeLayout = HomeLayout.standard
-    @AppStorage(SettingsKey.mobileHomeBrowse) private var isBrowseExpanded = true
 
     private struct PlaylistInputs: Equatable {
         var revision: Int
@@ -48,19 +50,14 @@ struct LibraryHomeScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            if isEmptyLibrary {
-                ContentUnavailableView(
-                    "No Music Yet", systemImage: "music.note.house",
-                    description: Text("No songs were found on the server. Pull down to sync again.")
-                )
-                .containerRelativeFrame(.vertical)
-            } else {
-                sections
+        home
+        .navigationTitle("yl33ly Music")
+        .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showsSearch) {
+            TabStack(session: session, smartLists: smartLists) {
+                HomeSearchScreen(session: session) { showsSearch = false }
             }
         }
-        .scrollDisabled(isPlaceholder)
-        .navigationTitle("Library")
         .toolbar {
             if case .syncing(let progress)? = syncPill {
                 ToolbarItem(placement: .topBarLeading) {
@@ -84,15 +81,14 @@ struct LibraryHomeScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                libraryMenu
-                Button("Shuffle All", systemImage: "dice.fill") {
-                    shuffles += 1
-                    session.playback.playShuffled(content.tracks.map(\.id))
+                Button("Search Library", systemImage: "magnifyingglass") { showsSearch = true }
+                Button("Edit Sections", systemImage: "slider.horizontal.3") {
+                    navigator?.show(.homeSections)
                 }
-                .disabled(content.tracks.isEmpty)
-                .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
+                libraryMenu
             }
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
         .refreshable {
             await Task {
                 isPulling = true
@@ -105,9 +101,6 @@ struct LibraryHomeScreen: View {
                 isPulling = false
             }
         }
-        .task {
-            if !session.radio.hasLoadedStations { await session.radio.loadStations() }
-        }
         .task(id: content.revision) {
             let isLoaded = content.isLoaded
             recent = await HomeShelves.recentlyAdded(content.albums)
@@ -116,8 +109,9 @@ struct LibraryHomeScreen: View {
             favorites = await FavoritesArrangement.arrange(content.tracks, order: .dateStarred)
             mix = await DailyMix.make(from: content.tracks)
             decades = await Decade.arrange(content.tracks)
-            artistCount = content.browser.artists(genre: nil).count
             guard !Task.isCancelled, isLoaded else { return }
+            artistCount = content.browser.artists(genre: nil).count
+            updateRandomTracks()
             isArranged = true
         }
         .task(id: PlaylistInputs(revision: content.revision, playlists: playlists.all)) {
@@ -137,12 +131,26 @@ struct LibraryHomeScreen: View {
         }
     }
 
+    private var home: some View {
+        ScrollView {
+            if isEmptyLibrary {
+                ContentUnavailableView(
+                    "No Music Yet", systemImage: "music.note.house",
+                    description: Text("No songs were found on the server. Pull down to sync again.")
+                )
+                .containerRelativeFrame(.vertical)
+            } else {
+                sections
+            }
+        }
+        .scrollDisabled(isPlaceholder)
+    }
+
     private var sections: some View {
-        let shown = homeLayout.shown
-        return VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
             statusCards
-            ForEach(Array(shown.enumerated()), id: \.element) { index, section in
-                homeSection(section, followsContinue: index > 0 && shown[index - 1] == .continueListening)
+            ForEach(homeLayout.shown) { section in
+                homeSection(section)
             }
             summary
         }
@@ -151,7 +159,6 @@ struct LibraryHomeScreen: View {
         .disabled(isPlaceholder)
         .skeletonShimmer(isActive: isPlaceholder)
         .animation(Motion.standard, value: isPlaceholder)
-        .animation(Motion.standard, value: isBrowseExpanded)
         .onChange(of: app.syncProgress) { _, progress in
             if case .syncing? = syncPill, !isPulling, let progress { syncPill = .syncing(progress) }
         }
@@ -180,12 +187,10 @@ struct LibraryHomeScreen: View {
     }
 
     @ViewBuilder
-    private func homeSection(_ section: HomeSection, followsContinue: Bool) -> some View {
+    private func homeSection(_ section: HomeSection) -> some View {
         switch section {
         case .continueListening: continueListening
-        case .browse:
-            browse
-                .padding(.top, followsContinue ? Spacing.l - Self.sectionSpacing : 0)
+        case .randomSongs: randomSongs
         case .recentlyPlayed: recentlyPlayed
         case .favorites:
             FavoritesSpotlight(
@@ -200,36 +205,6 @@ struct LibraryHomeScreen: View {
         }
     }
 
-    private var browse: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Button {
-                isBrowseExpanded.toggle()
-            } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Browse")
-                        .font(.title2.weight(.semibold))
-                        .tracking(-0.4)
-                    Spacer(minLength: Spacing.m)
-                    Image(systemName: "chevron.down")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(isBrowseExpanded ? 0 : Self.collapsedChevron))
-                }
-                .padding(.horizontal, Self.margin)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityValue(isBrowseExpanded ? Text("Expanded") : Text("Collapsed"))
-            if isBrowseExpanded {
-                libraryList
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .clipped()
-        .padding(.bottom, -Spacing.m)
-    }
-
     // MARK: Menu
 
     private var libraryMenu: some View {
@@ -238,6 +213,12 @@ struct LibraryHomeScreen: View {
                 Button("Sync Now", systemImage: "arrow.clockwise") { app.refresh() }
                     .disabled(app.isSynchronizing)
             }
+            Button("Shuffle All", systemImage: "dice.fill") {
+                shuffles += 1
+                session.playback.playShuffled(content.tracks.map(\.id))
+            }
+            .disabled(content.tracks.isEmpty)
+            Button("Settings", systemImage: "gearshape") { navigator?.show(.settings) }
             Button("New Playlist", systemImage: "music.note.list") { playlists.create() }
             Button("New Smart Playlist", systemImage: "gearshape.2") { session.smartPlaylists.createNew() }
             if app.accountList.accounts.count > 1 {
@@ -261,36 +242,74 @@ struct LibraryHomeScreen: View {
 
     // MARK: Library
 
-    private var libraryList: some View {
-        VStack(spacing: 0) {
-            NavigationLink(value: MobileRoute.artists) {
-                ListRow(title: "Artists", systemImage: "music.mic", count: artistCount)
-            }
-            NavigationLink(value: MobileRoute.albums) {
-                ListRow(title: "Albums", systemImage: "square.stack", count: content.albums.count)
-            }
-            NavigationLink(value: MobileRoute.compilations) {
-                ListRow(
-                    title: "Compilations", systemImage: "person.2.crop.square.stack",
-                    count: content.albums.count(where: \.isCompilation)
-                )
-            }
-            NavigationLink(value: MobileRoute.tracks) {
-                ListRow(title: "Songs", systemImage: "music.note", count: content.tracks.count)
-            }
-            NavigationLink(value: MobileRoute.genres) {
-                ListRow(title: "Genres", systemImage: "guitars", count: content.browser.genres.count)
-            }
-            NavigationLink(value: MobileRoute.radio) {
-                ListRow(title: "Radio", systemImage: "dot.radiowaves.left.and.right", count: session.radio.stations.count)
-            }
-            NavigationLink {
-                DownloadsScreen(session: session)
-            } label: {
-                ListRow(title: "Downloaded", systemImage: "arrow.down.circle", count: session.downloads.downloadedIDs.count, isLast: true)
+    private static let randomTrackLimit = 18
+    private static let randomColumnRows = 3
+
+    private var randomColumnCount: Int {
+        dynamicTypeSize.isAccessibilitySize ? 1 : (isCompact ? 6 : 5)
+    }
+
+    private var randomColumnSpan: Int {
+        dynamicTypeSize.isAccessibilitySize ? 1 : (isCompact ? 5 : 2)
+    }
+
+    private func updateRandomTracks() {
+        guard content.isLoaded else { return }
+        randomTrackIDs = content.rows(for: randomTrackIDs).map(\.id)
+        let remaining = min(Self.randomTrackLimit, content.tracks.count) - randomTrackIDs.count
+        guard remaining > 0 else { return }
+        let existing = Set(randomTrackIDs)
+        randomTrackIDs += content.tracks.lazy.map(\.id).filter { !existing.contains($0) }.shuffled().prefix(remaining)
+    }
+
+    @ViewBuilder
+    private var randomSongs: some View {
+        let tracks = content.rows(for: randomTrackIDs)
+        let ids = tracks.map(\.id)
+        if !tracks.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                HStack(spacing: Spacing.l) {
+                    NavigationLink(value: MobileRoute.randomSongs(ids)) {
+                        HStack(spacing: Spacing.xs) {
+                            Text("Random Songs")
+                                .font(.title2.weight(.semibold))
+                                .accessibilityAddTraits(.isHeader)
+                            Image(systemName: "chevron.forward")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    Spacer(minLength: Spacing.xs)
+                    Button("Play", systemImage: "play.fill") { session.playback.playInOrder(ids) }
+                    Button("Shuffle", systemImage: "shuffle") { session.playback.playShuffled(ids) }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .padding(.horizontal, Self.margin)
+                shelf {
+                    ForEach(Array(stride(from: 0, to: tracks.count, by: Self.randomColumnRows)), id: \.self) { offset in
+                        VStack(spacing: Spacing.xs) {
+                            ForEach(offset..<min(offset + Self.randomColumnRows, tracks.count), id: \.self) { index in
+                                let track = tracks[index]
+                                if index > offset { Divider().padding(.leading, CoverMetric.row + Spacing.m) }
+                                Button {
+                                    session.playback.play(trackIDs: ids, startAt: index)
+                                } label: {
+                                    TrackRowView(track: track, session: session)
+                                        .frame(minHeight: 48)
+                                        .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                .trackActions(track, session: session)
+                            }
+                        }
+                        .containerRelativeFrame(.horizontal, count: randomColumnCount, span: randomColumnSpan, spacing: Spacing.m)
+                    }
+                }
             }
         }
-        .buttonStyle(RowStyle())
     }
 
     // MARK: Shelves
@@ -699,7 +718,6 @@ struct LibraryHomeScreen: View {
     private static let badgeSettle: Duration = .milliseconds(50)
     private static let badgeMorph: Animation = .bouncy(duration: 0.5)
     private static let pinnedCount = 6
-    private static let collapsedChevron: Double = -90
     private static let minimumSpotlight = 3
     private static let minimumDecades = 2
     private static let mixHeight: CGFloat = 420
@@ -873,6 +891,70 @@ private struct PinnedTile: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
+}
+
+struct LibraryBrowseScreen: View {
+    let session: AppModel.Session
+
+    private var content: LibraryContent { session.content }
+
+    var body: some View {
+        ScrollView {
+            libraryList
+        }
+        .navigationTitle("Library")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: MobileRoute.settings) {
+                    Label("Settings", systemImage: "gearshape")
+                }
+            }
+        }
+        .task {
+            if !session.radio.hasLoadedStations { await session.radio.loadStations() }
+        }
+    }
+
+    private var libraryList: some View {
+        VStack(spacing: 0) {
+            NavigationLink(value: MobileRoute.artists) {
+                ListRow(title: "Artists", systemImage: "music.mic", count: content.browser.artists(genre: nil).count)
+            }
+            NavigationLink(value: MobileRoute.albums) {
+                ListRow(title: "Albums", systemImage: "square.stack", count: content.albums.count)
+            }
+            NavigationLink(value: MobileRoute.compilations) {
+                ListRow(
+                    title: "Compilations", systemImage: "person.2.crop.square.stack",
+                    count: content.albums.count(where: \.isCompilation)
+                )
+            }
+            NavigationLink(value: MobileRoute.tracks) {
+                ListRow(title: "Songs", systemImage: "music.note", count: content.tracks.count)
+            }
+            NavigationLink(value: MobileRoute.genres) {
+                ListRow(title: "Genres", systemImage: "guitars", count: content.browser.genres.count)
+            }
+            NavigationLink(value: MobileRoute.playlists) {
+                ListRow(title: "Playlists", systemImage: "music.note.list", count: session.playlists.all.count)
+            }
+            NavigationLink(value: MobileRoute.smartList(.favorites)) {
+                ListRow(title: "Favorites", systemImage: "heart.fill")
+            }
+            NavigationLink(value: MobileRoute.radio) {
+                ListRow(title: "Radio", systemImage: "dot.radiowaves.left.and.right", count: session.radio.stations.count)
+            }
+            NavigationLink {
+                DownloadsScreen(session: session)
+            } label: {
+                ListRow(title: "Downloaded", systemImage: "arrow.down.circle", count: session.downloads.downloadedIDs.count, isLast: true)
+            }
+        }
+        .buttonStyle(RowStyle())
+        .padding(.bottom, Spacing.xl)
+    }
+
 }
 
 private struct ListRow: View {

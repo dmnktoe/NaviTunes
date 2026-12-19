@@ -3,6 +3,7 @@ import DesignSystem
 import LibraryStore
 import SwiftUI
 import Tokens
+import UIKit
 import yl33lyMusicCore
 
 struct DisplaySettingsScreen: View {
@@ -26,6 +27,8 @@ struct DisplaySettingsScreen: View {
     @AppStorage(SettingsKey.mobileArtistLayout) private var artistLayout = CollectionLayout.list
     @AppStorage(SettingsKey.mobileHomeSections) private var homeLayout = HomeLayout.standard
     @AppStorage(SettingsKey.mobileTabs) private var tabChoice = TabChoice.standard
+    @State private var showsTabEditor = false
+    @State private var editedTabs: TabChoice?
     @AppStorage(SettingsKey.mobilePlayerBackground, store: AppProfile.defaults) private var background = PlayerBackground.colors
     @AppStorage(SettingsKey.mobilePlayerProgress) private var showsBarProgress = false
     @AppStorage(SettingsKey.mobileShowsRemaining, store: AppProfile.defaults) private var showsRemaining = true
@@ -40,6 +43,11 @@ struct DisplaySettingsScreen: View {
         }
         .navigationTitle("Display")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showsTabEditor, onDismiss: applyTabEdits) {
+            NavigationStack {
+                TabsScreen(choice: tabChoice, limit: tabLimit) { editedTabs = $0 }
+            }
+        }
     }
 
     // MARK: - Appearance
@@ -128,22 +136,34 @@ struct DisplaySettingsScreen: View {
 
     // MARK: - Navigation
 
+    private var tabLimit: Int {
+        UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular ? TabChoice.limit : TabChoice.compactLimit
+    }
+
+    private func applyTabEdits() {
+        guard let editedTabs else { return }
+        self.editedTabs = nil
+        tabChoice = editedTabs
+    }
+
     private var navigationSection: some View {
         Section {
             NavigationLink {
                 HomeSectionsScreen()
             } label: {
-                LabeledContent("Library Home") {
+                LabeledContent("Edit Sections") {
                     Text("\(homeLayout.shown.count) of \(HomeSection.allCases.count)")
                 }
             }
-            NavigationLink {
-                TabsScreen()
+            Button {
+                showsTabEditor = true
             } label: {
                 LabeledContent("Tabs") {
-                    Text(verbatim: tabChoice.pages.isEmpty ? "–" : tabChoice.pages.map(\.title).formatted(.list(type: .and)))
+                    let pages = tabChoice.pages.prefix(tabLimit)
+                    Text(verbatim: pages.isEmpty ? "–" : pages.map(\.title).formatted(.list(type: .and)))
                         .lineLimit(1)
                 }
+                .foregroundStyle(.primary)
             }
         } header: {
             Text("Navigation")
@@ -259,7 +279,7 @@ private struct AppearanceThumbnail: View {
     private static let lineHeight: CGFloat = 5
 }
 
-private struct HomeSectionsScreen: View {
+struct HomeSectionsScreen: View {
     @AppStorage(SettingsKey.mobileHomeSections) private var layout = HomeLayout.standard
 
     var body: some View {
@@ -274,7 +294,7 @@ private struct HomeSectionsScreen: View {
                     layout.entries.move(fromOffsets: source, toOffset: destination)
                 }
             } footer: {
-                Text("Drag the handles to change the order. Hidden sections stay out of the Library home.")
+                Text("Drag the handles to change the order. Hidden sections stay off Home.")
             }
             Section {
                 Button("Reset to Default") { layout = .standard }
@@ -282,37 +302,62 @@ private struct HomeSectionsScreen: View {
             }
         }
         .environment(\.editMode, .constant(.active))
-        .navigationTitle("Library Home")
+        .navigationTitle("Edit Sections")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 private struct TabsScreen: View {
-    @AppStorage(SettingsKey.mobileTabs) private var choice = TabChoice.standard
+    let choice: TabChoice
+    let limit: Int
+    let save: (TabChoice) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: TabChoice
+    @State private var editMode: EditMode = .active
+
+    init(choice: TabChoice, limit: Int, save: @escaping (TabChoice) -> Void) {
+        self.choice = choice
+        self.limit = limit
+        self.save = save
+        _draft = State(initialValue: choice)
+    }
 
     var body: some View {
         List {
             Section {
-                ForEach(choice.pages) { page in
-                    Label(page.title, systemImage: page.systemImage)
+                fixedTab("Home", systemImage: "music.note.house.fill")
+                fixedTab("Library", systemImage: "square.stack.fill")
+
+                ForEach(Array(draft.pages.enumerated()), id: \.element) { index, page in
+                    HStack {
+                        Label(page.title, systemImage: page.systemImage)
+                        if index >= limit {
+                            Spacer()
+                            Text("Wide Layout")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .onMove { source, destination in
-                    choice.pages.move(fromOffsets: source, toOffset: destination)
+                    draft.pages.move(fromOffsets: source, toOffset: destination)
                 }
                 .onDelete { offsets in
-                    choice.pages.remove(atOffsets: offsets)
+                    draft.pages.remove(atOffsets: offsets)
                 }
+                fixedTab("Search", systemImage: "magnifyingglass")
             } header: {
                 Text("In the Tab Bar")
             } footer: {
-                Text("Library, More and Search always stay. Up to \(TabChoice.limit) more tabs fit in between.")
+                Text("Home, Library and Search always stay. Up to \(limit) more tabs fit in between.")
             }
-            let others = LibraryPage.allCases.filter { !choice.pages.contains($0) }
+            let others = LibraryPage.allCases.filter { !draft.pages.contains($0) }
             if !others.isEmpty {
                 Section("More Tabs") {
                     ForEach(others) { page in
                         Button {
-                            choice.pages.append(page)
+                            draft.pages.append(page)
                         } label: {
                             HStack {
                                 Label(page.title, systemImage: page.systemImage)
@@ -323,18 +368,38 @@ private struct TabsScreen: View {
                                     .font(.title3)
                             }
                         }
-                        .disabled(choice.pages.count >= TabChoice.limit)
+                        .disabled(draft.pages.count >= limit)
                     }
                 }
             }
             Section {
-                Button("Reset to Default") { choice = .standard }
-                    .disabled(choice == .standard)
+                Button("Reset to Default") { draft = .standard }
+                    .disabled(draft == .standard)
             }
         }
-        .environment(\.editMode, .constant(.active))
+        .environment(\.editMode, $editMode)
         .navigationTitle("Tabs")
         .navigationBarTitleDisplayMode(.inline)
+        .interactiveDismissDisabled(draft != choice)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") {
+                    save(draft)
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    private func fixedTab(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .foregroundStyle(.secondary)
+            .disabled(true)
+            .moveDisabled(true)
+            .deleteDisabled(true)
     }
 }
 #endif

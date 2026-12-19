@@ -67,14 +67,14 @@ enum GridColumns {
 }
 
 nonisolated enum HomeSection: String, CaseIterable, Identifiable, Sendable {
-    case continueListening, browse, recentlyPlayed, favorites, recentlyAdded, dailyMix, playlists, smartPlaylists, artists, decades
+    case continueListening, randomSongs, recentlyPlayed, favorites, recentlyAdded, dailyMix, playlists, smartPlaylists, artists, decades
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .continueListening: String(localized: "Continue Listening")
-        case .browse: String(localized: "Browse")
+        case .randomSongs: String(localized: "Random Songs")
         case .recentlyPlayed: String(localized: "Recently Played")
         case .favorites: String(localized: "Favorites")
         case .recentlyAdded: String(localized: "Recently Added")
@@ -89,7 +89,7 @@ nonisolated enum HomeSection: String, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .continueListening: "play.circle"
-        case .browse: "list.bullet"
+        case .randomSongs: "shuffle"
         case .recentlyPlayed: "clock.arrow.circlepath"
         case .favorites: "heart"
         case .recentlyAdded: "plus.square.on.square"
@@ -144,33 +144,33 @@ nonisolated struct HomeLayout: RawRepresentable, Equatable, Sendable {
 }
 
 nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
-    case playlists, favorites, albums, compilations, artists, songs, genres, radio
+    case playlists, albums, compilations, artists, songs, genres, radio, settings
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .playlists: String(localized: "Playlists")
-        case .favorites: String(localized: "Favorites")
         case .albums: String(localized: "Albums")
         case .compilations: String(localized: "Compilations")
         case .artists: String(localized: "Artists")
         case .songs: String(localized: "Songs")
         case .genres: String(localized: "Genres")
         case .radio: String(localized: "Radio")
+        case .settings: String(localized: "More")
         }
     }
 
     var systemImage: String {
         switch self {
         case .playlists: "music.note.list"
-        case .favorites: "heart.fill"
         case .albums: "square.stack"
         case .compilations: "person.2.crop.square.stack"
         case .artists: "music.mic"
         case .songs: "music.note"
         case .genres: "guitars"
         case .radio: "dot.radiowaves.left.and.right"
+        case .settings: "ellipsis.circle"
         }
     }
 }
@@ -183,9 +183,12 @@ nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
     }
 
     init?(rawValue: String) {
+        let names = rawValue.split(separator: Self.separator)
+        let hasMore = names.contains(Substring(LibraryPage.settings.rawValue))
         var pages: [LibraryPage] = []
-        for name in rawValue.split(separator: Self.separator) {
-            guard let page = LibraryPage(rawValue: String(name)), !pages.contains(page) else { continue }
+        for name in names {
+            let page = name == "favorites" && !hasMore ? .settings : LibraryPage(rawValue: String(name))
+            guard let page, !pages.contains(page) else { continue }
             pages.append(page)
         }
         self.init(pages: pages)
@@ -195,8 +198,9 @@ nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
         pages.map(\.rawValue).joined(separator: String(Self.separator))
     }
 
-    static let standard = TabChoice(pages: [.playlists, .favorites])
+    static let standard = TabChoice(pages: [.playlists, .settings])
     static let limit = 3
+    static let compactLimit = 2
 
     private static let separator: Character = ","
 }

@@ -10,6 +10,7 @@ struct TrackListScreen: View {
         case library
         case smartList(SmartList, SmartLists)
         case smartPlaylist(String)
+        case selection([String])
     }
 
     nonisolated enum Order: String, CaseIterable, Identifiable, Sendable {
@@ -64,11 +65,12 @@ struct TrackListScreen: View {
 
     private var playback: Playback { session.playback }
 
-    private var smartTrackIDs: [String] {
+    private var sourceTrackIDs: [String] {
         switch source {
         case .library: []
         case .smartList(let list, let lists): lists.trackIDs[list] ?? []
         case .smartPlaylist(let id): session.smartPlaylists.trackIDs[id] ?? []
+        case .selection(let ids): ids
         }
     }
 
@@ -143,7 +145,7 @@ struct TrackListScreen: View {
                 }
             }
         }
-        .task(id: Inputs(revision: session.content.revision, order: storedOrder, trackIDs: smartTrackIDs)) {
+        .task(id: Inputs(revision: session.content.revision, order: storedOrder, trackIDs: sourceTrackIDs)) {
             await arrange()
         }
         .overlay {
@@ -163,8 +165,8 @@ struct TrackListScreen: View {
             guard !Task.isCancelled else { return }
             rows = arranged.rows
             sections = arranged.sections
-        case .smartList, .smartPlaylist:
-            rows = session.content.rows(for: smartTrackIDs)
+        case .smartList, .smartPlaylist, .selection:
+            rows = session.content.rows(for: sourceTrackIDs)
             sections = []
         }
         isReady = true
@@ -173,7 +175,7 @@ struct TrackListScreen: View {
     @ViewBuilder
     private var emptyState: some View {
         switch source {
-        case .library:
+        case .library, .selection:
             ContentUnavailableView("No Songs", systemImage: "music.note")
         case .smartList(let list, _):
             ContentUnavailableView(list.title, systemImage: list.systemImage, description: Text(list.emptyDescription))
