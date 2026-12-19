@@ -157,7 +157,6 @@ struct MainTabView: View {
     private func screen(for page: LibraryPage) -> some View {
         switch page {
         case .playlists: PlaylistListScreen(session: session, smartLists: smartLists)
-        case .favorites: FavoritesScreen(session: session)
         case .albums: AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all)
         case .compilations: AlbumGridScreen(session: session, title: String(localized: "Compilations"), scope: .compilations)
         case .artists: ArtistListScreen(session: session)

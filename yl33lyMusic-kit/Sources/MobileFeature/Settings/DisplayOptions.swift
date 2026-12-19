@@ -144,14 +144,13 @@ nonisolated struct HomeLayout: RawRepresentable, Equatable, Sendable {
 }
 
 nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
-    case playlists, favorites, albums, compilations, artists, songs, genres, radio, settings
+    case playlists, albums, compilations, artists, songs, genres, radio, settings
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .playlists: String(localized: "Playlists")
-        case .favorites: String(localized: "Favorites")
         case .albums: String(localized: "Albums")
         case .compilations: String(localized: "Compilations")
         case .artists: String(localized: "Artists")
@@ -165,7 +164,6 @@ nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .playlists: "music.note.list"
-        case .favorites: "heart.fill"
         case .albums: "square.stack"
         case .compilations: "person.2.crop.square.stack"
         case .artists: "music.mic"
@@ -185,9 +183,12 @@ nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
     }
 
     init?(rawValue: String) {
+        let names = rawValue.split(separator: Self.separator)
+        let hasMore = names.contains(Substring(LibraryPage.settings.rawValue))
         var pages: [LibraryPage] = []
-        for name in rawValue.split(separator: Self.separator) {
-            guard let page = LibraryPage(rawValue: String(name)), !pages.contains(page) else { continue }
+        for name in names {
+            let page = name == "favorites" && !hasMore ? .settings : LibraryPage(rawValue: String(name))
+            guard let page, !pages.contains(page) else { continue }
             pages.append(page)
         }
         self.init(pages: pages)
@@ -197,7 +198,7 @@ nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
         pages.map(\.rawValue).joined(separator: String(Self.separator))
     }
 
-    static let standard = TabChoice(pages: [.playlists, .favorites])
+    static let standard = TabChoice(pages: [.playlists, .settings])
     static let limit = 3
 
     private static let separator: Character = ","
