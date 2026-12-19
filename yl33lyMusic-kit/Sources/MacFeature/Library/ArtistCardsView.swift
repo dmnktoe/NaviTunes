@@ -91,7 +91,7 @@ struct ArtistCardsView: View {
     }
 }
 
-private struct ArtistCard: View {
+struct ArtistCard: View {
     let name: String
     let albumCount: Int
     let coverID: String?

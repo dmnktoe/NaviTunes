@@ -80,6 +80,7 @@ public enum SettingsKey {
 
     public static let musicViewMode = "musicViewMode"
     public static let showColumnBrowser = "showColumnBrowser"
+    public static let playlistCompactList = "playlistCompactList"
     public static let showPlaylistHeader = "showPlaylistHeader"
     public static let columnBrowserHeight = "columnBrowserHeight"
     public static let trackSortField = "trackSortField"

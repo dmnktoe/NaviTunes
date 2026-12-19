@@ -509,6 +509,7 @@ struct ArtistPageView: View {
                         track: track, covers: session.covers, isCurrent: playback.track?.id == track.id,
                         openArtist: { pages.open(.artist($0.key)) }
                     )
+                    .albumNavigation { pages.open(.album($0)) }
                     .padding(.vertical, Spacing.xxs)
                     .contentShape(.rect)
                     .onTapGesture(count: 2) { play(tracks, from: track.id) }
