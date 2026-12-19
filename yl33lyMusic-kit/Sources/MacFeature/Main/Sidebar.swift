@@ -141,7 +141,7 @@ struct Sidebar: View {
         default: return
         }
         guard !ids.isEmpty else { return }
-        session.playback.play(trackIDs: ids, startAt: 0)
+        session.playback.play(trackIDs: ids)
     }
 
     @ViewBuilder
