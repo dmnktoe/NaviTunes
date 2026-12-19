@@ -37,6 +37,10 @@ struct MainTabView: View {
         }
     }
 
+    private var visibleTabPages: [LibraryPage] {
+        sizeClass == .regular ? tabChoice.pages : Array(tabChoice.pages.prefix(TabChoice.compactLimit))
+    }
+
     private var isPlayerBarPresented: Binding<Bool> {
         Binding(get: { session.hasPlayer }, set: { _ in })
     }
@@ -88,8 +92,8 @@ struct MainTabView: View {
             isPlayerOpen = false
             showInLibrary(.settings)
         }
-        .onChange(of: tabChoice) {
-            if case .page(let page) = tab, !tabChoice.pages.contains(page), sizeClass != .regular || page == .settings {
+        .onChange(of: visibleTabPages) {
+            if case .page(let page) = tab, !visibleTabPages.contains(page), sizeClass != .regular || page == .settings {
                 if page == .settings {
                     showInLibrary(.settings)
                 } else {
@@ -109,7 +113,7 @@ struct MainTabView: View {
                     LibraryBrowseScreen(session: session)
                 }
             }
-            ForEach(tabChoice.pages) { page in
+            ForEach(visibleTabPages) { page in
                 Tab(page.title, systemImage: page.systemImage, value: Tabs.page(page)) {
                     stack { screen(for: page) }
                 }

@@ -7171,6 +7171,16 @@
         }
       }
     },
+    "Wide Layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei mehr Platz"
+          }
+        }
+      }
+    },
     "Year" : {
       "localizations" : {
         "de" : {

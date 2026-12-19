@@ -200,6 +200,7 @@ nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
 
     static let standard = TabChoice(pages: [.playlists, .settings])
     static let limit = 3
+    static let compactLimit = 2
 
     private static let separator: Character = ","
 }
