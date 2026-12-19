@@ -11,16 +11,7 @@ struct PlaylistHeader: View {
     let trackIDs: [String]
     let session: AppModel.Session
 
-    @State private var coverAccent: CoverAccent?
-
-    init(kicker: String, title: String, trackIDs: [String], session: AppModel.Session) {
-        self.kicker = kicker
-        self.title = title
-        self.trackIDs = trackIDs
-        self.session = session
-        let first = PlaylistArtwork.coverIDs(of: session.content.rows(for: Array(trackIDs.prefix(Self.sampledRows)))).first
-        _coverAccent = State(initialValue: first.flatMap { HeaderAccents.known[$0] })
-    }
+    @State private var artworkAccent = HeaderAccentState()
 
     static let artworkSide: CGFloat = 188
     static let buttonsWidth: CGFloat = 280
@@ -37,13 +28,6 @@ struct PlaylistHeader: View {
         CompilationMosaic.tiles(PlaylistArtwork.coverIDs(of: rows.prefix(Self.sampledRows)))
     }
 
-    private var accentColor: Color {
-        switch coverAccent {
-        case .color(let color): color
-        case .monochrome, nil: Color.primary
-        }
-    }
-
     private var details: String {
         let duration = rows.reduce(0) { $0 + $1.duration }
         return [Formats.songCount(rows.count), Formats.totalDuration(seconds: duration)].joined(separator: " · ")
@@ -51,6 +35,8 @@ struct PlaylistHeader: View {
 
     var body: some View {
         let covers = coverIDs
+        let accent = artworkAccent.value(for: covers.first, covers: session.covers)
+        let accentColor = HeaderAccents.color(accent)
         HStack(alignment: .bottom, spacing: Spacing.xxl) {
             PlaylistArtwork(coverIDs: covers, covers: session.covers)
                 .frame(width: Self.artworkSide, height: Self.artworkSide)
@@ -82,6 +68,7 @@ struct PlaylistHeader: View {
                         play: { isSource ? playback.togglePlayPause() : PagePlayback.play(ids, with: playback) },
                         shuffle: { PagePlayback.shuffle(ids, with: playback) }
                     )
+                    .animation(Motion.quick, value: accent)
                     .frame(width: Self.buttonsWidth)
                     .disabled(rows.isEmpty)
                 }
@@ -95,29 +82,73 @@ struct PlaylistHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             LinearGradient(
-                colors: [accentColor.opacity(coverAccent == nil ? 0 : Self.washOpacity), .clear],
+                colors: [accentColor.opacity(accent == nil ? 0 : Self.washOpacity), .clear],
                 startPoint: .top, endPoint: .bottom
             )
+            .animation(Motion.quick, value: accent)
         }
-        .tint(accentColor)
-        .animation(Motion.standard, value: coverAccent)
         .task(id: covers.first) {
-            coverAccent = await HeaderAccents.accent(of: covers.first, covers: session.covers)
+            let resolved = await HeaderAccents.accent(of: covers.first, covers: session.covers)
+            guard !Task.isCancelled else { return }
+            artworkAccent.update(resolved, for: covers.first)
         }
     }
 }
 
+struct HeaderAccentState {
+    private var coverID: String?
+    private var accent: CoverAccent?
+
+    func value(for id: String?, covers: CoverArtCache) -> CoverAccent? {
+        if id == coverID, let accent { return accent }
+        return HeaderAccents.cached(id, covers: covers)
+    }
+
+    mutating func update(_ accent: CoverAccent?, for id: String?) {
+        guard id != coverID || accent != self.accent else { return }
+        coverID = id
+        self.accent = accent
+    }
+}
+
 enum HeaderAccents {
-    static var known: [String: CoverAccent] = [:]
+    private struct Key: Hashable {
+        let cache: ObjectIdentifier
+        let coverID: String
+    }
+
+    private static var known: [Key: CoverAccent] = [:]
+    private static var pending: [Key: Task<CoverAccent?, Never>] = [:]
+
+    static func color(_ accent: CoverAccent?) -> Color {
+        if case .color(let color) = accent { return color }
+        return .primary
+    }
+
+    static func cached(_ id: String?, covers: CoverArtCache) -> CoverAccent? {
+        guard let id else { return nil }
+        return known[Key(cache: ObjectIdentifier(covers), coverID: id)]
+    }
 
     static func accent(of coverID: String?, covers: CoverArtCache) async -> CoverAccent? {
         guard let coverID else { return nil }
-        if let accent = known[coverID] { return accent }
-        let cached = covers.cachedImage(id: coverID, size: .large)
-        guard let image = if let cached { cached } else { try? await covers.image(id: coverID, size: .large) },
-              let accent = await CoverAccent.extract(from: image) else { return nil }
-        known[coverID] = accent
-        return accent
+        let key = Key(cache: ObjectIdentifier(covers), coverID: coverID)
+        if let accent = known[key] { return accent }
+        if let task = pending[key] { return await task.value }
+        let task = Task {
+            let cached = covers.cachedImage(id: coverID, size: .large)
+            let image = if let cached { cached } else { try? await covers.image(id: coverID, size: .large) }
+            guard let image else { return nil as CoverAccent? }
+            return await CoverAccent.extract(from: image)
+        }
+        pending[key] = task
+        let result = await task.value
+        pending[key] = nil
+        if let result {
+            if known.count >= 256, let oldest = known.keys.first { known.removeValue(forKey: oldest) }
+            known[key] = result
+        }
+        return result
     }
 }
 extension View {

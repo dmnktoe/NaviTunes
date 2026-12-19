@@ -15,7 +15,6 @@ struct AlbumGridView: View {
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
-    @Environment(AppModel.self) private var app
 
     @AppStorage(SettingsKey.albumGridCoverSize) private var coverSize = CoverSizes.gridStandard
 
@@ -116,7 +115,6 @@ struct AlbumGridView: View {
 
     private func status(_ shown: Int) -> String {
         guard content.isLoaded else { return String(localized: "Loading Library…") }
-        if shown == 0, let progress = app.syncProgress { return progress.label }
         let albums = shown == 1 ? String(localized: "1 album") : String(localized: "\(shown.formatted()) albums")
         guard filter.isEmpty else { return albums }
         return albums + ", " + Formats.summary(tracks: content.tracks.count, seconds: content.totalDuration, bytes: content.totalSize)

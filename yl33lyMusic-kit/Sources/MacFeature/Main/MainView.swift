@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import LibraryStore
 import yl33lyMusicCore
 import SwiftData
@@ -72,11 +73,8 @@ struct MainView: View {
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
-    @State private var detailWidth: CGFloat = 0
     @State private var liveWidth = LiveWidth()
     @FocusState private var searchFocused: Bool
-
-    private static let widthStep: CGFloat = 40
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -84,18 +82,15 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
-                .onGeometryChange(for: CGFloat.self) { ($0.size.width / Self.widthStep).rounded(.down) * Self.widthStep } action: {
-                    detailWidth = $0
-                }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
-                    liveWidth.value = $0
+                    liveWidth.update($0)
                 }
+                .background(WindowResizeProbe(widthModel: liveWidth))
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session)
                     }
-                    ToolbarSpacer(.flexible, placement: .primaryAction)
-                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, width: detailWidth, liveWidth: liveWidth)
+                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, liveWidth: liveWidth)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ToolbarViewModeSwitch(playlists: session.playlists)
@@ -182,6 +177,36 @@ struct MainView: View {
         case .playlist(let id):
             PlaylistView(playlistID: id, session: session)
                 .id(id)
+        }
+    }
+}
+
+private struct WindowResizeProbe: NSViewRepresentable {
+    let widthModel: LiveWidth
+
+    func makeNSView(context: Context) -> Probe {
+        let view = Probe()
+        view.widthModel = widthModel
+        return view
+    }
+
+    func updateNSView(_ view: Probe, context: Context) {
+        view.widthModel = widthModel
+    }
+
+    final class Probe: NSView {
+        weak var widthModel: LiveWidth?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewWillStartLiveResize() {
+            super.viewWillStartLiveResize()
+            widthModel?.isResizing = true
+        }
+
+        override func viewDidEndLiveResize() {
+            super.viewDidEndLiveResize()
+            widthModel?.finishResize()
         }
     }
 }

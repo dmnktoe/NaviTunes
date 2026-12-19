@@ -179,9 +179,7 @@ struct HomeView: View {
     }
 
     private var spotlightColumns: Int {
-        let available = liveWidth.value - Spacing.xl * 4
-        let fitting = Int((available + Spacing.l) / (ArtistSpotlightShelf.cardMinimum + Spacing.l))
-        return min(max(Self.minimumColumns, fitting), isPlaceholder ? Self.minimumColumns : max(home.spotlight.count, 1))
+        min(liveWidth.homeColumns.spotlight, isPlaceholder ? Self.minimumColumns : max(home.spotlight.count, 1))
     }
 
     // MARK: - Mix of the day
@@ -399,16 +397,26 @@ struct HomeView: View {
         Button("Show Artist", systemImage: TrackMenuIcon.artist) { pages.open(.artist(album.artistKey)) }
     }
 
+    struct Columns: Equatable {
+        let spotlight: Int
+        let library: Int
+        let decades: Int
+
+        init(width: CGFloat) {
+            let available = width - Spacing.xl * 2
+            let spotlightWidth = width - Spacing.xl * 4
+            spotlight = max(HomeView.minimumColumns, Int((spotlightWidth + Spacing.l) / (ArtistSpotlightShelf.cardMinimum + Spacing.l)))
+            library = max(HomeView.minimumColumns, Int((available + Spacing.xl) / (CoverMetric.tileMinimum + Spacing.xl)))
+            decades = max(HomeView.minimumColumns, Int((available + Spacing.l) / (HomeView.decadeMinimum + Spacing.l)))
+        }
+    }
+
     private var columns: [GridItem] {
-        let available = liveWidth.value - Spacing.xl * 2
-        let count = max(Self.minimumColumns, Int((available + Spacing.xl) / (CoverMetric.tileMinimum + Spacing.xl)))
-        return Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: count)
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: liveWidth.homeColumns.library)
     }
 
     private var decadeColumns: [GridItem] {
-        let available = liveWidth.value - Spacing.xl * 2
-        let count = max(Self.minimumColumns, Int((available + Spacing.l) / (Self.decadeMinimum + Spacing.l)))
-        return Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: count)
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: liveWidth.homeColumns.decades)
     }
 
     private func songCount(_ count: Int) -> String {

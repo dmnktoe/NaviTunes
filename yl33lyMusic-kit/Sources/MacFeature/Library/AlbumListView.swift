@@ -38,7 +38,6 @@ struct AlbumListView: View {
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
-    @Environment(AppModel.self) private var app
     @AppStorage(SettingsKey.trackRowStripes) private var stripes = true
 
     @State private var rows: [AlbumRow] = []
@@ -187,7 +186,6 @@ struct AlbumListView: View {
     private var status: String {
         guard content.isLoaded else { return String(localized: "Loading Library…") }
         let shown = rows.count
-        if shown == 0, let progress = app.syncProgress { return progress.label }
         if selection.count > 1 {
             return String(localized: "\(selection.count.formatted()) of \(shown.formatted()) albums selected")
         }

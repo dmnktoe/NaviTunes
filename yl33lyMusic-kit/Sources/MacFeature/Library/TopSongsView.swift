@@ -98,24 +98,15 @@ private struct TopSongsHeader: View {
     let rows: [TrackRow]
     let session: AppModel.Session
 
-    @State private var coverAccent: CoverAccent?
-
-    init(rows: [TrackRow], session: AppModel.Session) {
-        self.rows = rows
-        self.session = session
-        _coverAccent = State(initialValue: rows.first?.coverArt.flatMap { HeaderAccents.known[$0] })
-    }
+    @State private var artworkAccent = HeaderAccentState()
 
     private var playback: Playback { session.playback }
     private var leader: TrackRow { rows[0] }
     private var runnersUp: [Int] { Array(rows.indices.dropFirst().prefix(Self.runnerUpCount)) }
 
-    private var accentColor: Color {
-        switch coverAccent {
-        case .color(let color): color
-        case .monochrome, nil: Color.primary
-        }
-    }
+    private var coverAccent: CoverAccent? { artworkAccent.value(for: leader.coverArt, covers: session.covers) }
+
+    private var accentColor: Color { HeaderAccents.color(coverAccent) }
 
     private var details: String {
         [
@@ -169,7 +160,10 @@ private struct TopSongsHeader: View {
         .tint(accentColor)
         .animation(Motion.standard, value: coverAccent)
         .task(id: leader.coverArt) {
-            coverAccent = await HeaderAccents.accent(of: leader.coverArt, covers: session.covers)
+            let id = leader.coverArt
+            let accent = await HeaderAccents.accent(of: id, covers: session.covers)
+            guard !Task.isCancelled else { return }
+            artworkAccent.update(accent, for: id)
         }
     }
 
