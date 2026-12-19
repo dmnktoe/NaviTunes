@@ -27,7 +27,7 @@ struct LegacyScroller: NSViewRepresentable {
         }
     }
 }
-struct AlbumBrowserScroller: NSViewRepresentable {
+struct OverlayScroller: NSViewRepresentable {
     func makeNSView(context: Context) -> Probe { Probe() }
 
     func updateNSView(_ probe: Probe, context: Context) {
@@ -36,6 +36,8 @@ struct AlbumBrowserScroller: NSViewRepresentable {
 
     final class Probe: NSView {
         private static let styles = NSMapTable<NSScrollView, NSKeyValueObservation>.weakToStrongObjects()
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

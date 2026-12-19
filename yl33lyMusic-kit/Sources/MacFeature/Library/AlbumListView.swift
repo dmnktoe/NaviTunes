@@ -81,7 +81,7 @@ struct AlbumListView: View {
                     isCurrent: playback.track?.albumID == album.id, isPlaying: playback.isPlaying,
                     open: { open(album) }
                 )
-                .background(AlbumBrowserScroller())
+                .background(OverlayScroller())
             }
             .width(min: Metric.titleMinimum, ideal: Metric.titleIdeal)
             TableColumn("Artist", value: \.artistSort) { album in

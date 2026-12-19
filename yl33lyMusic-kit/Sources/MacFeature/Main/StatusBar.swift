@@ -24,9 +24,10 @@ struct StatusBar: View {
     @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showHeader = true
     @Environment(\.offersColumnBrowser) private var offersColumnBrowser
     @Environment(\.offersPlaylistHeader) private var offersPlaylistHeader
+    @FocusState private var isFilterFocused: Bool
 
     private static let inset = Spacing.s
-    private static let height = FilterField.height + 2 * inset
+    private static let height = FilterField.height + 2 * Spacing.xs
 
     static func artistCount(_ count: Int, isLoaded: Bool) -> String {
         guard isLoaded else { return String(localized: "Loading Library…") }
@@ -35,6 +36,10 @@ struct StatusBar: View {
 
     private var textInset: CGFloat {
         if showFeaturedOnlyArtists != nil { return tools == .albumGrid ? 184 : 36 }
+        if let filter {
+            let width = FilterField.width(isActive: isFilterFocused || !filter.wrappedValue.isEmpty)
+            return width + 2 * Self.inset
+        }
         return tools == .none && !offersPlaylistHeader ? 16 : 168
     }
 
@@ -92,7 +97,7 @@ struct StatusBar: View {
                         case .albumGrid: CoverSizeSlider(value: $gridCover, range: CoverSizes.grid)
                         case .albumList: CoverSizeSlider(value: $listCover, range: CoverSizes.list)
                         case .none, .tracks:
-                            if let filter { FilterField(text: filter) }
+                            if let filter { FilterField(text: filter, isFocused: $isFilterFocused) }
                         }
                     }
                     .padding(.trailing, Self.inset)
@@ -162,7 +167,7 @@ extension EnvironmentValues {
 private struct FilterField: View {
     @Binding var text: String
 
-    @FocusState private var isFocused: Bool
+    var isFocused: FocusState<Bool>.Binding
 
     static let height: CGFloat = 22
     private static let width: CGFloat = 170
@@ -171,15 +176,17 @@ private struct FilterField: View {
     private static let focusStroke = 0.55
     private static let focusLineWidth: CGFloat = 1.5
 
+    static func width(isActive: Bool) -> CGFloat { isActive ? activeWidth : width }
+
     var body: some View {
-        let isActive = isFocused || !text.isEmpty
+        let isActive = isFocused.wrappedValue || !text.isEmpty
         HStack(spacing: Spacing.xs) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
             TextField("Search in List", text: $text)
                 .textFieldStyle(.plain)
-                .focused($isFocused)
+                .focused(isFocused)
                 .onExitCommand { text = "" }
             if !text.isEmpty {
                 Button {
@@ -194,19 +201,19 @@ private struct FilterField: View {
         }
         .font(.callout)
         .padding(.horizontal, Spacing.s)
-        .frame(width: isActive ? Self.activeWidth : Self.width, height: Self.height)
+        .frame(width: Self.width(isActive: isActive), height: Self.height)
         .background(.fill.tertiary, in: .capsule)
         .overlay {
             Capsule()
                 .strokeBorder(
-                    isFocused ? Color.accentColor.opacity(Self.focusStroke) : Color.primary.opacity(Self.restingStroke),
-                    lineWidth: isFocused ? Self.focusLineWidth : Stroke.hairline
+                    isFocused.wrappedValue ? Color.accentColor.opacity(Self.focusStroke) : Color.primary.opacity(Self.restingStroke),
+                    lineWidth: isFocused.wrappedValue ? Self.focusLineWidth : Stroke.hairline
                 )
         }
         .contentShape(.capsule)
-        .onTapGesture { isFocused = true }
+        .onTapGesture { isFocused.wrappedValue = true }
         .animation(Motion.quick, value: isActive)
-        .animation(Motion.quick, value: isFocused)
+        .animation(Motion.quick, value: isFocused.wrappedValue)
         .help("Search this list")
     }
 }

@@ -24,6 +24,14 @@ struct PlaylistsOverview: View {
             .padding(.horizontal, Spacing.xl)
             .padding(.vertical, Spacing.xl)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StatusBar(text: status)
+        }
+    }
+
+    private var status: String {
+        let count = playlists.all.count + SmartList.allCases.count + session.smartPlaylists.definitions.count
+        return count == 1 ? String(localized: "1 playlist") : String(localized: "\(count.formatted()) playlists")
     }
 
     // MARK: Playlists

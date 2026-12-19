@@ -62,6 +62,7 @@ public struct CoverDeck: View {
     private func cover(_ id: String?) -> some View {
         CoverView(id: id, size: .grid, covers: covers)
             .frame(width: side, height: side)
+            .background(.background)
             .clipShape(.rect(cornerRadius: Radius.artwork, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.artwork, style: .continuous)

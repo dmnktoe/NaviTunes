@@ -657,30 +657,6 @@ private struct SidebarAccountBar: View {
     }
 }
 
-private struct OverlayScroller: NSViewRepresentable {
-    func makeNSView(context: Context) -> Probe { Probe() }
-
-    func updateNSView(_ probe: Probe, context: Context) {}
-
-    final class Probe: NSView {
-        private static let holds = NSMapTable<NSScrollView, NSKeyValueObservation>.weakToStrongObjects()
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard window != nil, let scrollView = enclosingScrollView,
-                  Self.holds.object(forKey: scrollView) == nil else { return }
-            scrollView.scrollerStyle = .overlay
-            let observation = scrollView.observe(\.scrollerStyle) { scrollView, _ in
-                MainActor.assumeIsolated {
-                    if scrollView.scrollerStyle != .overlay { scrollView.scrollerStyle = .overlay }
-                }
-            }
-            Self.holds.setObject(observation, forKey: scrollView)
-        }
-    }
-}
 private extension View {
     func sidebarItem(_ item: SidebarItem, selected: SidebarItem?) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)

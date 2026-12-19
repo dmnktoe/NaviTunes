@@ -11,6 +11,16 @@ struct RadioView: View {
     private var radio: RadioPlayer { session.radio }
 
     var body: some View {
+        VStack(spacing: 0) {
+            stationGrid
+            StatusBar(text: status)
+        }
+        .task {
+            if !radio.hasLoadedStations { await radio.loadStations() }
+        }
+    }
+
+    private var stationGrid: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 Text("Radio")
@@ -24,13 +34,17 @@ struct RadioView: View {
                     }
                 }
             }
-            .background(LegacyScroller())
             .padding(Spacing.xl)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(OverlayScroller())
         }
         .overlay { placeholder }
-        .task {
-            if !radio.hasLoadedStations { await radio.loadStations() }
-        }
+    }
+
+    private var status: String {
+        guard radio.hasLoadedStations, radio.stationsError == nil else { return String(localized: "Radio") }
+        let count = radio.stations.count
+        return count == 1 ? String(localized: "1 station") : String(localized: "\(count.formatted()) stations")
     }
 
     private static let columns = [

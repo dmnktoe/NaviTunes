@@ -262,7 +262,7 @@ struct NowPlayingDisplay: View {
         } else if let track = playback.track {
             TrackDisplay(
                 track: track, playback: playback, session: session, smartLists: smartLists, pages: pages,
-                isLoading: showsLoading, isHovered: isHovered, levelTint: tint.palette.isColorful ? tint.palette.accent : nil
+                isLoading: showsLoading, isHovered: isHovered
             )
         } else if let progress = app.syncProgress {
             DisplayRow {
@@ -482,7 +482,6 @@ private struct TrackDisplay: View {
     let pages: LibraryPageStack
     let isLoading: Bool
     let isHovered: Bool
-    let levelTint: Color?
 
     @AppStorage(SettingsKey.showsRemainingTime) private var showsRemaining = true
 
@@ -547,7 +546,7 @@ private struct TrackDisplay: View {
         } accessory: {
             LiveLevelIndicator(isAnimating: playback.isPlaying)
                 .frame(width: Self.levelWidth, height: Self.levelHeight)
-                .foregroundStyle(levelTint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
+                .foregroundStyle(.white)
                 .opacity(isLoading ? 0 : 1)
                 .animation(Motion.standard, value: isLoading)
                 .accessibilityHidden(true)
@@ -655,7 +654,7 @@ private struct LiveTrack: View {
         HStack(spacing: 0) {
             LiveLevelIndicator(isAnimating: isLive)
                 .frame(width: Self.levelWidth, height: Self.levelHeight)
-                .foregroundStyle(isLive ? Palette.accent : Color.secondary)
+                .foregroundStyle(.white)
                 .frame(width: NowPlayingDisplay.timeWidth, alignment: .leading)
             Capsule()
                 .fill(isLive ? Color.primary.opacity(Self.liveFill) : Palette.selectedFill)

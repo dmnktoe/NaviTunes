@@ -77,33 +77,9 @@ struct NumberedTrackList<Empty: View>: View {
             trackIDs: trackIDs, revision: content.revision, isLoaded: content.isLoaded, search: search, sort: sort,
             positionAscending: positionAscending
         )
-        Group {
-            if arranged.isReady, arranged.rows.isEmpty {
-                if arranged.total > 0 {
-                    ContentUnavailableView.search(text: search)
-                } else {
-                    empty
-                }
-            } else {
-                TrackTable(
-                    rows: arranged.rows, generation: arranged.generation, layout: arranged.layout,
-                    selection: $selection, sort: $sort, content: content, playlists: session.playlists, onReveal: reveal,
-                    onRate: { content.setRating($0, for: targets(clicked: $1), undoManager: undoManager) },
-                    onStar: { content.setStarred($0, for: targets(clicked: $1), undoManager: undoManager) },
-                    nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
-                    actions: actions,
-                    playlist: TrackTable.PlaylistEditing(
-                        keys: arranged.keys, numbers: arranged.numbers, positionAscending: $positionAscending,
-                        canEdit: editing != nil, canReorder: canReorder,
-                        move: { move($0, to: $1) }, remove: { remove($0) }
-                    ),
-                    downloads: session.downloads, compactCovers: playlistCompactList ? session.covers : nil,
-                    compactColumnsRevision: ViewOptionsPresenter.shared.columnsRevision
-                )
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        VStack(spacing: 0) {
+            table
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             StatusBar(text: status, tools: .tracks, filter: $search)
         }
         .onChange(of: inputs, initial: true) { old, new in
@@ -119,6 +95,33 @@ struct NumberedTrackList<Empty: View>: View {
             move: canReorder && !selection.isEmpty ? { moveSelection(by: $0) } : nil,
             downloads: session.downloads
         ))
+    }
+
+    @ViewBuilder
+    private var table: some View {
+        if arranged.isReady, arranged.rows.isEmpty {
+            if arranged.total > 0 {
+                ContentUnavailableView.search(text: search)
+            } else {
+                empty
+            }
+        } else {
+            TrackTable(
+                rows: arranged.rows, generation: arranged.generation, layout: arranged.layout,
+                selection: $selection, sort: $sort, content: content, playlists: session.playlists, onReveal: reveal,
+                onRate: { content.setRating($0, for: targets(clicked: $1), undoManager: undoManager) },
+                onStar: { content.setStarred($0, for: targets(clicked: $1), undoManager: undoManager) },
+                nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
+                actions: actions,
+                playlist: TrackTable.PlaylistEditing(
+                    keys: arranged.keys, numbers: arranged.numbers, positionAscending: $positionAscending,
+                    canEdit: editing != nil, canReorder: canReorder,
+                    move: { move($0, to: $1) }, remove: { remove($0) }
+                ),
+                downloads: session.downloads, compactCovers: playlistCompactList ? session.covers : nil,
+                compactColumnsRevision: ViewOptionsPresenter.shared.columnsRevision
+            )
+        }
     }
 
     // MARK: - Rows
@@ -253,7 +256,7 @@ struct NumberedTrackList<Empty: View>: View {
     // MARK: - Status line
 
     private var status: String {
-        guard arranged.isReady else { return "" }
+        guard arranged.isReady else { return String(localized: "Loading Library…") }
         let selected = selectedEntries
         if selected.count > 1 {
             let count = selected.count.formatted()
