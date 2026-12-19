@@ -7,204 +7,11 @@ import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
-@Observable
-final class LiveWidth {
-    private(set) var displayWidth: CGFloat = 148
-    private(set) var volumeWidth: CGFloat = 40
-    private(set) var homeColumns = HomeView.Columns(width: 0)
-
-    @ObservationIgnored var isResizing = false
-    @ObservationIgnored private var lastWidth: CGFloat = 0
-
-    func update(_ width: CGFloat) {
-        guard width > 0 else { return }
-        lastWidth = width
-        guard !isResizing else { return }
-        let volume = min(88, max(40, (width - 735) * 0.22 + 40)).rounded(.down)
-        let display = min(520, width * 0.38, max(148, width - 530 - (volume - 40))).rounded(.down)
-        if displayWidth != display { displayWidth = display }
-        if volumeWidth != volume { volumeWidth = volume }
-        let columns = HomeView.Columns(width: width)
-        if homeColumns != columns { homeColumns = columns }
-    }
-
-    func finishResize() {
-        isResizing = false
-        update(lastWidth)
-    }
-}
-
-struct PlayerToolbar: ToolbarContent {
-    let session: AppModel.Session
-    let smartLists: SmartLists
-    let pages: LibraryPageStack
-    let liveWidth: LiveWidth
-
-    @State private var showsQueue = false
-
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            HStack(spacing: Spacing.m) {
-                HStack(spacing: 0) {
-                    previousButton
-                    playButton
-                    nextButton
-                }
-                .buttonStyle(PlayerToolbarButtonStyle())
-                .padding(.horizontal, Spacing.xxs)
-                .glassEffect(.regular, in: .capsule)
-
-                NowPlayingDisplay(session: session, smartLists: smartLists, pages: pages)
-                    .modifier(PlaybackDisplayWidth(layout: liveWidth))
-
-                HStack(spacing: 0) {
-                    volumeSlider
-                    shuffleToggle
-                    repeatToggle
-                    queueButton
-                }
-                .buttonStyle(PlayerToolbarButtonStyle())
-                .padding(.horizontal, Spacing.xxs)
-                .glassEffect(.regular, in: .capsule)
-            }
-            .fixedSize(horizontal: true, vertical: false)
-        }
-        .sharedBackgroundVisibility(.hidden)
-        .visibilityPriority(.high)
-    }
-
-    private var queueButton: some View {
-        Button {
-            showsQueue.toggle()
-        } label: {
-            Label("Up Next", systemImage: "list.bullet")
-                .labelStyle(.iconOnly)
-        }
-        .help("Up Next")
-        .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
-            QueueList(playback: session.playback, content: session.content)
-        }
-    }
-
-    private struct PlayerToolbarButtonStyle: ButtonStyle {
-        @Environment(\.isEnabled) private var isEnabled
-
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .labelStyle(.iconOnly)
-                .font(.system(size: 16, weight: .semibold))
-                .frame(width: 34, height: NowPlayingDisplay.height)
-                .background {
-                    if configuration.isPressed {
-                        Capsule().fill(.primary.opacity(0.10))
-                    }
-                }
-                .opacity(isEnabled ? 1 : 0.4)
-                .contentShape(.rect)
-        }
-    }
-
-    private struct PlaybackDisplayWidth: ViewModifier {
-        let layout: LiveWidth
-
-        func body(content: Content) -> some View {
-            content.frame(width: layout.displayWidth)
-                .animation(nil, value: layout.displayWidth)
-        }
-    }
-
-    private var volumeSlider: some View {
-        VolumeSlider(playback: session.playback, layout: liveWidth)
-            .equatable()
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, Spacing.s)
-    }
-
-    private var shuffleToggle: some View {
-        let playback = session.playback
-        return modeButton("Shuffle", systemImage: "shuffle", isOn: playback.isShuffled) {
-            playback.setShuffled(!playback.isShuffled)
-        }
-        .help("Shuffle")
-    }
-
-    private var repeatToggle: some View {
-        let playback = session.playback
-        return modeButton(
-            "Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat", isOn: playback.repeatMode != .off
-        ) {
-            playback.cycleRepeatMode()
-        }
-        .help(Self.repeatLabel(playback.repeatMode))
-        .accessibilityValue(Self.repeatLabel(playback.repeatMode))
-    }
-
-    private func modeButton(
-        _ title: LocalizedStringKey, systemImage: String, isOn: Bool, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            let label = Label(title, systemImage: systemImage).labelStyle(.iconOnly)
-            if isOn {
-                label.foregroundStyle(.tint)
-            } else {
-                label
-            }
-        }
-        .disabled(isRadio)
-        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
-    }
-
-    private static func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
-        switch mode {
-        case .off: String(localized: "Repeat: Off")
-        case .all: String(localized: "Repeat: All")
-        case .one: String(localized: "Repeat: One")
-        }
-    }
-
-    private var isRadio: Bool { session.radio.station != nil }
-
-    private var previousButton: some View {
-        Button {
-            if isRadio { session.radio.playAdjacentStation(by: -1) } else { session.playback.previous() }
-        } label: {
-            Label(isRadio ? String(localized: "Previous Station") : String(localized: "Previous"), systemImage: "backward.fill")
-        }
-        .disabled(isRadio ? !session.radio.canSwitchStations : session.playback.track == nil)
-        .help(
-            isRadio
-                ? String(localized: "Previous Station")
-                : String(localized: "Go to the beginning of the song; at the beginning, go to the previous song")
-        )
-    }
-
-    private var playButton: some View {
-        let isPlaying = isRadio ? session.radio.isPlaying : session.playback.isPlaying
-        let title = isPlaying ? String(localized: "Pause") : String(localized: "Play")
-        return Button {
-            if isRadio { session.radio.togglePlayPause() } else { session.playback.togglePlayPause() }
-        } label: {
-            PlayPauseIcon(isPlaying: isPlaying)
-                .accessibilityLabel(title)
-        }
-        .help(title)
-    }
-
-    private var nextButton: some View {
-        Button {
-            if isRadio { session.radio.playAdjacentStation(by: 1) } else { session.playback.next() }
-        } label: {
-            Label(isRadio ? String(localized: "Next Station") : String(localized: "Next"), systemImage: "forward.fill")
-        }
-        .disabled(isRadio ? !session.radio.canSwitchStations : session.playback.track == nil)
-        .help(isRadio ? String(localized: "Next Station") : String(localized: "Next"))
-    }
-}
-
 struct NowPlayingDisplay: View {
     let session: AppModel.Session
     let smartLists: SmartLists
     let pages: LibraryPageStack
+    let displayWidth: CGFloat
 
     @Environment(AppModel.self) private var app
     @State private var tint = CoverTint()
@@ -221,6 +28,7 @@ struct NowPlayingDisplay: View {
     static let titleFont = Font.system(size: 11, weight: .semibold)
     static let subtitleFont = Font.system(size: 10)
     static let glyph: CGFloat = 12
+    private static let minimumWidthForTimeLabels: CGFloat = 212
     private static let tintOpacity = 0.14
 
     private var isLoading: Bool {
@@ -233,8 +41,7 @@ struct NowPlayingDisplay: View {
 
     var body: some View {
         content
-            .frame(maxWidth: .infinity)
-            .frame(height: Self.height)
+            .frame(width: displayWidth, height: Self.height)
             .glassEffect(.regular.tint(tint.palette.isColorful ? tint.palette.accent.opacity(Self.tintOpacity) : .clear), in: .capsule)
             .onHover { isHovered = $0 }
             .animation(Motion.standard, value: tint.palette)
@@ -262,7 +69,7 @@ struct NowPlayingDisplay: View {
         } else if let track = playback.track {
             TrackDisplay(
                 track: track, playback: playback, session: session, smartLists: smartLists, pages: pages,
-                isLoading: showsLoading, isHovered: isHovered
+                isLoading: showsLoading, isHovered: isHovered, timeWidth: timeLabelWidth
             )
         } else if let progress = app.syncProgress {
             DisplayRow {
@@ -274,7 +81,7 @@ struct NowPlayingDisplay: View {
                             .monospacedDigit()
                     }
                     SyncProgressBar(fraction: progress.fraction)
-                        .padding(.horizontal, Self.timeWidth)
+                        .padding(.horizontal, timeLabelWidth)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -298,6 +105,10 @@ struct NowPlayingDisplay: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    private var timeLabelWidth: CGFloat {
+        min(Self.timeWidth, max(0, (displayWidth - Self.minimumWidthForTimeLabels) / 2))
     }
 
     private static func notice(_ app: AppModel) -> (title: String, detail: String)? {
@@ -482,6 +293,7 @@ private struct TrackDisplay: View {
     let pages: LibraryPageStack
     let isLoading: Bool
     let isHovered: Bool
+    let timeWidth: CGFloat
 
     @AppStorage(SettingsKey.showsRemainingTime) private var showsRemaining = true
 
@@ -557,9 +369,9 @@ private struct TrackDisplay: View {
             .font(NowPlayingDisplay.timeFont)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .frame(minWidth: 0, idealWidth: NowPlayingDisplay.timeWidth, maxWidth: NowPlayingDisplay.timeWidth, alignment: .leading)
+            .frame(width: timeWidth, alignment: .leading)
             .clipped()
-            .opacity(isHovered ? 1 : 0)
+            .opacity(isHovered && timeWidth == NowPlayingDisplay.timeWidth ? 1 : 0)
             .animation(Motion.quick, value: isHovered)
             .accessibilityHidden(true)
     }
@@ -573,13 +385,14 @@ private struct TrackDisplay: View {
                 .font(NowPlayingDisplay.timeFont)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .frame(minWidth: 0, idealWidth: NowPlayingDisplay.timeWidth, maxWidth: NowPlayingDisplay.timeWidth, alignment: .trailing)
+                .frame(width: timeWidth, alignment: .trailing)
                 .clipped()
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .opacity(isHovered ? 1 : 0)
-        .allowsHitTesting(isHovered)
+        .opacity(isHovered && timeWidth == NowPlayingDisplay.timeWidth ? 1 : 0)
+        .allowsHitTesting(isHovered && timeWidth == NowPlayingDisplay.timeWidth)
+        .accessibilityHidden(timeWidth < NowPlayingDisplay.timeWidth)
         .animation(Motion.quick, value: isHovered)
         .help("Click to switch between remaining time and total duration")
         .accessibilityLabel(timeLabel(trailing))
@@ -708,80 +521,6 @@ private struct LiveSweep: View {
     private static let period: Double = 1.4
     private static let bandFraction: CGFloat = 0.45
     private static let peak = 0.55
-}
-
-private struct VolumeSlider: View, Equatable {
-    let playback: Playback
-    let layout: LiveWidth
-
-    @State private var isHovered = false
-    @State private var isDragging = false
-
-    private static let icon: CGFloat = 10
-    private static let fillOpacity = 0.85
-
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.playback === rhs.playback && lhs.layout === rhs.layout
-    }
-
-    var body: some View {
-        HStack(spacing: Spacing.s) {
-            speaker("speaker.fill")
-            track
-            speaker("speaker.wave.3.fill")
-        }
-    }
-
-    private func speaker(_ systemImage: String) -> some View {
-        Image(systemName: systemImage)
-            .font(.system(size: Self.icon))
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
-    }
-
-    private var track: some View {
-        let isActive = isHovered || isDragging
-        let knob = ScrubberControl.knobSize
-        let height = isActive ? ScrubberControl.activeHeight : ScrubberControl.restingHeight
-        return GeometryReader { proxy in
-            let length = max(1, proxy.size.width - knob)
-            let level = CGFloat(min(max(playback.volume, 0), 1))
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Palette.selectedFill)
-                    .frame(width: length, height: height)
-                Capsule()
-                    .fill(Color.primary.opacity(Self.fillOpacity))
-                    .frame(width: length * level, height: height)
-                Circle()
-                    .fill(.white)
-                    .overlay { Circle().strokeBorder(.black.opacity(0.14), lineWidth: Stroke.hairline) }
-                    .shadow(color: .black.opacity(0.35), radius: 1.5, y: 0.5)
-                    .frame(width: knob, height: knob)
-                    .offset(x: length * level - knob / 2)
-            }
-            .padding(.horizontal, knob / 2)
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
-            .contentShape(.rect)
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        isDragging = true
-                        playback.setVolume(Double((value.location.x - knob / 2) / length))
-                    }
-                    .onEnded { _ in isDragging = false }
-            )
-        }
-        .frame(width: layout.volumeWidth, height: knob)
-        .animation(nil, value: layout.volumeWidth)
-        .onHover { isHovered = $0 }
-        .animation(Motion.quick, value: isActive)
-        .accessibilityRepresentation {
-            Slider(value: Binding(get: { playback.volume }, set: { playback.setVolume($0) })) {
-                Text("Volume")
-            }
-        }
-    }
 }
 
 private struct SyncProgressBar: View {

@@ -52,7 +52,7 @@ struct HomeView: View {
 
     @Environment(AppModel.self) private var app
     let home: HomeArrangement
-    let liveWidth: LiveWidth
+    let layout: MainWindowLayout
 
     private var content: LibraryContent { session.content }
     private var playlists: PlaylistsModel { session.playlists }
@@ -179,7 +179,7 @@ struct HomeView: View {
     }
 
     private var spotlightColumns: Int {
-        min(liveWidth.homeColumns.spotlight, isPlaceholder ? Self.minimumColumns : max(home.spotlight.count, 1))
+        min(layout.homeColumns.spotlight, isPlaceholder ? Self.minimumColumns : max(home.spotlight.count, 1))
     }
 
     // MARK: - Mix of the day
@@ -412,11 +412,11 @@ struct HomeView: View {
     }
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: liveWidth.homeColumns.library)
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top), count: layout.homeColumns.library)
     }
 
     private var decadeColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: liveWidth.homeColumns.decades)
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: layout.homeColumns.decades)
     }
 
     private func songCount(_ count: Int) -> String {

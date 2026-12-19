@@ -73,7 +73,7 @@ struct MainView: View {
     @State private var smartLists = SmartLists()
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var pages = LibraryPageStack()
-    @State private var liveWidth = LiveWidth()
+    @State private var layout = MainWindowLayout()
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -83,18 +83,11 @@ struct MainView: View {
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
-                    liveWidth.update($0)
+                    layout.update(detailWidth: $0)
                 }
-                .background(WindowResizeProbe(widthModel: liveWidth))
+                .background(WindowResizeProbe(layout: layout))
                 .toolbar {
-                    ToolbarItem(placement: .navigation) {
-                        HistoryButtons(pages: pages, session: session)
-                    }
-                    PlayerToolbar(session: session, smartLists: smartLists, pages: pages, liveWidth: liveWidth)
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) {
-                        ToolbarViewModeSwitch(playlists: session.playlists)
-                    }
+                    MainWindowToolbar(session: session, smartLists: smartLists, pages: pages, layout: layout)
                 }
                 .environment(\.openLibraryPage, pages.openAction)
                 .overlay(alignment: .top) { NoticeBanner(center: app.notices) }
@@ -147,7 +140,7 @@ struct MainView: View {
     private var library: some View {
         switch session.playlists.selection ?? .music {
         case .home:
-            HomeView(session: session, smartLists: smartLists, pages: pages, home: home, liveWidth: liveWidth)
+            HomeView(session: session, smartLists: smartLists, pages: pages, home: home, layout: layout)
         case .music:
             MusicView(session: session)
         case .artists:
@@ -180,129 +173,4 @@ struct MainView: View {
         }
     }
 }
-
-private struct WindowResizeProbe: NSViewRepresentable {
-    let widthModel: LiveWidth
-
-    func makeNSView(context: Context) -> Probe {
-        let view = Probe()
-        view.widthModel = widthModel
-        return view
-    }
-
-    func updateNSView(_ view: Probe, context: Context) {
-        view.widthModel = widthModel
-    }
-
-    final class Probe: NSView {
-        weak var widthModel: LiveWidth?
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func viewWillStartLiveResize() {
-            super.viewWillStartLiveResize()
-            widthModel?.isResizing = true
-        }
-
-        override func viewDidEndLiveResize() {
-            super.viewDidEndLiveResize()
-            widthModel?.finishResize()
-        }
-    }
-}
-
-private struct ToolbarViewModeSwitch: View {
-    let playlists: PlaylistsModel
-
-    @AppStorage(SettingsKey.playlistCompactList, store: AppProfile.defaults) private var playlistCompactList = false
-    @AppStorage(SettingsKey.musicViewMode) private var music = MusicViewMode.list
-    @AppStorage(.artists) private var artists: BrowseViewMode
-    @AppStorage(.genres) private var genres: BrowseViewMode
-    @AppStorage(.albums) private var albums: BrowseViewMode
-    @AppStorage(.compilations) private var compilations: BrowseViewMode
-
-    var body: some View {
-        let selection = playlists.selection ?? .music
-        Group {
-            switch selection {
-            case .music:
-                slots($music, available: [.list, .albumList]) { $0.title }
-            case .albums:
-                browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
-            case .compilations:
-                browse($compilations, section: .compilations, list: .albumList, available: [.albumList, .grid, .coverFlow])
-            case .artists:
-                browse($artists, section: .artists, list: .list, available: [.list, .grid])
-            case .genres:
-                browse($genres, section: .genres, list: .list, available: [.list, .grid])
-            case .home, .playlists, .radio:
-                fixed(.grid)
-            case .smart(.mostPlayed), .server:
-                fixed(.list)
-            case .playlist, .smartPlaylist, .smart:
-                playlistSlots
-            }
-        }
-        .id(selection)
-    }
-
-    private var playlistSlots: some View {
-        let mode = Binding<MusicViewMode>(
-            get: { playlistCompactList ? .albumList : .list },
-            set: { playlistCompactList = $0 == .albumList }
-        )
-        return slots(mode, available: [.list, .albumList]) {
-            $0 == .albumList ? String(localized: "Compact List") : $0.title
-        }
-    }
-
-    private func fixed(_ shown: MusicViewMode) -> some View {
-        slots(.constant(shown), available: []) { $0.title }
-            .disabled(true)
-    }
-
-    private func slots(_ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String) -> some View {
-        Picker("View", selection: mode) {
-            ForEach(MusicViewMode.allCases) { item in
-                Label(title(item), systemImage: item.systemImage)
-                    .help(title(item))
-                    .accessibilityLabel(title(item))
-                    .tag(item)
-                    .selectionDisabled(!available.contains(item))
-            }
-        }
-        .pickerStyle(.segmented)
-    }
-
-    private func browse(
-        _ mode: Binding<BrowseViewMode>, section: BrowseSection, list: MusicViewMode, available: Set<MusicViewMode>
-    ) -> some View {
-        let slot = Binding<MusicViewMode>(
-            get: {
-                switch mode.wrappedValue {
-                case .grid: .grid
-                case .coverFlow: available.contains(.coverFlow) ? .coverFlow : .grid
-                case .list: list
-                }
-            },
-            set: { slot in
-                switch slot {
-                case .grid: mode.wrappedValue = .grid
-                case .coverFlow: mode.wrappedValue = .coverFlow
-                case .list, .albumList: mode.wrappedValue = .list
-                }
-            }
-        )
-        return slots(slot, available: available) { slot in
-            guard available.contains(slot) else { return slot.title }
-            switch slot {
-            case .grid: return section.title(.grid)
-            case .coverFlow: return section.title(.coverFlow)
-            case .list, .albumList: return section.title(.list)
-            }
-        }
-    }
-}
-
 #endif
-
