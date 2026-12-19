@@ -6,66 +6,85 @@ import yl33lyMusicCore
 import SwiftUI
 
 struct SettingsView: View {
-    var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") {
-                GeneralSettings()
-            }
-            Tab("Playback", systemImage: "play.circle") {
-                PlaybackSettings()
-            }
-            Tab("Server", systemImage: "server.rack") {
-                ServerSettings()
-            }
-            Tab("Storage", systemImage: "internaldrive") {
-                StorageSettings()
+    @State private var selection: Category? = .general
+
+    private enum Category: String, CaseIterable, Identifiable {
+        case general, library, playback, notifications, server, storage
+
+        var id: Self { self }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .general: "General"
+            case .library: "Library"
+            case .playback: "Playback"
+            case .notifications: "Notifications"
+            case .server: "Server"
+            case .storage: "Storage"
             }
         }
-        .scenePadding()
-        .frame(width: 480)
+
+        var icon: String {
+            switch self {
+            case .general: "gearshape"
+            case .library: "square.stack"
+            case .playback: "play.circle"
+            case .notifications: "bell"
+            case .server: "server.rack"
+            case .storage: "internaldrive"
+            }
+        }
+
+        @ViewBuilder var pane: some View {
+            switch self {
+            case .general: GeneralSettings()
+            case .library: LibrarySettings()
+            case .playback: PlaybackSettings()
+            case .notifications: NotificationSettings()
+            case .server: ServerSettings()
+            case .storage: StorageSettings()
+            }
+        }
+    }
+
+    var body: some View {
+        let category = selection ?? .general
+        NavigationSplitView {
+            List(Category.allCases, selection: $selection) { item in
+                Label(item.title, systemImage: item.icon)
+                    .tag(item)
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 168, ideal: 180, max: 210)
+        } detail: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(category.title)
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
+                category.pane
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .toolbar(removing: .sidebarToggle)
+        .frame(minWidth: 700, idealWidth: 760, minHeight: 450, idealHeight: 560)
     }
 }
 
 private struct GeneralSettings: View {
-    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
     @AppStorage(SettingsKey.showsMenuBarPlayer) private var showsMenuBarPlayer = true
-    @AppStorage(SettingsKey.showFeaturedOnlyArtists, store: AppProfile.defaults) private var showFeaturedOnlyArtists = true
-    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsPlaylistHeader = true
-    @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
-    @AppStorage(SettingsKey.songNotifications) private var songNotifications = true
-    @AppStorage(SettingsKey.showMissingAlbumTracks, store: AppProfile.defaults) private var showMissingAlbumTracks = false
     @State private var updater = AppUpdater.shared
 
     var body: some View {
         Form {
             Section {
-                Toggle("Check for changes when switching to yl33ly Music", isOn: $syncOnActivate)
-            } footer: {
-                Text("At most every five minutes. yl33ly Music always syncs at launch.")
-            }
-            Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarPlayer)
+            } header: {
+                Text("Menu Bar Player")
             } footer: {
                 Text("A small player with the current song, the controls and the next songs.")
-            }
-            Section {
-                Toggle("Show artists with only guest appearances", isOn: $showFeaturedOnlyArtists)
-                Toggle("Show a header above playlists", isOn: $showsPlaylistHeader)
-            } header: {
-                Text("Appearance")
-            } footer: {
-                Text("Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day.")
-            }
-            Section {
-                Toggle("Notify me about problems in the background", isOn: $backgroundNotifications)
-                Toggle("Show a notification when the song changes", isOn: $songNotifications)
-            } footer: {
-                Text("Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one.")
-            }
-            Section {
-                Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
-            } footer: {
-                Text("Look up track lists for tagged albums on MusicBrainz.")
             }
             Section("Updates") {
                 if updater.isAvailable {
@@ -82,6 +101,58 @@ private struct GeneralSettings: View {
                 }
                 Link("Release Notes", destination: AppProfile.releaseNotesURL)
                     .buttonStyle(.accentLink)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct LibrarySettings: View {
+    @AppStorage(SettingsKey.syncOnActivate) private var syncOnActivate = true
+    @AppStorage(SettingsKey.showFeaturedOnlyArtists, store: AppProfile.defaults) private var showFeaturedOnlyArtists = true
+    @AppStorage(SettingsKey.showPlaylistHeader, store: AppProfile.defaults) private var showsPlaylistHeader = true
+    @AppStorage(SettingsKey.showMissingAlbumTracks, store: AppProfile.defaults) private var showMissingAlbumTracks = false
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Check for changes when switching to yl33ly Music", isOn: $syncOnActivate)
+            } header: {
+                Text("Synchronization")
+            } footer: {
+                Text("At most every five minutes. yl33ly Music always syncs at launch.")
+            }
+            Section {
+                Toggle("Show artists with only guest appearances", isOn: $showFeaturedOnlyArtists)
+                Toggle("Show a header above playlists", isOn: $showsPlaylistHeader)
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text("Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day.")
+            }
+            Section {
+                Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
+            } header: {
+                Text(verbatim: "MusicBrainz")
+            } footer: {
+                Text("Look up track lists for tagged albums on MusicBrainz.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct NotificationSettings: View {
+    @AppStorage(SettingsKey.backgroundNotifications) private var backgroundNotifications = true
+    @AppStorage(SettingsKey.songNotifications) private var songNotifications = true
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Notify me about problems in the background", isOn: $backgroundNotifications)
+                Toggle("Show a notification when the song changes", isOn: $songNotifications)
+            } footer: {
+                Text("Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one.")
             }
         }
         .formStyle(.grouped)
@@ -111,6 +182,8 @@ private struct PlaybackSettings: View {
                     }
                 }
                 .disabled(!crossfade)
+            } header: {
+                Text("Transitions")
             } footer: {
                 Text("Consecutive songs from the same album are never crossfaded; they play without a gap.")
             }
@@ -120,6 +193,8 @@ private struct PlaybackSettings: View {
                     Text("Per Song").tag(VolumeAdjustment.Mode.track.rawValue)
                     Text("Per Album").tag(VolumeAdjustment.Mode.album.rawValue)
                 }
+            } header: {
+                Text(verbatim: "ReplayGain")
             } footer: {
                 Text("Evens out loudness differences using the ReplayGain information in the files. “Per Album” keeps the differences within an album. Songs without this information stay unchanged.")
             }
@@ -160,27 +235,35 @@ private struct ServerSettings: View {
     var body: some View {
         Form {
             if let account = app.session?.account {
-                Section {
-                    LabeledContent("Address", value: account.baseURL.absoluteString)
+                Section("Current server") {
+                    LabeledContent("Address") {
+                        Text(verbatim: account.baseURL.absoluteString)
+                            .multilineTextAlignment(.trailing)
+                            .textSelection(.enabled)
+                    }
                     LabeledContent("Username", value: account.username)
                     LabeledContent("Status", value: status)
-                }
-                Section {
-                    HStack {
-                        Button("Sync Now") { app.refresh() }
-                        Button("Reload Entire Library") { app.refresh(mode: .full) }
-                        Spacer()
+                    LabeledContent("Account") {
                         Button("Sign Out…") { isConfirmingSignOut = true }
+                            .disabled(app.isSynchronizing)
                     }
-                    .disabled(app.isSynchronizing)
                 }
-                ServerListSection(management: servers)
+                Section("Synchronization") {
+                    LabeledContent("Library") {
+                        Button("Sync Now") { app.refresh() }
+                    }
+                    LabeledContent("Local library") {
+                        Button("Reload Entire Library") { app.refresh(mode: .full) }
+                    }
+                }
+                .disabled(app.isSynchronizing)
             } else {
                 Section {
-                    Text("No server is set up. Sign in from the main window.")
+                    Text("No server is set up.")
                         .foregroundStyle(.secondary)
                 }
             }
+            ServerListSection(management: servers)
         }
         .formStyle(.grouped)
         .serverManagement(servers)
@@ -223,6 +306,8 @@ private struct StorageSettings: View {
             Section {
                 LabeledContent("Library database", value: databaseBytes.map(Formats.size) ?? "–")
                 LabeledContent("Artwork", value: coverBytes.map(Formats.size) ?? "–")
+            } header: {
+                Text("Disk Usage")
             } footer: {
                 Text("Both are copies from the server and are downloaded again when needed.")
             }
@@ -240,10 +325,12 @@ private struct StorageSettings: View {
                         Text("All album artwork")
                     }
                 }
+            } header: {
+                Text("Artwork")
             } footer: {
                 Text(app.coverPrefetchNote ?? String(localized: "After every sync, yl33ly Music downloads the artwork of all albums instead of waiting until you browse. The album grid and Cover Flow are complete right away, even without a connection."))
             }
-            Section {
+            Section("Artwork Cache") {
                 Picker("Artwork cache limit", selection: $coverCacheLimit) {
                     Text("250 MB").tag(250)
                     Text("500 MB").tag(500)

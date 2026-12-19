@@ -391,6 +391,16 @@
         }
       }
     },
+    "Account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        }
+      }
+    },
     "Acknowledgements" : {
       "localizations" : {
         "de" : {
@@ -921,6 +931,16 @@
         }
       }
     },
+    "Artwork Cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artwork-Cache"
+          }
+        }
+      }
+    },
     "Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day." : {
       "localizations" : {
         "de" : {
@@ -1007,6 +1027,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dunkel"
+          }
+        }
+      }
+    },
+    "Disk Usage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherbelegung"
           }
         }
       }
@@ -1181,6 +1211,26 @@
         }
       }
     },
+    "Local library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale Mediathek"
+          }
+        }
+      }
+    },
+    "Menu Bar Player" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player in der Menüleiste"
+          }
+        }
+      }
+    },
     "More Tabs" : {
       "localizations" : {
         "de" : {
@@ -1197,6 +1247,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Navigation"
+          }
+        }
+      }
+    },
+    "No server is set up." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist kein Server eingerichtet."
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen"
           }
         }
       }
@@ -6301,6 +6371,16 @@
         }
       }
     },
+    "Synchronization" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisierung"
+          }
+        }
+      }
+    },
     "Syncing Library" : {
       "localizations" : {
         "de" : {
@@ -6877,6 +6957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel-Spitze"
+          }
+        }
+      }
+    },
+    "Transitions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergänge"
           }
         }
       }

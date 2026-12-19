@@ -120,6 +120,7 @@ public struct MacScenes: Scene {
                 .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
+        .defaultSize(width: 760, height: 560)
 
         MenuBarExtra("yl33ly Music", systemImage: "music.note", isInserted: $showsMenuBarPlayer) {
             MenuBarPlayerView()
