@@ -46,6 +46,8 @@ struct MainTabView: View {
         .environment(songInfo)
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
             PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in showInLibrary(route) })
@@ -91,7 +93,7 @@ struct MainTabView: View {
 
     private var tabs: some View {
         TabView(selection: tabSelection) {
-            Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
+            Tab("Start", systemImage: "house.and.music.note.fill", value: Tabs.library) {
                 TabStack(session: session, smartLists: smartLists, navigator: libraryNavigator) {
                     LibraryHomeScreen(session: session, smartLists: smartLists)
                 }
@@ -148,6 +150,7 @@ struct MainTabView: View {
     @ViewBuilder
     private func screen(for page: LibraryPage) -> some View {
         switch page {
+        case .library: LibraryIndexScreen(session: session)
         case .playlists: PlaylistListScreen(session: session, smartLists: smartLists)
         case .favorites: FavoritesScreen(session: session)
         case .albums: AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all)
@@ -185,6 +188,20 @@ struct MainTabView: View {
     }
 
     private static let playerWait: Duration = .seconds(3)
+}
+
+private struct LibraryIndexScreen: View {
+    let session: AppModel.Session
+    var body: some View {
+        List {
+            NavigationLink { ArtistListScreen(session: session) } label: { Label("Artists", systemImage: "music.mic") }
+            NavigationLink { AlbumGridScreen(session: session, title: String(localized: "Albums"), scope: .all) } label: { Label("Albums", systemImage: "square.stack") }
+            NavigationLink { TrackListScreen(session: session, title: String(localized: "Songs"), source: .library) } label: { Label("Songs", systemImage: "music.note") }
+            NavigationLink { GenreListScreen(session: session) } label: { Label("Genres", systemImage: "guitars") }
+            NavigationLink { RadioScreen(session: session) } label: { Label("Radio", systemImage: "dot.radiowaves.left.and.right") }
+        }
+        .navigationTitle("Library")
+    }
 }
 
 @Observable

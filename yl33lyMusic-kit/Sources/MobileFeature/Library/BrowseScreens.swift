@@ -16,10 +16,12 @@ struct ArtistListScreen: View {
     @AppStorage(SettingsKey.mobileAlbumColumnsRegular) private var regularColumns = GridColumns.automatic
     @State private var sections: [LetterSection<ColumnBrowser.Artist>] = []
     @State private var isReady = false
+    @State private var query = ""
 
     private struct LoadKey: Equatable {
         let revision: Int
         let includeGuests: Bool
+        let query: String
     }
 
     var body: some View {
@@ -30,6 +32,7 @@ struct ArtistListScreen: View {
             }
         }
         .navigationTitle("Artists")
+        .searchable(text: $query, prompt: "Search Artists")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 let other: CollectionLayout = layout == .grid ? .list : .grid
@@ -38,9 +41,12 @@ struct ArtistListScreen: View {
                 }
             }
         }
-        .task(id: LoadKey(revision: session.content.revision, includeGuests: showFeaturedOnlyArtists)) {
+        .task(id: LoadKey(revision: session.content.revision, includeGuests: showFeaturedOnlyArtists, query: query)) {
             let artists = session.content.browser.artists(includingFeaturedOnly: showFeaturedOnlyArtists)
-            let loaded = await Self.load(artists)
+            let loaded = await Self.load(artists.filter {
+                query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                $0.name.localizedCaseInsensitiveContains(query)
+            })
             guard !Task.isCancelled else { return }
             sections = loaded
             isReady = true

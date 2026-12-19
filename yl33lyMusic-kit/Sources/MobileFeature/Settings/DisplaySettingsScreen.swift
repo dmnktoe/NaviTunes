@@ -305,7 +305,7 @@ private struct TabsScreen: View {
             } header: {
                 Text("In the Tab Bar")
             } footer: {
-                Text("Library, More and Search always stay. Up to \(TabChoice.limit) more tabs fit in between.")
+                Text("Start, More and Search always stay. Choose up to \(TabChoice.limit) additional tabs and reorder them here.")
             }
             let others = LibraryPage.allCases.filter { !choice.pages.contains($0) }
             if !others.isEmpty {

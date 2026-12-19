@@ -137,19 +137,20 @@ nonisolated struct HomeLayout: RawRepresentable, Equatable, Sendable {
 
     var shown: [HomeSection] { entries.filter(\.isShown).map(\.section) }
 
-    static let standard = HomeLayout(entries: HomeSection.allCases.map { Entry(section: $0, isShown: true) })
+    static let standard = HomeLayout(entries: HomeSection.allCases.map { Entry(section: $0, isShown: $0 != .browse) })
 
     private static let separator: Character = ","
     private static let hiddenMark = "!"
 }
 
 nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
-    case playlists, favorites, albums, compilations, artists, songs, genres, radio
+    case library, playlists, favorites, albums, compilations, artists, songs, genres, radio
 
     var id: Self { self }
 
     var title: String {
         switch self {
+        case .library: String(localized: "Library")
         case .playlists: String(localized: "Playlists")
         case .favorites: String(localized: "Favorites")
         case .albums: String(localized: "Albums")
@@ -163,6 +164,7 @@ nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
 
     var systemImage: String {
         switch self {
+        case .library: "square.stack.fill"
         case .playlists: "music.note.list"
         case .favorites: "heart.fill"
         case .albums: "square.stack"
@@ -195,7 +197,7 @@ nonisolated struct TabChoice: RawRepresentable, Equatable, Sendable {
         pages.map(\.rawValue).joined(separator: String(Self.separator))
     }
 
-    static let standard = TabChoice(pages: [.playlists, .favorites])
+    static let standard = TabChoice(pages: [.library, .playlists, .favorites])
     static let limit = 3
 
     private static let separator: Character = ","
