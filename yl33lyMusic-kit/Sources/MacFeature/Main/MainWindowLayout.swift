@@ -11,33 +11,33 @@ struct PlayerToolbarMetrics: Equatable {
     static let volumeInset = Spacing.s
     static let separatorWidth = Spacing.xs
     static let expandedViewWidth: CGFloat = 152
-    static let trailingActionWidth: CGFloat = 44
+    static let trailingActionWidth = buttonWidth + separatorWidth + 2 * groupInset
 
-    private static let minimumDisplayWidth: CGFloat = 136
+    private static let minimumDisplayWidth: CGFloat = 128
     private static let maximumDisplayWidth: CGFloat = 520
     private static let minimumVolumeWidth: CGFloat = 32
     private static let maximumVolumeWidth: CGFloat = 88
     private static let fixedWidth = 6 * buttonWidth + 4 * groupInset + 2 * groupSpacing
         + speakerWidth + Spacing.s + 2 * volumeInset + separatorWidth
 
-    static let compactViewWidth: CGFloat = 32
+    static let compactViewWidth = buttonWidth
 
     let displayWidth: CGFloat
     let volumeWidth: CGFloat
     let pageTitleWidth: CGFloat
-    let viewModeWidth: CGFloat
+    let showsExpandedViewModes: Bool
 
-    var pageTitleOpacity: Double { min(1, max(0, (pageTitleWidth - 14) / 42)) }
-    var viewModeBlend: Double { min(1, max(0, (viewModeWidth - 120) / 24)) }
+    var pageTitleOpacity: Double { min(1, max(0, (pageTitleWidth - 60) / 24)) }
 
     init(detailWidth: CGFloat) {
         let width = max(0, detailWidth)
         pageTitleWidth = min(140, max(0, (width - 900) * 0.30))
         let viewExpansion = min(1, max(0, (width - 960) / 280))
-        viewModeWidth = Self.compactViewWidth + viewExpansion * (Self.expandedViewWidth - Self.compactViewWidth)
+        let viewModeReserve = Self.compactViewWidth + viewExpansion * (Self.expandedViewWidth - Self.compactViewWidth)
+        showsExpandedViewModes = width >= 1240
 
         let navigationWidth = 76 + pageTitleWidth
-        let chrome = 2 * max(navigationWidth, viewModeWidth + Self.trailingActionWidth) + 32
+        let chrome = 2 * max(navigationWidth, viewModeReserve + Self.trailingActionWidth) + 32
         let available = width - chrome - Self.fixedWidth
         let expandable = max(0, available - Self.minimumDisplayWidth - Self.minimumVolumeWidth)
         volumeWidth = min(Self.maximumVolumeWidth, Self.minimumVolumeWidth + expandable / 6)

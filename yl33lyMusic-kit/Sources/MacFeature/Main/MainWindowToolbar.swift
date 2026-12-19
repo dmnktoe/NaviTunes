@@ -25,13 +25,20 @@ struct MainWindowToolbar: ToolbarContent {
         }
         .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
-        ToolbarItem(id: "main-lyrics", placement: .primaryAction) {
-            LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
+        ToolbarItem(id: "main-view-actions", placement: .primaryAction) {
+            HStack(spacing: 0) {
+                LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
+                Rectangle()
+                    .fill(.quaternary)
+                    .frame(width: Stroke.hairline, height: 16)
+                    .frame(width: PlayerToolbarMetrics.separatorWidth)
+                    .accessibilityHidden(true)
+                ToolbarViewModeSwitch(selection: pages.root ?? session.playlists.selection ?? .music, layout: layout)
+            }
+            .padding(.horizontal, PlayerToolbarMetrics.groupInset)
+            .glassEffect(.regular, in: .capsule)
         }
-        .visibilityPriority(.high)
-        ToolbarItem(id: "main-view-modes", placement: .primaryAction) {
-            ToolbarViewModeSwitch(selection: pages.root ?? session.playlists.selection ?? .music, layout: layout)
-        }
+        .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
     }
 }
@@ -42,7 +49,7 @@ private struct LyricsToolbarButton: View {
 
     var body: some View {
         Button("Show Lyrics", systemImage: "quote.bubble", action: open)
-            .modifier(ToolbarHover())
+            .buttonStyle(PlayerToolbarButtonStyle())
             .help("Show Lyrics")
             .disabled(playback.track == nil)
     }

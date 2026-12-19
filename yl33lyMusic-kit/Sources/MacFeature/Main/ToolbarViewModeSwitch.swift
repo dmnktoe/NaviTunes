@@ -1,5 +1,6 @@
 #if os(macOS)
 import SwiftUI
+import Tokens
 import yl33lyMusicCore
 
 struct ToolbarViewModeSwitch: View {
@@ -47,51 +48,69 @@ struct ToolbarViewModeSwitch: View {
     private func modeMenu(
         _ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String
     ) -> some View {
-        let metrics = layout.playerMetrics
-        let blend = metrics.viewModeBlend
+        let showsModes = layout.playerMetrics.showsExpandedViewModes
+        let width = showsModes ? PlayerToolbarMetrics.expandedViewWidth : PlayerToolbarMetrics.compactViewWidth
         return Color.clear
-            .frame(width: metrics.viewModeWidth, height: NowPlayingDisplay.height)
-            .overlay(alignment: .trailing) {
-                Picker("View", selection: mode) {
+            .frame(width: width, height: NowPlayingDisplay.height)
+            .overlay {
+                HStack(spacing: 0) {
                     ForEach(MusicViewMode.allCases) { item in
-                        Label(title(item), systemImage: item.systemImage)
-                            .help(title(item))
-                            .tag(item)
-                            .selectionDisabled(!available.contains(item))
+                        Button {
+                            mode.wrappedValue = item
+                        } label: {
+                            Label(title(item), systemImage: item.systemImage)
+                                .labelStyle(.iconOnly)
+                        }
+                        .buttonStyle(ViewModeButtonStyle(selected: mode.wrappedValue == item))
+                        .help(title(item))
+                        .disabled(!available.contains(item))
+                        .accessibilityAddTraits(mode.wrappedValue == item ? .isSelected : [])
                     }
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .frame(width: PlayerToolbarMetrics.expandedViewWidth)
-                .opacity(blend)
-                .allowsHitTesting(blend >= 0.5)
-                .accessibilityHidden(blend < 0.5)
+                .opacity(showsModes ? 1 : 0)
+                .allowsHitTesting(showsModes)
+                .accessibilityHidden(!showsModes)
+            }
+            .overlay(alignment: .leading) {
+                compactModeMenu(mode, available: available, title: title)
+                    .opacity(showsModes ? 0 : 1)
+                    .allowsHitTesting(!showsModes)
+                    .accessibilityHidden(showsModes)
             }
             .clipped()
-            .overlay(alignment: .trailing) {
-                Menu {
-                    Picker("View", selection: mode) {
-                        ForEach(MusicViewMode.allCases.filter { available.contains($0) }) { item in
-                            Label(title(item), systemImage: item.systemImage).tag(item)
-                        }
+            .animation(nil, value: width)
+    }
+
+    @ViewBuilder
+    private func compactModeMenu(
+        _ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String
+    ) -> some View {
+        let symbol = Image(systemName: mode.wrappedValue.systemImage)
+            .font(.system(size: 16, weight: .semibold))
+            .frame(width: PlayerToolbarMetrics.compactViewWidth, height: NowPlayingDisplay.height)
+        if available.isEmpty {
+            symbol
+                .foregroundStyle(.secondary)
+                .opacity(0.55)
+                .accessibilityLabel(Text(title(mode.wrappedValue)))
+        } else {
+            Menu {
+                Picker("View", selection: mode) {
+                    ForEach(MusicViewMode.allCases.filter { available.contains($0) }) { item in
+                        Label(title(item), systemImage: item.systemImage).tag(item)
                     }
-                    .pickerStyle(.inline)
-                } label: {
-                    Label("View", systemImage: mode.wrappedValue.systemImage).labelStyle(.iconOnly)
                 }
-                .menuIndicator(.hidden)
-                .menuStyle(.borderlessButton)
-                .tint(.primary)
-                .frame(width: PlayerToolbarMetrics.compactViewWidth)
-                .help("View")
-                .opacity(1 - blend)
-                .allowsHitTesting(blend < 0.5)
-                .accessibilityHidden(blend >= 0.5)
+                .pickerStyle(.inline)
+            } label: {
+                symbol
             }
+            .menuIndicator(.hidden)
+            .menuStyle(.borderlessButton)
+            .tint(.primary)
             .modifier(ToolbarHover())
-            .disabled(available.isEmpty)
-            .accessibilityValue(title(mode.wrappedValue))
-            .animation(nil, value: metrics.viewModeWidth)
+            .accessibilityLabel(Text("View"))
+            .help("View")
+        }
     }
 
     private func browse(
@@ -120,6 +139,26 @@ struct ToolbarViewModeSwitch: View {
             case .list, .albumList: return section.title(.list)
             }
         }
+    }
+}
+
+
+private struct ViewModeButtonStyle: ButtonStyle {
+    let selected: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 16, weight: .semibold))
+            .frame(maxWidth: .infinity)
+            .frame(height: NowPlayingDisplay.height - 2 * Spacing.xs)
+            .background {
+                Capsule().fill(.primary.opacity(configuration.isPressed ? 0.16 : selected ? 0.09 : 0))
+            }
+            .modifier(ToolbarHover())
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(.rect)
     }
 }
 
