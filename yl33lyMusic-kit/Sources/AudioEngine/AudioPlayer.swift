@@ -92,8 +92,17 @@ public actor AudioPlayer {
         return configuration
     }
 
+    static func makeStreamingSession(configuration: URLSessionConfiguration) -> URLSession {
+        let delegateQueue = OperationQueue()
+        delegateQueue.name = "yl33lyMusic.audio.streaming"
+        delegateQueue.maxConcurrentOperationCount = 1
+        // Playback deck threads wait for these callbacks when opening or reading a stream.
+        delegateQueue.qualityOfService = .userInitiated
+        return URLSession(configuration: configuration, delegate: nil, delegateQueue: delegateQueue)
+    }
+
     public init(configuration: URLSessionConfiguration = AudioPlayer.defaultConfiguration) {
-        session = URLSession(configuration: configuration)
+        session = Self.makeStreamingSession(configuration: configuration)
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
         feeder = Feeder(node: node)
         engine.attach(node)
