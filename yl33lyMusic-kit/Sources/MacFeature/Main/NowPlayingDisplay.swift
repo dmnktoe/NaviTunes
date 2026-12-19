@@ -546,7 +546,6 @@ private struct TrackDisplay: View {
         } accessory: {
             LiveLevelIndicator(isAnimating: playback.isPlaying)
                 .frame(width: Self.levelWidth, height: Self.levelHeight)
-                .foregroundStyle(.white)
                 .opacity(isLoading ? 0 : 1)
                 .animation(Motion.standard, value: isLoading)
                 .accessibilityHidden(true)
@@ -654,7 +653,6 @@ private struct LiveTrack: View {
         HStack(spacing: 0) {
             LiveLevelIndicator(isAnimating: isLive)
                 .frame(width: Self.levelWidth, height: Self.levelHeight)
-                .foregroundStyle(.white)
                 .frame(width: NowPlayingDisplay.timeWidth, alignment: .leading)
             Capsule()
                 .fill(isLive ? Color.primary.opacity(Self.liveFill) : Palette.selectedFill)
