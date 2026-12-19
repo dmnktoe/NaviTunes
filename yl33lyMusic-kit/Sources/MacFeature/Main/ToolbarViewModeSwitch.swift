@@ -47,8 +47,11 @@ struct ToolbarViewModeSwitch: View {
     private func modeMenu(
         _ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String
     ) -> some View {
-        Group {
-            if layout.playerMetrics.showsViewModes {
+        let metrics = layout.playerMetrics
+        let blend = metrics.viewModeBlend
+        return Color.clear
+            .frame(width: metrics.viewModeWidth, height: NowPlayingDisplay.height)
+            .overlay(alignment: .trailing) {
                 Picker("View", selection: mode) {
                     ForEach(MusicViewMode.allCases) { item in
                         Label(title(item), systemImage: item.systemImage)
@@ -58,8 +61,14 @@ struct ToolbarViewModeSwitch: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .fixedSize()
                 .frame(width: PlayerToolbarMetrics.expandedViewWidth)
-            } else {
+                .opacity(blend)
+                .allowsHitTesting(blend >= 0.5)
+                .accessibilityHidden(blend < 0.5)
+            }
+            .clipped()
+            .overlay(alignment: .trailing) {
                 Menu {
                     Picker("View", selection: mode) {
                         ForEach(MusicViewMode.allCases.filter { available.contains($0) }) { item in
@@ -71,12 +80,18 @@ struct ToolbarViewModeSwitch: View {
                     Label("View", systemImage: mode.wrappedValue.systemImage).labelStyle(.iconOnly)
                 }
                 .menuIndicator(.hidden)
+                .menuStyle(.borderlessButton)
+                .tint(.primary)
+                .frame(width: PlayerToolbarMetrics.compactViewWidth)
                 .help("View")
+                .opacity(1 - blend)
+                .allowsHitTesting(blend < 0.5)
+                .accessibilityHidden(blend >= 0.5)
             }
-        }
-        .modifier(ToolbarHover())
-        .disabled(available.isEmpty)
-        .accessibilityValue(title(mode.wrappedValue))
+            .modifier(ToolbarHover())
+            .disabled(available.isEmpty)
+            .accessibilityValue(title(mode.wrappedValue))
+            .animation(nil, value: metrics.viewModeWidth)
     }
 
     private func browse(

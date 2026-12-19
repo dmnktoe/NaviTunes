@@ -25,8 +25,8 @@ struct MenuBarPlayerLabel: View {
     @AppStorage(SettingsKey.menuBarShowsTitle, store: AppProfile.defaults) private var showsTitle = true
     @State private var artwork: Artwork?
 
-    private static let iconSize = NSSize(width: 16, height: 16)
-    private static let titleLimit = 32
+    private static let iconSide: CGFloat = 16
+    private static let titleLimit = 28
 
     private struct CoverRequest: Equatable {
         let coverID: String
@@ -56,16 +56,22 @@ struct MenuBarPlayerLabel: View {
         return title
     }
 
-    private var currentIcon: Image {
-        if let artwork, artwork.request == coverRequest {
-            return Image(nsImage: artwork.image)
-        }
-        guard let image = NSApp.applicationIconImage?.copy() as? NSImage else {
+    private func statusIcon(withTitle: Bool) -> Image {
+        let cover = artwork.flatMap { $0.request == coverRequest ? $0.image : nil }
+        guard let source = cover ?? NSApp.applicationIconImage else {
             return Image(systemName: "music.note")
         }
-        image.size = Self.iconSize
-        image.isTemplate = false
-        return Image(nsImage: image)
+        let side = Self.iconSide
+        let box = NSSize(width: side + (withTitle ? Spacing.xs : 0), height: side)
+        let icon = NSImage(size: box, flipped: false) { _ in
+            let target = NSRect(x: 0, y: 0, width: side, height: side)
+            if cover != nil {
+                NSBezierPath(roundedRect: target, xRadius: 3, yRadius: 3).addClip()
+            }
+            source.draw(in: target)
+            return true
+        }
+        return Image(nsImage: icon)
     }
 
     var body: some View {
@@ -75,7 +81,7 @@ struct MenuBarPlayerLabel: View {
                 Label {
                     Text(verbatim: title.count > Self.titleLimit ? String(title.prefix(Self.titleLimit)) + "…" : title)
                 } icon: {
-                    currentIcon
+                    statusIcon(withTitle: true)
                 }
                 .labelStyle(.titleAndIcon)
                 .accessibilityLabel(Text(verbatim: title))
@@ -83,7 +89,7 @@ struct MenuBarPlayerLabel: View {
                 Label {
                     Text(verbatim: "yl33ly Music")
                 } icon: {
-                    currentIcon
+                    statusIcon(withTitle: false)
                 }
                 .labelStyle(.iconOnly)
             }
@@ -100,7 +106,7 @@ struct MenuBarPlayerLabel: View {
                 image = try? await covers.image(id: request.coverID, size: .thumbnail)
             }
             guard !Task.isCancelled else { return }
-            artwork = image.map { Artwork(request: request, image: NSImage(cgImage: $0, size: Self.iconSize)) }
+            artwork = image.map { Artwork(request: request, image: NSImage(cgImage: $0, size: .zero)) }
         }
     }
 }
@@ -109,7 +115,7 @@ struct MenuBarPlayerView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
 
-    private static let width: CGFloat = 320
+    private static let width: CGFloat = 332
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -122,7 +128,7 @@ struct MenuBarPlayerView: View {
                     .padding(.vertical, Spacing.s)
             }
             Divider()
-            HStack {
+            HStack(spacing: Spacing.s) {
                 Button("Open yl33ly Music", systemImage: "macwindow") {
                     openWindow(id: "main")
                     NSApp.activate()
@@ -135,7 +141,8 @@ struct MenuBarPlayerView: View {
                 .help("Settings")
             }
             .buttonStyle(.borderless)
-            .font(.subheadline)
+            .font(.callout)
+            .padding(.horizontal, Spacing.xs)
         }
         .padding(Spacing.m)
         .frame(width: Self.width)
@@ -179,8 +186,12 @@ private struct MenuBarNowPlaying: View {
                     CoverView(id: track?.coverArt, size: .grid, covers: session.covers)
                 }
             }
-            .frame(width: 56, height: 56)
+            .frame(width: 60, height: 60)
             .clipShape(.rect(cornerRadius: Radius.tile))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.tile)
+                    .strokeBorder(.primary.opacity(0.10), lineWidth: Stroke.hairline)
+            }
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -200,7 +211,7 @@ private struct MenuBarNowPlaying: View {
                 favorite(track)
             }
         }
-        .padding(Spacing.s)
+        .padding(Spacing.m)
         .background(.fill.quaternary, in: .rect(cornerRadius: Radius.artwork))
     }
 
@@ -284,18 +295,18 @@ private struct MenuBarNowPlaying: View {
 
     private var volume: some View {
         HStack(spacing: Spacing.s) {
-            Image(systemName: "speaker.fill")
+            Image(systemName: playback.volume == 0 ? "speaker.slash" : "speaker.wave.2")
+                .frame(width: 16)
                 .accessibilityHidden(true)
             Slider(value: Binding(get: { playback.volume }, set: { playback.setVolume($0) })) {
                 Text("Volume")
             }
             .labelsHidden()
             .controlSize(.small)
-            Image(systemName: "speaker.wave.3.fill")
-                .accessibilityHidden(true)
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+        .padding(.horizontal, Spacing.s)
     }
 
     @ViewBuilder
@@ -304,10 +315,12 @@ private struct MenuBarNowPlaying: View {
         if !upcoming.isEmpty {
             Divider()
             Text("Up Next")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            ForEach(upcoming) { entry in
-                UpcomingRow(entry: entry, session: session)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, Spacing.xs)
+            VStack(spacing: Spacing.xs) {
+                ForEach(upcoming) { entry in
+                    UpcomingRow(entry: entry, session: session)
+                }
             }
         }
     }
@@ -316,6 +329,8 @@ private struct MenuBarNowPlaying: View {
 private struct UpcomingRow: View {
     let entry: PlayQueue.Entry
     let session: AppModel.Session
+
+    @State private var hovered = false
 
     var body: some View {
         let track = session.content.row(for: entry.trackID)
@@ -339,9 +354,17 @@ private struct UpcomingRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.xs)
+            .background {
+                RoundedRectangle(cornerRadius: Radius.tile)
+                    .fill(.fill.tertiary)
+                    .opacity(hovered ? 1 : 0)
+            }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .onHover { hovered = $0 }
     }
 }
 #endif

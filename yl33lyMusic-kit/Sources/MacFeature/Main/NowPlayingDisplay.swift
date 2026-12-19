@@ -41,7 +41,8 @@ struct NowPlayingDisplay: View {
 
     var body: some View {
         content
-            .frame(width: displayWidth, height: Self.height)
+            .frame(minWidth: 112, idealWidth: displayWidth, maxWidth: displayWidth,
+                   minHeight: Self.height, maxHeight: Self.height)
             .glassEffect(.regular.tint(tint.palette.isColorful ? tint.palette.accent.opacity(Self.tintOpacity) : .clear), in: .capsule)
             .onHover { isHovered = $0 }
             .animation(Motion.standard, value: tint.palette)

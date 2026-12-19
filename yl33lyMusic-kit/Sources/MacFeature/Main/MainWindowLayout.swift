@@ -20,21 +20,27 @@ struct PlayerToolbarMetrics: Equatable {
     private static let fixedWidth = 6 * buttonWidth + 4 * groupInset + 2 * groupSpacing
         + speakerWidth + Spacing.s + 2 * volumeInset + separatorWidth
 
+    static let compactViewWidth: CGFloat = 32
+
     let displayWidth: CGFloat
     let volumeWidth: CGFloat
     let pageTitleWidth: CGFloat
-    let showsViewModes: Bool
+    let viewModeWidth: CGFloat
+
+    var pageTitleOpacity: Double { min(1, max(0, (pageTitleWidth - 14) / 42)) }
+    var viewModeBlend: Double { min(1, max(0, (viewModeWidth - 120) / 24)) }
 
     init(detailWidth: CGFloat) {
-        let width = detailWidth.rounded(.down)
-        pageTitleWidth = min(140, max(0, (width - 900) / 3).rounded(.down))
-        showsViewModes = width >= 1260
+        let width = max(0, detailWidth)
+        pageTitleWidth = min(140, max(0, (width - 900) * 0.30))
+        let viewExpansion = min(1, max(0, (width - 960) / 280))
+        viewModeWidth = Self.compactViewWidth + viewExpansion * (Self.expandedViewWidth - Self.compactViewWidth)
+
         let navigationWidth = 76 + pageTitleWidth
-        let viewModeWidth = (showsViewModes ? Self.expandedViewWidth : 32) + Self.trailingActionWidth
-        let chrome = 2 * max(navigationWidth, viewModeWidth) + 32
+        let chrome = 2 * max(navigationWidth, viewModeWidth + Self.trailingActionWidth) + 32
         let available = width - chrome - Self.fixedWidth
         let expandable = max(0, available - Self.minimumDisplayWidth - Self.minimumVolumeWidth)
-        volumeWidth = min(Self.maximumVolumeWidth, Self.minimumVolumeWidth + (expandable / 6).rounded(.down))
+        volumeWidth = min(Self.maximumVolumeWidth, Self.minimumVolumeWidth + expandable / 6)
         displayWidth = min(Self.maximumDisplayWidth, max(Self.minimumDisplayWidth, available - volumeWidth))
     }
 }

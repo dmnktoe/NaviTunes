@@ -15,20 +15,21 @@ struct MainWindowToolbar: ToolbarContent {
     @Environment(\.openWindow) private var openWindow
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
+        ToolbarItem(id: "main-history", placement: .navigation) {
             HistoryButtons(pages: pages, session: session, layout: layout, isSearching: isSearching)
         }
         .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
-        ToolbarItem(placement: .principal) {
+        ToolbarItem(id: "main-player", placement: .principal) {
             PlayerControls(session: session, smartLists: smartLists, pages: pages, layout: layout)
         }
         .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .primaryAction) {
+        .visibilityPriority(.high)
+        ToolbarItem(id: "main-lyrics", placement: .primaryAction) {
             LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
         }
         .visibilityPriority(.high)
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(id: "main-view-modes", placement: .primaryAction) {
             ToolbarViewModeSwitch(selection: pages.root ?? session.playlists.selection ?? .music, layout: layout)
         }
         .visibilityPriority(.high)
@@ -61,8 +62,8 @@ private struct PlayerControls: View {
                 session: session, smartLists: smartLists, pages: pages, displayWidth: metrics.displayWidth
             )
             PlaybackOptions(session: session, volumeWidth: metrics.volumeWidth)
+                .layoutPriority(1)
         }
-        .fixedSize(horizontal: true, vertical: false)
         .animation(nil, value: metrics)
     }
 }
@@ -280,7 +281,7 @@ private struct VolumeSlider: View {
                     .onEnded { _ in isDragging = false }
             )
         }
-        .frame(width: width, height: knob)
+        .frame(minWidth: 28, idealWidth: width, maxWidth: width, minHeight: knob, maxHeight: knob)
         .onHover { isHovered = $0 }
         .animation(Motion.quick, value: isActive)
         .accessibilityRepresentation {
@@ -301,7 +302,6 @@ struct ToolbarHover: ViewModifier {
                 Capsule().fill(.primary.opacity(isEnabled && isHovered ? 0.08 : 0))
             }
             .onHover { isHovered = $0 }
-            .animation(Motion.quick, value: isHovered)
     }
 }
 

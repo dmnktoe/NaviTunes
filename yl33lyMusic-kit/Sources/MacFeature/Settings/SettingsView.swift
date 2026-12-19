@@ -49,53 +49,14 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: Spacing.xs) {
-                ForEach(Category.allCases) { category in
-                    Button {
-                        selection = category
-                    } label: {
-                        VStack(spacing: Spacing.xs) {
-                            Image(systemName: category.icon)
-                                .font(.system(size: 20, weight: .medium))
-                                .accessibilityHidden(true)
-                            Text(category.title)
-                                .font(.callout.weight(.medium))
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .padding(.horizontal, Spacing.s)
-                        .foregroundStyle(selection == category ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .background {
-                            if selection == category {
-                                RoundedRectangle(cornerRadius: Radius.tile)
-                                    .fill(.fill.tertiary)
-                            }
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityAddTraits(selection == category ? .isSelected : [])
+        TabView(selection: $selection) {
+            ForEach(Category.allCases) { category in
+                Tab(category.title, systemImage: category.icon, value: category) {
+                    category.pane
                 }
             }
-            .padding(.horizontal, Spacing.xl)
-            .padding(.vertical, Spacing.s)
-            .background(.bar)
-            Divider()
-            ScrollView {
-                selection.pane
-                    .toggleStyle(.checkbox)
-                    .padding(Spacing.xl)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .id(selection)
-            .background(.fill.quaternary, in: .rect(cornerRadius: Radius.tile))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.tile).strokeBorder(.separator, lineWidth: Stroke.hairline)
-                    .allowsHitTesting(false)
-            }
-            .padding(Spacing.l)
         }
-        .frame(minWidth: 700, idealWidth: 760, minHeight: 450, idealHeight: 560)
+        .frame(minWidth: 620, idealWidth: 660, minHeight: 420, idealHeight: 490)
     }
 }
 
@@ -121,6 +82,7 @@ private struct GeneralSettings: View {
                 Text("Menu Bar Player")
             } footer: {
                 Text("A small player with the current song, the controls and the next songs.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section("Updates") {
                 if updater.isAvailable {
@@ -139,7 +101,7 @@ private struct GeneralSettings: View {
                     .buttonStyle(.accentLink)
             }
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
     }
 }
 
@@ -157,6 +119,7 @@ private struct LibrarySettings: View {
                 Text("Synchronization")
             } footer: {
                 Text("At most every five minutes. yl33ly Music always syncs at launch.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 Toggle("Show artists with only guest appearances", isOn: $showFeaturedOnlyArtists)
@@ -165,6 +128,7 @@ private struct LibrarySettings: View {
                 Text("Appearance")
             } footer: {
                 Text("Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 Toggle("Show Missing Album Tracks", isOn: $showMissingAlbumTracks)
@@ -172,9 +136,10 @@ private struct LibrarySettings: View {
                 Text(verbatim: "MusicBrainz")
             } footer: {
                 Text("Show tracks you do not own by default when MusicBrainz identifies the album edition.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
     }
 }
 
@@ -189,9 +154,10 @@ private struct NotificationSettings: View {
                 Toggle("Show a notification when the song changes", isOn: $songNotifications)
             } footer: {
                 Text("Only while yl33ly Music isn’t the active app. A failed sync or download shows a notification, and so does each new song, with a button for the next one.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
     }
 }
 
@@ -222,6 +188,7 @@ private struct PlaybackSettings: View {
                 Text("Transitions")
             } footer: {
                 Text("Consecutive songs from the same album are never crossfaded; they play without a gap.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 Picker("Adjust volume", selection: $volumeAdjustment) {
@@ -233,6 +200,7 @@ private struct PlaybackSettings: View {
                 Text(verbatim: "ReplayGain")
             } footer: {
                 Text("Evens out loudness differences using the ReplayGain information in the files. “Per Album” keeps the differences within an album. Songs without this information stay unchanged.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             StreamingQualitySection()
             Section {
@@ -248,9 +216,10 @@ private struct PlaybackSettings: View {
                 Text("History")
             } footer: {
                 Text("Stopping ends playback and empties the queue. Clearing Recently Played empties the list and Continue Listening on this Mac; play counts on the server stay.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
         .confirmationDialog("Clear Recently Played?", isPresented: $isConfirmingClearHistory) {
             Button("Clear Recently Played", role: .destructive) { app.session?.content.clearRecentlyPlayed() }
             Button("Cancel", role: .cancel) {}
@@ -301,7 +270,7 @@ private struct ServerSettings: View {
             }
             ServerListSection(management: servers)
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
         .serverManagement(servers)
         .confirmationDialog("Sign out of the server?", isPresented: $isConfirmingSignOut) {
             Button("Sign Out") {
@@ -346,6 +315,7 @@ private struct StorageSettings: View {
                 Text("Disk Usage")
             } footer: {
                 Text("Both are copies from the server and are downloaded again when needed.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 Toggle("Download album artwork in advance", isOn: $prefetchCovers)
@@ -365,6 +335,7 @@ private struct StorageSettings: View {
                 Text("Artwork")
             } footer: {
                 Text(app.coverPrefetchNote ?? String(localized: "After every sync, yl33ly Music downloads the artwork of all albums instead of waiting until you browse. The album grid and Cover Flow are complete right away, even without a connection."))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section("Artwork Cache") {
                 Picker("Artwork cache limit", selection: $coverCacheLimit) {
@@ -384,7 +355,7 @@ private struct StorageSettings: View {
             }
             DownloadStorageSection()
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
         .task(id: app.session?.library.location) { await measure() }
         .onChange(of: prefetchCovers) { app.prefetchCovers() }
         .onChange(of: app.coverPrefetch == nil) {
