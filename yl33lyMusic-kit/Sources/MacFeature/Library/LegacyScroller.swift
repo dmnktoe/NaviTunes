@@ -27,6 +27,18 @@ struct LegacyScroller: NSViewRepresentable {
         }
     }
 }
+struct LibraryScrollView<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(OverlayScroller())
+        }
+    }
+}
+
 struct OverlayScroller: NSViewRepresentable {
     func makeNSView(context: Context) -> Probe { Probe() }
 

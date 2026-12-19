@@ -60,16 +60,17 @@ struct HomeView: View {
     private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && home.isArranged) }
 
     var body: some View {
-        ScrollView {
-            if content.isLoaded, home.isArranged, content.tracks.isEmpty {
-                ContentUnavailableView(
-                    "No Music Yet", systemImage: "music.note.house",
-                    description: Text("No songs were found on the server.")
-                )
-                .containerRelativeFrame(.vertical)
-            } else {
-                sections
-                    .background(LegacyScroller())
+        LibraryScrollView {
+            Group {
+                if content.isLoaded, home.isArranged, content.tracks.isEmpty {
+                    ContentUnavailableView(
+                        "No Music Yet", systemImage: "music.note.house",
+                        description: Text("No songs were found on the server.")
+                    )
+                    .containerRelativeFrame(.vertical)
+                } else {
+                    sections
+                }
             }
         }
         .scrollDisabled(isPlaceholder)

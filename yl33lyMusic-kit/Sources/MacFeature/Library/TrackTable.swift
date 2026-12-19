@@ -90,6 +90,7 @@ struct TrackTable: NSViewRepresentable {
 
     struct AlbumDetail: Equatable {
         let missing: [ReleaseTrack]
+        let placements: [TrackRow.ID: ReleaseTrack]
         let showsArtist: Bool
     }
 
@@ -533,8 +534,15 @@ struct TrackTable: NSViewRepresentable {
         }
 
         private func rebuildAlbumRows(_ detail: AlbumDetail) {
-            var order = rows.indices.map {
-                (disc: max(1, rows[$0].discNumber), position: rows[$0].trackNumber, index: $0, missing: nil as ReleaseTrack?)
+            var order = rows.indices.map { index in
+                let track = rows[index]
+                let placement = detail.placements[track.id]
+                return (
+                    disc: placement?.disc ?? max(1, track.discNumber),
+                    position: placement?.position ?? track.trackNumber,
+                    index: index,
+                    missing: nil as ReleaseTrack?
+                )
             }
             order += detail.missing.map { ($0.disc, $0.position, -1, $0) }
             order.sort { ($0.disc, $0.position, $0.index) < ($1.disc, $1.position, $1.index) }
@@ -744,14 +752,24 @@ struct TrackTable: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             guard let tableColumn, tableColumn.identifier != Artwork.column else { return nil }
             if let missing = missingByRow[row] {
-                let position = tableColumn.identifier == TrackTable.positionColumn
-                guard position || tableColumn.identifier.rawValue == TrackSortField.title.rawValue else { return nil }
+                let identifier = tableColumn.identifier.rawValue
+                let field = TrackSortField(rawValue: identifier)
+                let isNumber = tableColumn.identifier == TrackTable.positionColumn || field == .duration
+                let title: String
+                switch field {
+                case .title:
+                    title = String(localized: "\(missing.title) — Not in Your Library")
+                case .duration:
+                    guard let duration = missing.duration else { return nil }
+                    title = Formats.trackTime(seconds: duration)
+                default:
+                    guard tableColumn.identifier == TrackTable.positionColumn else { return nil }
+                    title = albumNumber(disc: missing.disc, number: missing.number)
+                }
                 let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
-                cell.label.stringValue = position
-                    ? albumNumber(disc: missing.disc, number: missing.number)
-                    : String(localized: "\(missing.title) — Not in Your Library")
-                cell.label.alignment = position ? .right : .left
-                cell.label.font = position ? numberFont : textFont
+                cell.label.stringValue = title
+                cell.label.alignment = isNumber ? .right : .left
+                cell.label.font = isNumber ? numberFont : textFont
                 cell.textColor = .secondaryLabelColor
                 cell.setIcon(nil, label: nil)
                 return cell
@@ -767,9 +785,12 @@ struct TrackTable: NSViewRepresentable {
             }
             if tableColumn.identifier == TrackTable.positionColumn {
                 let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
-                if parent.albumDetail != nil {
+                if let detail = parent.albumDetail {
                     let track = rows[index]
-                    cell.label.stringValue = albumNumber(disc: max(1, track.discNumber), number: track.trackNumber > 0 ? String(track.trackNumber) : "–")
+                    let placement = detail.placements[track.id]
+                    let disc = placement?.disc ?? max(1, track.discNumber)
+                    let number = placement?.number ?? (track.trackNumber > 0 ? String(track.trackNumber) : "–")
+                    cell.label.stringValue = albumNumber(disc: disc, number: number)
                 } else {
                     cell.label.stringValue = index < numbers.count ? String(numbers[index]) : ""
                 }

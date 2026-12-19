@@ -21,7 +21,7 @@ struct RadioView: View {
     }
 
     private var stationGrid: some View {
-        ScrollView {
+        LibraryScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 Text("Radio")
                     .font(.largeTitle.weight(.bold))
@@ -35,8 +35,6 @@ struct RadioView: View {
                 }
             }
             .padding(Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(OverlayScroller())
         }
         .overlay { placeholder }
     }

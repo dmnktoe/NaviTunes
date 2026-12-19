@@ -211,6 +211,16 @@
         }
       }
     },
+    "%lld missing tracks are dimmed in the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld fehlende Titel sind in der Liste ausgegraut."
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "de" : {
@@ -301,6 +311,16 @@
         }
       }
     },
+    "1 missing track is dimmed in the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein fehlender Titel ist in der Liste ausgegraut."
+          }
+        }
+      }
+    },
     "1 playlist" : {
       "localizations" : {
         "de" : {
@@ -387,6 +407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Über yl33ly Music"
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
           }
         }
       }
@@ -851,6 +881,16 @@
         }
       }
     },
+    "All tracks from this edition are in your library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Titel dieser Ausgabe sind in deiner Mediathek."
+          }
+        }
+      }
+    },
     "Alternate row colors" : {
       "localizations" : {
         "de" : {
@@ -921,6 +961,16 @@
         }
       }
     },
+    "Artwork Cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artwork-Cache"
+          }
+        }
+      }
+    },
     "Artwork, name, Play and Shuffle above playlists, smart playlists, Favorites, Most Played and the Mix of the Day." : {
       "localizations" : {
         "de" : {
@@ -981,12 +1031,62 @@
         }
       }
     },
+    "Checking album metadata…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumdaten werden geprüft…"
+          }
+        }
+      }
+    },
+    "Checking MusicBrainz…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MusicBrainz wird abgefragt…"
+          }
+        }
+      }
+    },
     "Collapsed" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eingeklappt"
+          }
+        }
+      }
+    },
+    "Compare this edition with the tracks in your library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergleiche diese Ausgabe mit den Titeln in deiner Mediathek."
+          }
+        }
+      }
+    },
+    "Couldn’t load the album’s release information." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Informationen zur Albumausgabe konnten nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Couldn’t load the MusicBrainz track list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Titelliste von MusicBrainz konnte nicht geladen werden."
           }
         }
       }
@@ -1007,6 +1107,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dunkel"
+          }
+        }
+      }
+    },
+    "Disk Usage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherbelegung"
           }
         }
       }
@@ -1181,6 +1291,26 @@
         }
       }
     },
+    "Local library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale Mediathek"
+          }
+        }
+      }
+    },
+    "Menu Bar Player" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player in der Menüleiste"
+          }
+        }
+      }
+    },
     "More Tabs" : {
       "localizations" : {
         "de" : {
@@ -1191,12 +1321,42 @@
         }
       }
     },
+    "MusicBrainz" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MusicBrainz"
+          }
+        }
+      }
+    },
     "Navigation" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Navigation"
+          }
+        }
+      }
+    },
+    "No server is set up." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist kein Server eingerichtet."
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen"
           }
         }
       }
@@ -5551,6 +5711,16 @@
         }
       }
     },
+    "Show tracks you do not own by default when MusicBrainz identifies the album edition." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt fehlende Titel standardmäßig an, wenn MusicBrainz die Albumausgabe eindeutig zuordnet."
+          }
+        }
+      }
+    },
     "Show View Options" : {
       "localizations" : {
         "de" : {
@@ -6301,6 +6471,16 @@
         }
       }
     },
+    "Synchronization" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisierung"
+          }
+        }
+      }
+    },
     "Syncing Library" : {
       "localizations" : {
         "de" : {
@@ -6661,6 +6841,16 @@
         }
       }
     },
+    "The tracks in your library couldn’t be matched to this edition." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Titel in deiner Mediathek konnten dieser Ausgabe nicht eindeutig zugeordnet werden."
+          }
+        }
+      }
+    },
     "There are no songs for this selection." : {
       "localizations" : {
         "de" : {
@@ -6687,6 +6877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sie bleiben auf dem Server und können erneut geladen werden."
+          }
+        }
+      }
+    },
+    "This album has no MusicBrainz release ID." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Album ist keine MusicBrainz-Release-ID hinterlegt."
           }
         }
       }
@@ -6877,6 +7077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel-Spitze"
+          }
+        }
+      }
+    },
+    "Transitions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergänge"
           }
         }
       }
