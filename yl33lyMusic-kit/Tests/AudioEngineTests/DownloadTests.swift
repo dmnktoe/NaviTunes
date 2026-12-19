@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Download")
 struct DownloadTests {
-    private let session = URLSession(configuration: StubServer.configuration)
+    private let session = AudioPlayer.makeStreamingSession(configuration: StubServer.configuration)
 
     private func bytes(_ count: Int) -> Data {
         Data((0..<count).map { UInt8(truncatingIfNeeded: ($0 &* 31) ^ ($0 >> 8)) })
@@ -16,6 +16,32 @@ struct DownloadTests {
             let length = try data.withUnsafeMutableBytes { try source.read(at: Int64(offset), into: $0.baseAddress!, count: count) }
             return data.prefix(length)
         }
+    }
+
+    @Test("A user-initiated stream reader receives data from user-initiated delegates")
+    func streamingQualityOfService() async throws {
+        #expect(session.delegateQueue.maxConcurrentOperationCount == 1)
+        #expect(session.delegateQueue.qualityOfService == .userInitiated)
+
+        let data = bytes(32_768)
+        let url = StubServer.serve(.init(data: data, delay: 0.02))
+        let source = try ProgressiveDownload(request: URLRequest(url: url), session: session)
+
+        let delegateQoS = await withCheckedContinuation { continuation in
+            session.delegateQueue.addOperation {
+                continuation.resume(returning: qos_class_self())
+            }
+        }
+        #expect(delegateQoS == QOS_CLASS_USER_INITIATED)
+
+        let tail = try await onThread(qualityOfService: .userInitiated) {
+            var bytes = Data(count: 128)
+            let count = try bytes.withUnsafeMutableBytes {
+                try source.read(at: Int64(data.count - 128), into: $0.baseAddress!, count: $0.count)
+            }
+            return bytes.prefix(count)
+        }
+        #expect(tail == data.suffix(128))
     }
 
     @Test("Delivers the beginning while the rest is still loading")

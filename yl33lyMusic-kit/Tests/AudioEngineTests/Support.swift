@@ -122,11 +122,15 @@ func rms(_ samples: some Collection<Float>) -> Float {
     return (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
 }
 
-func onThread<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+func onThread<T: Sendable>(
+    qualityOfService: QualityOfService = .default, _ work: @escaping @Sendable () throws -> T
+) async throws -> T {
     try await withCheckedThrowingContinuation { continuation in
-        Thread.detachNewThread {
+        let thread = Thread {
             continuation.resume(with: Result { try work() })
         }
+        thread.qualityOfService = qualityOfService
+        thread.start()
     }
 }
 

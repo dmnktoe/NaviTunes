@@ -35,6 +35,23 @@ struct PlayQueueTests {
         #expect(queue.count == 5)
     }
 
+    @Test("Opening a playlist without an explicit start respects shuffle")
+    func playlistPlaybackWithoutExplicitStart() {
+        var random = FixedRandom(seed: 7)
+        var queue = PlayQueue()
+        queue.replace(with: ids, startAt: nil, using: &random)
+        #expect(queue.current?.trackID == ids.first)
+        #expect(tracks(queue) == ids)
+
+        queue.setShuffled(true, using: &random)
+        let startingTracks = Set((0..<8).compactMap { _ in
+            queue.replace(with: ids, startAt: nil, using: &random)
+            #expect(tracks(queue).sorted() == ids)
+            return queue.current?.trackID
+        })
+        #expect(startingTracks.count > 1)
+    }
+
     @Test("An invalid start index starts at the beginning")
     func invalidStart() {
         var queue = PlayQueue()
