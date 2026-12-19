@@ -3,6 +3,7 @@ import DesignSystem
 import LibraryStore
 import SwiftUI
 import Tokens
+import UIKit
 import yl33lyMusicCore
 
 struct DisplaySettingsScreen: View {
@@ -135,7 +136,9 @@ struct DisplaySettingsScreen: View {
 
     // MARK: - Navigation
 
-    private var tabLimit: Int { sizeClass == .regular ? TabChoice.limit : TabChoice.compactLimit }
+    private var tabLimit: Int {
+        UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular ? TabChoice.limit : TabChoice.compactLimit
+    }
 
     private func applyTabEdits() {
         guard let editedTabs else { return }

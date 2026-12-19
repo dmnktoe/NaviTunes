@@ -62,6 +62,55 @@ struct SearchScreen: View {
     }
 }
 
+struct HomeSearchScreen: View {
+    let session: AppModel.Session
+    let close: () -> Void
+
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Group {
+            if text.trimmingCharacters(in: .whitespaces).isEmpty {
+                Color.clear
+            } else {
+                LibrarySearchResults(session: session, text: text)
+            }
+        }
+        .safeAreaBar(edge: .top, spacing: 0) {
+            HStack(spacing: Spacing.s) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField("Search Library", text: $text)
+                    .focused($isFocused)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !text.isEmpty {
+                    Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.s)
+            .background(.fill.tertiary, in: .capsule)
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.xs)
+        }
+        .navigationTitle("Search")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close", systemImage: "xmark", action: close)
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .task { isFocused = true }
+    }
+}
+
 struct LibrarySearchResults: View {
     let session: AppModel.Session
     let text: String

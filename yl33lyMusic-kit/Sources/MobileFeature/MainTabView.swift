@@ -6,6 +6,7 @@ import yl33lyMusicCore
 import Observation
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct MainTabView: View {
     let session: AppModel.Session
@@ -37,8 +38,21 @@ struct MainTabView: View {
         }
     }
 
+    private var showsLibrarySidebar: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular
+    }
+
     private var visibleTabPages: [LibraryPage] {
-        sizeClass == .regular ? tabChoice.pages : Array(tabChoice.pages.prefix(TabChoice.compactLimit))
+        showsLibrarySidebar ? tabChoice.pages : Array(tabChoice.pages.prefix(TabChoice.compactLimit))
+    }
+
+    @ViewBuilder
+    private var styledTabs: some View {
+        if showsLibrarySidebar {
+            tabs.tabViewStyle(.sidebarAdaptable)
+        } else {
+            tabs.tabViewStyle(.tabBarOnly)
+        }
     }
 
     private var isPlayerBarPresented: Binding<Bool> {
@@ -46,9 +60,8 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        tabs
+        styledTabs
         .environment(songInfo)
-        .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
@@ -93,7 +106,7 @@ struct MainTabView: View {
             showInLibrary(.settings)
         }
         .onChange(of: visibleTabPages) {
-            if case .page(let page) = tab, !visibleTabPages.contains(page), sizeClass != .regular || page == .settings {
+            if case .page(let page) = tab, !visibleTabPages.contains(page), !showsLibrarySidebar || page == .settings {
                 if page == .settings {
                     showInLibrary(.settings)
                 } else {
@@ -121,7 +134,7 @@ struct MainTabView: View {
             Tab(value: Tabs.search, role: .search) {
                 stack { SearchScreen(session: session, activation: searchActivation) }
             }
-            if sizeClass == .regular {
+            if showsLibrarySidebar {
                 sidebarSections
             }
         }
@@ -218,7 +231,7 @@ final class Navigator {
     }
 }
 
-private struct TabStack<Root: View>: View {
+struct TabStack<Root: View>: View {
     let session: AppModel.Session
     let smartLists: SmartLists
     let root: Root

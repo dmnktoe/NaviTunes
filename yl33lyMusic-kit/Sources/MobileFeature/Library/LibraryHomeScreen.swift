@@ -21,7 +21,7 @@ struct LibraryHomeScreen: View {
     @State private var favorites = FavoritesArrangement()
     @State private var playlistCovers: [String: [String]] = [:]
     @State private var isArranged = false
-    @State private var search = ""
+    @State private var showsSearch = false
     @State private var randomTrackIDs: [String] = []
     @State private var artistCount = 0
     @State private var syncPill: SyncStatus?
@@ -50,18 +50,14 @@ struct LibraryHomeScreen: View {
     }
 
     var body: some View {
-        Group {
-            if search.trimmingCharacters(in: .whitespaces).isEmpty {
-                home
-            } else {
-                LibrarySearchResults(session: session, text: search)
-            }
-        }
+        home
         .navigationTitle("yl33ly Music")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $search, placement: .toolbar, prompt: "Search Library")
-        .searchToolbarBehavior(.minimize)
-        .autocorrectionDisabled()
+        .sheet(isPresented: $showsSearch) {
+            TabStack(session: session, smartLists: smartLists) {
+                HomeSearchScreen(session: session) { showsSearch = false }
+            }
+        }
         .toolbar {
             if case .syncing(let progress)? = syncPill {
                 ToolbarItem(placement: .topBarLeading) {
@@ -85,6 +81,7 @@ struct LibraryHomeScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Search Library", systemImage: "magnifyingglass") { showsSearch = true }
                 Button("Edit Sections", systemImage: "slider.horizontal.3") {
                     navigator?.show(.homeSections)
                 }
@@ -125,7 +122,7 @@ struct LibraryHomeScreen: View {
             playlistCovers = covers
         }
         .overlay {
-            if search.trimmingCharacters(in: .whitespaces).isEmpty, !content.isLoaded, let error = content.loadError {
+            if !content.isLoaded, let error = content.loadError {
                 ContentUnavailableView(
                     "Library Unavailable", systemImage: "externaldrive.badge.exclamationmark",
                     description: Text("\(error) Pull down to try again.")
