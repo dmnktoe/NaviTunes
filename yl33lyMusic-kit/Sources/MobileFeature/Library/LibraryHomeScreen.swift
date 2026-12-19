@@ -59,7 +59,8 @@ struct LibraryHomeScreen: View {
         }
         .navigationTitle("yl33ly Music")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Library")
+        .searchable(text: $search, placement: .toolbar, prompt: "Search Library")
+        .searchToolbarBehavior(.minimize)
         .autocorrectionDisabled()
         .toolbar {
             if case .syncing(let progress)? = syncPill {
