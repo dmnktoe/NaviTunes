@@ -67,14 +67,14 @@ enum GridColumns {
 }
 
 nonisolated enum HomeSection: String, CaseIterable, Identifiable, Sendable {
-    case continueListening, browse, recentlyPlayed, favorites, recentlyAdded, dailyMix, playlists, smartPlaylists, artists, decades
+    case continueListening, randomSongs, recentlyPlayed, favorites, recentlyAdded, dailyMix, playlists, smartPlaylists, artists, decades
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .continueListening: String(localized: "Continue Listening")
-        case .browse: String(localized: "Browse")
+        case .randomSongs: String(localized: "Random Songs")
         case .recentlyPlayed: String(localized: "Recently Played")
         case .favorites: String(localized: "Favorites")
         case .recentlyAdded: String(localized: "Recently Added")
@@ -89,7 +89,7 @@ nonisolated enum HomeSection: String, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .continueListening: "play.circle"
-        case .browse: "list.bullet"
+        case .randomSongs: "shuffle"
         case .recentlyPlayed: "clock.arrow.circlepath"
         case .favorites: "heart"
         case .recentlyAdded: "plus.square.on.square"
@@ -144,7 +144,7 @@ nonisolated struct HomeLayout: RawRepresentable, Equatable, Sendable {
 }
 
 nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
-    case playlists, favorites, albums, compilations, artists, songs, genres, radio
+    case playlists, favorites, albums, compilations, artists, songs, genres, radio, settings
 
     var id: Self { self }
 
@@ -158,6 +158,7 @@ nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
         case .songs: String(localized: "Songs")
         case .genres: String(localized: "Genres")
         case .radio: String(localized: "Radio")
+        case .settings: String(localized: "More")
         }
     }
 
@@ -171,6 +172,7 @@ nonisolated enum LibraryPage: String, CaseIterable, Identifiable, Sendable {
         case .songs: "music.note"
         case .genres: "guitars"
         case .radio: "dot.radiowaves.left.and.right"
+        case .settings: "ellipsis.circle"
         }
     }
 }

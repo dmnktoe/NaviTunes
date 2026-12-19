@@ -15,7 +15,7 @@ struct MainTabView: View {
     private var playlists: [LibraryPlaylist]
 
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var tab = Tabs.library
+    @State private var tab = Tabs.home
     @State private var smartLists = SmartLists()
     @State private var isPlayerOpen = false
     @State private var awaitsPlayer = false
@@ -26,7 +26,7 @@ struct MainTabView: View {
     @AppStorage(SettingsKey.mobilePlayerProgress) private var showsBarProgress = false
     @AppStorage(SettingsKey.mobileTabs) private var tabChoice = TabChoice.standard
     private enum Tabs: Hashable {
-        case library, settings, search
+        case home, library, search
         case page(LibraryPage)
         case playlist(String)
     }
@@ -46,6 +46,7 @@ struct MainTabView: View {
         .environment(songInfo)
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .popup(isBarPresented: isPlayerBarPresented, isPopupOpen: $isPlayerOpen) {
             PlayerPopup(session: session) { isPlayerOpen = false }
                 .environment(Navigator { route in showInLibrary(route) })
@@ -85,25 +86,32 @@ struct MainTabView: View {
             guard action == .signIn else { return }
             session.playback.notices.pendingAction = nil
             isPlayerOpen = false
-            tab = .settings
+            showInLibrary(.settings)
+        }
+        .onChange(of: tabChoice) {
+            if case .page(let page) = tab, !tabChoice.pages.contains(page), sizeClass != .regular || page == .settings {
+                if page == .settings {
+                    showInLibrary(.settings)
+                } else {
+                    tab = .library
+                }
+            }
         }
     }
 
     private var tabs: some View {
         TabView(selection: tabSelection) {
+            Tab("Home", systemImage: "music.note.house.fill", value: Tabs.home) {
+                stack { LibraryHomeScreen(session: session, smartLists: smartLists) }
+            }
             Tab("Library", systemImage: "square.stack.fill", value: Tabs.library) {
                 TabStack(session: session, smartLists: smartLists, navigator: libraryNavigator) {
-                    LibraryHomeScreen(session: session, smartLists: smartLists)
+                    LibraryBrowseScreen(session: session)
                 }
             }
             ForEach(tabChoice.pages) { page in
                 Tab(page.title, systemImage: page.systemImage, value: Tabs.page(page)) {
                     stack { screen(for: page) }
-                }
-            }
-            Tab("More", systemImage: "ellipsis.circle", value: Tabs.settings) {
-                NavigationStack {
-                    SettingsScreen(session: session)
                 }
             }
             Tab(value: Tabs.search, role: .search) {
@@ -128,7 +136,7 @@ struct MainTabView: View {
     @TabContentBuilder<Tabs>
     private var sidebarSections: some TabContent<Tabs> {
         TabSection("Library") {
-            ForEach(LibraryPage.allCases.filter { !tabChoice.pages.contains($0) }) { page in
+            ForEach(LibraryPage.allCases.filter { $0 != .settings && !tabChoice.pages.contains($0) }) { page in
                 Tab(page.title, systemImage: page.systemImage, value: Tabs.page(page)) {
                     stack { screen(for: page) }
                 }
@@ -156,6 +164,7 @@ struct MainTabView: View {
         case .songs: TrackListScreen(session: session, title: String(localized: "Songs"), source: .library)
         case .genres: GenreListScreen(session: session)
         case .radio: RadioScreen(session: session)
+        case .settings: SettingsScreen(session: session)
         }
     }
 

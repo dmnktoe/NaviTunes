@@ -133,7 +133,7 @@ struct DisplaySettingsScreen: View {
             NavigationLink {
                 HomeSectionsScreen()
             } label: {
-                LabeledContent("Library Home") {
+                LabeledContent("Edit Sections") {
                     Text("\(homeLayout.shown.count) of \(HomeSection.allCases.count)")
                 }
             }
@@ -259,7 +259,7 @@ private struct AppearanceThumbnail: View {
     private static let lineHeight: CGFloat = 5
 }
 
-private struct HomeSectionsScreen: View {
+struct HomeSectionsScreen: View {
     @AppStorage(SettingsKey.mobileHomeSections) private var layout = HomeLayout.standard
 
     var body: some View {
@@ -274,7 +274,7 @@ private struct HomeSectionsScreen: View {
                     layout.entries.move(fromOffsets: source, toOffset: destination)
                 }
             } footer: {
-                Text("Drag the handles to change the order. Hidden sections stay out of the Library home.")
+                Text("Drag the handles to change the order. Hidden sections stay off Home.")
             }
             Section {
                 Button("Reset to Default") { layout = .standard }
@@ -282,7 +282,7 @@ private struct HomeSectionsScreen: View {
             }
         }
         .environment(\.editMode, .constant(.active))
-        .navigationTitle("Library Home")
+        .navigationTitle("Edit Sections")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -305,7 +305,7 @@ private struct TabsScreen: View {
             } header: {
                 Text("In the Tab Bar")
             } footer: {
-                Text("Library, More and Search always stay. Up to \(TabChoice.limit) more tabs fit in between.")
+                Text("Home, Library and Search always stay. Up to \(TabChoice.limit) more tabs fit in between.")
             }
             let others = LibraryPage.allCases.filter { !choice.pages.contains($0) }
             if !others.isEmpty {

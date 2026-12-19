@@ -16,6 +16,16 @@ struct ArtistListScreen: View {
     @AppStorage(SettingsKey.mobileAlbumColumnsRegular) private var regularColumns = GridColumns.automatic
     @State private var sections: [LetterSection<ColumnBrowser.Artist>] = []
     @State private var isReady = false
+    @State private var query = ""
+
+    private var visibleSections: [LetterSection<ColumnBrowser.Artist>] {
+        let term = query.trimmingCharacters(in: .whitespaces)
+        guard !term.isEmpty else { return sections }
+        return sections.compactMap { section in
+            let matches = section.items.filter { name(of: $0).localizedStandardContains(term) || $0.sortName.localizedStandardContains(term) }
+            return matches.isEmpty ? nil : LetterSection(letter: section.letter, items: matches)
+        }
+    }
 
     private struct LoadKey: Equatable {
         let revision: Int
@@ -30,6 +40,8 @@ struct ArtistListScreen: View {
             }
         }
         .navigationTitle("Artists")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Artists")
+        .autocorrectionDisabled()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 let other: CollectionLayout = layout == .grid ? .list : .grid
@@ -46,15 +58,19 @@ struct ArtistListScreen: View {
             isReady = true
         }
         .overlay {
-            if isReady, sections.isEmpty {
-                ContentUnavailableView("No Artists", systemImage: "music.mic")
+            if isReady, visibleSections.isEmpty {
+                if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ContentUnavailableView("No Artists", systemImage: "music.mic")
+                } else {
+                    ContentUnavailableView.search(text: query)
+                }
             }
         }
     }
 
     private var list: some View {
         List {
-            ForEach(sections) { section in
+            ForEach(visibleSections) { section in
                 Section {
                     ForEach(section.items) { artist in
                         NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
@@ -83,7 +99,7 @@ struct ArtistListScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.xl) {
-                    ForEach(sections) { section in
+                    ForEach(visibleSections) { section in
                         Section {
                             ForEach(section.items) { artist in
                                 NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
@@ -103,12 +119,12 @@ struct ArtistListScreen: View {
                     }
                 }
                 .padding(.leading, Spacing.l)
-                .padding(.trailing, sections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
+                .padding(.trailing, visibleSections.count > 1 ? Spacing.l + LetterScrubber.width : Spacing.l)
                 .padding(.bottom, Spacing.xl)
             }
             .overlay(alignment: .trailing) {
-                if sections.count > 1 {
-                    LetterScrubber(letters: sections.map(\.letter)) { letter in
+                if visibleSections.count > 1 {
+                    LetterScrubber(letters: visibleSections.map(\.letter)) { letter in
                         proxy.scrollTo(letter, anchor: .top)
                     }
                     .padding(.trailing, Spacing.xxs)

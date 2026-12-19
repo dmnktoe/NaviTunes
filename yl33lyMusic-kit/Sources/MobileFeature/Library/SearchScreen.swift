@@ -11,59 +11,33 @@ struct SearchScreen: View {
 
     @State private var text = ""
     @State private var isSearching = false
-    @State private var found = LibrarySearch.Results()
     @State private var genres: [GenreTile] = []
-    @Environment(Navigator.self) private var navigator: Navigator?
-
-    private struct Inputs: Equatable {
-        var text: String
-        var revision: Int
-    }
-
-    private static let artistLimit = 8
-    private static let albumLimit = 30
-    private static let trackLimit = 100
 
     var body: some View {
         Group {
-            if isBrowsing {
+            if text.trimmingCharacters(in: .whitespaces).isEmpty {
                 genreGrid
+                    .overlay {
+                        if genres.isEmpty {
+                            ContentUnavailableView(
+                                "Search Your Library", systemImage: "magnifyingglass",
+                                description: Text("Find artists, albums and songs, even without a connection to the server.")
+                            )
+                        }
+                    }
             } else {
-                results
+                LibrarySearchResults(session: session, text: text)
             }
         }
         .navigationTitle("Search")
-        .searchable(text: $text, isPresented: $isSearching, prompt: "Artists, Albums, Songs")
+        .searchable(text: $text, isPresented: $isSearching,
+                    placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Library")
         .autocorrectionDisabled()
         .onChange(of: activation) { isSearching = true }
         .task(id: session.content.revision) {
             genres = await GenreTile.tiles(genres: session.content.browser.genres, albums: session.content.albums)
         }
-        .task(id: Inputs(text: text, revision: session.content.revision)) {
-            let query = text.trimmingCharacters(in: .whitespaces)
-            guard !query.isEmpty else {
-                found = LibrarySearch.Results()
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
-            let result = await LibrarySearch.run(query, tracks: session.content.tracks, albums: session.content.albums)
-            guard !Task.isCancelled else { return }
-            found = result
-        }
-        .overlay {
-            if isBrowsing, genres.isEmpty {
-                ContentUnavailableView(
-                    "Search Your Library", systemImage: "magnifyingglass",
-                    description: Text("Find artists, albums and songs, even without a connection to the server.")
-                )
-            } else if !isBrowsing, found.query == text.trimmingCharacters(in: .whitespaces), found.isEmpty {
-                ContentUnavailableView.search(text: text)
-            }
-        }
     }
-
-    private var isBrowsing: Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private var genreGrid: some View {
         ScrollView {
@@ -86,59 +60,181 @@ struct SearchScreen: View {
             .padding(.bottom, Spacing.xxl)
         }
     }
+}
 
-    private var results: some View {
+struct LibrarySearchResults: View {
+    let session: AppModel.Session
+    let text: String
+
+    @State private var found = LibrarySearch.Results()
+    @State private var scope = Scope.topHits
+    @Environment(Navigator.self) private var navigator: Navigator?
+
+    private enum Scope: String, CaseIterable {
+        case topHits, artists, albums, songs
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .topHits: "Top Hits"
+            case .artists: "Artists"
+            case .albums: "Albums"
+            case .songs: "Songs"
+            }
+        }
+    }
+
+    private struct Inputs: Equatable {
+        let query: String
+        let revision: Int
+        let playlists: [LibrarySearch.Playlist]
+    }
+
+    private static let artistLimit = 8
+    private static let albumLimit = 30
+    private static let trackLimit = 100
+
+    var body: some View {
+        let inputs = Inputs(
+            query: text.trimmingCharacters(in: .whitespaces), revision: session.content.revision,
+            playlists: session.playlists.all.map { LibrarySearch.Playlist(id: $0.id, name: $0.name) }
+        )
         List {
-            if let top = found.top, let hit = topHit(top) {
-                Section("Top Result") {
-                    SearchTopResult(hit: hit, covers: session.covers) { topMenu(top) }
-                        .listRowInsets(EdgeInsets(top: Spacing.s, leading: Spacing.l, bottom: Spacing.s, trailing: Spacing.l))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-            }
-            if !found.artists.isEmpty {
-                Section("Artists") {
-                    ForEach(found.artists.prefix(Self.artistLimit)) { artist in
-                        NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
-                            Label(artist.name, systemImage: "music.mic")
-                        }
-                    }
-                }
-            }
-            if !found.albums.isEmpty {
-                Section("Albums") {
-                    ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: Spacing.l) {
-                            ForEach(found.albums.prefix(Self.albumLimit)) { album in
-                                NavigationLink(value: MobileRoute.album(album.id)) {
-                                    AlbumTile(album: album, covers: session.covers)
-                                        .frame(width: CoverMetric.shelf)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.horizontal, Spacing.l)
-                        .padding(.vertical, Spacing.s)
-                    }
-                    .scrollIndicators(.hidden)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                }
-            }
-            if !found.tracks.isEmpty {
-                Section {
-                    TrackRows(rows: Array(found.tracks.prefix(Self.trackLimit)), session: session)
-                } header: {
-                    Text("Songs")
-                } footer: {
-                    if found.tracks.count > Self.trackLimit {
-                        Text("and \((found.tracks.count - Self.trackLimit).formatted()) more")
-                    }
+            if found.query == inputs.query {
+                switch scope {
+                case .topHits: overview
+                case .artists:
+                    ForEach(found.artists) { artist in artistRow(artist) }
+                case .albums:
+                    ForEach(found.albums) { album in albumRow(album) }
+                case .songs: songRows
                 }
             }
         }
         .listStyle(.plain)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaBar(edge: .top, spacing: 0) {
+            Picker("Search", selection: $scope) {
+                ForEach(Scope.allCases, id: \.self) { category in
+                    Text(category.title).tag(category)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.s)
+        }
+        .overlay {
+            if found.query == inputs.query, isEmpty {
+                ContentUnavailableView.search(text: text)
+                    .allowsHitTesting(false)
+            }
+        }
+        .task(id: inputs) {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            let result = await LibrarySearch.run(
+                inputs.query, tracks: session.content.tracks, albums: session.content.albums, playlists: inputs.playlists
+            )
+            guard !Task.isCancelled else { return }
+            found = result
+        }
+    }
+
+    private var isEmpty: Bool {
+        switch scope {
+        case .topHits: found.isEmpty
+        case .artists: found.artists.isEmpty
+        case .albums: found.albums.isEmpty
+        case .songs: found.tracks.isEmpty
+        }
+    }
+
+    @ViewBuilder
+    private var overview: some View {
+        if let top = found.top, let hit = topHit(top) {
+            Section("Top Result") {
+                SearchTopResult(hit: hit, covers: session.covers) { topMenu(top) }
+                    .listRowInsets(EdgeInsets(top: Spacing.s, leading: Spacing.l, bottom: Spacing.s, trailing: Spacing.l))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+        }
+        if !found.artists.isEmpty {
+            Section("Artists") {
+                ForEach(found.artists.prefix(Self.artistLimit)) { artist in artistRow(artist) }
+            }
+        }
+        if !found.albums.isEmpty {
+            Section("Albums") {
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: Spacing.l) {
+                        ForEach(found.albums.prefix(Self.albumLimit)) { album in
+                            NavigationLink(value: MobileRoute.album(album.id)) {
+                                AlbumTile(album: album, covers: session.covers)
+                                    .frame(width: CoverMetric.shelf)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.vertical, Spacing.s)
+                }
+                .scrollIndicators(.hidden)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+        }
+        if !found.tracks.isEmpty {
+            Section {
+                songRows
+            } header: {
+                Text("Songs")
+            } footer: {
+                if found.tracks.count > Self.trackLimit {
+                    Text("and \((found.tracks.count - Self.trackLimit).formatted()) more")
+                }
+            }
+        }
+        if !found.playlists.isEmpty {
+            Section("Playlists") {
+                ForEach(found.playlists) { playlist in
+                    NavigationLink(value: MobileRoute.playlist(playlist.id)) {
+                        Label(playlist.name, systemImage: "music.note.list")
+                    }
+                }
+            }
+        }
+    }
+
+    private var songRows: some View {
+        let rows = scope == .songs ? found.tracks : Array(found.tracks.prefix(Self.trackLimit))
+        return TrackRows(rows: rows, session: session)
+    }
+
+    private func artistRow(_ artist: LibrarySearch.Artist) -> some View {
+        NavigationLink(value: MobileRoute.artist(key: artist.id, name: artist.name)) {
+            HStack(spacing: Spacing.m) {
+                ArtistImage(id: session.content.artistCovers.coverArt(artistKey: artist.id), size: .thumbnail, covers: session.covers)
+                    .frame(width: CoverMetric.row, height: CoverMetric.row)
+                Text(verbatim: artist.name)
+            }
+        }
+    }
+
+    private func albumRow(_ album: AlbumRow) -> some View {
+        NavigationLink(value: MobileRoute.album(album.id)) {
+            HStack(spacing: Spacing.m) {
+                CoverView(id: album.coverArt, size: .thumbnail, covers: session.covers)
+                    .frame(width: CoverMetric.row, height: CoverMetric.row)
+                    .clipShape(.rect(cornerRadius: Radius.thumbnail))
+                VStack(alignment: .leading) {
+                    Text(album.name.isEmpty ? String(localized: "Unknown Album") : album.name)
+                    Text(verbatim: album.artist)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+            }
+        }
     }
 
     private var shownTrackIDs: [String] {
@@ -178,8 +274,17 @@ struct SearchScreen: View {
                 open: { play(track.id) },
                 play: { isCurrent ? playback.togglePlayPause() : play(track.id) }
             )
-        case .playlist:
-            return nil
+        case .playlist(let playlist):
+            let ids = session.playlists.tracks(of: playlist.id)
+            guard !ids.isEmpty else { return nil }
+            let isCurrent = playback.isPlaying(fromAnyOrderOf: ids)
+            return SearchTopHit(
+                kind: String(localized: "Playlist"), title: playlist.name, subtitle: Formats.songCount(ids.count),
+                coverID: session.content.rows(for: ids).first(where: { $0.coverArt != nil })?.coverArt,
+                isPlaying: isCurrent && playback.isPlaying,
+                open: { navigator?.show(.playlist(playlist.id)) },
+                play: { isCurrent ? playback.togglePlayPause() : playback.playInOrder(ids) }
+            )
         }
     }
 
@@ -192,8 +297,8 @@ struct SearchScreen: View {
             collectionMenu { session.playback.albumTrackIDs(album.id) }
         case .track(let track):
             TrackMenu(track: track, session: session)
-        case .playlist:
-            EmptyView()
+        case .playlist(let playlist):
+            collectionMenu { session.playlists.tracks(of: playlist.id) }
         }
     }
 
