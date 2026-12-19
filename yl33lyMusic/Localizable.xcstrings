@@ -1481,6 +1481,16 @@
         }
       }
     },
+    "Show Missing Album Tracks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlende Titel anzeigen"
+          }
+        }
+      }
+    },
     "Show Playlist" : {
       "localizations" : {
         "de" : {
