@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import LibraryStore
 import yl33lyMusicCore
 import SwiftData
@@ -84,6 +85,7 @@ struct MainView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
                     liveWidth.update($0)
                 }
+                .background(WindowResizeProbe(widthModel: liveWidth))
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session)
@@ -175,6 +177,36 @@ struct MainView: View {
         case .playlist(let id):
             PlaylistView(playlistID: id, session: session)
                 .id(id)
+        }
+    }
+}
+
+private struct WindowResizeProbe: NSViewRepresentable {
+    let widthModel: LiveWidth
+
+    func makeNSView(context: Context) -> Probe {
+        let view = Probe()
+        view.widthModel = widthModel
+        return view
+    }
+
+    func updateNSView(_ view: Probe, context: Context) {
+        view.widthModel = widthModel
+    }
+
+    final class Probe: NSView {
+        weak var widthModel: LiveWidth?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewWillStartLiveResize() {
+            super.viewWillStartLiveResize()
+            widthModel?.isResizing = true
+        }
+
+        override func viewDidEndLiveResize() {
+            super.viewDidEndLiveResize()
+            widthModel?.finishResize()
         }
     }
 }

@@ -13,13 +13,24 @@ final class LiveWidth {
     private(set) var volumeWidth: CGFloat = 40
     private(set) var homeColumns = HomeView.Columns(width: 0)
 
+    @ObservationIgnored var isResizing = false
+    @ObservationIgnored private var lastWidth: CGFloat = 0
+
     func update(_ width: CGFloat) {
+        guard width > 0 else { return }
+        lastWidth = width
+        guard !isResizing else { return }
         let volume = min(88, max(40, (width - 735) * 0.22 + 40)).rounded(.down)
         let display = min(520, width * 0.38, max(148, width - 530 - (volume - 40))).rounded(.down)
         if displayWidth != display { displayWidth = display }
         if volumeWidth != volume { volumeWidth = volume }
         let columns = HomeView.Columns(width: width)
         if homeColumns != columns { homeColumns = columns }
+    }
+
+    func finishResize() {
+        isResizing = false
+        update(lastWidth)
     }
 }
 
