@@ -87,7 +87,7 @@ struct MainView: View {
                 }
                 .background(WindowResizeProbe(layout: layout))
                 .toolbar {
-                    MainWindowToolbar(session: session, smartLists: smartLists, pages: pages, layout: layout)
+                    MainWindowToolbar(session: session, smartLists: smartLists, pages: pages, layout: layout, isSearching: isSearchShown)
                 }
                 .environment(\.openLibraryPage, pages.openAction)
                 .overlay(alignment: .top) { NoticeBanner(center: app.notices) }
@@ -138,7 +138,7 @@ struct MainView: View {
 
     @ViewBuilder
     private var library: some View {
-        switch session.playlists.selection ?? .music {
+        switch pages.root ?? session.playlists.selection ?? .music {
         case .home:
             HomeView(session: session, smartLists: smartLists, pages: pages, home: home, layout: layout)
         case .music:
@@ -167,9 +167,8 @@ struct MainView: View {
             ServerSummaryView(session: session)
         case .radio:
             RadioView(session: session)
-        case .playlist(let id):
-            PlaylistView(playlistID: id, session: session)
-                .id(id)
+        case .playlist:
+            EmptyView()
         }
     }
 }

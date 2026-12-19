@@ -314,15 +314,13 @@ private struct TrackDisplay: View {
                 }
             }
             .buttonStyle(.plain)
+            .modifier(ToolbarHover())
             .pointerStyle(.link)
             .help(context.map { String(localized: "Show \($0.title)") } ?? String(localized: "Show \(track.album)"))
             .accessibilityLabel(context.map { String(localized: "Show \($0.title)") } ?? String(localized: "Show \(track.album)"))
         } center: {
             VStack(spacing: 0) {
-                Text(track.title)
-                    .font(NowPlayingDisplay.titleFont)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
+                ToolbarMarquee(text: track.title, font: NowPlayingDisplay.titleFont)
                     .frame(height: Self.titleHeight)
                 TimelineView(.animation(minimumInterval: 0.25, paused: !playback.isPositionRunning)) { timeline in
                     let position = playback.position(at: timeline.date)

@@ -28,9 +28,9 @@ final class LibraryPageStack {
     @ObservationIgnored private var nextID = 0
     @ObservationIgnored private var lastPage: [SidebarItem: LibraryPage] = [:]
 
-    private var location: LibraryLocation? { entries.indices.contains(index) ? entries[index].location : nil }
+    var location: LibraryLocation? { entries.indices.contains(index) ? entries[index].location : nil }
     var root: SidebarItem? { location?.root }
-    var currentEntry: LibraryPageEntry? { location?.page == nil ? nil : entries[index] }
+    var currentEntry: LibraryPageEntry? { entries.indices.contains(index) ? entries[index] : nil }
     var current: LibraryPage? { location?.page }
     var canGoBack: Bool { index > 0 }
     var canGoForward: Bool { index < entries.count - 1 }
@@ -40,7 +40,7 @@ final class LibraryPageStack {
     var liveEntries: [LibraryPageEntry] {
         let lower = max(index - Self.liveDistance, 0)
         let upper = min(index + Self.liveDistance + 1, entries.count)
-        return lower < upper ? entries[lower..<upper].filter { $0.page != nil } : []
+        return lower < upper ? Array(entries[lower..<upper]) : []
     }
 
     func selectRoot(_ root: SidebarItem) {
@@ -157,16 +157,27 @@ struct LibraryPageHost<Content: View>: View {
 
     var body: some View {
         let current = pages.currentEntry
+        let liveEntries = pages.liveEntries
+        let root = pages.root ?? session.playlists.selection ?? .music
+        let showsPage = current?.page != nil
+        let isSearching = !search.trimmingCharacters(in: .whitespaces).isEmpty
+        let playlistIDs = livePlaylistIDs(in: liveEntries, currentRoot: root)
         ZStack {
-            content
-                .covered(current != nil)
-            ForEach(pages.liveEntries) { entry in
+            if isSearching || playlistID(for: root) == nil {
+                content.covered(showsPage)
+            }
+            ForEach(playlistIDs, id: \.self) { id in
+                PlaylistView(playlistID: id, session: session)
+                    .covered(isSearching || showsPage || root != .playlist(id))
+            }
+            ForEach(liveEntries.filter { $0.page != nil }) { entry in
                 if let page = entry.page {
                     LibraryPageView(page: page, session: session, pages: pages)
                         .covered(entry != current)
                 }
             }
         }
+        .animation(nil, value: current?.id)
         .background(FocusRelease(shownEntry: current?.id))
         .environment(\.openLibraryPage, pages.openAction)
         .focusedSceneValue(\.openLibraryPage, pages.openAction)
@@ -188,6 +199,19 @@ struct LibraryPageHost<Content: View>: View {
             if !text.isEmpty { pages.visit(session.playlists.selection ?? .music) }
         }
     }
+
+    private func livePlaylistIDs(in entries: [LibraryPageEntry], currentRoot: SidebarItem) -> [String] {
+        var seen = Set<String>()
+        return ([currentRoot] + entries.map(\.location.root))
+            .compactMap(playlistID(for:))
+            .filter { seen.insert($0).inserted }
+    }
+
+    private func playlistID(for item: SidebarItem) -> String? {
+        guard case .playlist(let id) = item else { return nil }
+        return id
+    }
+
 }
 
 private extension View {
@@ -368,9 +392,12 @@ struct PageTrackMenu: View {
     let rows: [TrackRow]
     let session: AppModel.Session
     let pages: LibraryPageStack
+    var providedUndoManager: UndoManager? = nil
     let play: () -> Void
 
-    @Environment(\.undoManager) private var undoManager
+    @Environment(\.undoManager) private var environmentUndoManager
+
+    private var undoManager: UndoManager? { providedUndoManager ?? environmentUndoManager }
 
     var body: some View {
         menuItems.labelStyle(.titleAndIcon)

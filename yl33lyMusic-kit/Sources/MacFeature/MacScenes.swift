@@ -122,10 +122,12 @@ public struct MacScenes: Scene {
         .defaultAppStorage(AppProfile.defaults)
         .defaultSize(width: 760, height: 560)
 
-        MenuBarExtra("yl33ly Music", systemImage: "music.note", isInserted: $showsMenuBarPlayer) {
+        MenuBarExtra(isInserted: $showsMenuBarPlayer) {
             MenuBarPlayerView()
                 .environment(app)
                 .tint(Palette.accent)
+        } label: {
+            MenuBarPlayerLabel(app: app)
         }
         .menuBarExtraStyle(.window)
         .defaultAppStorage(AppProfile.defaults)

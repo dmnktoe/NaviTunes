@@ -17,7 +17,7 @@ struct PlaylistHeader: View {
     static let buttonsWidth: CGFloat = 280
     static let titleTracking: CGFloat = -0.4
     static let washOpacity = 0.16
-    static let height = artworkSide + Spacing.xl + Spacing.l
+    static let height = artworkSide + DetailHeaderInsets.top + DetailHeaderInsets.bottom
     private static let sampledRows = 60
 
     private var playback: Playback { session.playback }
@@ -76,9 +76,7 @@ struct PlaylistHeader: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.top, Spacing.xl)
-        .padding(.bottom, Spacing.l)
+        .modifier(DetailHeaderInsets())
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             LinearGradient(
@@ -92,6 +90,20 @@ struct PlaylistHeader: View {
             guard !Task.isCancelled else { return }
             artworkAccent.update(resolved, for: covers.first)
         }
+    }
+}
+
+struct DetailHeaderInsets: ViewModifier {
+    var horizontal = Spacing.xl
+
+    static let top = Spacing.xl
+    static let bottom = Spacing.l
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, horizontal)
+            .padding(.top, Self.top)
+            .padding(.bottom, Self.bottom)
     }
 }
 

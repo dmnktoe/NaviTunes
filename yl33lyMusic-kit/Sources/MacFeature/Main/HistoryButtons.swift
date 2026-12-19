@@ -2,6 +2,7 @@
 import LibraryStore
 import yl33lyMusicCore
 import SwiftUI
+import Tokens
 
 struct HistoryEntry {
     let title: String
@@ -11,8 +12,32 @@ struct HistoryEntry {
 struct HistoryButtons: View {
     let pages: LibraryPageStack
     let session: AppModel.Session
+    let layout: MainWindowLayout
+    let isSearching: Bool
 
     var body: some View {
+        let width = layout.playerMetrics.pageTitleWidth
+        HStack(spacing: 0) {
+            controls
+            if width > 0 {
+                Text(isSearching ? String(localized: "Search") : currentTitle)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .padding(.leading, min(width, Spacing.m))
+                    .frame(width: width, alignment: .leading)
+                    .clipped()
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .animation(nil, value: width)
+    }
+
+    private var currentTitle: String {
+        pages.location.map { entry($0).title } ?? (session.playlists.selection ?? .music).historyEntry(in: session).title
+    }
+
+    private var controls: some View {
         ControlGroup {
             Menu {
                 backItems
@@ -23,6 +48,7 @@ struct HistoryButtons: View {
             }
             .symbolContextMenu { backItems }
             .disabled(!pages.canGoBack)
+            .modifier(ToolbarHover())
             .help("Back (⌘[)")
 
             Menu {
@@ -34,9 +60,11 @@ struct HistoryButtons: View {
             }
             .symbolContextMenu { forwardItems }
             .disabled(!pages.canGoForward)
+            .modifier(ToolbarHover())
             .help("Forward (⌘])")
         }
         .controlGroupStyle(.navigation)
+        .glassEffect(.regular, in: .capsule)
         .menuIndicator(.hidden)
     }
 

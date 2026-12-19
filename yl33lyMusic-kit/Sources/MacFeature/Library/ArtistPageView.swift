@@ -503,32 +503,7 @@ struct ArtistPageView: View {
     // MARK: - Songs
 
     private func trackGrid(_ title: Text, _ tracks: [TrackRow]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            title
-                .font(.title3.weight(.semibold))
-            LazyVGrid(columns: Self.topColumns, alignment: .leading, spacing: Spacing.xs) {
-                ForEach(tracks) { track in
-                    TrackLabel(
-                        track: track, covers: session.covers, isCurrent: playback.track?.id == track.id,
-                        openArtist: { pages.open(.artist($0.key)) }
-                    )
-                    .albumNavigation { pages.open(.album($0)) }
-                    .padding(.vertical, Spacing.xxs)
-                    .contentShape(.rect)
-                    .onTapGesture(count: 2) { play(tracks, from: track.id) }
-                    .contextMenu {
-                        PageTrackMenu(rows: [track], session: session, pages: pages) { play(tracks, from: track.id) }
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func play(_ tracks: [TrackRow], from id: String) {
-        let ids = tracks.map { $0.id }
-        guard let index = ids.firstIndex(of: id) else { return }
-        playback.play(trackIDs: ids, startAt: index)
+        ArtistTrackGrid(title: title, tracks: tracks, columns: Self.topColumns, session: session, pages: pages)
     }
 
     // MARK: - Albums

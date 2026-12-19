@@ -10,19 +10,40 @@ struct MainWindowToolbar: ToolbarContent {
     let smartLists: SmartLists
     let pages: LibraryPageStack
     let layout: MainWindowLayout
+    let isSearching: Bool
+
+    @Environment(\.openWindow) private var openWindow
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            HistoryButtons(pages: pages, session: session)
+            HistoryButtons(pages: pages, session: session, layout: layout, isSearching: isSearching)
         }
+        .sharedBackgroundVisibility(.hidden)
+        .visibilityPriority(.high)
         ToolbarItem(placement: .principal) {
             PlayerControls(session: session, smartLists: smartLists, pages: pages, layout: layout)
         }
         .sharedBackgroundVisibility(.hidden)
+        ToolbarItem(placement: .primaryAction) {
+            LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
+        }
         .visibilityPriority(.high)
         ToolbarItem(placement: .primaryAction) {
-            ToolbarViewModeSwitch(playlists: session.playlists)
+            ToolbarViewModeSwitch(selection: pages.root ?? session.playlists.selection ?? .music, layout: layout)
         }
+        .visibilityPriority(.high)
+    }
+}
+
+private struct LyricsToolbarButton: View {
+    let playback: Playback
+    let open: () -> Void
+
+    var body: some View {
+        Button("Show Lyrics", systemImage: "quote.bubble", action: open)
+            .modifier(ToolbarHover())
+            .help("Show Lyrics")
+            .disabled(playback.track == nil)
     }
 }
 
@@ -35,7 +56,7 @@ private struct PlayerControls: View {
     var body: some View {
         let metrics = layout.playerMetrics
         HStack(spacing: PlayerToolbarMetrics.groupSpacing) {
-            TransportControls(playback: session.playback, radio: session.radio)
+            TransportControls(session: session)
             NowPlayingDisplay(
                 session: session, smartLists: smartLists, pages: pages, displayWidth: metrics.displayWidth
             )
@@ -47,8 +68,10 @@ private struct PlayerControls: View {
 }
 
 private struct TransportControls: View {
-    let playback: Playback
-    let radio: RadioPlayer
+    let session: AppModel.Session
+
+    private var playback: Playback { session.playback }
+    private var radio: RadioPlayer { session.radio }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -65,15 +88,13 @@ private struct TransportControls: View {
 
     private var previousButton: some View {
         Button {
-            if isRadio { radio.playAdjacentStation(by: -1) } else { playback.previous() }
+            if isRadio { radio.playAdjacentStation(by: -1) } else { playback.previousTrackOrRestart() }
         } label: {
             Label(isRadio ? String(localized: "Previous Station") : String(localized: "Previous"), systemImage: "backward.fill")
         }
         .disabled(isRadio ? !radio.canSwitchStations : playback.track == nil)
         .help(
-            isRadio
-                ? String(localized: "Previous Station")
-                : String(localized: "Go to the beginning of the song; at the beginning, go to the previous song")
+            isRadio ? String(localized: "Previous Station") : String(localized: "Previous")
         )
     }
 
@@ -81,7 +102,7 @@ private struct TransportControls: View {
         let isPlaying = isRadio ? radio.isPlaying : playback.isPlaying
         let title = isPlaying ? String(localized: "Pause") : String(localized: "Play")
         return Button {
-            if isRadio { radio.togglePlayPause() } else { playback.togglePlayPause() }
+            session.togglePlayback()
         } label: {
             PlayPauseIcon(isPlaying: isPlaying)
                 .accessibilityLabel(title)
@@ -110,6 +131,11 @@ private struct PlaybackOptions: View {
         HStack(spacing: 0) {
             VolumeSlider(playback: session.playback, width: volumeWidth)
                 .padding(.horizontal, PlayerToolbarMetrics.volumeInset)
+            Rectangle()
+                .fill(.quaternary)
+                .frame(width: Stroke.hairline, height: 16)
+                .frame(width: PlayerToolbarMetrics.separatorWidth)
+                .accessibilityHidden(true)
             shuffleToggle
             repeatToggle
             queueButton
@@ -184,10 +210,9 @@ private struct PlayerToolbarButtonStyle: ButtonStyle {
             .font(.system(size: 16, weight: .semibold))
             .frame(width: PlayerToolbarMetrics.buttonWidth, height: NowPlayingDisplay.height)
             .background {
-                if configuration.isPressed {
-                    Capsule().fill(.primary.opacity(0.10))
-                }
+                Capsule().fill(.primary.opacity(configuration.isPressed ? 0.13 : 0))
             }
+            .modifier(ToolbarHover())
             .opacity(isEnabled ? 1 : 0.4)
             .contentShape(.rect)
     }
@@ -204,12 +229,21 @@ private struct VolumeSlider: View {
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            Image(systemName: "speaker.wave.2")
+            Image(systemName: speakerSymbol)
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
                 .frame(width: PlayerToolbarMetrics.speakerWidth)
                 .accessibilityHidden(true)
             track
+        }
+    }
+
+    private var speakerSymbol: String {
+        switch playback.volume {
+        case ...0: "speaker.slash"
+        case ..<0.33: "speaker.wave.1"
+        case ..<0.66: "speaker.wave.2"
+        default: "speaker.wave.3"
         }
     }
 
@@ -254,6 +288,26 @@ private struct VolumeSlider: View {
                 Text("Volume")
             }
         }
+    }
+}
+
+struct ToolbarHover: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                Capsule().fill(.primary.opacity(isEnabled && isHovered ? 0.08 : 0))
+            }
+            .onHover { isHovered = $0 }
+            .animation(Motion.quick, value: isHovered)
+    }
+}
+
+extension Playback {
+    func previousTrackOrRestart() {
+        if previousEntry != nil { skipBack() } else { seek(to: 0) }
     }
 }
 

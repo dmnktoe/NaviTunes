@@ -61,7 +61,7 @@ struct AlbumPageView: View {
         var albumID: String
     }
 
-    private static let buttonsWidth: CGFloat = 280
+    private static let buttonsWidth = PlaylistHeader.buttonsWidth
     private static let titleTracking: CGFloat = -0.4
     private static let avatarSide: CGFloat = 24
 
@@ -94,7 +94,8 @@ struct AlbumPageView: View {
                 moreSection
             }
         }
-        .listStyle(.inset)
+        .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
         .tint(accentColor)
         .task(id: albumRetry) {
             albumLookupFailed = false
@@ -222,9 +223,8 @@ struct AlbumPageView: View {
             Spacer(minLength: 0)
         }
         .skeletonShimmer(isActive: isPlaceholder)
-        .padding(.horizontal, Spacing.s)
-        .padding(.top, Spacing.xl)
-        .padding(.bottom, Spacing.xxl)
+        .modifier(DetailHeaderInsets(horizontal: Spacing.l))
+        .listRowInsets(EdgeInsets())
         .tint(accentColor)
         .background(OverlayScroller())
         .task(id: coverID) {
