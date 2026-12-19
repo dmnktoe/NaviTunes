@@ -161,7 +161,6 @@ struct SearchScreen: View {
             )
         case .album(let album):
             let isCurrent = playback.track?.albumID == album.id
-                && playback.isPlaying(fromAnyOrderOf: playback.albumTrackIDs(album.id))
             return SearchTopHit(
                 kind: String(localized: "Album"),
                 title: album.name.isEmpty ? String(localized: "Unknown Album") : album.name, subtitle: album.artist,

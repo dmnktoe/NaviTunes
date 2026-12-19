@@ -180,9 +180,9 @@ struct AlbumDetailScreen: View {
 
             PlayShuffleButtons(
                 emphasis: .tinted(accentColor),
-                isPlaying: playback.isPlaying(fromAnyOrderOf: tracks.map(\.id)) && playback.isPlaying,
+                isPlaying: playback.track?.albumID == albumID && playback.isPlaying,
                 play: {
-                    if playback.isPlaying(fromAnyOrderOf: tracks.map(\.id)) {
+                    if playback.track?.albumID == albumID {
                         playback.togglePlayPause()
                     } else {
                         playback.playInOrder(tracks.map(\.id))
