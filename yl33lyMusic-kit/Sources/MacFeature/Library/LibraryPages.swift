@@ -26,6 +26,7 @@ final class LibraryPageStack {
     private(set) var entries: [LibraryPageEntry] = []
     private(set) var index = -1
     @ObservationIgnored private var nextID = 0
+    @ObservationIgnored private var lastPage: [SidebarItem: LibraryPage] = [:]
 
     private var location: LibraryLocation? { entries.indices.contains(index) ? entries[index].location : nil }
     var root: SidebarItem? { location?.root }
@@ -42,21 +43,41 @@ final class LibraryPageStack {
         return lower < upper ? entries[lower..<upper].filter { $0.page != nil } : []
     }
 
+    func selectRoot(_ root: SidebarItem) {
+        guard root != self.root else { return }
+        push(LibraryLocation(root: root, page: lastPage[root]))
+    }
+
     func visit(_ root: SidebarItem) {
         push(LibraryLocation(root: root, page: nil))
+    }
+
+    func resetRoot(_ root: SidebarItem) {
+        lastPage[root] = nil
+        visit(root)
     }
 
     func open(_ page: LibraryPage) {
         guard let root else { return }
         push(LibraryLocation(root: root, page: page))
+        rememberPage()
     }
 
     func back(steps: Int = 1) {
+        guard canGoBack else { return }
         index -= min(steps, index)
+        rememberPage()
     }
 
     func forward(steps: Int = 1) {
+        guard canGoForward else { return }
         index += min(steps, entries.count - 1 - index)
+        rememberPage()
+    }
+
+    private func rememberPage() {
+        guard let root else { return }
+        lastPage[root] = current
     }
 
     private func push(_ location: LibraryLocation) {
@@ -152,13 +173,13 @@ struct LibraryPageHost<Content: View>: View {
         .focusedSceneValue(\.libraryHistory, pages.history)
         .onChange(of: session.playlists.selection, initial: true) { _, selection in
             let item = selection ?? .music
-            if item != pages.root { pages.visit(item) }
+            pages.selectRoot(item)
         }
         .onChange(of: pages.root) { _, root in
             if let root, root != session.playlists.selection { session.playlists.selection = root }
         }
         .onChange(of: WindowState.shared.rootRequests) {
-            pages.visit(session.playlists.selection ?? .music)
+            pages.resetRoot(session.playlists.selection ?? .music)
         }
         .onChange(of: session.playlists.reveal) { _, wanted in
             if wanted != nil { pages.visit(session.playlists.selection ?? .music) }

@@ -140,14 +140,15 @@ struct TrackTable: NSViewRepresentable {
     var compactCovers: CoverArtCache?
     var compactColumnsRevision = 0
 
-    @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
-    @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
-    @AppStorage(SettingsKey.trackRowStripes) private var stripes = true
-    @AppStorage(SettingsKey.trackRowLines) private var lines = false
+    var displaySettings = TrackDisplaySettings()
+
     @AppStorage(SettingsKey.albumListCoverSize) private var coverSize = CoverSizes.listStandard
 
     fileprivate var appearance: TrackListAppearance {
-        var appearance = TrackListAppearance(density: density, textSize: textSize, stripes: stripes, lines: lines, coverSize: coverSize)
+        var appearance = TrackListAppearance(
+            density: displaySettings.density, textSize: displaySettings.textSize,
+            stripes: displaySettings.stripes, lines: displaySettings.lines, coverSize: coverSize
+        )
         if compactCovers != nil {
             appearance.rowHeight = max(appearance.rowHeight, CoverMetric.row + 2 * Spacing.xxs)
         }
@@ -253,7 +254,8 @@ struct TrackTable: NSViewRepresentable {
         }
         if !isAlbumDetail {
             let autosave = artwork != nil ? "AlbumList" : playlist == nil ? "TrackList" : "PlaylistTracks"
-            table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
+            let name = displaySettings.section?.displayKey(autosave) ?? autosave
+            table.autosaveName = name + (AppProfile.name.map { "." + $0 } ?? "")
             table.autosaveTableColumns = true
         }
         let leading = artwork != nil ? 1 : 0

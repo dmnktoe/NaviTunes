@@ -8,11 +8,12 @@ import Tokens
 struct CoverFlowView: View {
     let session: AppModel.Session
     @Binding var target: String?
-    var filter = TrackFilter()
+    let filter: TrackFilter
+    let section: BrowseSection
     let onReveal: (BrowserSelection) -> Void
 
-    @AppStorage(SettingsKey.coverFlowHeight) private var stageHeight = StageHeight.standard
-    @AppStorage(SettingsKey.coverFlowAlbum) private var storedAlbum = ""
+    @AppStorage private var stageHeight: Double
+    @AppStorage private var storedAlbum: String
 
     @State private var position = 0.0
     @State private var listAlbum: String?
@@ -23,6 +24,21 @@ struct CoverFlowView: View {
     @FocusState private var isFocused: Bool
     @Environment(\.openLibraryPage) private var openPage
     @Environment(\.isEnabled) private var isEnabled
+
+    init(
+        session: AppModel.Session, target: Binding<String?>, filter: TrackFilter,
+        section: BrowseSection, onReveal: @escaping (BrowserSelection) -> Void
+    ) {
+        self.session = session
+        _target = target
+        self.filter = filter
+        self.section = section
+        self.onReveal = onReveal
+        let heightKey = section == .albums ? SettingsKey.coverFlowHeight : section.displayKey(SettingsKey.coverFlowHeight)
+        let albumKey = section == .albums ? SettingsKey.coverFlowAlbum : section.displayKey(SettingsKey.coverFlowAlbum)
+        _stageHeight = AppStorage(wrappedValue: StageHeight.standard, heightKey)
+        _storedAlbum = AppStorage(wrappedValue: "", albumKey)
+    }
 
     private var content: LibraryContent { session.content }
     private var playback: Playback { session.playback }
@@ -44,7 +60,7 @@ struct CoverFlowView: View {
                         SplitHandle(height: $stageHeight, range: StageHeight.minimum...limit)
                         TrackListView(
                             content: content, playback: playback, playlists: session.playlists,
-                            filter: TrackFilter(albumID: listAlbum ?? albums[index].id), section: .albums, onReveal: onReveal
+                            filter: TrackFilter(albumID: listAlbum ?? albums[index].id), section: section, onReveal: onReveal
                         )
                     }
                 }

@@ -17,6 +17,8 @@ struct StatusBar: View {
     var tools = StatusBarTools.none
     var filter: Binding<String>?
     var showFeaturedOnlyArtists: Binding<Bool>?
+    var albumGridSize: Binding<Double>?
+    var trackDisplaySection: BrowseSection?
 
     @AppStorage(SettingsKey.albumGridCoverSize) private var gridCover = CoverSizes.gridStandard
     @AppStorage(SettingsKey.albumListCoverSize) private var listCover = CoverSizes.listStandard
@@ -71,7 +73,7 @@ struct StatusBar: View {
                             .help("View Options (⌘J)")
                             .accessibilityLabel("View Options")
                             .popover(isPresented: $presenter.isShown, arrowEdge: .top) {
-                                ViewOptionsView()
+                                ViewOptionsView(section: trackDisplaySection)
                             }
                             .onAppear { presenter.hasHost = true }
                             .onDisappear {
@@ -94,7 +96,7 @@ struct StatusBar: View {
                             artistFilterButton(showFeaturedOnlyArtists)
                         }
                         switch tools {
-                        case .albumGrid: CoverSizeSlider(value: $gridCover, range: CoverSizes.grid)
+                        case .albumGrid: CoverSizeSlider(value: albumGridSize ?? $gridCover, range: CoverSizes.grid)
                         case .albumList: CoverSizeSlider(value: $listCover, range: CoverSizes.list)
                         case .none, .tracks:
                             if let filter { FilterField(text: filter, isFocused: $isFilterFocused) }
