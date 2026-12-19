@@ -12,6 +12,7 @@ struct AlbumPageView: View {
     let pages: LibraryPageStack
 
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.openURL) private var openURL
     @State private var page = Page()
     @State private var showsTrackProgress = false
     @State private var selection = Set<TrackRow.ID>()
@@ -71,11 +72,6 @@ struct AlbumPageView: View {
     var body: some View {
         List {
             header
-            if page.isReady, !page.tracks.isEmpty {
-                missingTrackControls
-                    .listRowSeparator(.hidden)
-                    .selectionDisabled()
-            }
             if !page.tracks.isEmpty || !page.isReady {
                 Group {
                     if page.isReady {
@@ -285,15 +281,19 @@ struct AlbumPageView: View {
             .font(.title3)
             .lineLimit(1)
             .padding(.top, Spacing.xxs)
-            PlayShuffleButtons(
-                emphasis: .tinted(accentColor),
-                play: { PagePlayback.play(page.tracks.map { $0.id }, with: playback) },
-                shuffle: { PagePlayback.shuffle(page.tracks.map { $0.id }, with: playback) }
-            )
-            .animation(Motion.quick, value: coverAccent)
-            .frame(width: Self.buttonsWidth)
+            HStack(spacing: Spacing.m) {
+                PlayShuffleButtons(
+                    emphasis: .tinted(accentColor),
+                    play: { PagePlayback.play(page.tracks.map(\.id), with: playback) },
+                    shuffle: { PagePlayback.shuffle(page.tracks.map(\.id), with: playback) }
+                )
+                .animation(Motion.quick, value: coverAccent)
+                .frame(width: Self.buttonsWidth)
+                .disabled(page.tracks.isEmpty)
+
+                missingTracksMenu
+            }
             .padding(.top, Spacing.m)
-            .disabled(page.tracks.isEmpty)
         }
     }
 
@@ -336,74 +336,69 @@ struct AlbumPageView: View {
         return ReleaseTrackMatch.compare(page.tracks, with: tracks)
     }
 
-    private var missingTrackControls: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.m) {
-                Toggle("Show Missing Album Tracks", isOn: Binding(
-                    get: { showsMissingTracks },
-                    set: { missingTracksOverride = $0 }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .disabled(musicBrainzID == nil)
+    private var missingTracksMenu: some View {
+        Menu {
+            Toggle("Show Missing Album Tracks", isOn: Binding(
+                get: { musicBrainzID != nil && showsMissingTracks },
+                set: { missingTracksOverride = $0 }
+            ))
+            .disabled(musicBrainzID == nil)
 
-                Spacer(minLength: Spacing.s)
-                if let musicBrainzID,
-                   let url = URL(string: "https://musicbrainz.org/release/\(musicBrainzID.uuidString.lowercased())") {
-                    Link(destination: url) {
-                        Label("MusicBrainz", systemImage: "arrow.up.right")
-                    }
-                    .buttonStyle(.accentLink)
-                }
+            if let status = missingTrackStatus {
+                Text(status)
             }
 
-            HStack(spacing: Spacing.s) {
-                missingTrackStatus
-                    .foregroundStyle(.secondary)
-                if albumLookupFailed {
-                    Button("Try Again") { albumRetry += 1 }
-                        .buttonStyle(.borderless)
-                } else if showsMissingTracks, case .failed = releaseLookup {
-                    Button("Try Again") { releaseRetry += 1 }
-                        .buttonStyle(.borderless)
-                }
+            if albumLookupFailed {
+                Button("Try Again", systemImage: "arrow.clockwise") { albumRetry += 1 }
+            } else if showsMissingTracks, case .failed = releaseLookup {
+                Button("Try Again", systemImage: "arrow.clockwise") { releaseRetry += 1 }
             }
-            .font(.callout)
-            .frame(minHeight: 18, alignment: .leading)
+
+            if let musicBrainzID,
+               let url = URL(string: "https://musicbrainz.org/release/\(musicBrainzID.uuidString.lowercased())") {
+                Divider()
+                Button("MusicBrainz", systemImage: "arrow.up.right") { openURL(url) }
+            }
+        } label: {
+            Image(systemName: "music.note.list")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 28)
+                .contentShape(.circle)
+                .glassEffect(.regular.interactive(), in: .circle)
         }
-        .padding(.horizontal, Spacing.m)
-        .padding(.vertical, Spacing.s)
-        .background(.fill.quaternary, in: .rect(cornerRadius: Radius.tile))
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(page.tracks.isEmpty)
+        .help("Missing Tracks")
+        .accessibilityLabel("Missing Tracks")
     }
 
-    @ViewBuilder
-    private var missingTrackStatus: some View {
+    private var missingTrackStatus: String? {
         if albumLookupFailed {
-            Text("Couldn’t load the album’s release information.")
-        } else if release == nil {
-            Text("Checking album metadata…")
-        } else if musicBrainzID == nil {
-            Text("This album has no MusicBrainz release ID.")
-        } else if !showsMissingTracks {
-            Text("Compare this edition with the tracks in your library.")
-        } else {
-            switch releaseLookup {
-            case .idle, .loading:
-                ProgressView("Checking MusicBrainz…")
-                    .controlSize(.small)
-            case .failed:
-                Text("Couldn’t load the MusicBrainz track list.")
-            case .loaded:
-                switch trackMatch {
-                case .ambiguous:
-                    Text("The tracks in your library couldn’t be matched to this edition.")
-                case .matched(let tracks, _) where tracks.count == 1:
-                    Text("1 missing track is dimmed in the list.")
-                case .matched(let tracks, _) where !tracks.isEmpty:
-                    Text("\(tracks.count) missing tracks are dimmed in the list.")
-                default:
-                    Text("All tracks from this edition are in your library.")
-                }
+            return String(localized: "Couldn’t load the album’s release information.")
+        }
+        guard release != nil else { return String(localized: "Checking album metadata…") }
+        guard musicBrainzID != nil else { return String(localized: "This album has no MusicBrainz release ID.") }
+        guard showsMissingTracks else { return nil }
+
+        switch releaseLookup {
+        case .idle, .loading:
+            return String(localized: "Checking MusicBrainz…")
+        case .failed:
+            return String(localized: "Couldn’t load the MusicBrainz track list.")
+        case .loaded:
+            switch trackMatch {
+            case .ambiguous:
+                return String(localized: "The tracks in your library couldn’t be matched to this edition.")
+            case .matched(let tracks, _) where tracks.count == 1:
+                return String(localized: "1 missing track is dimmed in the list.")
+            case .matched(let tracks, _) where !tracks.isEmpty:
+                return String(localized: "\(tracks.count) missing tracks are dimmed in the list.")
+            default:
+                return String(localized: "All tracks from this edition are in your library.")
             }
         }
     }
