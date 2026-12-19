@@ -52,7 +52,7 @@ private actor ReleaseTrackCache {
 }
 
 extension ReleaseTrack {
-    static func decodeRelease(_ data: Data) throws -> [ReleaseTrack] {
+    nonisolated static func decodeRelease(_ data: Data) throws -> [ReleaseTrack] {
         let tracks = try JSONDecoder().decode(Release.self, from: data).media.flatMap { medium in
             medium.tracks.map {
                 ReleaseTrack(
