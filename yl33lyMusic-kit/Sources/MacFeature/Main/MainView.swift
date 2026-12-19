@@ -88,7 +88,6 @@ struct MainView: View {
                     ToolbarItem(placement: .navigation) {
                         HistoryButtons(pages: pages, session: session)
                     }
-                    ToolbarSpacer(.flexible, placement: .primaryAction)
                     PlayerToolbar(session: session, smartLists: smartLists, pages: pages, liveWidth: liveWidth)
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
