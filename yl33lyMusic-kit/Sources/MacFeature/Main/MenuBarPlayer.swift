@@ -7,6 +7,104 @@ import yl33lyMusicCore
 import SwiftUI
 import Tokens
 
+enum MenuBarPlayerIcon: String, CaseIterable {
+    case cover, app
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .cover: "Album Artwork"
+        case .app: "App Icon"
+        }
+    }
+}
+
+struct MenuBarPlayerLabel: View {
+    let app: AppModel
+
+    @AppStorage(SettingsKey.menuBarPlayerIcon, store: AppProfile.defaults) private var icon = MenuBarPlayerIcon.cover
+    @AppStorage(SettingsKey.menuBarShowsTitle, store: AppProfile.defaults) private var showsTitle = true
+    @State private var artwork: Artwork?
+
+    private static let iconSize = NSSize(width: 16, height: 16)
+    private static let titleLimit = 32
+
+    private struct CoverRequest: Equatable {
+        let coverID: String
+        let account: Account
+    }
+
+    private struct Artwork {
+        let request: CoverRequest
+        let image: NSImage
+    }
+
+    private var coverRequest: CoverRequest? {
+        guard icon == .cover, let session = app.session, session.radio.station == nil,
+              let id = session.playback.track?.coverArt else { return nil }
+        return CoverRequest(coverID: id, account: session.account)
+    }
+
+    private var currentTitle: String? {
+        guard let session = app.session else { return nil }
+        let title: String?
+        if let station = session.radio.station {
+            title = session.radio.streamTitle ?? station.name
+        } else {
+            title = session.playback.track?.title
+        }
+        guard let title, !title.isEmpty else { return nil }
+        return title
+    }
+
+    private var currentIcon: Image {
+        if let artwork, artwork.request == coverRequest {
+            return Image(nsImage: artwork.image)
+        }
+        guard let image = NSApp.applicationIconImage?.copy() as? NSImage else {
+            return Image(systemName: "music.note")
+        }
+        image.size = Self.iconSize
+        image.isTemplate = false
+        return Image(nsImage: image)
+    }
+
+    var body: some View {
+        let request = coverRequest
+        Group {
+            if showsTitle, let title = currentTitle {
+                Label {
+                    Text(verbatim: title.count > Self.titleLimit ? String(title.prefix(Self.titleLimit)) + "…" : title)
+                } icon: {
+                    currentIcon
+                }
+                .labelStyle(.titleAndIcon)
+                .accessibilityLabel(Text(verbatim: title))
+            } else {
+                Label {
+                    Text(verbatim: "yl33ly Music")
+                } icon: {
+                    currentIcon
+                }
+                .labelStyle(.iconOnly)
+            }
+        }
+        .task(id: request) {
+            guard let request, let covers = app.session?.covers else {
+                artwork = nil
+                return
+            }
+            let image: CGImage?
+            if let cached = covers.cachedImage(id: request.coverID, size: .thumbnail) {
+                image = cached
+            } else {
+                image = try? await covers.image(id: request.coverID, size: .thumbnail)
+            }
+            guard !Task.isCancelled else { return }
+            artwork = image.map { Artwork(request: request, image: NSImage(cgImage: $0, size: Self.iconSize)) }
+        }
+    }
+}
+
 struct MenuBarPlayerView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow

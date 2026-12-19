@@ -94,12 +94,14 @@ struct PlaylistHeader: View {
 }
 
 struct DetailHeaderInsets: ViewModifier {
+    var horizontal = Spacing.xl
+
     static let top = Spacing.xl
     static let bottom = Spacing.l
 
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, Spacing.xl)
+            .padding(.horizontal, horizontal)
             .padding(.top, Self.top)
             .padding(.bottom, Self.bottom)
     }

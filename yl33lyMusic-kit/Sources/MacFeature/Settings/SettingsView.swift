@@ -101,12 +101,22 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.showsMenuBarPlayer, store: AppProfile.defaults) private var showsMenuBarPlayer = true
+    @AppStorage(SettingsKey.menuBarPlayerIcon, store: AppProfile.defaults) private var menuBarIcon = MenuBarPlayerIcon.cover
+    @AppStorage(SettingsKey.menuBarShowsTitle, store: AppProfile.defaults) private var menuBarShowsTitle = true
     @State private var updater = AppUpdater.shared
 
     var body: some View {
         Form {
             Section {
                 Toggle("Show in menu bar", isOn: $showsMenuBarPlayer)
+                Picker("Menu Bar Icon", selection: $menuBarIcon) {
+                    ForEach(MenuBarPlayerIcon.allCases, id: \.self) { icon in
+                        Text(icon.title).tag(icon)
+                    }
+                }
+                .disabled(!showsMenuBarPlayer)
+                Toggle("Show Track Title in Menu Bar", isOn: $menuBarShowsTitle)
+                    .disabled(!showsMenuBarPlayer)
             } header: {
                 Text("Menu Bar Player")
             } footer: {

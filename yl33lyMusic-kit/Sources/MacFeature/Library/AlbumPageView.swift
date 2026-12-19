@@ -94,7 +94,7 @@ struct AlbumPageView: View {
                 moreSection
             }
         }
-        .listStyle(.inset)
+        .listStyle(.plain)
         .contentMargins(.top, 0, for: .scrollContent)
         .tint(accentColor)
         .task(id: albumRetry) {
@@ -223,7 +223,7 @@ struct AlbumPageView: View {
             Spacer(minLength: 0)
         }
         .skeletonShimmer(isActive: isPlaceholder)
-        .modifier(DetailHeaderInsets())
+        .modifier(DetailHeaderInsets(horizontal: Spacing.l))
         .listRowInsets(EdgeInsets())
         .tint(accentColor)
         .background(OverlayScroller())
@@ -421,7 +421,7 @@ struct AlbumPageView: View {
             onStar: { starred, id in session.content.setStarred(starred, for: [id], undoManager: undoManager) },
             nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
             actions: TrackTable.Actions(
-                play: { PagePlayback.play(page.tracks.map(\.id), from: $0, with: playback) },
+                play: { playback.play(trackIDs: page.tracks.map(\.id), startAt: $0) },
                 playOnly: { playback.play(trackIDs: $0, startAt: 0) },
                 playNext: { playback.playNext($0) },
                 enqueue: { playback.enqueue($0) },
@@ -460,7 +460,7 @@ struct AlbumPageView: View {
         let all = page.tracks.map { $0.id }
         let chosen = all.filter { ids.contains($0) }
         if chosen.count == 1, let index = all.firstIndex(of: chosen[0]) {
-            PagePlayback.play(all, from: index, with: playback)
+            playback.play(trackIDs: all, startAt: index)
         } else if !chosen.isEmpty {
             playback.play(trackIDs: chosen, startAt: 0)
         }

@@ -641,6 +641,16 @@
         }
       }
     },
+    "Album Artwork" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumcover"
+          }
+        }
+      }
+    },
     "Album Gain" : {
       "localizations" : {
         "de" : {
@@ -947,6 +957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App"
+          }
+        }
+      }
+    },
+    "App Icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Symbol"
           }
         }
       }
@@ -1307,6 +1327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lokale Mediathek"
+          }
+        }
+      }
+    },
+    "Menu Bar Icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol in der Menüleiste"
           }
         }
       }
@@ -5727,6 +5757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gesamtdauer zeigen"
+          }
+        }
+      }
+    },
+    "Show Track Title in Menu Bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titelnamen in der Menüleiste anzeigen"
           }
         }
       }

@@ -275,10 +275,10 @@ private struct LibraryPageView: View {
 }
 
 enum PagePlayback {
-    static func play(_ trackIDs: [String], from index: Int = 0, with playback: Playback) {
+    static func play(_ trackIDs: [String], with playback: Playback) {
         guard !trackIDs.isEmpty else { return }
         playback.setShuffled(false)
-        playback.play(trackIDs: trackIDs, startAt: index)
+        playback.play(trackIDs: trackIDs, startAt: 0)
     }
 
     static func shuffle(_ trackIDs: [String], with playback: Playback) {

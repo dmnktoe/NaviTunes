@@ -143,6 +143,8 @@ public enum SettingsKey {
     public static let miniPlayerOpen = "miniPlayerOpen"
     public static let miniPlayerFloats = "miniPlayerFloats"
     public static let showsMenuBarPlayer = "showsMenuBarPlayer"
+    public static let menuBarPlayerIcon = "menuBarPlayerIcon"
+    public static let menuBarShowsTitle = "menuBarShowsTitle"
     public static let backgroundNotifications = "backgroundNotifications"
     public static let songNotifications = "songNotifications"
 
