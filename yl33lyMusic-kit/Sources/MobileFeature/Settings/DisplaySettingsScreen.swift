@@ -326,11 +326,8 @@ private struct TabsScreen: View {
     var body: some View {
         List {
             Section {
-                Label("Home", systemImage: "music.note.house.fill")
-                    .foregroundStyle(.secondary)
-                    .disabled(true)
-                    .moveDisabled(true)
-                    .deleteDisabled(true)
+                fixedTab("Home", systemImage: "music.note.house.fill")
+                fixedTab("Library", systemImage: "square.stack.fill")
 
                 ForEach(Array(draft.pages.enumerated()), id: \.element) { index, page in
                     HStack {
@@ -349,6 +346,7 @@ private struct TabsScreen: View {
                 .onDelete { offsets in
                     draft.pages.remove(atOffsets: offsets)
                 }
+                fixedTab("Search", systemImage: "magnifyingglass")
             } header: {
                 Text("In the Tab Bar")
             } footer: {
@@ -394,6 +392,14 @@ private struct TabsScreen: View {
                 }
             }
         }
+    }
+
+    private func fixedTab(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .foregroundStyle(.secondary)
+            .disabled(true)
+            .moveDisabled(true)
+            .deleteDisabled(true)
     }
 }
 #endif
