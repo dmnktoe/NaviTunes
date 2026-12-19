@@ -95,6 +95,59 @@ final class ViewOptionsPresenter {
     }
 }
 
+enum TrackColumnGroup: CaseIterable, Identifiable {
+    case music
+    case activity
+    case file
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .music: String(localized: "Library")
+        case .activity: String(localized: "Activity")
+        case .file: String(localized: "File")
+        }
+    }
+
+    var fields: [TrackSortField] {
+        switch self {
+        case .music: [.artist, .album, .albumArtist, .genre, .year, .trackNumber, .duration]
+        case .activity: [.rating, .playCount, .dateAdded, .lastPlayed]
+        case .file: [.format, .bitRate, .size]
+        }
+    }
+
+    static func symbol(for field: TrackSortField) -> String {
+        switch field {
+        case .artist: "music.mic"
+        case .album: "square.stack"
+        case .albumArtist: "person.crop.square"
+        case .genre: "guitars"
+        case .year: "calendar"
+        case .trackNumber: "number"
+        case .duration: "clock"
+        case .rating: "star"
+        case .playCount: "play.circle"
+        case .dateAdded: "calendar.badge.plus"
+        case .lastPlayed: "clock.arrow.circlepath"
+        case .format: "waveform"
+        case .bitRate: "speedometer"
+        case .size: "internaldrive"
+        case .title: "music.note"
+        case .favorite: "heart"
+        }
+    }
+
+    static func setVisible(_ visible: Bool, field: TrackSortField, in table: NSTableView?) {
+        guard let table, let column = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(field.rawValue)),
+              column.isHidden == visible else { return }
+        column.isHidden = !visible
+        (table as? TrackTableView)?.fitColumns()
+        ViewOptionsPresenter.shared.columnsRevision += 1
+    }
+}
+
 struct ViewOptionsView: View {
     @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
     @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
@@ -102,62 +155,116 @@ struct ViewOptionsView: View {
     @AppStorage(SettingsKey.trackRowLines) private var lines = false
 
     private let presenter = ViewOptionsPresenter.shared
-    private let columns = TrackColumn.all.map(\.field).filter { $0 != .title }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
+            header
+            appearance
+            columns
+        }
+        .padding(18)
+        .frame(width: 432)
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.tint)
+                .frame(width: 32, height: 32)
+                .background(.tint.opacity(0.13), in: .rect(cornerRadius: 9))
+                .accessibilityHidden(true)
             Text("View Options")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("Reset", systemImage: "arrow.counterclockwise", action: reset)
+                .controlSize(.small)
+        }
+    }
 
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-                GridRow {
-                    Text("Row Height")
-                    Picker("Row Height", selection: $density) {
-                        ForEach(RowDensity.allCases) { Text($0.title).tag($0) }
+    private var appearance: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Appearance")
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 10) {
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+                    GridRow {
+                        Label("Row Height", systemImage: "arrow.up.and.down.text.horizontal")
+                        Picker("Row Height", selection: $density) {
+                            ForEach(RowDensity.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
+                    GridRow {
+                        Label("Text Size", systemImage: "textformat.size")
+                        Picker("Text Size", selection: $textSize) {
+                            ForEach(RowTextSize.allCases) { Text($0.title).tag($0) }
+                        }
                     }
                 }
-                GridRow {
-                    Text("Text Size")
-                    Picker("Text Size", selection: $textSize) {
-                        ForEach(RowTextSize.allCases) { Text($0.title).tag($0) }
-                    }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+
+                Divider()
+                Toggle(isOn: $stripes) {
+                    Label("Alternate row colors", systemImage: "rectangle.split.1x2")
+                }
+                Toggle(isOn: $lines) {
+                    Label("Show lines between rows", systemImage: "line.3.horizontal")
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(12)
+            .background(.fill.quaternary, in: .rect(cornerRadius: 12))
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Toggle("Alternate row colors", isOn: $stripes)
-                Toggle("Show lines between rows", isOn: $lines)
-            }
-
-            Divider()
-
+    private var columns: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Columns")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            LazyVGrid(
-                columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
-                alignment: .leading, spacing: 6
-            ) {
-                ForEach(columns, id: \.self) { field in
-                    Toggle(field.title, isOn: isVisible(field))
+                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 10) {
+                columnGroup(.music)
+                    .frame(maxWidth: .infinity)
+                VStack(spacing: 10) {
+                    columnGroup(.activity)
+                    columnGroup(.file)
                 }
-            }
-
-            Divider()
-
-            HStack {
-                Text("To reorder, drag a column header.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Reset") { reset() }
+                .frame(maxWidth: .infinity)
             }
         }
-        .toggleStyle(.checkbox)
-        .padding(16)
-        .frame(width: 360)
+    }
+
+    private func columnGroup(_ group: TrackColumnGroup) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(group.title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            if group == .music, presenter.table?.tableColumn(withIdentifier: TrackTable.positionColumn) != nil {
+                Toggle(isOn: .constant(true)) {
+                    Label("Position", systemImage: "list.number")
+                }
+                .toggleStyle(.checkbox)
+                .disabled(true)
+            }
+            ForEach(group.fields, id: \.self) { field in
+                Toggle(isOn: isVisible(field)) {
+                    Label(field.title, systemImage: TrackColumnGroup.symbol(for: field))
+                        .labelStyle(.titleAndIcon)
+                        .lineLimit(1)
+                }
+                .disabled(presenter.column(field) == nil)
+                .toggleStyle(.checkbox)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 10))
     }
 
     private func isVisible(_ field: TrackSortField) -> Binding<Bool> {
@@ -166,12 +273,7 @@ struct ViewOptionsView: View {
                 _ = presenter.columnsRevision
                 return presenter.column(field).map { !$0.isHidden } ?? false
             },
-            set: { visible in
-                guard let column = presenter.column(field) else { return }
-                column.isHidden = !visible
-                (presenter.table as? TrackTableView)?.fitColumns()
-                presenter.columnsRevision += 1
-            }
+            set: { TrackColumnGroup.setVisible($0, field: field, in: presenter.table) }
         )
     }
 
@@ -185,9 +287,9 @@ struct ViewOptionsView: View {
             column.isHidden = spec.isHiddenByDefault
             column.width = spec.width
         }
+        presenter.table?.tableColumn(withIdentifier: TrackTable.positionColumn)?.width = TrackColumn.numberingWidth
         (presenter.table as? TrackTableView)?.fitColumns()
         presenter.columnsRevision += 1
     }
 }
 #endif
-

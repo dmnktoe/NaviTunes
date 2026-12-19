@@ -22,6 +22,8 @@ struct TrackColumn {
     var isHiddenByDefault = false
 
     static let numberingWidth: CGFloat = 48
+    static let numberingMinimum: CGFloat = 40
+    static let numberingMaximum: CGFloat = 80
 
     static let all: [TrackColumn] = [
         TrackColumn(field: .title, kind: .text, width: 260, minWidth: 120, maxWidth: 2000),
@@ -32,7 +34,7 @@ struct TrackColumn {
         TrackColumn(field: .rating, kind: .rating, width: 82, minWidth: 82, maxWidth: 100),
         TrackColumn(field: .playCount, kind: .number, width: 84, minWidth: 40, maxWidth: 120),
         TrackColumn(field: .year, kind: .number, width: 48, minWidth: 40, maxWidth: 70, isHiddenByDefault: true),
-        TrackColumn(field: .trackNumber, kind: .number, width: numberingWidth, minWidth: numberingWidth, maxWidth: numberingWidth, isHiddenByDefault: true),
+        TrackColumn(field: .trackNumber, kind: .number, width: numberingWidth, minWidth: numberingMinimum, maxWidth: numberingMaximum, isHiddenByDefault: true),
         TrackColumn(field: .albumArtist, kind: .text, width: 180, minWidth: 80, maxWidth: 2000, isHiddenByDefault: true),
         TrackColumn(field: .dateAdded, kind: .number, width: 90, minWidth: 70, maxWidth: 130, isHiddenByDefault: true),
         TrackColumn(field: .lastPlayed, kind: .number, width: 104, minWidth: 70, maxWidth: 130, isHiddenByDefault: true),
@@ -200,11 +202,10 @@ struct TrackTable: NSViewRepresentable {
             let column = NSTableColumn(identifier: Self.positionColumn)
             column.title = isAlbumDetail ? "#" : String(localized: "Pos.")
             column.headerCell.alignment = .right
-            let width = isAlbumDetail ? 36 : TrackColumn.numberingWidth
-            column.minWidth = width
-            column.maxWidth = width
-            column.width = width
-            column.resizingMask = []
+            column.minWidth = isAlbumDetail ? 36 : TrackColumn.numberingMinimum
+            column.maxWidth = isAlbumDetail ? 36 : TrackColumn.numberingMaximum
+            column.width = isAlbumDetail ? 36 : TrackColumn.numberingWidth
+            column.resizingMask = isAlbumDetail ? [] : .userResizingMask
             column.sortDescriptorPrototype = NSSortDescriptor(key: Self.positionColumn.rawValue, ascending: true)
             column.headerToolTip = albumDetail == nil
                 ? String(localized: "Playlist Position — ascending restores playlist order")
@@ -242,7 +243,7 @@ struct TrackTable: NSViewRepresentable {
             column.headerCell.alignment = spec.kind == .number ? .right : .left
             if spec.field == .trackNumber {
                 column.title = "#"
-                column.resizingMask = []
+                column.resizingMask = .userResizingMask
                 column.headerToolTip = String(localized: "Album Track Number")
             }
             table.addTableColumn(column)
@@ -256,17 +257,14 @@ struct TrackTable: NSViewRepresentable {
             table.autosaveTableColumns = true
         }
         let leading = artwork != nil ? 1 : 0
-        let pinned = playlist == nil ? [Self.heartColumn] : [Self.heartColumn, Self.positionColumn, Self.trackNumberColumn]
+        let pinned = [Self.heartColumn, Self.positionColumn, Self.trackNumberColumn].filter {
+            table.column(withIdentifier: $0) >= 0
+        }
         for (offset, identifier) in pinned.enumerated() {
             let index = table.column(withIdentifier: identifier)
             let destination = leading + offset
             if index >= 0, index != destination {
                 table.moveColumn(index, toColumn: destination)
-            }
-        }
-        if playlist != nil {
-            for identifier in [Self.positionColumn, Self.trackNumberColumn] {
-                table.tableColumn(withIdentifier: identifier)?.width = TrackColumn.numberingWidth
             }
         }
         coordinator.apply(appearance, to: table)
@@ -295,14 +293,23 @@ struct TrackTable: NSViewRepresentable {
         if !isAlbumDetail {
             let headerMenu = NSMenu()
             headerMenu.delegate = coordinator
-            for spec in TrackColumn.all where spec.field != .title {
-                let item = ActionMenuItem(spec.field.title, key: spec.field.rawValue) { [weak table] in
-                    guard let column = table?.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(spec.field.rawValue)) else { return }
-                    column.isHidden.toggle()
-                    table?.fitColumns()
-                    ViewOptionsPresenter.shared.columnsRevision += 1
+            for group in TrackColumnGroup.allCases {
+                if !headerMenu.items.isEmpty { headerMenu.addItem(.separator()) }
+                headerMenu.addItem(.sectionHeader(title: group.title))
+                if group == .music, playlist != nil {
+                    let position = NSMenuItem(title: String(localized: "Position"), action: nil, keyEquivalent: "")
+                    position.setMenuSymbol("list.number")
+                    position.state = .on
+                    position.isEnabled = false
+                    headerMenu.addItem(position)
                 }
-                headerMenu.addItem(item)
+                for field in group.fields {
+                    let item = ActionMenuItem(field.title, systemImage: TrackColumnGroup.symbol(for: field), key: field.rawValue) { [weak table] in
+                        guard let column = table?.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(field.rawValue)) else { return }
+                        TrackColumnGroup.setVisible(column.isHidden, field: field, in: table)
+                    }
+                    headerMenu.addItem(item)
+                }
             }
             table.headerView?.menu = headerMenu
             coordinator.headerMenu = headerMenu
@@ -633,7 +640,11 @@ struct TrackTable: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
             let heart = tableView.column(withIdentifier: TrackTable.heartColumn)
             if heart >= 0 {
-                let lastPinned = parent.playlist == nil ? heart : tableView.column(withIdentifier: TrackTable.trackNumberColumn)
+                let lastPinned = max(
+                    heart,
+                    tableView.column(withIdentifier: TrackTable.positionColumn),
+                    tableView.column(withIdentifier: TrackTable.trackNumberColumn)
+                )
                 return columnIndex > lastPinned && (newColumnIndex == -1 || newColumnIndex > lastPinned)
             }
             guard parent.artwork != nil else { return true }
