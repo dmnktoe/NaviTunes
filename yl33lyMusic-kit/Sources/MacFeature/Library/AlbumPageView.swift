@@ -35,7 +35,6 @@ struct AlbumPageView: View {
         var albumID: String
     }
 
-    private static let coverSide: CGFloat = 232
     private static let buttonsWidth: CGFloat = 280
     private static let titleTracking: CGFloat = -0.4
     private static let avatarSide: CGFloat = 24
@@ -112,6 +111,9 @@ struct AlbumPageView: View {
             loaded.trackGeneration = page.trackGeneration + (page.tracks == loaded.tracks ? 0 : 1)
             page = loaded
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StatusBar(text: page.isReady ? summary : String(localized: "Loading Library…"))
+        }
         .trackMenuContext(menuContext)
     }
 
@@ -181,7 +183,7 @@ struct AlbumPageView: View {
                         .elevation(.artwork)
                 }
             }
-            .frame(width: Self.coverSide, height: Self.coverSide)
+            .frame(width: PlaylistHeader.artworkSide, height: PlaylistHeader.artworkSide)
             headerText
                 .redacted(reason: isPlaceholder ? .placeholder : [])
             Spacer(minLength: 0)
@@ -191,7 +193,7 @@ struct AlbumPageView: View {
         .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.xxl)
         .tint(accentColor)
-        .background(AlbumBrowserScroller())
+        .background(OverlayScroller())
         .task(id: coverID) {
             let id = coverID
             let accent = await HeaderAccents.accent(of: id, covers: session.covers)

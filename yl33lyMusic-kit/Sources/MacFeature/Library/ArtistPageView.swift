@@ -197,6 +197,9 @@ struct ArtistPageView: View {
                 ContentUnavailableView("Artist Not Found", systemImage: "music.mic")
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StatusBar(text: page.isReady ? Formats.songCount(page.trackIDs.count) : String(localized: "Loading Library…"))
+        }
         .task(id: inputs) {
             if let cached = Self.recent[inputs] {
                 page = cached

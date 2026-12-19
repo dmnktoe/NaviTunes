@@ -22,7 +22,7 @@ struct FavoritesBand: View {
             Button(action: open) {
                 band
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FavoritesBandButtonStyle())
             .pointerStyle(.link)
             .accessibilityLabel(Text("Favorites"))
             .accessibilityValue(Text(verbatim: accessibilitySummary))
@@ -204,5 +204,11 @@ struct FavoritesBand: View {
     private static let placeholderSummary = "24 songs · 1 hour"
     private static let placeholderTitle = "Song Title"
     private static let placeholderArtist = "Artist Name"
+}
+private struct FavoritesBandButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .brightness(configuration.isPressed ? -0.035 : 0)
+    }
 }
 #endif

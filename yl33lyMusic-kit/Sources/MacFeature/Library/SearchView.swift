@@ -66,6 +66,9 @@ struct SearchView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StatusBar(text: status)
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: Inputs(
             query: trimmed, revision: content.revision, isLoaded: content.isLoaded,
@@ -78,6 +81,19 @@ struct SearchView: View {
             content: content, playlists: playlists, reveal: { reveal($0) },
             playback: playback, play: { play(selection) }, downloads: session.downloads
         ))
+    }
+
+    private var status: String {
+        guard content.isLoaded else { return String(localized: "Loading Library…") }
+        guard found.query == trimmed else { return "" }
+        let count = switch scope {
+        case .all: found.tracks.count + found.artists.count + found.albums.count + found.playlists.count
+        case .songs: found.tracks.count
+        case .artists: found.artists.count
+        case .albums: found.albums.count
+        case .playlists: found.playlists.count
+        }
+        return count == 1 ? String(localized: "1 result") : String(localized: "\(count.formatted()) results")
     }
 
     private var isScopeEmpty: Bool {
