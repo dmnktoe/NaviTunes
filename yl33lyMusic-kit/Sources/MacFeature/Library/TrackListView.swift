@@ -12,6 +12,7 @@ struct TrackListView: View {
     let filter: TrackFilter
     let onReveal: (BrowserSelection) -> Void
     var covers: CoverArtCache?
+    private var displaySettings: TrackDisplaySettings
 
     @Environment(AppModel.self) private var app
     @Environment(\.undoManager) private var undoManager
@@ -36,6 +37,7 @@ struct TrackListView: View {
         self.filter = filter
         self.onReveal = onReveal
         self.covers = covers
+        displaySettings = TrackDisplaySettings(section: section?.albumDisplaySection)
         _sortField = AppStorage(wrappedValue: .albumArtist, section?.sortFieldKey ?? SettingsKey.trackSortField)
         _sortAscending = AppStorage(wrappedValue: true, section?.sortAscendingKey ?? SettingsKey.trackSortAscending)
     }
@@ -94,7 +96,7 @@ struct TrackListView: View {
                     onRate: { rate($0, clicked: $1) }, onStar: { star($0, clicked: $1) },
                     nowPlaying: playback.track.map { NowPlayingMark(id: $0.id, isPlaying: playback.isPlaying) },
                     actions: actions, artwork: covers.map { TrackTable.Artwork(covers: $0, albumTrackIDs: playback.albumTrackIDs) },
-                    downloads: app.session?.downloads
+                    downloads: app.session?.downloads, displaySettings: displaySettings
                 )
             }
         }
@@ -102,7 +104,7 @@ struct TrackListView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(
                 text: status(shown), tools: covers == nil ? .tracks : .albumList,
-                filter: covers == nil ? $filterText : nil
+                filter: covers == nil ? $filterText : nil, trackDisplaySection: displaySettings.section
             )
         }
         .task(id: query) {

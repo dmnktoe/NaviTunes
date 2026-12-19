@@ -16,7 +16,7 @@ struct Sidebar: View {
     private var playlists: [LibraryPlaylist]
     @State private var deleting: PlaylistsModel.Summary?
     @State private var servers = ServerManagement()
-    @State private var artworkInset: CGFloat = 0
+    @AppStorage("sidebarArtworkExpanded") private var isArtworkExpanded = true
     @AppStorage("sidebarShowsSmartPlaylists") private var showsSmartPlaylists = true
     @AppStorage("sidebarShowsPlaylists") private var showsPlaylists = true
     @Environment(\.undoManager) private var undoManager
@@ -30,9 +30,40 @@ struct Sidebar: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            libraryList
+                .frame(maxHeight: .infinity)
+            VStack(spacing: 0) {
+                SidebarArtwork(session: session, smartLists: smartLists, isExpanded: $isArtworkExpanded)
+                SidebarAccountBar(session: session, servers: servers)
+            }
+            .layoutPriority(1)
+        }
+        .animation(SidebarArtwork.motion, value: isArtworkExpanded)
+        .smartPlaylistEditing(session: session)
+        .serverManagement(servers)
+        .onChange(of: summaries, initial: true) { _, new in
+            model.all = new
+            if case .playlist(let id) = model.selection, !new.contains(where: { $0.id == id }) {
+                model.selection = .music
+            }
+        }
+        .confirmationDialog(
+            "Delete the playlist “\(deleting?.name ?? "")”?",
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            presenting: deleting
+        ) { playlist in
+            Button("Delete", role: .destructive) { model.delete(playlist.id, undoManager: undoManager) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The playlist is also deleted on the server. The songs stay in the library.")
+        }
+    }
+
+    private var libraryList: some View {
         @Bindable var model = session.playlists
 
-        List(selection: $model.selection) {
+        return List(selection: $model.selection) {
             Section("Library") {
                 SidebarRow(Text("Home"), systemImage: "house")
                     .sidebarItem(SidebarItem.home, selected: model.selection)
@@ -91,18 +122,6 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear
-                .frame(height: artworkInset + SidebarAccountBar.height)
-                .allowsHitTesting(false)
-        }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 0) {
-                SidebarArtwork(session: session, smartLists: smartLists, reserved: $artworkInset)
-                SidebarAccountBar(session: session, servers: servers)
-            }
-            .ignoresSafeArea(.container, edges: .bottom)
-        }
         .symbolContextMenu(forSelectionType: SidebarItem.self) { items in
             if items.isEmpty {
                 Button("New Playlist", systemImage: TrackMenuIcon.newPlaylist) { model.create() }
@@ -112,24 +131,7 @@ struct Sidebar: View {
             guard items.count == 1, let item = items.first else { return }
             play(item)
         }
-        .smartPlaylistEditing(session: session)
-        .serverManagement(servers)
-        .onChange(of: summaries, initial: true) { _, new in
-            model.all = new
-            if case .playlist(let id) = model.selection, !new.contains(where: { $0.id == id }) {
-                model.selection = .music
-            }
-        }
-        .confirmationDialog(
-            "Delete the playlist “\(deleting?.name ?? "")”?",
-            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            presenting: deleting
-        ) { playlist in
-            Button("Delete", role: .destructive) { model.delete(playlist.id, undoManager: undoManager) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("The playlist is also deleted on the server. The songs stay in the library.")
-        }
+
     }
 
     private func play(_ item: SidebarItem) {
@@ -308,13 +310,11 @@ private struct PlaylistRow: View {
 private struct SidebarArtwork: View {
     let session: AppModel.Session
     let smartLists: SmartLists
-    @Binding var reserved: CGFloat
-
-    @AppStorage("sidebarArtworkExpanded") private var isExpanded = true
+    @Binding var isExpanded: Bool
     @State private var width: CGFloat = 266
 
     private static let headerHeight: CGFloat = 24
-    private static let travel = 0.38
+    static let motion = Animation.smooth(duration: 0.38)
 
     var body: some View {
         let track = session.playback.track
@@ -323,21 +323,6 @@ private struct SidebarArtwork: View {
                 drawer(track)
             }
         }
-        .task(id: restingHeight(hasTrack: track != nil)) {
-            let height = restingHeight(hasTrack: track != nil)
-            if reserved > 0 {
-                try? await Task.sleep(for: .seconds(Self.travel + 0.06))
-                guard !Task.isCancelled else { return }
-            }
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { reserved = height }
-        }
-    }
-
-    private func restingHeight(hasTrack: Bool) -> CGFloat {
-        guard hasTrack else { return 0 }
-        return Self.headerHeight + 1 + (isExpanded ? width : 0)
     }
 
     private func drawer(_ track: TrackRow) -> some View {
@@ -383,7 +368,6 @@ private struct SidebarArtwork: View {
         }
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .animation(.smooth(duration: Self.travel), value: isExpanded)
         .transition(.opacity)
     }
 

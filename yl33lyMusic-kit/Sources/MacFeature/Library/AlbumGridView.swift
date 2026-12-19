@@ -12,13 +12,27 @@ struct AlbumGridView: View {
     let covers: CoverArtCache
     let playback: Playback
     let filter: TrackFilter
+    let section: BrowseSection
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
 
-    @AppStorage(SettingsKey.albumGridCoverSize) private var coverSize = CoverSizes.gridStandard
+    @AppStorage private var coverSize: Double
 
     @State private var size: CGSize = .zero
+
+    init(
+        content: LibraryContent, covers: CoverArtCache, playback: Playback, filter: TrackFilter,
+        section: BrowseSection, onReveal: @escaping (BrowserSelection) -> Void
+    ) {
+        self.content = content
+        self.covers = covers
+        self.playback = playback
+        self.filter = filter
+        self.section = section
+        self.onReveal = onReveal
+        _coverSize = AppStorage(wrappedValue: CoverSizes.gridStandard, section.albumGridSizeKey)
+    }
 
     private static let spacing: CGFloat = 20
     private static let margin: CGFloat = 24
@@ -97,7 +111,7 @@ struct AlbumGridView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .animation(Motion.standard, value: albums.isEmpty)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            StatusBar(text: status(albums.count), tools: .albumGrid)
+            StatusBar(text: status(albums.count), tools: .albumGrid, albumGridSize: $coverSize)
         }
     }
 

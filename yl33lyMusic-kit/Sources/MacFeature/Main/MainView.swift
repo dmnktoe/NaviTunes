@@ -157,7 +157,7 @@ struct MainView: View {
         case .albums:
             AlbumsView(session: session)
         case .compilations:
-            AlbumsView(session: session, filter: TrackFilter(compilationsOnly: true))
+            AlbumsView(session: session, section: .compilations)
         case .smart(.favorites):
             FavoritesView(session: session, pages: pages)
         case .smart(.mostPlayed):
@@ -219,6 +219,7 @@ private struct ToolbarViewModeSwitch: View {
     @AppStorage(.artists) private var artists: BrowseViewMode
     @AppStorage(.genres) private var genres: BrowseViewMode
     @AppStorage(.albums) private var albums: BrowseViewMode
+    @AppStorage(.compilations) private var compilations: BrowseViewMode
 
     var body: some View {
         let selection = playlists.selection ?? .music
@@ -226,8 +227,10 @@ private struct ToolbarViewModeSwitch: View {
             switch selection {
             case .music:
                 slots($music, available: [.list, .albumList]) { $0.title }
-            case .albums, .compilations:
+            case .albums:
                 browse($albums, section: .albums, list: .albumList, available: [.albumList, .grid, .coverFlow])
+            case .compilations:
+                browse($compilations, section: .compilations, list: .albumList, available: [.albumList, .grid, .coverFlow])
             case .artists:
                 browse($artists, section: .artists, list: .list, available: [.list, .grid])
             case .genres:

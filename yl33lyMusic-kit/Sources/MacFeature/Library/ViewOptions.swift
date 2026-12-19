@@ -148,11 +148,28 @@ enum TrackColumnGroup: CaseIterable, Identifiable {
     }
 }
 
+struct TrackDisplaySettings: DynamicProperty {
+    let section: BrowseSection?
+    @AppStorage var density: RowDensity
+    @AppStorage var textSize: RowTextSize
+    @AppStorage var stripes: Bool
+    @AppStorage var lines: Bool
+
+    init(section: BrowseSection? = nil) {
+        self.section = section
+        _density = AppStorage(wrappedValue: .standard, section?.displayKey(SettingsKey.trackRowDensity) ?? SettingsKey.trackRowDensity)
+        _textSize = AppStorage(wrappedValue: .standard, section?.displayKey(SettingsKey.trackTextSize) ?? SettingsKey.trackTextSize)
+        _stripes = AppStorage(wrappedValue: true, section?.displayKey(SettingsKey.trackRowStripes) ?? SettingsKey.trackRowStripes)
+        _lines = AppStorage(wrappedValue: false, section?.displayKey(SettingsKey.trackRowLines) ?? SettingsKey.trackRowLines)
+    }
+}
+
 struct ViewOptionsView: View {
-    @AppStorage(SettingsKey.trackRowDensity) private var density = RowDensity.standard
-    @AppStorage(SettingsKey.trackTextSize) private var textSize = RowTextSize.standard
-    @AppStorage(SettingsKey.trackRowStripes) private var stripes = true
-    @AppStorage(SettingsKey.trackRowLines) private var lines = false
+    private var settings: TrackDisplaySettings
+
+    init(section: BrowseSection? = nil) {
+        settings = TrackDisplaySettings(section: section)
+    }
 
     private let presenter = ViewOptionsPresenter.shared
 
@@ -192,13 +209,13 @@ struct ViewOptionsView: View {
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
                         Label("Row Height", systemImage: "arrow.up.and.down.text.horizontal")
-                        Picker("Row Height", selection: $density) {
+                        Picker("Row Height", selection: settings.$density) {
                             ForEach(RowDensity.allCases) { Text($0.title).tag($0) }
                         }
                     }
                     GridRow {
                         Label("Text Size", systemImage: "textformat.size")
-                        Picker("Text Size", selection: $textSize) {
+                        Picker("Text Size", selection: settings.$textSize) {
                             ForEach(RowTextSize.allCases) { Text($0.title).tag($0) }
                         }
                     }
@@ -208,10 +225,10 @@ struct ViewOptionsView: View {
                 .controlSize(.small)
 
                 Divider()
-                Toggle(isOn: $stripes) {
+                Toggle(isOn: settings.$stripes) {
                     Label("Alternate row colors", systemImage: "rectangle.split.1x2")
                 }
-                Toggle(isOn: $lines) {
+                Toggle(isOn: settings.$lines) {
                     Label("Show lines between rows", systemImage: "line.3.horizontal")
                 }
             }
@@ -278,10 +295,10 @@ struct ViewOptionsView: View {
     }
 
     private func reset() {
-        density = .standard
-        textSize = .standard
-        stripes = true
-        lines = false
+        settings.density = .standard
+        settings.textSize = .standard
+        settings.stripes = true
+        settings.lines = false
         for spec in TrackColumn.all {
             guard let column = presenter.column(spec.field) else { continue }
             column.isHidden = spec.isHiddenByDefault

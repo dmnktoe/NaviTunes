@@ -7,22 +7,29 @@ import Tokens
 
 struct AlbumsView: View {
     let session: AppModel.Session
-    var filter = TrackFilter()
+    let section: BrowseSection
 
-    @AppStorage(.albums) private var mode: BrowseViewMode
+    @AppStorage private var mode: BrowseViewMode
     @State private var flowTarget: String?
 
+    init(session: AppModel.Session, section: BrowseSection = .albums) {
+        self.session = session
+        self.section = section
+        _mode = AppStorage(section)
+    }
+
     var body: some View {
+        let filter = TrackFilter(compilationsOnly: section == .compilations)
         switch mode {
         case .grid:
             AlbumGridView(
-                content: session.content, covers: session.covers, playback: session.playback, filter: filter,
+                content: session.content, covers: session.covers, playback: session.playback, filter: filter, section: section,
                 onReveal: reveal
             )
         case .list:
-            AlbumListView(session: session, filter: filter, onReveal: reveal)
+            AlbumListView(session: session, filter: filter, section: section, onReveal: reveal)
         case .coverFlow:
-            CoverFlowView(session: session, target: $flowTarget, filter: filter, onReveal: reveal)
+            CoverFlowView(session: session, target: $flowTarget, filter: filter, section: section, onReveal: reveal)
         }
     }
 
@@ -38,16 +45,51 @@ struct AlbumListView: View {
     let onReveal: (BrowserSelection) -> Void
 
     @Environment(\.openLibraryPage) private var openPage
-    @AppStorage(SettingsKey.trackRowStripes) private var stripes = true
+    @AppStorage private var stripes: Bool
 
     @State private var rows: [AlbumRow] = []
     @State private var selection = Set<AlbumRow.ID>()
-    @State private var sortOrder: [KeyPathComparator<AlbumRow>] = []
+    @AppStorage private var savedSort: String
 
-    init(session: AppModel.Session, filter: TrackFilter, onReveal: @escaping (BrowserSelection) -> Void) {
+    private enum SortColumn: String, CaseIterable {
+        case title, artist, year, songCount, duration
+
+        var comparator: KeyPathComparator<AlbumRow> {
+            switch self {
+            case .title: KeyPathComparator(\.sortName)
+            case .artist: KeyPathComparator(\.artistSort)
+            case .year: KeyPathComparator(\.year)
+            case .songCount: KeyPathComparator(\.songCount)
+            case .duration: KeyPathComparator(\.duration)
+            }
+        }
+    }
+
+    private var sortOrder: Binding<[KeyPathComparator<AlbumRow>]> {
+        Binding {
+            savedSort.split(separator: ",").compactMap { token in
+                let descending = token.hasPrefix("-")
+                let name = String(descending ? token.dropFirst() : token)
+                guard var comparator = SortColumn(rawValue: name)?.comparator else { return nil }
+                comparator.order = descending ? .reverse : .forward
+                return comparator
+            }
+        } set: { comparators in
+            savedSort = comparators.compactMap { comparator -> String? in
+                guard let column = SortColumn.allCases.first(where: { $0.comparator.keyPath == comparator.keyPath }) else {
+                    return nil
+                }
+                return (comparator.order == .reverse ? "-" : "") + column.rawValue
+            }.joined(separator: ",")
+        }
+    }
+
+    init(session: AppModel.Session, filter: TrackFilter, section: BrowseSection, onReveal: @escaping (BrowserSelection) -> Void) {
         self.session = session
         self.filter = filter
         self.onReveal = onReveal
+        _savedSort = AppStorage(wrappedValue: "", section.displayKey("albumListSort"))
+        _stripes = AppStorage(wrappedValue: true, section.displayKey(SettingsKey.trackRowStripes))
         _rows = State(initialValue: filter.apply(to: session.content.albums))
     }
 
@@ -66,7 +108,7 @@ struct AlbumListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: content.revision, initial: true) { arrange() }
-        .onChange(of: sortOrder) { arrange() }
+        .onChange(of: savedSort) { arrange() }
         .onChange(of: filter) { arrange() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status)
@@ -74,7 +116,7 @@ struct AlbumListView: View {
     }
 
     private var table: some View {
-        Table(rows, selection: $selection, sortOrder: $sortOrder) {
+        Table(rows, selection: $selection, sortOrder: sortOrder) {
             TableColumn("Album", value: \.sortName) { album in
                 AlbumListTitle(
                     album: album, covers: session.covers,
@@ -156,7 +198,7 @@ struct AlbumListView: View {
 
     private func arrange() {
         let albums = filter.apply(to: content.albums)
-        rows = sortOrder.isEmpty ? albums : albums.sorted(using: sortOrder)
+        rows = sortOrder.wrappedValue.isEmpty ? albums : albums.sorted(using: sortOrder.wrappedValue)
     }
 
     private func albums(_ ids: Set<AlbumRow.ID>) -> [AlbumRow] {
