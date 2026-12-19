@@ -117,10 +117,9 @@ public struct MacScenes: Scene {
         Settings {
             SettingsView()
                 .environment(app)
-                .tint(Palette.accent)
         }
         .defaultAppStorage(AppProfile.defaults)
-        .defaultSize(width: 760, height: 560)
+        .defaultSize(width: 660, height: 490)
 
         MenuBarExtra(isInserted: $showsMenuBarPlayer) {
             MenuBarPlayerView()

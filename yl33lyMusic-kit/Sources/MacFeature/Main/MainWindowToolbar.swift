@@ -15,22 +15,35 @@ struct MainWindowToolbar: ToolbarContent {
     @Environment(\.openWindow) private var openWindow
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            HistoryButtons(pages: pages, session: session, layout: layout, isSearching: isSearching)
+        ToolbarItem(id: "main-navigation", placement: .navigation) {
+            PlaybackNavigation(
+                pages: pages, session: session, layout: layout, isSearching: isSearching,
+                transport: TransportControls(session: session)
+            )
+            .padding(.leading, PlayerToolbarMetrics.leadingInset)
         }
         .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
-        ToolbarItem(placement: .principal) {
+        ToolbarItem(id: "main-playback", placement: .primaryAction) {
             PlayerControls(session: session, smartLists: smartLists, pages: pages, layout: layout)
         }
         .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .primaryAction) {
-            LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
-        }
         .visibilityPriority(.high)
-        ToolbarItem(placement: .primaryAction) {
-            ToolbarViewModeSwitch(selection: pages.root ?? session.playlists.selection ?? .music, layout: layout)
+        ToolbarSpacer(.flexible, placement: .primaryAction)
+        ToolbarItem(id: "main-view-actions", placement: .primaryAction) {
+            HStack(spacing: 0) {
+                LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
+                Rectangle()
+                    .fill(.quaternary)
+                    .frame(width: Stroke.hairline, height: 16)
+                    .frame(width: PlayerToolbarMetrics.separatorWidth)
+                    .accessibilityHidden(true)
+                ToolbarViewModeSwitch(selection: pages.root ?? session.playlists.selection ?? .music, layout: layout)
+            }
+            .padding(.horizontal, PlayerToolbarMetrics.groupInset)
+            .glassEffect(.regular, in: .capsule)
         }
+        .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
     }
 }
@@ -41,7 +54,7 @@ private struct LyricsToolbarButton: View {
 
     var body: some View {
         Button("Show Lyrics", systemImage: "quote.bubble", action: open)
-            .modifier(ToolbarHover())
+            .buttonStyle(PlayerToolbarButtonStyle())
             .help("Show Lyrics")
             .disabled(playback.track == nil)
     }
@@ -56,13 +69,17 @@ private struct PlayerControls: View {
     var body: some View {
         let metrics = layout.playerMetrics
         HStack(spacing: PlayerToolbarMetrics.groupSpacing) {
-            TransportControls(session: session)
-            NowPlayingDisplay(
-                session: session, smartLists: smartLists, pages: pages, displayWidth: metrics.displayWidth
-            )
+            GeometryReader { proxy in
+                NowPlayingDisplay(
+                    session: session, smartLists: smartLists, pages: pages, displayWidth: proxy.size.width,
+                    isResizing: layout.isLiveResizing
+                )
+            }
+            .frame(minWidth: 112, idealWidth: metrics.displayWidth, maxWidth: metrics.displayWidth)
+            .frame(height: NowPlayingDisplay.height)
+            .layoutPriority(1)
             PlaybackOptions(session: session, volumeWidth: metrics.volumeWidth)
         }
-        .fixedSize(horizontal: true, vertical: false)
         .animation(nil, value: metrics)
     }
 }
@@ -280,7 +297,7 @@ private struct VolumeSlider: View {
                     .onEnded { _ in isDragging = false }
             )
         }
-        .frame(width: width, height: knob)
+        .frame(minWidth: 28, idealWidth: width, maxWidth: width, minHeight: knob, maxHeight: knob)
         .onHover { isHovered = $0 }
         .animation(Motion.quick, value: isActive)
         .accessibilityRepresentation {
@@ -301,7 +318,6 @@ struct ToolbarHover: ViewModifier {
                 Capsule().fill(.primary.opacity(isEnabled && isHovered ? 0.08 : 0))
             }
             .onHover { isHovered = $0 }
-            .animation(Motion.quick, value: isHovered)
     }
 }
 

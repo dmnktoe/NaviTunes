@@ -9,25 +9,29 @@ struct HistoryEntry {
     let systemImage: String
 }
 
-struct HistoryButtons: View {
+struct PlaybackNavigation<Transport: View>: View {
     let pages: LibraryPageStack
     let session: AppModel.Session
     let layout: MainWindowLayout
     let isSearching: Bool
+    let transport: Transport
 
     var body: some View {
-        let width = layout.playerMetrics.pageTitleWidth
+        let metrics = layout.playerMetrics
+        let width = metrics.pageTitleWidth
         HStack(spacing: 0) {
             controls
-            if width > 0 {
-                Text(isSearching ? String(localized: "Search") : currentTitle)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .padding(.leading, min(width, Spacing.m))
-                    .frame(width: width, alignment: .leading)
-                    .clipped()
-                    .accessibilityAddTraits(.isHeader)
-            }
+            transport
+                .padding(.leading, PlayerToolbarMetrics.groupSpacing)
+            Text(isSearching ? String(localized: "Search") : currentTitle)
+                .font(.headline)
+                .lineLimit(1)
+                .padding(.leading, min(width, Spacing.m))
+                .frame(width: width, alignment: .leading)
+                .clipped()
+                .opacity(metrics.pageTitleOpacity)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHidden(metrics.pageTitleOpacity == 0)
         }
         .fixedSize(horizontal: true, vertical: false)
         .animation(nil, value: width)

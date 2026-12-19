@@ -5,13 +5,14 @@ import Tokens
 struct ToolbarMarquee: View {
     let text: String
     let font: Font
+    let isEnabled: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var textWidth: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
-            if !reduceMotion && textWidth > proxy.size.width && proxy.size.width > 0 {
+            if isEnabled && !reduceMotion && textWidth > proxy.size.width && proxy.size.width > 0 {
                 ScrollingToolbarTitle(text: text, font: font, textWidth: textWidth)
                     .id(text)
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
