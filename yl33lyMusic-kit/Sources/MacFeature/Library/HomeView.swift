@@ -60,7 +60,7 @@ struct HomeView: View {
     private var isPlaceholder: Bool { content.loadError == nil && !(content.isLoaded && home.isArranged) }
 
     var body: some View {
-        LibraryScrollView {
+        LibraryScrollView(showsPersistentScroller: true) {
             Group {
                 if content.isLoaded, home.isArranged, content.tracks.isEmpty {
                     ContentUnavailableView(
@@ -73,7 +73,6 @@ struct HomeView: View {
                 }
             }
         }
-        .scrollDisabled(isPlaceholder)
         .scrollEdgeEffectStyle(.hard, for: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(text: status)
@@ -358,7 +357,7 @@ struct HomeView: View {
         Text(verbatim: librarySentence.isEmpty ? Self.placeholderSentence : librarySentence)
             .font(.largeTitle.weight(.bold))
             .foregroundStyle(.secondary)
-            .lineLimit(2, reservesSpace: true)
+            .lineLimit(1, reservesSpace: true)
             .minimumScaleFactor(0.75)
             .opacity(librarySentence.isEmpty && !isPlaceholder ? 0 : 1)
     }
@@ -436,12 +435,12 @@ struct HomeView: View {
         let albums = content.albums.count == 1 ? String(localized: "1 album") : String(localized: "\(content.albums.count.formatted()) albums")
         let songs = content.tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(content.tracks.count.formatted()) songs")
         let server = app.accountList.title(for: session.account)
-        return String(localized: "\(artists), \(albums) and \(songs)\non \(server)")
+        return String(localized: "\(artists), \(albums) and \(songs) on \(server)")
     }
 
     private static let sectionSpacing: CGFloat = Spacing.xxl + Spacing.s
     private static let headerGap: CGFloat = Spacing.xl
-    private static let placeholderSentence = "000 artists, 000 albums and 000 songs\non server"
+    private static let placeholderSentence = "000 artists, 000 albums and 000 songs on server"
     private static let minimumColumns = 2
     private static let minimumDecades = 2
     private static let mixHeight: CGFloat = 320

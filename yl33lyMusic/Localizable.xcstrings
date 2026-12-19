@@ -171,6 +171,16 @@
         }
       }
     },
+    "%@, %@ and %@ on %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ und %3$@ auf %4$@"
+          }
+        }
+      }
+    },
     "%@, %@ and %@\non %@" : {
       "localizations" : {
         "de" : {
