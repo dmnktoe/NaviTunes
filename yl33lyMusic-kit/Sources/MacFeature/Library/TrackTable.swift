@@ -21,6 +21,8 @@ struct TrackColumn {
     let maxWidth: CGFloat
     var isHiddenByDefault = false
 
+    static let numberingWidth: CGFloat = 48
+
     static let all: [TrackColumn] = [
         TrackColumn(field: .title, kind: .text, width: 260, minWidth: 120, maxWidth: 2000),
         TrackColumn(field: .duration, kind: .number, width: 56, minWidth: 48, maxWidth: 90),
@@ -30,7 +32,7 @@ struct TrackColumn {
         TrackColumn(field: .rating, kind: .rating, width: 82, minWidth: 82, maxWidth: 100),
         TrackColumn(field: .playCount, kind: .number, width: 84, minWidth: 40, maxWidth: 120),
         TrackColumn(field: .year, kind: .number, width: 48, minWidth: 40, maxWidth: 70, isHiddenByDefault: true),
-        TrackColumn(field: .trackNumber, kind: .number, width: 56, minWidth: 30, maxWidth: 80, isHiddenByDefault: true),
+        TrackColumn(field: .trackNumber, kind: .number, width: numberingWidth, minWidth: numberingWidth, maxWidth: numberingWidth, isHiddenByDefault: true),
         TrackColumn(field: .albumArtist, kind: .text, width: 180, minWidth: 80, maxWidth: 2000, isHiddenByDefault: true),
         TrackColumn(field: .dateAdded, kind: .number, width: 90, minWidth: 70, maxWidth: 130, isHiddenByDefault: true),
         TrackColumn(field: .lastPlayed, kind: .number, width: 104, minWidth: 70, maxWidth: 130, isHiddenByDefault: true),
@@ -77,6 +79,7 @@ struct TrackTable: NSViewRepresentable {
     struct PlaylistEditing {
         var keys: [String]
         var numbers: [Int]
+        var positionAscending: Binding<Bool>
         var canEdit: Bool
         var canReorder: Bool
         var move: (IndexSet, Int) -> Void
@@ -112,6 +115,7 @@ struct TrackTable: NSViewRepresentable {
     }
 
     static let positionColumn = NSUserInterfaceItemIdentifier("position")
+    static let trackNumberColumn = NSUserInterfaceItemIdentifier(TrackSortField.trackNumber.rawValue)
     static let heartColumn = NSUserInterfaceItemIdentifier("heart")
     static let heartWidth: CGFloat = 22
 
@@ -194,14 +198,17 @@ struct TrackTable: NSViewRepresentable {
         table.addTableColumn(heart)
         if playlist != nil || albumDetail != nil {
             let column = NSTableColumn(identifier: Self.positionColumn)
-            column.title = isAlbumDetail ? "#" : ""
+            column.title = isAlbumDetail ? "#" : String(localized: "Pos.")
             column.headerCell.alignment = .right
-            if isAlbumDetail { column.resizingMask = [] }
-            column.width = 36
-            column.minWidth = 28
-            column.maxWidth = 64
+            let width = isAlbumDetail ? 36 : TrackColumn.numberingWidth
+            column.minWidth = width
+            column.maxWidth = width
+            column.width = width
+            column.resizingMask = []
             column.sortDescriptorPrototype = NSSortDescriptor(key: Self.positionColumn.rawValue, ascending: true)
-            column.headerToolTip = albumDetail == nil ? String(localized: "Playlist Order") : String(localized: "Track Number")
+            column.headerToolTip = albumDetail == nil
+                ? String(localized: "Playlist Position — ascending restores playlist order")
+                : String(localized: "Album Track Number")
             table.addTableColumn(column)
         }
         let specs = isAlbumDetail
@@ -233,6 +240,11 @@ struct TrackTable: NSViewRepresentable {
             }
             column.sortDescriptorPrototype = NSSortDescriptor(key: spec.field.rawValue, ascending: true)
             column.headerCell.alignment = spec.kind == .number ? .right : .left
+            if spec.field == .trackNumber {
+                column.title = "#"
+                column.resizingMask = []
+                column.headerToolTip = String(localized: "Album Track Number")
+            }
             table.addTableColumn(column)
         }
         if albumDetail != nil {
@@ -243,10 +255,19 @@ struct TrackTable: NSViewRepresentable {
             table.autosaveName = autosave + (AppProfile.name.map { "." + $0 } ?? "")
             table.autosaveTableColumns = true
         }
-        let heartIndex = table.column(withIdentifier: Self.heartColumn)
         let leading = artwork != nil ? 1 : 0
-        if heartIndex >= 0, heartIndex != leading {
-            table.moveColumn(heartIndex, toColumn: min(leading, table.numberOfColumns - 1))
+        let pinned = playlist == nil ? [Self.heartColumn] : [Self.heartColumn, Self.positionColumn, Self.trackNumberColumn]
+        for (offset, identifier) in pinned.enumerated() {
+            let index = table.column(withIdentifier: identifier)
+            let destination = leading + offset
+            if index >= 0, index != destination {
+                table.moveColumn(index, toColumn: destination)
+            }
+        }
+        if playlist != nil {
+            for identifier in [Self.positionColumn, Self.trackNumberColumn] {
+                table.tableColumn(withIdentifier: identifier)?.width = TrackColumn.numberingWidth
+            }
         }
         coordinator.apply(appearance, to: table)
 
@@ -257,11 +278,11 @@ struct TrackTable: NSViewRepresentable {
         table.spaceHandler = { [weak coordinator] in coordinator?.togglePlayPause() }
         table.deleteHandler = { [weak coordinator] in coordinator?.removeSelection() }
         table.canDelete = { [weak coordinator] in coordinator?.canRemove ?? false }
-        table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
+        table.setDraggingSourceOperationMask(playlist?.canReorder == true ? [.copy, .move] : .copy, forLocal: true)
         table.setDraggingSourceOperationMask([], forLocal: false)
-        if playlist != nil {
+        if playlist?.canEdit == true {
             table.registerForDraggedTypes([TrackDrag.pasteboardType])
-            table.draggingDestinationFeedbackStyle = .gap
+            table.draggingDestinationFeedbackStyle = .regular
         }
         table.hoverChanged = { [weak coordinator] old, new in coordinator?.hoverChanged(from: old, to: new) }
         table.target = coordinator
@@ -319,7 +340,12 @@ struct TrackTable: NSViewRepresentable {
         private var showsDiscNumber = false
         private var keys: [String]?
         private var numbers: [Int] = []
-        private var draggedRows = IndexSet()
+        private struct TrackReorder {
+            let generation: Int
+            let rows: IndexSet
+        }
+
+        private var trackReorder: TrackReorder?
         private var generation = -1
         private var layout = -1
         private var mark: NowPlayingMark?
@@ -359,6 +385,7 @@ struct TrackTable: NSViewRepresentable {
             let needsReload = compactModeChanged || (appearanceChanged && Artwork.needsReload(from: appearance, to: parent.appearance))
             let anchor = needsReload ? scrollAnchor(in: table) : nil
             if appearanceChanged { apply(parent.appearance, to: table) }
+            table.setDraggingSourceOperationMask(parent.playlist?.canReorder == true ? [.copy, .move] : .copy, forLocal: true)
             if albumChanged, let detail = parent.albumDetail {
                 table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(TrackSortField.artist.rawValue))?.isHidden = !detail.showsArtist
                 table.fitColumns()
@@ -400,9 +427,12 @@ struct TrackTable: NSViewRepresentable {
             }
 
             let descriptor = parent.sort.map { NSSortDescriptor(key: $0.field.rawValue, ascending: $0.order == .forward) }
-                ?? NSSortDescriptor(key: TrackTable.positionColumn.rawValue, ascending: true)
-            if parent.albumDetail == nil, table.sortDescriptors.first != descriptor {
-                table.sortDescriptors = [descriptor]
+                ?? parent.playlist.map {
+                    NSSortDescriptor(key: TrackTable.positionColumn.rawValue, ascending: $0.positionAscending.wrappedValue)
+                }
+            let descriptors = descriptor.map { [$0] } ?? []
+            if parent.albumDetail == nil, table.sortDescriptors != descriptors {
+                table.sortDescriptors = descriptors
             }
         }
 
@@ -602,7 +632,10 @@ struct TrackTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
             let heart = tableView.column(withIdentifier: TrackTable.heartColumn)
-            if heart >= 0 { return columnIndex > heart && (newColumnIndex == -1 || newColumnIndex > heart) }
+            if heart >= 0 {
+                let lastPinned = parent.playlist == nil ? heart : tableView.column(withIdentifier: TrackTable.trackNumberColumn)
+                return columnIndex > lastPinned && (newColumnIndex == -1 || newColumnIndex > lastPinned)
+            }
             guard parent.artwork != nil else { return true }
             return columnIndex != 0 && newColumnIndex != 0
         }
@@ -829,8 +862,10 @@ struct TrackTable: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
             guard !isUpdating, let descriptor = tableView.sortDescriptors.first else { return }
             if descriptor.key == TrackTable.positionColumn.rawValue {
+                parent.playlist?.positionAscending.wrappedValue = descriptor.ascending
                 parent.sort = nil
             } else if let field = descriptor.key.flatMap(TrackSortField.init) {
+                parent.playlist?.positionAscending.wrappedValue = true
                 parent.sort = TrackSort(field, order: descriptor.ascending ? .forward : .reverse)
             }
         }
@@ -849,25 +884,29 @@ struct TrackTable: NSViewRepresentable {
             _ tableView: NSTableView, draggingSession session: NSDraggingSession,
             willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet
         ) {
-            draggedRows = IndexSet(tracks(in: rowIndexes))
+            guard parent.playlist?.canReorder == true else { return }
+            trackReorder = TrackReorder(generation: generation, rows: IndexSet(tracks(in: rowIndexes)))
         }
 
         func tableView(
             _ tableView: NSTableView, draggingSession session: NSDraggingSession,
             endedAt screenPoint: NSPoint, operation: NSDragOperation
         ) {
-            draggedRows = IndexSet()
+            trackReorder = nil
         }
 
         func tableView(
             _ tableView: NSTableView, validateDrop info: any NSDraggingInfo,
             proposedRow row: Int, proposedDropOperation dropOperation: NSTableView.DropOperation
         ) -> NSDragOperation {
-            guard let playlist = parent.playlist, playlist.canEdit, playlist.canReorder, !draggedRows.isEmpty,
-                  (info.draggingSource as? NSTableView) === tableView else { return [] }
-            if dropOperation == .on {
-                tableView.setDropRow(row, dropOperation: .above)
+            guard let reorder = validReorder(info, in: tableView) else { return [] }
+            var destination = min(max(row, 0), rows.count)
+            if dropOperation == .on, rows.indices.contains(row) {
+                let point = tableView.convert(info.draggingLocation, from: nil)
+                if point.y > tableView.rect(ofRow: row).midY { destination += 1 }
             }
+            tableView.setDropRow(destination, dropOperation: .above)
+            info.numberOfValidItemsForDrop = reorder.rows.count
             return .move
         }
 
@@ -875,9 +914,18 @@ struct TrackTable: NSViewRepresentable {
             _ tableView: NSTableView, acceptDrop info: any NSDraggingInfo,
             row: Int, dropOperation: NSTableView.DropOperation
         ) -> Bool {
-            guard let playlist = parent.playlist, playlist.canEdit, playlist.canReorder, !draggedRows.isEmpty else { return false }
-            playlist.move(draggedRows, min(max(row, 0), rows.count))
+            guard dropOperation == .above, let playlist = parent.playlist,
+                  let reorder = validReorder(info, in: tableView) else { return false }
+            trackReorder = nil
+            playlist.move(reorder.rows, min(max(row, 0), rows.count))
             return true
+        }
+
+        private func validReorder(_ info: any NSDraggingInfo, in tableView: NSTableView) -> TrackReorder? {
+            guard parent.playlist?.canReorder == true, let trackReorder, !trackReorder.rows.isEmpty,
+                  trackReorder.generation == generation, (info.draggingSource as? NSTableView) === tableView,
+                  info.draggingSourceOperationMask.contains(.move) else { return nil }
+            return trackReorder
         }
 
         var canRemove: Bool {

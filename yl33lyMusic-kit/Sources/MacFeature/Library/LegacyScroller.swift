@@ -27,4 +27,32 @@ struct LegacyScroller: NSViewRepresentable {
         }
     }
 }
+struct AlbumBrowserScroller: NSViewRepresentable {
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) {
+        probe.configure()
+    }
+
+    final class Probe: NSView {
+        private static let styles = NSMapTable<NSScrollView, NSKeyValueObservation>.weakToStrongObjects()
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            configure()
+        }
+
+        func configure() {
+            guard window != nil, let scrollView = enclosingScrollView else { return }
+            if scrollView.scrollerStyle != .overlay { scrollView.scrollerStyle = .overlay }
+            guard Self.styles.object(forKey: scrollView) == nil else { return }
+            let observation = scrollView.observe(\.scrollerStyle) { scrollView, _ in
+                MainActor.assumeIsolated {
+                    if scrollView.scrollerStyle != .overlay { scrollView.scrollerStyle = .overlay }
+                }
+            }
+            Self.styles.setObject(observation, forKey: scrollView)
+        }
+    }
+}
 #endif

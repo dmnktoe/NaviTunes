@@ -85,7 +85,7 @@ struct AlbumGridView: View {
                             PageHeadline(title: filter.compilationsOnly ? String(localized: "Compilations") : String(localized: "Albums"))
                         }
                     }
-                    .background(LegacyScroller())
+                    .background(AlbumBrowserScroller())
                     .padding(Self.margin)
                     .animation(.snappy(duration: 0.34), value: coverSize)
                     .opacity(size.width > 0 ? 1 : 0)
