@@ -48,7 +48,7 @@ struct ToolbarViewModeSwitch: View {
     private func modeMenu(
         _ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String
     ) -> some View {
-        let showsModes = layout.playerMetrics.showsExpandedViewModes
+        let showsModes = layout.showsExpandedViewModes
         let width = showsModes ? PlayerToolbarMetrics.expandedViewWidth : PlayerToolbarMetrics.compactViewWidth
         return Color.clear
             .frame(width: width, height: NowPlayingDisplay.height)
@@ -85,7 +85,7 @@ struct ToolbarViewModeSwitch: View {
     private func compactModeMenu(
         _ mode: Binding<MusicViewMode>, available: Set<MusicViewMode>, title: @escaping (MusicViewMode) -> String
     ) -> some View {
-        let symbol = Image(systemName: mode.wrappedValue.systemImage)
+        let symbol = Image(systemName: "slider.horizontal.3")
             .font(.system(size: 16, weight: .semibold))
             .frame(width: PlayerToolbarMetrics.compactViewWidth, height: NowPlayingDisplay.height)
         if available.isEmpty {

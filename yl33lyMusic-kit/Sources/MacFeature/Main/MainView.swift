@@ -82,6 +82,7 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
             LibraryPageHost(pages: pages, session: session, search: search) { detail }
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
                     layout.update(detailWidth: $0)
                 }

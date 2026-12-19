@@ -9,17 +9,20 @@ struct HistoryEntry {
     let systemImage: String
 }
 
-struct HistoryButtons: View {
+struct PlaybackNavigation<Transport: View>: View {
     let pages: LibraryPageStack
     let session: AppModel.Session
     let layout: MainWindowLayout
     let isSearching: Bool
+    let transport: Transport
 
     var body: some View {
         let metrics = layout.playerMetrics
         let width = metrics.pageTitleWidth
         HStack(spacing: 0) {
             controls
+            transport
+                .padding(.leading, PlayerToolbarMetrics.groupSpacing)
             Text(isSearching ? String(localized: "Search") : currentTitle)
                 .font(.headline)
                 .lineLimit(1)

@@ -15,16 +15,21 @@ struct MainWindowToolbar: ToolbarContent {
     @Environment(\.openWindow) private var openWindow
 
     var body: some ToolbarContent {
-        ToolbarItem(id: "main-history", placement: .navigation) {
-            HistoryButtons(pages: pages, session: session, layout: layout, isSearching: isSearching)
+        ToolbarItem(id: "main-navigation", placement: .navigation) {
+            PlaybackNavigation(
+                pages: pages, session: session, layout: layout, isSearching: isSearching,
+                transport: TransportControls(session: session)
+            )
+            .padding(.leading, PlayerToolbarMetrics.leadingInset)
         }
         .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
-        ToolbarItem(id: "main-player", placement: .principal) {
+        ToolbarItem(id: "main-playback", placement: .primaryAction) {
             PlayerControls(session: session, smartLists: smartLists, pages: pages, layout: layout)
         }
         .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
+        ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(id: "main-view-actions", placement: .primaryAction) {
             HStack(spacing: 0) {
                 LyricsToolbarButton(playback: session.playback) { openWindow(id: "lyrics") }
@@ -64,12 +69,16 @@ private struct PlayerControls: View {
     var body: some View {
         let metrics = layout.playerMetrics
         HStack(spacing: PlayerToolbarMetrics.groupSpacing) {
-            TransportControls(session: session)
-            NowPlayingDisplay(
-                session: session, smartLists: smartLists, pages: pages, displayWidth: metrics.displayWidth
-            )
+            GeometryReader { proxy in
+                NowPlayingDisplay(
+                    session: session, smartLists: smartLists, pages: pages, displayWidth: proxy.size.width,
+                    isResizing: layout.isLiveResizing
+                )
+            }
+            .frame(minWidth: 112, idealWidth: metrics.displayWidth, maxWidth: metrics.displayWidth)
+            .frame(height: NowPlayingDisplay.height)
+            .layoutPriority(1)
             PlaybackOptions(session: session, volumeWidth: metrics.volumeWidth)
-                .layoutPriority(1)
         }
         .animation(nil, value: metrics)
     }
