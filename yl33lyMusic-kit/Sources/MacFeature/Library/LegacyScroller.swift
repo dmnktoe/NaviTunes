@@ -28,14 +28,22 @@ struct LegacyScroller: NSViewRepresentable {
     }
 }
 struct LibraryScrollView<Content: View>: View {
+    var showsPersistentScroller = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         ScrollView {
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(OverlayScroller())
+                .background {
+                    if showsPersistentScroller {
+                        LegacyScroller()
+                    } else {
+                        OverlayScroller()
+                    }
+                }
         }
+        .scrollIndicators(showsPersistentScroller ? .visible : .automatic, axes: .vertical)
     }
 }
 
