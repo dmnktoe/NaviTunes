@@ -1,0 +1,260 @@
+#if os(macOS)
+import AudioEngine
+import DesignSystem
+import SwiftUI
+import Tokens
+import yl33lyMusicCore
+
+struct MainWindowToolbar: ToolbarContent {
+    let session: AppModel.Session
+    let smartLists: SmartLists
+    let pages: LibraryPageStack
+    let layout: MainWindowLayout
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            HistoryButtons(pages: pages, session: session)
+        }
+        ToolbarItem(placement: .principal) {
+            PlayerControls(session: session, smartLists: smartLists, pages: pages, layout: layout)
+        }
+        .sharedBackgroundVisibility(.hidden)
+        .visibilityPriority(.high)
+        ToolbarItem(placement: .primaryAction) {
+            ToolbarViewModeSwitch(playlists: session.playlists)
+        }
+    }
+}
+
+private struct PlayerControls: View {
+    let session: AppModel.Session
+    let smartLists: SmartLists
+    let pages: LibraryPageStack
+    let layout: MainWindowLayout
+
+    var body: some View {
+        let metrics = layout.playerMetrics
+        HStack(spacing: PlayerToolbarMetrics.groupSpacing) {
+            TransportControls(playback: session.playback, radio: session.radio)
+            NowPlayingDisplay(
+                session: session, smartLists: smartLists, pages: pages, displayWidth: metrics.displayWidth
+            )
+            PlaybackOptions(session: session, volumeWidth: metrics.volumeWidth)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .animation(nil, value: metrics)
+    }
+}
+
+private struct TransportControls: View {
+    let playback: Playback
+    let radio: RadioPlayer
+
+    var body: some View {
+        HStack(spacing: 0) {
+            previousButton
+            playButton
+            nextButton
+        }
+        .buttonStyle(PlayerToolbarButtonStyle())
+        .padding(.horizontal, PlayerToolbarMetrics.groupInset)
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    private var isRadio: Bool { radio.station != nil }
+
+    private var previousButton: some View {
+        Button {
+            if isRadio { radio.playAdjacentStation(by: -1) } else { playback.previous() }
+        } label: {
+            Label(isRadio ? String(localized: "Previous Station") : String(localized: "Previous"), systemImage: "backward.fill")
+        }
+        .disabled(isRadio ? !radio.canSwitchStations : playback.track == nil)
+        .help(
+            isRadio
+                ? String(localized: "Previous Station")
+                : String(localized: "Go to the beginning of the song; at the beginning, go to the previous song")
+        )
+    }
+
+    private var playButton: some View {
+        let isPlaying = isRadio ? radio.isPlaying : playback.isPlaying
+        let title = isPlaying ? String(localized: "Pause") : String(localized: "Play")
+        return Button {
+            if isRadio { radio.togglePlayPause() } else { playback.togglePlayPause() }
+        } label: {
+            PlayPauseIcon(isPlaying: isPlaying)
+                .accessibilityLabel(title)
+        }
+        .help(title)
+    }
+
+    private var nextButton: some View {
+        Button {
+            if isRadio { radio.playAdjacentStation(by: 1) } else { playback.next() }
+        } label: {
+            Label(isRadio ? String(localized: "Next Station") : String(localized: "Next"), systemImage: "forward.fill")
+        }
+        .disabled(isRadio ? !radio.canSwitchStations : playback.track == nil)
+        .help(isRadio ? String(localized: "Next Station") : String(localized: "Next"))
+    }
+}
+
+private struct PlaybackOptions: View {
+    let session: AppModel.Session
+    let volumeWidth: CGFloat
+
+    @State private var showsQueue = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VolumeSlider(playback: session.playback, width: volumeWidth)
+                .padding(.horizontal, PlayerToolbarMetrics.volumeInset)
+            shuffleToggle
+            repeatToggle
+            queueButton
+        }
+        .buttonStyle(PlayerToolbarButtonStyle())
+        .padding(.horizontal, PlayerToolbarMetrics.groupInset)
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    private var queueButton: some View {
+        Button {
+            showsQueue.toggle()
+        } label: {
+            Label("Up Next", systemImage: "list.bullet")
+                .labelStyle(.iconOnly)
+        }
+        .help("Up Next")
+        .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
+            QueueList(playback: session.playback, content: session.content)
+        }
+    }
+
+    private var shuffleToggle: some View {
+        let playback = session.playback
+        return modeButton("Shuffle", systemImage: "shuffle", isOn: playback.isShuffled) {
+            playback.setShuffled(!playback.isShuffled)
+        }
+        .help("Shuffle")
+    }
+
+    private var repeatToggle: some View {
+        let playback = session.playback
+        return modeButton(
+            "Repeat", systemImage: playback.repeatMode == .one ? "repeat.1" : "repeat", isOn: playback.repeatMode != .off
+        ) {
+            playback.cycleRepeatMode()
+        }
+        .help(Self.repeatLabel(playback.repeatMode))
+        .accessibilityValue(Self.repeatLabel(playback.repeatMode))
+    }
+
+    private func modeButton(
+        _ title: LocalizedStringKey, systemImage: String, isOn: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            let label = Label(title, systemImage: systemImage).labelStyle(.iconOnly)
+            if isOn {
+                label.foregroundStyle(.tint)
+            } else {
+                label
+            }
+        }
+        .disabled(session.radio.station != nil)
+        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
+    }
+
+    private static func repeatLabel(_ mode: Playback.Queue.RepeatMode) -> String {
+        switch mode {
+        case .off: String(localized: "Repeat: Off")
+        case .all: String(localized: "Repeat: All")
+        case .one: String(localized: "Repeat: One")
+        }
+    }
+}
+
+private struct PlayerToolbarButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: 16, weight: .semibold))
+            .frame(width: PlayerToolbarMetrics.buttonWidth, height: NowPlayingDisplay.height)
+            .background {
+                if configuration.isPressed {
+                    Capsule().fill(.primary.opacity(0.10))
+                }
+            }
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(.rect)
+    }
+}
+
+private struct VolumeSlider: View {
+    let playback: Playback
+    let width: CGFloat
+
+    @State private var isHovered = false
+    @State private var isDragging = false
+
+    private static let fillOpacity = 0.85
+
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            Image(systemName: "speaker.wave.2")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .frame(width: PlayerToolbarMetrics.speakerWidth)
+                .accessibilityHidden(true)
+            track
+        }
+    }
+
+    private var track: some View {
+        let isActive = isHovered || isDragging
+        let knob = ScrubberControl.knobSize
+        let height = isActive ? ScrubberControl.activeHeight : ScrubberControl.restingHeight
+        return GeometryReader { proxy in
+            let length = max(1, proxy.size.width - knob)
+            let level = CGFloat(min(max(playback.volume, 0), 1))
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Palette.selectedFill)
+                    .frame(width: length, height: height)
+                Capsule()
+                    .fill(Color.primary.opacity(Self.fillOpacity))
+                    .frame(width: length * level, height: height)
+                Circle()
+                    .fill(.white)
+                    .overlay { Circle().strokeBorder(.black.opacity(0.14), lineWidth: Stroke.hairline) }
+                    .shadow(color: .black.opacity(0.35), radius: 1.5, y: 0.5)
+                    .frame(width: knob, height: knob)
+                    .offset(x: length * level - knob / 2)
+            }
+            .padding(.horizontal, knob / 2)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        isDragging = true
+                        playback.setVolume(Double((value.location.x - knob / 2) / length))
+                    }
+                    .onEnded { _ in isDragging = false }
+            )
+        }
+        .frame(width: width, height: knob)
+        .onHover { isHovered = $0 }
+        .animation(Motion.quick, value: isActive)
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { playback.volume }, set: { playback.setVolume($0) })) {
+                Text("Volume")
+            }
+        }
+    }
+}
+
+#endif
